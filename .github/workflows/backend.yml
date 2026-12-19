@@ -34,4 +34,4 @@ jobs:
       - name: Locate PostgreSQL server tools
         run: test -x "$(pg_config --bindir)/initdb"
       - name: Verify backend
-        run: bash check.sh
+        run: bash tools/check.sh

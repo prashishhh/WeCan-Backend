@@ -1,10 +1,10 @@
 # GetCurrentUser reference feature
 
-Read this alongside the [backend standard](../CODING_STANDARD.md). Follow the working flow below for a new operation. Recheck the actual files and tests after a context reset. The contract and implementation describe what exists. A generated summary is never proof that a feature works.
+Read this alongside the [backend standard](CODING_STANDARD.md). Follow the working flow below for a new operation. Recheck the actual files and tests after a context reset. The contract and implementation describe what exists. A generated summary is never proof that a feature works.
 
 ## Try the feature
 
-Run `bash check.sh` from the repository root. It starts a fresh PostgreSQL cluster, applies migrations, seeds synthetic profiles, uses a read-only database role and exercises the API with locally signed test tokens. It stops and removes that cluster after testing. No provider account or persistent database is needed.
+Run `bash tools/check.sh` from the repository root. It starts a fresh PostgreSQL cluster, applies migrations, seeds synthetic profiles, uses a read-only database role and exercises the API with locally signed test tokens. It stops and removes that cluster after testing. No provider account or persistent database is needed.
 
 With an approved host and provider, send `GET /api/v1/users/me` with an Authorization header containing a Bearer access token. There is no request body, user ID or email parameter. The endpoint reads an existing account. It never registers one or issues credentials.
 

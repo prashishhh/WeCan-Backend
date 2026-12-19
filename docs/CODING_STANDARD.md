@@ -2,15 +2,15 @@
 
 Proposed v2 · ASP.NET Core · C# · Clean Architecture
 
-This is the single source of truth for backend contributors, including AI agents. It covers the API, domain, persistence, integrations, workers and deployment. Frontend code is out of scope. Start with [the contributor workflow](AGENTS.md). Use the [backend release scorecard](docs/architecture/release-scorecard.md) when preparing a release.
+This is the single source of truth for backend contributors, including AI agents. It covers the API, domain, persistence, integrations, workers and deployment. Frontend code is out of scope. Start with [the contributor workflow](../AGENTS.md). Use the [backend release scorecard](architecture/release-scorecard.md) when preparing a release.
 
-The [backend enforcement guide](README.md) distinguishes automated checks from human review. Use [GetCurrentUser](docs/get-current-user.md) as the working reference for new operations. Add feature-specific test projects and decision records as needed. Apply feature-specific controls only when those capabilities exist.
+The [backend enforcement guide](../README.md) distinguishes automated checks from human review. Use [GetCurrentUser](get-current-user.md) as the working reference for new operations. Add feature-specific test projects and decision records as needed. Apply feature-specific controls only when those capabilities exist.
 
 **Must** indicates a merge or release requirement. **Should** indicates a default that can be changed with a reason in the pull request. Record exceptions to required controls with the risk, compensating control, approving owner, expiry and tracking issue. Do not ship a known authorization bypass or exposed credential.
 
 ### Solo maintainer exception
 
-For main, the [owner review policy](README.md#merging-into-main) takes precedence over requirements for an independent PR reviewer. The repository owner may merge their own PR once required checks pass and discussions are resolved. Every other author needs the owner's approval on the latest commit. Automated checks and separate release controls still apply. Revisit this exception when maintainers join.
+For main, the [owner review policy](../README.md#merging-into-main) takes precedence over requirements for an independent PR reviewer. The repository owner may merge their own PR once required checks pass and discussions are resolved. Every other author needs the owner's approval on the latest commit. Automated checks and separate release controls still apply. Revisit this exception when maintainers join.
 
 ## 1. Team conventions and decision ownership
 
@@ -31,7 +31,7 @@ WeCan-Backend/
     WeCan.Api/               Controllers, HTTP contracts, policies, startup
     WeCan.Application/       Use cases, ports, typed outcomes
     WeCan.Domain/            Entities, value objects, invariants
-    WeCan.Infrastructure/    EF Core, migrations, provider adapters
+    WeCan.Infrastructure/    PostgreSQL, migrations, provider adapters
   contracts/                 OpenAPI baseline and compatibility fixtures
   tests/
     WeCan.Domain.Tests/        Domain invariants
@@ -193,7 +193,7 @@ Apply these rules to each feature that uses the capability. The responsible engi
 
 ## 11. Verification and scoring
 
-Use the [release scorecard](docs/architecture/release-scorecard.md) for each candidate. Its percentages measure reviewed evidence coverage. They cannot establish a probability of safety, compliance or certification.
+Use the [release scorecard](architecture/release-scorecard.md) for each candidate. Its percentages measure reviewed evidence coverage. They cannot establish a probability of safety, compliance or certification.
 
 | Reference | Proposed scope | Required record |
 | --- | --- | --- |

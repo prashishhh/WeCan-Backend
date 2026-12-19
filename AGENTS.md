@@ -1,6 +1,6 @@
 # WeCan backend contributor workflow
 
-These rules apply throughout this backend repository. Read [the backend standard](CODING_STANDARD.md) before making changes. It is the canonical policy for humans and agents. If a required reference is unavailable, report it before inventing a convention.
+These rules apply throughout this backend repository. Read [the backend standard](docs/CODING_STANDARD.md) before making changes. It is the canonical policy for humans and agents. If a required reference is unavailable, report it before inventing a convention.
 
 ## Before editing
 
@@ -17,6 +17,6 @@ These rules apply throughout this backend repository. Read [the backend standard
 
 ## Before handoff
 
-Run `bash check.sh` from the repository root. See [setup and enforcement](README.md) for prerequisites, scope and dependency updates. Never change tests or the OpenAPI baseline merely to turn a failure green.
+Run `bash tools/check.sh` from the repository root. See [setup and enforcement](README.md) for prerequisites, scope and dependency updates. Never change tests or the OpenAPI baseline merely to turn a failure green.
 
-Also run relevant contract, migration and security checks from section 7. Inspect the final diff including untracked files. Use [the PR template](PULL_REQUEST_TEMPLATE.md) to report changes, actual test results, skipped checks and remaining risk. Never claim a check passed without evidence. Follow the [main branch policy](README.md#merging-into-main). Check the actual GitHub PR author and current head. Only owner-authored PRs are exempt from an approving review. Never simulate an approval or post a passing status manually.
+Also run relevant contract, migration and security checks from section 7. Inspect the final diff including untracked files. Use [the PR template](.github/PULL_REQUEST_TEMPLATE.md) to report changes, actual test results, skipped checks and remaining risk. Never claim a check passed without evidence. Follow the [main branch policy](README.md#merging-into-main). Check the actual GitHub PR author and current head. Only owner-authored PRs are exempt from an approving review. Never simulate an approval or post a passing status manually.

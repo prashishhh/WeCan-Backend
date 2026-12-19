@@ -25,7 +25,7 @@ public sealed class ApiPolicyTests
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
             .UseEnvironment("Production")
             .UseSetting("ConnectionStrings:WeCan", Environment.GetEnvironmentVariable("WECAN_TEST_DATABASE")
-                ?? throw new InvalidOperationException("Run bash backend/check.sh to create an isolated database."))
+                ?? throw new InvalidOperationException("Run bash tools/check.sh to create an isolated database."))
             .UseSetting("Authentication:Authority", "https://identity.example.invalid")
             .UseSetting("Authentication:Audience", "wecan-tests"));
 
