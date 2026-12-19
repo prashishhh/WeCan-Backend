@@ -9,7 +9,8 @@ using WeCan.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("WeCan")
-    ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCan."));
+    ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCan."),
+    builder.Configuration["Identity:PasswordBlocklistPath"]);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentCaller, HttpCurrentCaller>();
 builder.Services.AddScoped<GetCurrentUserHandler>();

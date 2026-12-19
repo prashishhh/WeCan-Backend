@@ -1,5 +1,6 @@
 -- Exercise storage constraints in the disposable cluster without leaving test data.
 BEGIN;
+INSERT INTO wecan.consent_documents VALUES (gen_random_uuid(), 'marketing', '1', 'https://example.invalid', now(), false);
 SET LOCAL ROLE wecan_writer;
 DO $$
 DECLARE
@@ -61,8 +62,34 @@ BEGIN
         RAISE EXCEPTION 'Event linked to another account session';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;
-    INSERT INTO wecan.consent_documents VALUES (document, 'marketing', '1', 'https://example.invalid', now(), false);
+    SELECT id INTO STRICT document FROM wecan.consent_documents WHERE document_type = 'marketing';
     INSERT INTO wecan.user_consents VALUES (gen_random_uuid(), alice, document, 1, now()),
         (gen_random_uuid(), alice, document, 4, now());
+    INSERT INTO wecan.user_security_events VALUES (gen_random_uuid(), alice, device, 'test', now());
+    BEGIN
+        UPDATE wecan.user_consents SET action = 3 WHERE user_id = alice;
+        RAISE EXCEPTION 'Consent history can be rewritten';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        DELETE FROM wecan.user_security_events WHERE user_id = alice;
+        RAISE EXCEPTION 'Audit history can be deleted';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    UPDATE wecan.users SET status = 3 WHERE id = alice;
+    UPDATE wecan.user_profiles SET display_name = 'Changed' WHERE user_id = alice;
+    IF NOT EXISTS (SELECT FROM wecan.users WHERE id = alice AND is_suspended AND display_name = 'Changed') THEN
+        RAISE EXCEPTION 'Rollback reader would see stale data';
+    END IF;
+    BEGIN
+        UPDATE wecan.users SET is_suspended = false WHERE id = alice;
+        RAISE EXCEPTION 'Legacy flag override accepted';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    BEGIN
+        UPDATE wecan.users SET display_name = 'Stale' WHERE id = alice;
+        RAISE EXCEPTION 'Legacy name override accepted';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
 END $$;
 ROLLBACK;

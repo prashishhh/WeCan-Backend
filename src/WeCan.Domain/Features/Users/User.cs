@@ -2,7 +2,7 @@ namespace WeCan.Domain.Features.Users;
 
 public sealed class User
 {
-    public User(Guid id, string displayName, bool isSuspended)
+    public User(Guid id, string displayName, AccountStatus status, bool legacySuspended = false)
     {
         if (id == Guid.Empty)
         {
@@ -12,11 +12,13 @@ public sealed class User
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         Id = id;
         DisplayName = displayName;
-        IsSuspended = isSuspended;
+        Status = status;
+        LegacySuspended = legacySuspended;
     }
 
     public Guid Id { get; }
     public string DisplayName { get; }
-    public bool IsSuspended { get; }
-    public bool CanReadProfile => !IsSuspended;
+    public AccountStatus Status { get; }
+    private bool LegacySuspended { get; }
+    public bool CanReadProfile => Status == AccountStatus.Active && !LegacySuspended;
 }

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -9,7 +10,8 @@ namespace WeCan.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString,
+        string? passwordBlocklistPath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         var options = new NpgsqlConnectionStringBuilder(connectionString);
@@ -23,6 +25,7 @@ public static class DependencyInjection
         services.AddSingleton(_ => NpgsqlDataSource.Create(options.ConnectionString));
         services.AddDbContext<AccountStore>((provider, builder) =>
             builder.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
+        services.AddScoped<IUserValidator<Account>, AccountValidator>();
         services.AddIdentityCore<Account>(identity =>
         {
             identity.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyz0123456789._";
@@ -33,6 +36,7 @@ public static class DependencyInjection
             identity.Password.RequireNonAlphanumeric = false;
         }).AddPasswordValidator<PasswordLengthValidator>()
             .AddEntityFrameworkStores<AccountStore>();
+        services.AddSingleton<IPasswordValidator<Account>>(new PasswordBlocklist(passwordBlocklistPath));
         return services.AddScoped<IUserReader, PostgresUserReader>();
     }
 }
