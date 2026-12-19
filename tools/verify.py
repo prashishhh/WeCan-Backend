@@ -13,7 +13,7 @@ def require(condition, message):
 
 if len(sys.argv) == 1:
     reference = Path("docs/get-current-user.md")
-    for guide in (Path("docs/CODING_STANDARD.md"), Path("README.md"), reference):
+    for guide in (Path("docs/CODING_STANDARD.md"), Path("docs/FEATURE_TEMPLATE.md"), Path("README.md"), reference):
         require(guide.is_file(), f"Missing contributor guide: {guide}")
         links = re.findall(r"\]\(([^)]+)\)", guide.read_text())
         if guide != reference:

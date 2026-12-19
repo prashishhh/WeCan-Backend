@@ -136,6 +136,8 @@ Use the scorecard and retain build, deployment and review evidence. Block unreso
 
 ## 8. Adding a feature
 
+Use the [feature template](FEATURE_TEMPLATE.md) to turn the request into acceptance cases, implementation steps and verification evidence.
+
 For an owner-only booking read, follow this sequence. Create only the files the operation needs.
 
 1. Specify the route, authorization matrix, request, success response and errors. Write acceptance cases like those in section 4.
