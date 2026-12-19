@@ -1,0 +1,80 @@
+name: Evaluate owner approval
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, edited, closed]
+  workflow_run:
+    workflows: ["Review event"]
+    types: [completed]
+  workflow_dispatch:
+
+# Only trusted default-branch code runs here. Never check out a PR or use its artifacts.
+permissions:
+  pull-requests: read
+  statuses: write
+concurrency:
+  group: owner-approval-main
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check live authors and current-head reviews
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import collections, json, os, urllib.request
+
+          def api(path, payload=None):
+              url = os.environ["GITHUB_API_URL"] + "/repos/" + os.environ["GITHUB_REPOSITORY"] + path
+              request = urllib.request.Request(url, headers={
+                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json",
+              }, data=json.dumps(payload).encode() if payload else None)
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  return json.load(response)
+
+          def pages(path):
+              separator = "&" if "?" in path else "?"
+              page = 1
+              while True:
+                  items = api(f"{path}{separator}per_page=100&page={page}")
+                  yield from items
+                  if len(items) < 100:
+                      break
+                  page += 1
+
+          def approved(pr):
+              owner = int(os.environ["GITHUB_REPOSITORY_OWNER_ID"])
+              if (pr["user"] or {}).get("id") == owner:
+                  return True
+              # The reviews API returns reviews in chronological order.
+              decision = None
+              for review in pages(f"/pulls/{pr['number']}/reviews"):
+                  if (review["user"] or {}).get("id") != owner:
+                      continue
+                  if review["state"] in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
+                      decision = review
+              return bool(decision and decision["state"] == "APPROVED"
+                          and decision["commit_id"] == pr["head"]["sha"])
+
+          # Statuses belong to a commit. Shared heads must satisfy every open PR.
+          heads = collections.defaultdict(list)
+          for pr in pages("/pulls?base=main&state=open"):
+              heads[pr["head"]["sha"]].append(pr)
+          for sha, requests in heads.items():
+              passed = all(approved(pr) for pr in requests)
+              state = "success" if passed else "failure"
+              api("/statuses/" + sha, {
+                  "context": "Owner approval",
+                  "state": state,
+                  "description": "Owner authored or approved this revision" if passed
+                                 else "Repository owner must approve this revision",
+                  "target_url": os.environ["GITHUB_SERVER_URL"] + "/" + os.environ["GITHUB_REPOSITORY"]
+                                + "/actions/runs/" + os.environ["GITHUB_RUN_ID"],
+              })
+              print([pr["number"] for pr in requests], state)

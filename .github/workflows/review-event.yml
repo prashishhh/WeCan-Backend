@@ -1,0 +1,10 @@
+name: Review event
+on:
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+permissions: {}
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Re-evaluate current GitHub reviews on the default branch."
