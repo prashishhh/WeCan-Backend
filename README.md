@@ -2,6 +2,12 @@
 
 The solution contains four production projects, architecture tests and API integration tests. Start with the [GetCurrentUser reference](docs/get-current-user.md) and [PostgreSQL rollout decision](docs/decisions/0001-profile-storage.md). For local hosting, configure Authentication__Authority with your HTTPS identity provider and Authentication__Audience with the API audience. The host rejects missing configuration. Tests use synthetic identity metadata in memory.
 
+## Starting a feature
+
+Use the [feature template](docs/FEATURE_TEMPLATE.md) and [coding standard](docs/CODING_STANDARD.md). A short agent prompt is enough to start.
+
+> Implement <feature name> using docs/FEATURE_TEMPLATE.md and docs/CODING_STANDARD.md. The intended outcome is <what the user should be able to do>.
+
 ## Repository map
 
 | Folder | Contents |
