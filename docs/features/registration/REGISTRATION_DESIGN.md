@@ -11,7 +11,18 @@
 | After completion | Return a confirmation and continue to sign-in through OpenIddict. | A lost completion response cannot leak a reusable login session. Adds a sign-in step. |
 | Public identity | Preview the display name and handle together before publishing. | A suggested name can reveal the private full name. |
 | Session timing | 15-minute access token, 30 days idle, 90 days absolute. | Avoid frequent prompts while limiting session lifetime. |
-| Delivery | Start with one email provider and WhatsApp Cloud API. Leave production sending disabled until credentials and spending caps are set. | No automatic SMS costs or additional messaging service. |
+
+### Transactional email
+
+The [requirements](REGISTRATION_REQUIREMENTS.md#4-verification-and-passwords) confirm Resend for development and Amazon SES for production. Keep delivery behind a single application interface with provider-specific adapters in Infrastructure. Select the adapter at startup from the deployment environment. Keep OTP validation, cooldowns and registration behavior independent of the provider.
+
+| Environment | Delivery | Verification before use |
+| --- | --- | --- |
+| Development | Resend | Use separate development credentials and approved test recipients. Verify the sending domain before sending to other addresses. |
+| Automated tests and CI | Local test adapter | Assert the intended message and simulate delivery failures without live credentials or outbound email. |
+| Production | Amazon SES | Verify the sender, confirm production access in the selected AWS region and configure spending limits before enabling delivery. |
+
+Staging has no selected provider yet. Require explicit configuration before sending. Never fall back to another environment’s provider or credentials. Keep credentials outside version control and redact OTPs and message bodies from diagnostics.
 
 ## 1. Registration journey
 
@@ -104,7 +115,7 @@ Use the [proposed relationships and indexes](REGISTRATION_REQUIREMENTS.md#12-ind
 | --- | --- |
 | OTP limits | Use rolling 60-minute and 24-hour windows per canonical destination. Enforce the existing five and ten limits across starts and resends. Apply the 60-second cooldown across attempts. |
 | Abuse | Start with 10 sends per installation per hour and 30 per IP per hour. Monitor shared-network impact. Keep independent attempt counters across draft cleanup and gate suspicious traffic. |
-| Delivery | Evaluate Amazon SES for transactional email behind one adapter. Daily spend caps must be set by the owner before enabling paid sends. Alert at 50%, 80% and 100%. Stop paid sends at the cap. |
+| Delivery | Daily spend caps must be set by the owner before enabling paid sends. Alert at 50%, 80% and 100%. Stop paid sends at the cap. |
 | Session control | Rotate refresh tokens, revoke the affected session on reuse and check live revocation and account status for protected requests. Notify on new devices. Support session listing, single-device logout and logout of all other devices. |
 | Sixth device | Issue only a short-lived session-selection credential. Recheck the limit under an account lock, revoke the selected session and admit the replacement atomically. |
 | Recovery | Prefer a verified linked method. Use separate single-use recovery challenges. Require fresh sign-in after reset. Notify existing trusted channels of credential changes. |
@@ -118,7 +129,7 @@ Review [OAuth security guidance](https://www.rfc-editor.org/rfc/rfc9700.html), [
 ## 6. Review and implementation order
 
 1. Review the account migration and token responsibilities. Document the decision to host Identity and OpenIddict in the API. Agree on consent publishing, age assurance, support ownership, launch markets and spending limits before production.
-2. Implement the smallest end-to-end flow first using an email test adapter, a disposable PostgreSQL database and the real authorization policy. Verify draft isolation, consent, activation and subsequent GetCurrentUser access.
+2. Implement the smallest end-to-end flow first using Resend for development delivery, a disposable PostgreSQL database and the real authorization policy. Use the local email adapter for automated tests. Verify draft isolation, consent, activation and subsequent GetCurrentUser access.
 3. Add WhatsApp, Google and Apple against the same completion path. Test provider outages, cancelled sign-ins, duplicate identities and account linking.
 4. Complete session, recovery, deletion and abuse tests. Verify old-client compatibility, migration rollback, telemetry redaction and operational alerts. Run the full [release checklist](../../architecture/release-scorecard.md).
 

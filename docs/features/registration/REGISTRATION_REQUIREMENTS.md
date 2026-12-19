@@ -69,6 +69,8 @@ Suggest five available username options based on the full name. Let users edit b
 
 ## 4. Verification and passwords
 
+**Confirmed email providers.** Use Resend for development and Amazon Simple Email Service (Amazon SES) for production. This applies to transactional email, including registration codes, password recovery and account security notices. Phone verification remains WhatsApp-only. Automated tests use a local test adapter with no external delivery. Staging remains undecided.
+
 Apply the same configurable backend OTP limits to email and phone verification. Enforce limits on the server across requests. These are launch settings.
 
 | Rule | Value |
