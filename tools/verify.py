@@ -13,11 +13,11 @@ def require(condition, message):
 
 if len(sys.argv) == 1:
     reference = Path("docs/get-current-user.md")
-    for guide in (Path("AGENTS.md"), Path("README.md"), reference):
+    for guide in (Path("docs/CODING_STANDARD.md"), Path("README.md"), reference):
         require(guide.is_file(), f"Missing contributor guide: {guide}")
         links = re.findall(r"\]\(([^)]+)\)", guide.read_text())
         if guide != reference:
-            require(str(reference) in links, f"{guide} must link the reference feature")
+            require(str(reference.relative_to(guide.parent)) in links, f"{guide} must link the reference feature")
         for link in links:
             if not link.startswith("https://"):
                 require((guide.parent / link.split("#")[0]).exists(), f"Broken link in {guide}: {link}")

@@ -13,3 +13,15 @@ TestResults/
 *.key
 .vs/
 .idea/
+
+# Local AI assistant instructions and settings
+AGENTS.md
+AGENTS.override.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+.agents/
+.codex/
+.claude/
+.cursor/
+.cursorrules

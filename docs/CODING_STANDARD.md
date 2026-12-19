@@ -2,7 +2,7 @@
 
 Proposed v2 · ASP.NET Core · C# · Clean Architecture
 
-This is the single source of truth for backend contributors, including AI agents. It covers the API, domain, persistence, integrations, workers and deployment. Frontend code is out of scope. Start with [the contributor workflow](../AGENTS.md). Use the [backend release scorecard](architecture/release-scorecard.md) when preparing a release.
+This is the single source of truth for backend contributors, including AI agents. It covers the API, domain, persistence, integrations, workers and deployment. Frontend code is out of scope. Start with [the pull request checklist](#7-pull-request-and-release-gates). Use the [backend release scorecard](architecture/release-scorecard.md) when preparing a release.
 
 The [backend enforcement guide](../README.md) distinguishes automated checks from human review. Use [GetCurrentUser](get-current-user.md) as the working reference for new operations. Add feature-specific test projects and decision records as needed. Apply feature-specific controls only when those capabilities exist.
 
