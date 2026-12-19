@@ -19,4 +19,4 @@ These rules apply throughout this backend repository. Read [the backend standard
 
 Run `bash check.sh` from the repository root. See [setup and enforcement](README.md) for prerequisites, scope and dependency updates. Never change tests or the OpenAPI baseline merely to turn a failure green.
 
-Also run relevant contract, migration and security checks from section 7. Inspect the final diff including untracked files. Use [the PR template](PULL_REQUEST_TEMPLATE.md) to report changes, actual test results, skipped checks and remaining risk. Never claim a check passed without evidence. A human reviewer decides approval.
+Also run relevant contract, migration and security checks from section 7. Inspect the final diff including untracked files. Use [the PR template](PULL_REQUEST_TEMPLATE.md) to report changes, actual test results, skipped checks and remaining risk. Never claim a check passed without evidence. Follow the [main branch policy](README.md#merging-into-main). Check the actual GitHub PR author and current head. Only owner-authored PRs are exempt from an approving review. Never simulate an approval or post a passing status manually.

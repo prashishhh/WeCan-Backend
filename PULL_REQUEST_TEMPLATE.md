@@ -23,4 +23,5 @@
 ## Review
 
 - Remaining risks, exceptions and follow-up owners
-- Required independent reviewers and affected feature owners
+- Affected feature owners and outstanding risks
+- Confirm Backend standards and Owner approval pass on the current revision. For PRs by anyone else, request approval from the repository owner after the last push.
