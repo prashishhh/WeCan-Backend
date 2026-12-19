@@ -4,7 +4,7 @@ Copy this template per release. The initial state is **unassessed**. Record the 
 
 ## Evidence rules
 
-Use the [engineering standard](../../CODING_STANDARD.md) and attach a detailed register. Give each requirement or test its own entry. Record source version and control ID, applicability, platform, expected result, observed result, evidence link, owner, reviewer, date, issue and expiry where relevant.
+Use the [engineering standard](../CODING_STANDARD.md) and attach a detailed register. Give each requirement or test its own entry. Record source version and control ID, applicability, platform, expected result, observed result, evidence link, owner, reviewer, date, issue and expiry where relevant.
 
 | ID | Area | Minimum evidence for the review | Initial status |
 | --- | --- | --- | --- |

@@ -2,12 +2,25 @@
 
 The solution contains four production projects, architecture tests and API integration tests. Start with the [GetCurrentUser reference](docs/get-current-user.md) and [PostgreSQL rollout decision](docs/decisions/0001-profile-storage.md). For local hosting, configure Authentication__Authority with your HTTPS identity provider and Authentication__Audience with the API audience. The host rejects missing configuration. Tests use synthetic identity metadata in memory.
 
+## Repository map
+
+| Folder | Contents |
+| --- | --- |
+| [src](src) | API, application, domain and PostgreSQL infrastructure |
+| [tests](tests) | Unit, architecture and API integration tests |
+| [contracts](contracts) | Reviewed OpenAPI snapshot |
+| [docs](docs) | [Engineering standard](docs/CODING_STANDARD.md), feature guide, decisions and release checklist |
+| [tools](tools) | Local and CI verification scripts |
+| [.github](.github) | Workflows and [PR template](.github/PULL_REQUEST_TEMPLATE.md) |
+
+Build output goes to the ignored `.artifacts/` directory. SDK and package settings stay at the root so they apply to every project.
+
 ## Run the same checks as CI
 
 Use Bash, PostgreSQL server tools (pg_config, initdb, pg_ctl and psql) on macOS or Linux as a non-root user, Python 3.9+, Gitleaks 8.30.1 and the exact SDK in global.json. Install that SDK side by side with any existing versions. From the repository root run
 
 ```sh
-bash check.sh
+bash tools/check.sh
 ```
 
 The command exits on failure. It scans the backend working directory for secrets, checks project membership and lock files, restores locked dependencies with transitive auditing, verifies formatting, builds Release with warnings as errors and runs tests. Keep NuGet network access available. Only use isolated test configuration. The scanner covers the current backend tree, not Git history.

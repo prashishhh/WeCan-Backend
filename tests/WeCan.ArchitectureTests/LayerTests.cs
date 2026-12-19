@@ -6,7 +6,20 @@ namespace WeCan.ArchitectureTests;
 
 public sealed class LayerTests
 {
-    private static readonly DirectoryInfo Root = new(Path.GetFullPath("../../../../../", AppContext.BaseDirectory));
+    private static readonly DirectoryInfo Root = FindRoot();
+
+    private static DirectoryInfo FindRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "WeCan.slnx")))
+            {
+                return directory;
+            }
+        }
+
+        throw new DirectoryNotFoundException("Could not locate WeCan.slnx from the test output.");
+    }
 
     [Theory]
     [InlineData("Domain", new string[] { })]
