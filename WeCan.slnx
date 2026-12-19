@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="src/WeCan.Domain/WeCan.Domain.csproj" />
+  <Project Path="src/WeCan.Application/WeCan.Application.csproj" />
+  <Project Path="src/WeCan.Infrastructure/WeCan.Infrastructure.csproj" />
+  <Project Path="src/WeCan.Api/WeCan.Api.csproj" />
+  <Project Path="tests/WeCan.ArchitectureTests/WeCan.ArchitectureTests.csproj" />
+  <Project Path="tests/WeCan.Api.IntegrationTests/WeCan.Api.IntegrationTests.csproj" />
+  <Project Path="tests/WeCan.Domain.Tests/WeCan.Domain.Tests.csproj" />
+  <Project Path="tests/WeCan.Application.Tests/WeCan.Application.Tests.csproj" />
+</Solution>

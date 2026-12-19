@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../WeCan.Domain/WeCan.Domain.csproj" />
+  </ItemGroup>
+</Project>

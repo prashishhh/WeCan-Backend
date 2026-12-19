@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Start a private Unix-socket-only cluster. Never use a developer database.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$(pg_config --bindir):$PATH"
+cluster=$(mktemp -d /tmp/wecan-pg.XXXXXXXX)
+cleanup() {
+    if [[ -f "$cluster/data/postmaster.pid" ]]; then
+        pg_ctl -D "$cluster/data" -m immediate -w stop || return 1
+    fi
+    rm -rf "$cluster"
+}
+trap cleanup EXIT
+unset PGHOSTADDR PGSERVICE PGSERVICEFILE PGOPTIONS
+initdb -U wecan_owner --auth-local=trust --auth-host=reject --no-locale -E UTF8 -D "$cluster/data" >/dev/null
+pg_ctl -D "$cluster/data" -l "$cluster/log" -o "-k $cluster -h '' -p 5432" -w start
+sql=(psql -X -v ON_ERROR_STOP=1 -h "$cluster" -p 5432 -U wecan_owner -d postgres)
+for migration in src/WeCan.Infrastructure/Migrations/*.sql; do
+    "${sql[@]}" -f "$migration"
+done
+"${sql[@]}" -f tests/WeCan.Api.IntegrationTests/fixtures.sql
+export WECAN_TEST_DATABASE="Host=$cluster;Port=5432;Database=postgres;Username=wecan_reader"
+dotnet test WeCan.slnx -c Release --no-build "$@"

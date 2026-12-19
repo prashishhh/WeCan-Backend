@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <ProjectReference Include="../WeCan.Application/WeCan.Application.csproj" />
+    <ProjectReference Include="../WeCan.Domain/WeCan.Domain.csproj" />
+  </ItemGroup>
+</Project>
