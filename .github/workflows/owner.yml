@@ -1,10 +1,7 @@
 name: Evaluate owner approval
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review, edited, closed]
   workflow_run:
-    workflows: ["Review event"]
+    workflows: ["Review event", "Backend quality"]
     types: [completed]
   workflow_dispatch:
 

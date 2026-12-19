@@ -8,6 +8,10 @@ The [backend enforcement guide](README.md) distinguishes automated checks from h
 
 **Must** indicates a merge or release requirement. **Should** indicates a default that can be changed with a reason in the pull request. Record exceptions to required controls with the risk, compensating control, approving owner, expiry and tracking issue. Do not ship a known authorization bypass or exposed credential.
 
+### Solo maintainer exception
+
+For main, the [owner review policy](README.md#merging-into-main) takes precedence over requirements for an independent PR reviewer. The repository owner may merge their own PR once required checks pass and discussions are resolved. Every other author needs the owner's approval on the latest commit. Automated checks and separate release controls still apply. Revisit this exception when maintainers join.
+
 ## 1. Team conventions and decision ownership
 
 - Start with one deployable API organized by feature. Add a worker, service boundary, shared library or framework only for a documented need. A new feature should follow the nearest compliant feature. If existing code conflicts with this standard, flag the discrepancy and limit corrections to the affected path.

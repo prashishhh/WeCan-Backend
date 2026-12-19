@@ -18,14 +18,15 @@ The command exits on failure. It scans the backend working directory for secrets
 - For a dependency update, edit Directory.Packages.props, run `dotnet restore WeCan.slnx --force-evaluate` at the repository root, review lock file changes and rerun the gate. The explicit Microsoft.Bcl.Cryptography pin addresses GHSA-jhxf-6qff-p2jg.
 - Missing mandatory suites, zero-test reports and skipped tests fail the gate. All four test suites must run. Each operation needs a named policy, matching application handler and executed success and denial integration tests. The test script applies migrations to a private, temporary PostgreSQL cluster.
 
-## Require the check on GitHub
+## Merging into main
 
-The [workflow](.github/workflows/backend.yml) runs on every pull request without path filters, merge queues, main pushes, manual runs and weekly schedules. A workflow file alone cannot prevent direct pushes or enforce review.
+Use a pull request for every change. Keep it up to date, resolve review threads and wait for both required checks. The [main ruleset](https://github.com/prashishhh/WeCan-Backend/rules/29966430) has no bypass list.
 
-1. Once the repository is hosted, run the workflow successfully and identify the **Backend standards** job from GitHub Actions.
-2. Assign actual maintainers with write access in .github/CODEOWNERS. Cover /AGENTS.md, /CLAUDE.md, /src/, /tests/, /tools/, /check.sh, /.github/, /CODING_STANDARD.md and /docs/architecture/release-scorecard.md. Include the ownership file itself. Verify reviewer assignment on a sample PR.
-3. Create an active [branch ruleset](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) for main with no routine bypass. Require pull requests, code owner review, at least one independent approval, stale approval dismissal and approval after the last push. Block force pushes and deletions.
-4. Require **Backend standards** from the GitHub Actions source, with an up-to-date branch or merge queue. Protect changes to the workflow, tests, policy, scanner configuration and baseline through owner review. Where available, mandate an organization-controlled workflow independent of PR changes.
-5. Verify on a disposable PR that adding a System.IO.File call to Domain fails and blocks merging. Confirm direct pushes are restricted. Revert the probe. Verify a clean PR can merge only after review.
+- **Backend standards** runs [the backend quality workflow](.github/workflows/backend.yml) for everyone.
+- **Owner approval** passes for PRs authored by the repository owner. For any other author, including bots, the owner must submit an approving review on the current commit. A new commit requires a fresh review. Comments do not count as approvals.
+
+The [owner workflow](.github/workflows/owner.yml) runs trusted default-branch code and reads live GitHub reviews. A [review event](.github/workflows/review-event.yml) triggers recalculation after submissions or dismissals, including fork reviews. Allow time for Actions to finish. If a status is missing, run Evaluate owner approval from main in Actions. For PRs sharing a commit all must satisfy the policy. Keep workflow changes under review. Do not authorize others to publish statuses or alter checks unless trusted to administer this policy.
+
+This owner-review policy supersedes the independent-review requirement for owner-authored PRs while the team is solo. Revisit it when adding maintainers.
 
 Reviewers remain responsible for business logic placement, ownership and privacy checks, license review, migration safety, threat modeling and release evidence. Complete the [release scorecard](docs/architecture/release-scorecard.md) separately. A green build cannot certify those decisions.
