@@ -9,8 +9,9 @@ internal sealed class PostgresUserReader(NpgsqlDataSource dataSource) : IUserRea
     public async Task<User?> FindAsync(string issuer, string subject, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand("""
-            SELECT id, display_name, is_suspended
-            FROM wecan.users
+            SELECT u.id, p.display_name, u.status <> 1 OR u.is_suspended
+            FROM wecan.users AS u
+            JOIN wecan.user_profiles AS p ON p.user_id = u.id
             WHERE issuer = $1 AND subject = $2
             """);
         command.Parameters.AddWithValue(issuer);

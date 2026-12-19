@@ -1,7 +1,9 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Features.Users.GetCurrentUser;
+using WeCan.Infrastructure.Identity;
 
 namespace WeCan.Infrastructure;
 
@@ -19,6 +21,18 @@ public static class DependencyInjection
         options.IncludeErrorDetail = false;
         options.LogParameters = false;
         services.AddSingleton(_ => NpgsqlDataSource.Create(options.ConnectionString));
+        services.AddDbContext<AccountStore>((provider, builder) =>
+            builder.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
+        services.AddIdentityCore<Account>(identity =>
+        {
+            identity.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyz0123456789._";
+            identity.Password.RequiredLength = 15;
+            identity.Password.RequireDigit = false;
+            identity.Password.RequireLowercase = false;
+            identity.Password.RequireUppercase = false;
+            identity.Password.RequireNonAlphanumeric = false;
+        }).AddPasswordValidator<PasswordLengthValidator>()
+            .AddEntityFrameworkStores<AccountStore>();
         return services.AddScoped<IUserReader, PostgresUserReader>();
     }
 }
