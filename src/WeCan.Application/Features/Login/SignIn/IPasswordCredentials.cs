@@ -31,5 +31,13 @@ public abstract record PasswordCheck
     /// <summary>The password is correct.</summary>
     /// <param name="UserId">The account identifier.</param>
     /// <param name="Status">The account's lifecycle state, which decides whether it may sign in.</param>
-    public sealed record Matched(Guid UserId, AccountStatus Status) : PasswordCheck;
+    /// <param name="CredentialStamp">
+    /// The account's security stamp when the password was checked. A password reset changes it, and a session is
+    /// started only while it is unchanged, so a sign-in with the old password cannot finish after a reset.
+    /// </param>
+    public sealed record Matched(Guid UserId, AccountStatus Status, string? CredentialStamp) : PasswordCheck
+    {
+        /// <summary>Keeps the stamp out of any log line that formats the result.</summary>
+        public override string ToString() => nameof(Matched);
+    }
 }

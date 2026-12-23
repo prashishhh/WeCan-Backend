@@ -31,7 +31,8 @@ internal sealed partial class SessionCleanupService(IServiceScopeFactory scopes,
         {
             await using var scope = scopes.CreateAsyncScope();
             var report = await scope.ServiceProvider.GetRequiredService<ISessionCleanup>().PurgeAsync(cancellationToken);
-            LogCompleted(logger, report.Sessions, report.Selections, report.Tokens, report.Authorizations);
+            LogCompleted(logger, report.Sessions, report.Selections, report.ResetTokens, report.Tokens,
+                report.Authorizations);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -45,9 +46,9 @@ internal sealed partial class SessionCleanupService(IServiceScopeFactory scopes,
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Session cleanup removed {Sessions} ended sessions, {Selections} device choices, {Tokens} token entries and {Authorizations} authorizations.")]
-    private static partial void LogCompleted(ILogger logger, long sessions, long selections, long tokens,
-        long authorizations);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Session cleanup removed {Sessions} ended sessions, {Selections} device choices, {ResetTokens} reset tokens, {Tokens} token entries and {Authorizations} authorizations.")]
+    private static partial void LogCompleted(ILogger logger, long sessions, long selections, long resetTokens,
+        long tokens, long authorizations);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Session cleanup failed with {ExceptionType}. It runs again at the next interval.")]
     private static partial void LogFailed(ILogger logger, string exceptionType);

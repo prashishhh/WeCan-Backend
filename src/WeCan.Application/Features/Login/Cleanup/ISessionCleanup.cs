@@ -7,7 +7,10 @@ public static class SessionCleanupSchedule
     public static readonly TimeSpan Interval = TimeSpan.FromHours(1);
 }
 
-/// <summary>Removes ended sessions, used selections and token server entries whose retention has ended.</summary>
+/// <summary>
+/// Removes ended sessions, used selections, expired password reset tokens and token server entries whose retention
+/// has ended.
+/// </summary>
 public interface ISessionCleanup
 {
     /// <summary>
@@ -17,4 +20,5 @@ public interface ISessionCleanup
 }
 
 /// <summary>How many records one pass removed, by kind. Contains no identifiers.</summary>
-public sealed record SessionCleanupReport(long Sessions, long Selections, long Tokens, long Authorizations);
+public sealed record SessionCleanupReport(long Sessions, long Selections, long ResetTokens, long Tokens,
+    long Authorizations);

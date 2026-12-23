@@ -34,6 +34,19 @@ internal static class RateLimits
     public const string SignIn = "sign-in";
     public const int SignInPerAddressPerHour = 120;
 
+    /// <summary>
+    /// Requests per client address to the forgot-password routes, start, code check and new password together.
+    /// Codes sent and codes checked are also limited across servers below.
+    /// </summary>
+    public const string PasswordReset = "password-reset";
+    public const int PasswordResetPerAddressPerHour = 60;
+
+    /// <summary>Forgot-password codes one client address may request per hour, across all servers.</summary>
+    public const int PasswordResetSendsPerHour = 10;
+
+    /// <summary>Forgot-password code checks per client address per hour, on top of the five guesses each code allows.</summary>
+    public const int PasswordResetVerifiesPerHour = 30;
+
     /// <summary>The optional header carrying the app's random installation id.</summary>
     public const string InstallationHeader = "X-Installation-Id";
 
@@ -46,6 +59,14 @@ internal static class RateLimits
     /// <summary>Shared across servers: code checks per client address.</summary>
     public static readonly SharedLimit SharedVerifiesPerAddress =
         new("registration-verify-address", RegistrationVerifyPerHour, TimeSpan.FromHours(1));
+
+    /// <summary>Shared across servers: forgot-password code requests per client address.</summary>
+    public static readonly SharedLimit SharedPasswordResetSendsPerAddress =
+        new("password-reset-send-address", PasswordResetSendsPerHour, TimeSpan.FromHours(1));
+
+    /// <summary>Shared across servers: forgot-password code checks per client address.</summary>
+    public static readonly SharedLimit SharedPasswordResetVerifiesPerAddress =
+        new("password-reset-verify-address", PasswordResetVerifiesPerHour, TimeSpan.FromHours(1));
 
     /// <summary>
     /// Shared across servers: starts per app installation. An abuse signal only: the id is chosen by the client and

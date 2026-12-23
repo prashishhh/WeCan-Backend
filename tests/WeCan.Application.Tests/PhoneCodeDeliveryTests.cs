@@ -39,6 +39,14 @@ public sealed class PhoneCodeDeliveryTests
             return Task.FromResult(new SharedLimitUsage(hits,
                 hits <= limit.Permits ? null : TimeSpan.FromHours(3)));
         }
+
+        public Task ResetAsync(SharedLimit limit, string partition, CancellationToken cancellationToken)
+        {
+            Reset.Add((limit.Name, partition));
+            return Task.CompletedTask;
+        }
+
+        public List<(string Limit, string Partition)> Reset { get; } = [];
     }
 
     private sealed class Alerts : IMessageBudgetAlerts

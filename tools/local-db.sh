@@ -90,6 +90,7 @@ SQL
     sql -d "$database" -f tools/sql/tokens-role.sql
     sql -d "$database" -f tools/sql/signin-role.sql
     sql -d "$database" -f tools/sql/sessions-role.sql
+    sql -d "$database" -f tools/sql/password-reset-role.sql
     seed_documents
     write_blocklist
     write_token_keys
@@ -102,6 +103,7 @@ SQL
     ensure_env ConnectionStrings__WeCanTokenClients "Host=$root;Port=5432;Database=$database;Username=wecan_token_clients"
     ensure_env ConnectionStrings__WeCanSessions "Host=$root;Port=5432;Database=$database;Username=wecan_sessions"
     ensure_env ConnectionStrings__WeCanSignIn "Host=$root;Port=5432;Database=$database;Username=wecan_signin"
+    ensure_env ConnectionStrings__WeCanPasswordReset "Host=$root;Port=5432;Database=$database;Username=wecan_password_reset"
     ensure_env Identity__PasswordBlocklistPath "$blocklist"
     ensure_env TokenServer__Enabled "true"
     ensure_env TokenServer__Issuer "http://127.0.0.1:5080/"

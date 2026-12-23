@@ -18,15 +18,18 @@ public sealed class DeviceAdmission(IDeviceSessions sessions, ILoginEvents event
     /// <param name="userId">The account, already authenticated.</param>
     /// <param name="device">The client, scopes and device kind of the request.</param>
     /// <param name="replacing">A session to sign out in the same step, or null.</param>
+    /// <param name="credentialStamp">
+    /// The account's security stamp read with the password. The session starts only while it is unchanged.
+    /// </param>
     /// <param name="cancellationToken">Cancels the admission.</param>
     public async Task<SignInResult> AdmitAsync(Guid userId, SignInDevice device, Guid? replacing,
-        CancellationToken cancellationToken)
+        string? credentialStamp, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(device);
         var now = clock.GetUtcNow();
         var email = await emails.FindConfirmedAsync(userId, cancellationToken);
         var admitted = await sessions.AdmitAsync(new NewSession(userId, device.ClientId, device.Scopes, device.Label,
-            now, replacing), cancellationToken);
+            now, replacing, credentialStamp), cancellationToken);
         switch (admitted)
         {
             case SessionAdmission.Admitted session:
@@ -36,9 +39,13 @@ public sealed class DeviceAdmission(IDeviceSessions sessions, ILoginEvents event
             case SessionAdmission.LimitReached full:
                 var token = DeviceSessions.NewSelectionToken();
                 await sessions.CreateSelectionAsync(userId, token, now, now + DeviceSessions.SelectionLifetime,
-                    cancellationToken);
+                    credentialStamp, cancellationToken);
                 await events.RecordAsync(LoginEvents.DeviceLimitReached, userId, now, cancellationToken);
                 return new SignInResult.DeviceLimitReached(token, full.Sessions);
+            case SessionAdmission.CredentialsChanged:
+                // The password was reset after it was checked, so it is no longer the account's password.
+                await events.RecordAsync(LoginEvents.Failed, userId, now, cancellationToken);
+                return new SignInResult.InvalidCredentials();
             case SessionAdmission.AccountUnavailable:
                 await events.RecordAsync(LoginEvents.Refused, userId, now, cancellationToken);
                 return new SignInResult.AccountUnavailable();

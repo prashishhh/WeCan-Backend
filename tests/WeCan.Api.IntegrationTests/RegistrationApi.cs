@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Registration;
 using Xunit;
@@ -38,6 +39,7 @@ internal sealed class RegistrationApi : IAsyncDisposable
             services.AddSingleton<IVerificationCodeSender>(Sender);
             services.AddSingleton<IWelcomeEmailSender>(Sender);
             services.AddSingleton<INewDeviceEmailSender>(Sender);
+            services.AddSingleton<IPasswordResetEmailSender>(Sender);
             services.AddSingleton<IPhoneCodeSender>(PhoneSender);
             services.AddSingleton(new PhoneDeliverySettings(true, PhoneBudget));
             services.AddSingleton<TimeProvider>(Clock);
@@ -63,8 +65,13 @@ internal sealed class RegistrationApi : IAsyncDisposable
         await database.DisposeAsync();
     }
 
-    internal sealed class RecordingSender : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender
+    internal sealed class RecordingSender
+        : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender
     {
+        public ConcurrentQueue<(string Email, string Code)> ResetCodes { get; } = new();
+
+        public ConcurrentQueue<(string Email, DateTimeOffset At)> PasswordChanged { get; } = new();
+
         public ConcurrentQueue<(string Email, string Device, DateTimeOffset At)> NewDevices { get; } = new();
 
         public ConcurrentQueue<(string Email, string Code)> Sent { get; } = new();
@@ -93,6 +100,25 @@ internal sealed class RegistrationApi : IAsyncDisposable
             CancellationToken cancellationToken)
         {
             NewDevices.Enqueue((email, deviceLabel, signedInAt));
+            return Task.FromResult(Available);
+        }
+
+        public Task<bool> SendPasswordResetCodeAsync(string email, string code, TimeSpan expiresIn,
+            CancellationToken cancellationToken)
+        {
+            Assert.Equal(TimeSpan.FromMinutes(10), expiresIn);
+            if (Available)
+            {
+                ResetCodes.Enqueue((email, code));
+            }
+
+            return Task.FromResult(Available);
+        }
+
+        public Task<bool> SendPasswordChangedAsync(string email, DateTimeOffset changedAt,
+            CancellationToken cancellationToken)
+        {
+            PasswordChanged.Enqueue((email, changedAt));
             return Task.FromResult(Available);
         }
 

@@ -9,8 +9,12 @@ using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
 using WeCan.Application.Failures;
 using WeCan.Application.Features.Login.Cleanup;
+using WeCan.Application.Features.Login.CompletePasswordReset;
+using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignIn;
+using WeCan.Application.Features.Login.StartPasswordReset;
+using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.Cleanup;
 using WeCan.Application.Features.Registration.CompleteRegistration;
@@ -18,15 +22,15 @@ using WeCan.Application.Features.Registration.GetRegistrationProgress;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.StartRegistration;
-using WeCan.Application.RateLimiting;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.GetCurrentUser;
+using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure.Failures;
+using WeCan.Infrastructure.Features.Login.PasswordReset;
 using WeCan.Infrastructure.Features.Login.Sessions;
 using WeCan.Infrastructure.Features.Login.SignIn;
 using WeCan.Infrastructure.Features.Registration;
 using WeCan.Infrastructure.Features.Registration.Cleanup;
-using WeCan.Infrastructure.RateLimiting;
 using WeCan.Infrastructure.Features.Registration.CompleteRegistration;
 using WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
 using WeCan.Infrastructure.Features.Registration.SaveRegistrationConsents;
@@ -35,6 +39,7 @@ using WeCan.Infrastructure.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Infrastructure.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Identity;
 using WeCan.Infrastructure.Identity.Tokens;
+using WeCan.Infrastructure.RateLimiting;
 
 namespace WeCan.Infrastructure;
 
@@ -52,6 +57,7 @@ public static class DependencyInjection
     internal const string LimitsDatabase = "limits";
     internal const string SignInDatabase = "sign-in";
     internal const string SessionsDatabase = "sessions";
+    internal const string PasswordResetDatabase = "password-reset";
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString,
         string? passwordBlocklistPath = null)
@@ -111,6 +117,8 @@ public static class DependencyInjection
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
             services.AddSingleton<INewDeviceEmailSender>(provider =>
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<IPasswordResetEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
         }
         else
         {
@@ -129,6 +137,8 @@ public static class DependencyInjection
             services.AddSingleton<IWelcomeEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
             services.AddSingleton<INewDeviceEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<IPasswordResetEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
         }
 
@@ -254,6 +264,23 @@ public static class DependencyInjection
         // New-device notices read the confirmed address through the accounts role, which already holds it.
         services.AddScoped<IAccountEmails, PostgresAccountEmails>();
         return services.AddScoped<ISessionCleanup, PostgresSessionCleanup>();
+    }
+
+    /// <summary>
+    /// Registers password reset with its own database role, which counts sends and stores codes for a contact,
+    /// finds the active account with that confirmed contact, changes only its password columns and ends its reset
+    /// tokens, codes and device sessions. Requires <see cref="AddTokenServer"/>, <see cref="AddDeviceSessions"/>,
+    /// <see cref="AddRegistration"/> and <see cref="AddInfrastructure"/>, whose Identity rules check the new password.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the password reset database role.</param>
+    public static IServiceCollection AddPasswordReset(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(PasswordResetDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IPasswordResetRequests, PostgresPasswordResetRequests>();
+        services.AddScoped<IPasswordResetVerifications, PostgresPasswordResetVerifications>();
+        return services.AddScoped<IPasswordResetCompletions, PostgresPasswordResetCompletions>();
     }
 
     /// <summary>

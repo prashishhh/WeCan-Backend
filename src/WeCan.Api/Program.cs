@@ -12,12 +12,14 @@ using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
 using WeCan.Api;
+using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Users.GetCurrentUser;
-using WeCan.Api.Features.Login;
 using WeCan.Application.Features.Login.CheckSession;
+using WeCan.Application.Features.Login.CompletePasswordReset;
 using WeCan.Application.Features.Login.GetSignInPage;
 using WeCan.Application.Features.Login.ListSessions;
+using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.RenewSession;
 using WeCan.Application.Features.Login.ReplaceDevice;
 using WeCan.Application.Features.Login.Sessions;
@@ -25,6 +27,8 @@ using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Login.SignOutCurrentSession;
 using WeCan.Application.Features.Login.SignOutOtherSessions;
 using WeCan.Application.Features.Login.SignOutSession;
+using WeCan.Application.Features.Login.StartPasswordReset;
+using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.CheckUsernameAvailability;
 using WeCan.Application.Features.Registration.CompleteRegistration;
@@ -129,6 +133,16 @@ if (tokenServer)
     builder.Services.AddScoped<SignOutSessionHandler>();
     builder.Services.AddScoped<SignOutCurrentSessionHandler>();
     builder.Services.AddScoped<SignOutOtherSessionsHandler>();
+    // Forgot password: codes go to the account's own contact in the background, so every answer takes the same time.
+    builder.Services.AddPasswordReset(builder.Configuration.GetConnectionString("WeCanPasswordReset") is { Length: > 0 } reset
+        ? reset
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanPasswordReset."));
+    builder.Services.AddSingleton<PasswordResetOutbox>();
+    builder.Services.AddScoped<StartPasswordResetHandler>();
+    builder.Services.AddScoped<VerifyPasswordResetOtpHandler>();
+    builder.Services.AddScoped<CompletePasswordResetHandler>();
+    builder.Services.AddScoped<SendPasswordResetCodeHandler>();
+    builder.Services.AddHostedService<PasswordResetDeliveryService>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();
@@ -164,6 +178,8 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(RateLimits.RegistrationVerify, context => PerClientAddress(context,
         RateLimits.RegistrationVerifyPerHour));
     options.AddPolicy(RateLimits.SignIn, context => PerClientAddress(context, RateLimits.SignInPerAddressPerHour));
+    options.AddPolicy(RateLimits.PasswordReset, context => PerClientAddress(context,
+        RateLimits.PasswordResetPerAddressPerHour));
     options.AddPolicy(RateLimits.RegistrationProfile, context => RateLimitPartition.GetFixedWindowLimiter(
         RegistrationAuthentication.Access(context.User)?.DraftId.ToString("D") ?? "unverified",
         _ => new FixedWindowRateLimiterOptions

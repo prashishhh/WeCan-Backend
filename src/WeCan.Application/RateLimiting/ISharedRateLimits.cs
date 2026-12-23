@@ -17,6 +17,12 @@ public interface ISharedRateLimits
     /// for callers that act on how much of a limit is used.
     /// </summary>
     Task<SharedLimitUsage> AcquireAsync(SharedLimit limit, string partition, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Clears the count of the current window for this partition, so the next request starts a new window. Used
+    /// only after the holder of an email address or phone number has proved control of it.
+    /// </summary>
+    Task ResetAsync(SharedLimit limit, string partition, CancellationToken cancellationToken);
 }
 
 /// <summary>A named fixed-window limit. The window starts with the first counted request of a partition.</summary>

@@ -34,7 +34,8 @@ internal sealed class PostgresDeviceSessions(
     IOpenIddictAuthorizationManager authorizations,
     IOpenIddictTokenManager tokens) : IDeviceSessions
 {
-    private const string LockPrefix = "wecan:session-admission:";
+    // Taken by every admission and by a password reset, so a sign-in never slips past a reset of the same account.
+    internal const string AdmissionLockPrefix = "wecan:session-admission:";
 
     public async Task<SessionAdmission> AdmitAsync(NewSession session, CancellationToken cancellationToken)
     {
@@ -59,12 +60,16 @@ internal sealed class PostgresDeviceSessions(
     }
 
     public async Task CreateSelectionAsync(Guid userId, string token, DateTimeOffset now, DateTimeOffset expiresAt,
-        CancellationToken cancellationToken)
+        string? credentialStamp, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand("""
-            INSERT INTO wecan.session_selections (id, user_id, token_hash, created_at, expires_at)
-            VALUES (@id, @user, @hash, @now, @expires)
+            INSERT INTO wecan.session_selections (id, user_id, token_hash, created_at, expires_at, credential_stamp)
+            VALUES (@id, @user, @hash, @now, @expires, @stamp)
             """);
+        command.Parameters.Add(new NpgsqlParameter("stamp", NpgsqlDbType.Text)
+        {
+            Value = (object?)credentialStamp ?? DBNull.Value
+        });
         Add(command, "id", NpgsqlDbType.Uuid, Guid.CreateVersion7());
         Add(command, "user", NpgsqlDbType.Uuid, userId);
         Add(command, "hash", NpgsqlDbType.Bytea, Hash(token));
@@ -73,18 +78,25 @@ internal sealed class PostgresDeviceSessions(
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    public async Task<Guid?> ConsumeSelectionAsync(string token, DateTimeOffset now,
+    public async Task<ConsumedSelection?> ConsumeSelectionAsync(string token, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         // One statement: of two concurrent uses, the second finds used_at already set.
         await using var command = dataSource.CreateCommand("""
             UPDATE wecan.session_selections SET used_at = @now
             WHERE token_hash = @hash AND used_at IS NULL AND expires_at > @now
-            RETURNING user_id
+            RETURNING user_id, credential_stamp
             """);
         Add(command, "hash", NpgsqlDbType.Bytea, Hash(token));
         Add(command, "now", NpgsqlDbType.TimestampTz, now.UtcDateTime);
-        return await command.ExecuteScalarAsync(cancellationToken) is Guid userId ? userId : null;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            return null;
+        }
+
+        return new ConsumedSelection(await reader.GetFieldValueAsync<Guid>(0, cancellationToken),
+            await reader.IsDBNullAsync(1, cancellationToken) ? null : reader.GetString(1));
     }
 
     public async Task<DateTimeOffset?> RenewAsync(Guid sessionId, Guid userId, DateTimeOffset now,
@@ -208,6 +220,17 @@ internal sealed class PostgresDeviceSessions(
         return await command.ExecuteScalarAsync(cancellationToken) is short status && status == 1;
     }
 
+    private static async Task<bool> HasStampAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid userId, string stamp, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            "SELECT security_stamp IS NOT DISTINCT FROM @stamp FROM wecan.users WHERE id = @user", connection,
+            transaction);
+        Add(command, "user", NpgsqlDbType.Uuid, userId);
+        Add(command, "stamp", NpgsqlDbType.Text, stamp);
+        return await command.ExecuteScalarAsync(cancellationToken) is true;
+    }
+
     private async Task<object> CreateAuthorizationAsync(NewSession session, CancellationToken cancellationToken)
     {
         var application = await applications.FindByClientIdAsync(session.ClientId, cancellationToken)
@@ -233,13 +256,20 @@ internal sealed class PostgresDeviceSessions(
         await using (var command = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended(@name, 0))",
                          connection, transaction))
         {
-            Add(command, "name", NpgsqlDbType.Text, LockPrefix + session.UserId.ToString("D"));
+            Add(command, "name", NpgsqlDbType.Text, AdmissionLockPrefix + session.UserId.ToString("D"));
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         if (!await IsActiveAsync(connection, transaction, session.UserId, cancellationToken))
         {
             return (new SessionAdmission.AccountUnavailable(), null);
+        }
+
+        // A password reset takes the same lock, so this sees either the old stamp before the reset or the new one.
+        if (session.CredentialStamp is { } stamp
+            && !await HasStampAsync(connection, transaction, session.UserId, stamp, cancellationToken))
+        {
+            return (new SessionAdmission.CredentialsChanged(), null);
         }
 
         Guid? replacedAuthorization = null;

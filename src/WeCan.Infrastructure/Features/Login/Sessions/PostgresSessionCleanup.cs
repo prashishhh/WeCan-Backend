@@ -8,8 +8,8 @@ using WeCan.Domain.Features.Login;
 namespace WeCan.Infrastructure.Features.Login.Sessions;
 
 /// <summary>
-/// Removes ended sessions 30 days after they ended, expired session selections, and token server entries that can no
-/// longer be used, through the cleanup role and OpenIddict's own pruning.
+/// Removes ended sessions 30 days after they ended, expired session selections, expired password reset tokens, and
+/// token server entries that can no longer be used, through the cleanup role and OpenIddict's own pruning.
 /// </summary>
 /// <remarks>
 /// OpenIddict prunes only tokens and authorizations created before the threshold that are no longer valid, so the
@@ -23,6 +23,9 @@ internal sealed class PostgresSessionCleanup(
 {
     // Expired and revoked token entries are kept this long, for investigating a reported misuse.
     private static readonly TimeSpan TokenRetention = TimeSpan.FromDays(14);
+
+    // Expired password reset tokens are removed after this grace period.
+    private static readonly TimeSpan ResetTokenGrace = TimeSpan.FromHours(1);
 
     public async Task<SessionCleanupReport> PurgeAsync(CancellationToken cancellationToken)
     {
@@ -49,8 +52,20 @@ internal sealed class PostgresSessionCleanup(
             selections = await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        // A reset token is useless once expired. It is kept one more hour so a request racing its expiry finishes.
+        long resetTokens;
+        await using (var command = dataSource.CreateCommand(
+                         "DELETE FROM wecan.password_reset_tokens WHERE expires_at < @threshold"))
+        {
+            command.Parameters.Add(new NpgsqlParameter("threshold", NpgsqlDbType.TimestampTz)
+            {
+                Value = (now - ResetTokenGrace).UtcDateTime
+            });
+            resetTokens = await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         var prunedTokens = await tokens.PruneAsync(now - TokenRetention, cancellationToken);
         var prunedAuthorizations = await authorizations.PruneAsync(now - TokenRetention, cancellationToken);
-        return new SessionCleanupReport(sessions, selections, prunedTokens, prunedAuthorizations);
+        return new SessionCleanupReport(sessions, selections, resetTokens, prunedTokens, prunedAuthorizations);
     }
 }

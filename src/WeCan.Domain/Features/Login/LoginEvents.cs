@@ -32,4 +32,24 @@ public static class LoginEvents
 
     /// <summary>A new-device email was accepted by the email provider. Records no address or device.</summary>
     public const string NewDeviceNotified = "session.new_device_notified";
+
+    /// <summary>
+    /// A password reset was requested for an email address or phone number. Holds the account identifier only when
+    /// an active account has that contact; a code was then sent to it.
+    /// </summary>
+    public const string PasswordResetRequested = "password.reset_requested";
+
+    /// <summary>A wrong reset code was entered for a live reset request.</summary>
+    public const string PasswordResetCodeRejected = "password.reset_code_rejected";
+
+    /// <summary>A reset code was accepted and a single-use reset token issued.</summary>
+    public const string PasswordResetVerified = "password.reset_verified";
+
+    /// <summary>A reset token set a new password. Every device of the account was signed out at the same time.</summary>
+    public const string PasswordResetCompleted = "password.reset";
+
+    /// <summary>
+    /// A password-changed notice was accepted by the email provider. Records no address.
+    /// </summary>
+    public const string PasswordChangedNotified = "password.changed_notified";
 }

@@ -26,10 +26,11 @@ public sealed class ReplaceDeviceHandler(IDeviceSessions sessions, DeviceAdmissi
             return new SignInResult.SelectionExpired();
         }
 
-        var userId = await sessions.ConsumeSelectionAsync(command.SelectionToken!, clock.GetUtcNow(),
+        var selection = await sessions.ConsumeSelectionAsync(command.SelectionToken!, clock.GetUtcNow(),
             cancellationToken);
-        return userId is { } account
-            ? await admission.AdmitAsync(account, command.Device, chosen, cancellationToken)
+        return selection is not null
+            ? await admission.AdmitAsync(selection.UserId, command.Device, chosen, selection.CredentialStamp,
+                cancellationToken)
             : new SignInResult.SelectionExpired();
     }
 }
