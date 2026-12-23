@@ -68,14 +68,14 @@ public sealed class RegistrationCompletionController(
     [HttpPost("complete", Name = "CompleteRegistration")]
     [Consumes("application/json")]
     [RequestSizeLimit(4096)]
-    [EndpointSummary("Set the password and create the account. The person signs in afterwards; no session is issued.")]
-    [EndpointDescription("Password: 15–128 characters, any characters, not on the blocked-password list. Every step is rechecked. Conflicts return step_required, consent_outdated, username_unavailable or identity_conflict; nothing is created. After success the registration token stops working.")]
+    [EndpointSummary("Set the password, if the sign-up has one, and create the account. The person signs in afterwards; no session is issued.")]
+    [EndpointDescription("Email and phone sign-ups send a password: 15–128 characters, any characters, not on the blocked-password list. Google and Apple sign-ups send an empty object and sign in through their provider; a password for one returns password_not_accepted. Every step is rechecked. Conflicts return step_required, consent_outdated, username_unavailable or identity_conflict; nothing is created. After success the registration token stops working.")]
     [ProducesResponseType<CompleteRegistrationResponse>(StatusCodes.Status201Created, "application/json")]
     public async Task<IActionResult> CompleteRegistrationAsync(CompleteRegistrationRequest request,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (Request.Query.Count != 0 || request.Password is null)
+        if (Request.Query.Count != 0)
         {
             return BadRequest();
         }
@@ -98,6 +98,8 @@ public sealed class RegistrationCompletionController(
             CompletionOutcome.ConsentOutdated => CodedProblem(StatusCodes.Status409Conflict, "consent_outdated"),
             CompletionOutcome.UsernameUnavailable => CodedProblem(StatusCodes.Status409Conflict, "username_unavailable"),
             CompletionOutcome.IdentityConflict => CodedProblem(StatusCodes.Status409Conflict, "identity_conflict"),
+            CompletionOutcome.PasswordNotAccepted => CodedProblem(StatusCodes.Status400BadRequest,
+                "password_not_accepted"),
             _ => throw new InvalidOperationException("Unexpected completion outcome.")
         };
     }

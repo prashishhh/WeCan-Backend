@@ -199,8 +199,8 @@
         "tags": [
           "RegistrationCompletion"
         ],
-        "summary": "Set the password and create the account. The person signs in afterwards; no session is issued.",
-        "description": "Password: 15\u2013128 characters, any characters, not on the blocked-password list. Every step is rechecked. Conflicts return step_required, consent_outdated, username_unavailable or identity_conflict; nothing is created. After success the registration token stops working.",
+        "summary": "Set the password, if the sign-up has one, and create the account. The person signs in afterwards; no session is issued.",
+        "description": "Email and phone sign-ups send a password: 15\u2013128 characters, any characters, not on the blocked-password list. Google and Apple sign-ups send an empty object and sign in through their provider; a password for one returns password_not_accepted. Every step is rechecked. Conflicts return step_required, consent_outdated, username_unavailable or identity_conflict; nothing is created. After success the registration token stops working.",
         "operationId": "CompleteRegistration",
         "requestBody": {
           "content": {
@@ -556,6 +556,102 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/registration/provider-handoff": {
+      "post": {
+        "tags": [
+          "RegistrationHandoff"
+        ],
+        "summary": "Exchange a Google or Apple sign-up code and the app\u0027s PKCE verifier for a 30-minute registration token.",
+        "description": "After a new person signs in with Google on the sign-in page, the browser returns to the app\u0027s registered return address with registration_code and state instead of an authorization code. The app checks state, then sends the code with the code_verifier of the same authorization request. The code works once and for 2 minutes; a wrong verifier also ends it. The token continues sign-up at personal details, username and consents, and completion takes no password. An unknown, used, expired or mismatched code returns 400 invalid_or_expired_code.",
+        "operationId": "RedeemRegistrationHandoff",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemRegistrationHandoffRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemRegistrationHandoffRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedeemRegistrationHandoffResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -1098,6 +1194,70 @@
             "Registration": []
           }
         ]
+      }
+    },
+    "/connect/callback/google": {
+      "get": {
+        "tags": [
+          "ExternalSignIn"
+        ],
+        "summary": "Receive the person back from Google and continue the sign-in.",
+        "description": "Google\u0027s redirect after sign-in, with code and state, or error when the person cancelled. The server exchanges the code with Google, checks the signed identity token, stores a single-use ticket valid for 5 minutes in an HTTP-only cookie and redirects to the authorization request that started the sign-in. That request signs in an account linked to the Google identity, starts a sign-up for a new person, or asks the person to sign in with their password when another account already uses the Google address. A cancelled or failed Google sign-in returns to the sign-in page, or shows a page asking the person to return to the app. Not called by the app. Returns 404 when Google sign-in is not configured.",
+        "operationId": "CompleteGoogleSignIn",
+        "responses": {
+          "302": {
+            "description": "Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
       }
     },
     "/api/v1/password-reset/start": {
@@ -1644,7 +1804,7 @@
           "SignIn"
         ],
         "summary": "Show the WeCan sign-in page for a valid authorization request.",
-        "description": "Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. With prompt=none the app is sent login_required, because signing in always needs the password.",
+        "description": "Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app\u0027s return address with registration_code and state instead of a code, and a Google address that another account already uses shows the page with a request to sign in with the password.",
         "operationId": "GetSignInPage",
         "responses": {
           "200": {
@@ -1659,6 +1819,16 @@
           },
           "302": {
             "description": "Found"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "404": {
             "description": "Not Found",
@@ -1706,7 +1876,7 @@
           "SignIn"
         ],
         "summary": "Sign in with an email address or phone number and a password from the sign-in page.",
-        "description": "Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. On success a device session starts and the browser is redirected to the app\u0027s registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403.",
+        "description": "Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google instead, when Google sign-in is configured, redirects the browser to Google; nothing typed is sent. On success a device session starts and the browser is redirected to the app\u0027s registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403.",
         "operationId": "SignIn",
         "requestBody": {
           "content": {
@@ -1724,6 +1894,9 @@
                     "type": "string"
                   },
                   "selection": {
+                    "type": "string"
+                  },
+                  "provider": {
                     "type": "string"
                   },
                   "session": {
@@ -1904,13 +2077,13 @@
         }
       },
       "CompleteRegistrationRequest": {
-        "required": [
-          "password"
-        ],
         "type": "object",
         "properties": {
           "password": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -2096,6 +2269,51 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "RedeemRegistrationHandoffRequest": {
+        "required": [
+          "registrationCode",
+          "codeVerifier"
+        ],
+        "type": "object",
+        "properties": {
+          "registrationCode": {
+            "type": "string"
+          },
+          "codeVerifier": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RedeemRegistrationHandoffResponse": {
+        "required": [
+          "status",
+          "nextStep",
+          "registrationToken",
+          "tokenExpiresAt",
+          "draftExpiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "nextStep": {
+            "type": "string"
+          },
+          "registrationToken": {
+            "type": "string"
+          },
+          "tokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "draftExpiresAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -2484,7 +2702,13 @@
       "name": "Registration"
     },
     {
+      "name": "RegistrationHandoff"
+    },
+    {
       "name": "RegistrationProfile"
+    },
+    {
+      "name": "ExternalSignIn"
     },
     {
       "name": "PasswordReset"

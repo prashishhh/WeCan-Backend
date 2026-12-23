@@ -27,6 +27,13 @@ internal sealed class RegistrationApi : IAsyncDisposable
         Environment.GetEnvironmentVariable("WECAN_TEST_WRITER")!);
 
     public RegistrationApi(System.Net.IPAddress? clientAddress = null, params (string Key, string Value)[] settings)
+        : this(clientAddress, services: null, settings)
+    {
+    }
+
+    /// <summary>A host with extra test services, such as a fake identity provider, registered last.</summary>
+    public RegistrationApi(System.Net.IPAddress? clientAddress, Action<IServiceCollection>? services,
+        (string Key, string Value)[] settings)
     {
         Root = ApiPolicyTests.CreateHost(clientAddress);
         foreach (var (key, value) in settings)
@@ -34,16 +41,22 @@ internal sealed class RegistrationApi : IAsyncDisposable
             Root = Root.WithWebHostBuilder(builder => builder.UseSetting(key, value));
         }
 
-        Host = Root.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        Host = Root.WithWebHostBuilder(builder => builder.ConfigureTestServices(collection =>
         {
-            services.AddSingleton<IVerificationCodeSender>(Sender);
-            services.AddSingleton<IWelcomeEmailSender>(Sender);
-            services.AddSingleton<INewDeviceEmailSender>(Sender);
-            services.AddSingleton<IPasswordResetEmailSender>(Sender);
-            services.AddSingleton<IPhoneCodeSender>(PhoneSender);
-            services.AddSingleton(new PhoneDeliverySettings(true, PhoneBudget));
-            services.AddSingleton<TimeProvider>(Clock);
+            Register(collection);
+            services?.Invoke(collection);
         }));
+    }
+
+    private void Register(IServiceCollection services)
+    {
+        services.AddSingleton<IVerificationCodeSender>(Sender);
+        services.AddSingleton<IWelcomeEmailSender>(Sender);
+        services.AddSingleton<INewDeviceEmailSender>(Sender);
+        services.AddSingleton<IPasswordResetEmailSender>(Sender);
+        services.AddSingleton<IPhoneCodeSender>(PhoneSender);
+        services.AddSingleton(new PhoneDeliverySettings(true, PhoneBudget));
+        services.AddSingleton<TimeProvider>(Clock);
     }
 
     /// <summary>The daily WhatsApp cap on the test host, high enough that only budget tests reach it.</summary>

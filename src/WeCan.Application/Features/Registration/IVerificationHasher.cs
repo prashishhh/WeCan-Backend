@@ -15,6 +15,12 @@ public interface IVerificationHasher
     /// <summary>Returns the verifier stored in place of a password reset token.</summary>
     byte[] PasswordResetTokenVerifier(string token);
 
+    /// <summary>Returns the verifier stored in place of a Google or Apple sign-in ticket.</summary>
+    byte[] ExternalTicketVerifier(string ticket);
+
+    /// <summary>Returns the verifier stored in place of a provider sign-up handoff code.</summary>
+    byte[] HandoffVerifier(string code);
+
     /// <summary>Returns the verifier stored in place of an idempotency key, bound to its operation.</summary>
     byte[] IdempotencyKey(string operation, string key);
 

@@ -35,7 +35,8 @@ internal static class TokenServerHost
             ["ConnectionStrings:WeCanTokenClients"] = Environment.GetEnvironmentVariable("WECAN_TEST_TOKEN_CLIENTS")!,
             ["ConnectionStrings:WeCanSessions"] = Environment.GetEnvironmentVariable("WECAN_TEST_SESSIONS")!,
             ["ConnectionStrings:WeCanSignIn"] = Environment.GetEnvironmentVariable("WECAN_TEST_SIGNIN")!,
-            ["ConnectionStrings:WeCanPasswordReset"] = Environment.GetEnvironmentVariable("WECAN_TEST_PASSWORD_RESET")!
+            ["ConnectionStrings:WeCanPasswordReset"] = Environment.GetEnvironmentVariable("WECAN_TEST_PASSWORD_RESET")!,
+            ["ConnectionStrings:WeCanExternalSignIn"] = Environment.GetEnvironmentVariable("WECAN_TEST_EXTERNAL_SIGNIN")!
         };
         foreach (var (key, value) in overrides)
         {

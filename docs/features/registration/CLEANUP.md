@@ -13,6 +13,8 @@ The API runs a cleanup pass when it starts and then every 15 minutes (`Registrat
 | Send record | 25 hours after sending | The daily send limit looks back 24 hours, so limits survive cleanup. |
 | Idempotency record | 1 hour after its 24-hour expiry | Replays stay available for the whole documented window. |
 | Security event | 180 days after it was recorded | The retention period in the requirements. |
+| Provider sign-in ticket | 1 hour after its 5-minute expiry | Expired tickets are never valid again ([GOOGLE_SIGN_IN.md](../login/GOOGLE_SIGN_IN.md)). |
+| Sign-up handoff code | 1 hour after its 2-minute expiry, or with its draft | Expired codes are never valid again. |
 
 Each batch removes at most 1,000 rows in its own short transaction, and a pass stops after 100 batches per kind of record, so a backlog never holds long locks. Each batch first tries a transaction-level advisory lock (`wecan:registration-cleanup`). A server that finds it taken stops its pass, so several servers never repeat each other's work, and a lock can never be left behind. A failed pass is logged with the exception type only and retried at the next interval; it never stops the API. The cleanup pool holds at most two connections. `RegistrationCleanup:Enabled=false` turns the job off; only the test hosts use it, and production must leave it unset.
 

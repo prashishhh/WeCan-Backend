@@ -5,6 +5,7 @@
     <ProjectReference Include="../WeCan.Infrastructure/WeCan.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="OpenIddict.Client.AspNetCore" />
     <PackageReference Include="OpenIddict.Server.AspNetCore" />
   </ItemGroup>
 </Project>

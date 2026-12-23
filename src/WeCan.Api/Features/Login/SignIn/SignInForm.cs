@@ -27,6 +27,13 @@ public sealed class SignInForm
     [FromForm(Name = "selection")]
     public string? Selection { get; init; }
 
+    /// <summary>
+    /// The provider button: <c>google</c> to sign in with Google instead of a password. Sent from a form of its own,
+    /// so no typed value travels with it.
+    /// </summary>
+    [FromForm(Name = "provider")]
+    public string? Provider { get; init; }
+
     /// <summary>On the device-limit page: the session chosen to sign out.</summary>
     [FromForm(Name = "session")]
     public Guid? Session { get; init; }

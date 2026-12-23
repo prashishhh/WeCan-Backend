@@ -95,7 +95,14 @@ public sealed class CompleteRegistrationTests
             await AssertProblemAsync(rejected, HttpStatusCode.BadRequest, code);
         }
 
-        foreach (var input in new[] { "{}", """{"password":null}""",
+        // The password may be left out only by a Google or Apple sign-up; an email sign-up without one is too short.
+        foreach (var input in new[] { "{}", """{"password":null}""" })
+        {
+            using var withoutPassword = await PostAsync(client, Complete, input);
+            await AssertProblemAsync(withoutPassword, HttpStatusCode.BadRequest, "password_too_short");
+        }
+
+        foreach (var input in new[] {
             $$"""{"password":"{{StrongPassword}}","emailConfirmed":true}""",
             $$"""{"password":"{{StrongPassword}}","username":"admin"}""" })
         {

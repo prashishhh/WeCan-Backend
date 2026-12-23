@@ -1,0 +1,229 @@
+using System.Text;
+using WeCan.Application.Features.Login.CompleteGoogleSignIn;
+using WeCan.Application.Features.Login.ExternalSignIn;
+using WeCan.Application.Features.Login.SignIn;
+using WeCan.Application.Features.Registration.RedeemRegistrationHandoff;
+using WeCan.Domain.Features.Login;
+using Xunit;
+using Hasher = WeCan.Application.Tests.RegistrationFakes.Hasher;
+
+namespace WeCan.Application.Tests;
+
+public sealed class ExternalSignInHandlerTests
+{
+    private const string Challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+    private const string Verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+    private static readonly Guid UserId = Guid.Parse("0b1c2d3e-4f50-4a61-8b72-9c83d4e5f601");
+    private static readonly byte[] Binding = new byte[32];
+    private static readonly SignInDevice Device = new("wecan-app", ["profile:read"], "iPhone");
+    private static readonly ExternalIdentity Identity = new(ExternalProvider.Google, "google-subject", "a@example.invalid");
+
+    private sealed class Tickets(ExternalIdentity? identity = null) : IExternalSignInTickets
+    {
+        public List<NewExternalTicket> Created { get; } = [];
+        public List<(byte[] Verifier, byte[] Binding)> Consumed { get; } = [];
+
+        public Task CreateAsync(NewExternalTicket ticket, CancellationToken cancellationToken)
+        {
+            Created.Add(ticket);
+            return Task.CompletedTask;
+        }
+
+        public Task<ExternalIdentity?> ConsumeAsync(byte[] ticketVerifier, byte[] requestBinding, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            Consumed.Add((ticketVerifier, requestBinding));
+            return Task.FromResult(identity);
+        }
+    }
+
+    private sealed class Accounts(ExternalResolution resolution) : IExternalAccounts
+    {
+        public List<(ExternalIdentity Identity, ProviderSignUp SignUp)> Resolved { get; } = [];
+
+        public Task<ExternalResolution> ResolveAsync(ExternalIdentity identity, ProviderSignUp signUp,
+            CancellationToken cancellationToken)
+        {
+            Resolved.Add((identity, signUp));
+            return Task.FromResult(resolution);
+        }
+    }
+
+    private sealed class Events : ILoginEvents
+    {
+        public List<(string Type, Guid? User)> Recorded { get; } = [];
+
+        public Task RecordAsync(string eventType, Guid? userId, DateTimeOffset occurredAt,
+            CancellationToken cancellationToken)
+        {
+            Recorded.Add((eventType, userId));
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class Handoffs(HandoffOutcome outcome) : IRegistrationHandoffs
+    {
+        public List<HandoffAttempt> Attempts { get; } = [];
+
+        public Task<HandoffOutcome> RedeemAsync(HandoffAttempt attempt, CancellationToken cancellationToken)
+        {
+            Attempts.Add(attempt);
+            return Task.FromResult(outcome);
+        }
+    }
+
+    private static ExternalSignInHandler Handler(Tickets tickets, Accounts accounts, Events events,
+        DeviceSessionFakes.Sessions? sessions = null)
+    {
+        var clock = new RegistrationFakes.Clock();
+        return new ExternalSignInHandler(tickets, accounts, new Hasher(), events,
+            DeviceSessionFakes.Admission(sessions ?? new DeviceSessionFakes.Sessions(), events, clock), clock);
+    }
+
+    private static ExternalSignInCommand Command(string? ticket = null, string? challenge = Challenge) =>
+        new(ticket ?? ExternalSignInRules.GenerateSecret(), Binding, challenge, Device);
+
+    [Fact]
+    public async Task ALinkedIdentityGoesThroughDeviceAdmissionAsync()
+    {
+        var sessions = new DeviceSessionFakes.Sessions();
+        var events = new Events();
+        var ticket = ExternalSignInRules.GenerateSecret();
+        var tickets = new Tickets(Identity);
+
+        var result = await Handler(tickets, new Accounts(new ExternalResolution.Linked(UserId)), events, sessions)
+            .HandleAsync(Command(ticket), CancellationToken.None);
+
+        var account = Assert.IsType<ExternalSignInResult.Account>(result);
+        Assert.IsType<SignInResult.SignedIn>(account.Admission);
+        Assert.Equal(UserId, Assert.Single(sessions.Admitted).UserId);
+        Assert.Equal(Encoding.UTF8.GetBytes("ticket:" + ticket), Assert.Single(tickets.Consumed).Verifier);
+        Assert.Contains((LoginEvents.ExternalAuthenticated, (Guid?)UserId), events.Recorded);
+    }
+
+    [Fact]
+    public async Task ANewIdentityGetsAHandoffCodeBoundToTheChallengeAsync()
+    {
+        var accounts = new Accounts(new ExternalResolution.SignUpStarted(false));
+
+        var result = await Handler(new Tickets(Identity), accounts, new Events())
+            .HandleAsync(Command(), CancellationToken.None);
+
+        var signUp = Assert.IsType<ExternalSignInResult.SignUp>(result);
+        Assert.True(ExternalSignInRules.IsWellFormedSecret(signUp.HandoffCode));
+        var (identity, request) = Assert.Single(accounts.Resolved);
+        Assert.Equal(Identity, identity);
+        Assert.Equal(Challenge, request.CodeChallenge);
+        Assert.Equal(Encoding.UTF8.GetBytes("handoff:" + signUp.HandoffCode), request.HandoffVerifier);
+        Assert.DoesNotContain(signUp.HandoffCode, signUp.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnAddressInUseIsRecordedWithoutAnAccountAsync()
+    {
+        var events = new Events();
+        var result = await Handler(new Tickets(Identity), new Accounts(new ExternalResolution.AddressInUse()), events)
+            .HandleAsync(Command(), CancellationToken.None);
+
+        Assert.IsType<ExternalSignInResult.AddressInUse>(result);
+        Assert.Equal([(LoginEvents.ExternalAddressInUse, (Guid?)null)], events.Recorded);
+    }
+
+    [Theory]
+    [InlineData(null, Challenge)]
+    [InlineData("short", Challenge)]
+    [InlineData("valid", null)]
+    [InlineData("valid", "too-short")]
+    public async Task MalformedInputNeverReachesTheStoresAsync(string? ticket, string? challenge)
+    {
+        var tickets = new Tickets(Identity);
+        var accounts = new Accounts(new ExternalResolution.SignUpStarted(false));
+        var command = new ExternalSignInCommand(ticket == "valid" ? ExternalSignInRules.GenerateSecret() : ticket,
+            Binding, challenge, Device);
+
+        var result = await Handler(tickets, accounts, new Events()).HandleAsync(command, CancellationToken.None);
+
+        Assert.IsType<ExternalSignInResult.TicketRejected>(result);
+        Assert.Empty(tickets.Consumed);
+        Assert.Empty(accounts.Resolved);
+    }
+
+    [Fact]
+    public async Task AnUnknownTicketResolvesNothingAsync()
+    {
+        var accounts = new Accounts(new ExternalResolution.Linked(UserId));
+        var result = await Handler(new Tickets(identity: null), accounts, new Events())
+            .HandleAsync(Command(), CancellationToken.None);
+
+        Assert.IsType<ExternalSignInResult.TicketRejected>(result);
+        Assert.Empty(accounts.Resolved);
+    }
+
+    [Theory]
+    [InlineData("a@example.invalid", true, "a@example.invalid")]
+    [InlineData("a@example.invalid", false, null)]
+    [InlineData("not an address", true, null)]
+    [InlineData(null, true, null)]
+    public async Task OnlyAVerifiedAddressIsKeptAsync(string? email, bool verified, string? kept)
+    {
+        var tickets = new Tickets();
+        var result = await new CompleteGoogleSignInHandler(tickets, new Hasher(), new RegistrationFakes.Clock())
+            .HandleAsync(new CompleteGoogleSignInCommand("google-subject", email, verified, Binding),
+                CancellationToken.None);
+
+        var accepted = Assert.IsType<CompleteGoogleSignInResult.Accepted>(result);
+        var ticket = Assert.Single(tickets.Created);
+        Assert.Equal(new ExternalIdentity(ExternalProvider.Google, "google-subject", kept), ticket.Identity);
+        Assert.Equal(Encoding.UTF8.GetBytes("ticket:" + accepted.Ticket), ticket.TicketVerifier);
+        Assert.Equal(RegistrationFakes.Now + ExternalSignInRules.TicketLifetime, ticket.ExpiresAt);
+        Assert.Same(Binding, ticket.RequestBinding);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("subject with spaces")]
+    public async Task AnUnusableSubjectStoresNoTicketAsync(string? subject)
+    {
+        var tickets = new Tickets();
+        var result = await new CompleteGoogleSignInHandler(tickets, new Hasher(), new RegistrationFakes.Clock())
+            .HandleAsync(new CompleteGoogleSignInCommand(subject, null, false, Binding), CancellationToken.None);
+
+        Assert.IsType<CompleteGoogleSignInResult.Invalid>(result);
+        Assert.Empty(tickets.Created);
+    }
+
+    [Fact]
+    public async Task ARedeemedHandoffIssuesAHashedTokenAsync()
+    {
+        var handoffs = new Handoffs(new HandoffOutcome.Redeemed(RegistrationFakes.Now.AddMinutes(30),
+            RegistrationFakes.Now.AddHours(24)));
+        var code = ExternalSignInRules.GenerateSecret();
+
+        var result = await new RedeemRegistrationHandoffHandler(handoffs, new Hasher(), new RegistrationFakes.Clock())
+            .HandleAsync(new RedeemRegistrationHandoffCommand(code, Verifier), CancellationToken.None);
+
+        var redeemed = Assert.IsType<RedeemRegistrationHandoffResult.Redeemed>(result);
+        var attempt = Assert.Single(handoffs.Attempts);
+        Assert.Equal(Encoding.UTF8.GetBytes("handoff:" + code), attempt.HandoffVerifier);
+        Assert.Equal(Encoding.UTF8.GetBytes("token:" + redeemed.RegistrationToken), attempt.TokenVerifier);
+        Assert.Equal(Verifier, attempt.CodeVerifier);
+        Assert.DoesNotContain(Verifier, attempt.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null, Verifier)]
+    [InlineData("short", Verifier)]
+    [InlineData("valid", null)]
+    [InlineData("valid", "short")]
+    public async Task AMalformedHandoffNeverReachesTheStoreAsync(string? code, string? verifier)
+    {
+        var handoffs = new Handoffs(new HandoffOutcome.Rejected());
+        var result = await new RedeemRegistrationHandoffHandler(handoffs, new Hasher(), new RegistrationFakes.Clock())
+            .HandleAsync(new RedeemRegistrationHandoffCommand(code == "valid" ? ExternalSignInRules.GenerateSecret()
+                : code, verifier), CancellationToken.None);
+
+        Assert.IsType<RedeemRegistrationHandoffResult.Invalid>(result);
+        Assert.Empty(handoffs.Attempts);
+    }
+}

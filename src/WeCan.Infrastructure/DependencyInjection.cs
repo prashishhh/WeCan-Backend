@@ -10,6 +10,7 @@ using OpenIddict.Validation.AspNetCore;
 using WeCan.Application.Failures;
 using WeCan.Application.Features.Login.Cleanup;
 using WeCan.Application.Features.Login.CompletePasswordReset;
+using WeCan.Application.Features.Login.ExternalSignIn;
 using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignIn;
@@ -19,6 +20,7 @@ using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.Cleanup;
 using WeCan.Application.Features.Registration.CompleteRegistration;
 using WeCan.Application.Features.Registration.GetRegistrationProgress;
+using WeCan.Application.Features.Registration.RedeemRegistrationHandoff;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.StartRegistration;
@@ -26,12 +28,14 @@ using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure.Failures;
+using WeCan.Infrastructure.Features.Login.ExternalSignIn;
 using WeCan.Infrastructure.Features.Login.PasswordReset;
 using WeCan.Infrastructure.Features.Login.Sessions;
 using WeCan.Infrastructure.Features.Login.SignIn;
 using WeCan.Infrastructure.Features.Registration;
 using WeCan.Infrastructure.Features.Registration.Cleanup;
 using WeCan.Infrastructure.Features.Registration.CompleteRegistration;
+using WeCan.Infrastructure.Features.Registration.RedeemRegistrationHandoff;
 using WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
 using WeCan.Infrastructure.Features.Registration.SaveRegistrationConsents;
 using WeCan.Infrastructure.Features.Registration.StartRegistration;
@@ -58,6 +62,13 @@ public static class DependencyInjection
     internal const string SignInDatabase = "sign-in";
     internal const string SessionsDatabase = "sessions";
     internal const string PasswordResetDatabase = "password-reset";
+    internal const string ExternalSignInDatabase = "external-sign-in";
+
+    /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
+    public const string GoogleCallbackPath = "connect/callback/google";
+
+    /// <summary>The provider name the Google registration uses, and the name stored in account links.</summary>
+    public const string GoogleProviderName = "Google";
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString,
         string? passwordBlocklistPath = null)
@@ -387,6 +398,88 @@ public static class DependencyInjection
                 validation.AddAudiences(settings.Audience)
                     .AddEventHandler(RequireLiveSession.Descriptor);
             });
+        return services;
+    }
+
+    /// <summary>
+    /// Registers sign-in with Google and the stores of provider sign-in on their own database role, which reads
+    /// account links and verified addresses, starts provider sign-up drafts and issues their registration tokens,
+    /// but cannot create accounts or links. Requires <see cref="AddTokenServer"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The OpenIddict client talks to Google on the server, so the client secret never reaches the app. It uses the
+    /// authorization code flow with PKCE and a nonce, checks Google's signed identity token against the keys Google
+    /// publishes, and protects its state with the token server's keys, so any server behind a load balancer can
+    /// finish a sign-in that another started.
+    /// </para>
+    /// <para>
+    /// Google is offered only when both its client identifier and secret are configured. Without them the client
+    /// still runs, so the callback answers, but no registration exists and no sign-in can start.
+    /// </para>
+    /// </remarks>
+    /// <param name="services">The service collection.</param>
+    /// <param name="google">The <c>Google</c> configuration section, with <c>ClientId</c> and <c>ClientSecret</c>.</param>
+    /// <param name="tokenServer">The <c>TokenServer</c> configuration section.</param>
+    /// <param name="audience">The API audience, read with the token server settings.</param>
+    /// <param name="connectionString">Connection string for the external sign-in database role.</param>
+    /// <param name="development">Whether the host runs in Development, which allows a plain-HTTP loopback issuer.</param>
+    public static IServiceCollection AddExternalSignIn(this IServiceCollection services, IConfigurationSection google,
+        IConfigurationSection tokenServer, string? audience, string connectionString, bool development)
+    {
+        ArgumentNullException.ThrowIfNull(google);
+        var settings = TokenServerSettings.Read(tokenServer, audience, development);
+        var clientId = google["ClientId"];
+        var clientSecret = google["ClientSecret"];
+        if (string.IsNullOrWhiteSpace(clientId) != string.IsNullOrWhiteSpace(clientSecret))
+        {
+            // Half a configuration is a mistake, never a choice to turn Google off.
+            throw new InvalidOperationException("Configure both Google:ClientId and Google:ClientSecret, or neither.");
+        }
+
+        var googleEnabled = !string.IsNullOrWhiteSpace(clientId);
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(ExternalSignInDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddSingleton(new ExternalSignInAvailability(googleEnabled));
+        services.AddScoped<IExternalSignInTickets, PostgresExternalSignInTickets>();
+        services.AddScoped<IExternalAccounts, PostgresExternalAccounts>();
+        services.AddScoped<IRegistrationHandoffs, PostgresRegistrationHandoffs>();
+
+        services.AddOpenIddict().AddClient(client =>
+        {
+            client.AllowAuthorizationCodeFlow()
+                .SetRedirectionEndpointUris(GoogleCallbackPath)
+                .AddSigningKey(settings.SigningKey)
+                .AddEncryptionKey(settings.EncryptionKey);
+
+            // The callback continues to the API's own action, which turns the result into a one-time ticket.
+            // Errors, such as the person cancelling at Google, reach it too, so the person gets a page to return
+            // to the app instead of a bare error.
+            var aspNetCore = client.UseAspNetCore()
+                .EnableRedirectionEndpointPassthrough()
+                .EnableErrorPassthrough()
+                // Sign-ins are started only through the OpenIddict scheme, so no scheme per provider is needed.
+                .DisableAutomaticAuthenticationSchemeForwarding();
+            if (development && settings.Issuer.Scheme == Uri.UriSchemeHttp)
+            {
+                aspNetCore.DisableTransportSecurityRequirement();
+            }
+
+            client.UseSystemNetHttp();
+            if (googleEnabled)
+            {
+                // The maintained Google integration knows Google's issuer quirks and endpoints. Only the address
+                // scope is asked for: the person types their own name in the app.
+                client.UseWebProviders().AddGoogle(provider => provider
+                    .SetClientId(clientId!)
+                    .SetClientSecret(clientSecret!)
+                    .SetRedirectUri(new Uri(settings.Issuer, GoogleCallbackPath))
+                    .SetProviderName(GoogleProviderName)
+                    .AddScopes(OpenIddictConstants.Scopes.Email)
+                    // Shared phones are common: Google always asks which account to use.
+                    .SetPrompt("select_account"));
+            }
+        });
         return services;
     }
 

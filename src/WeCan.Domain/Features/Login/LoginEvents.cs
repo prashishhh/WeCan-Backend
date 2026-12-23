@@ -52,4 +52,16 @@ public static class LoginEvents
     /// A password-changed notice was accepted by the email provider. Records no address.
     /// </summary>
     public const string PasswordChangedNotified = "password.changed_notified";
+
+    /// <summary>
+    /// Google or Apple confirmed a person, and the sign-in returned to its authorization request. Holds the account
+    /// identifier when the provider identity is linked to one. Records no provider identifier or address.
+    /// </summary>
+    public const string ExternalAuthenticated = "login.external_authenticated";
+
+    /// <summary>
+    /// A provider identity without a linked account brought a verified address that an account already has. Nothing
+    /// was linked: the person signs in to that account first. Records no address.
+    /// </summary>
+    public const string ExternalAddressInUse = "login.external_address_in_use";
 }

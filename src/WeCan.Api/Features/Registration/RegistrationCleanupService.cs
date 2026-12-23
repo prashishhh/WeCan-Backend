@@ -37,7 +37,8 @@ internal sealed partial class RegistrationCleanupService(IServiceScopeFactory sc
             else
             {
                 LogCompleted(logger, report.Drafts, report.Tokens, report.Challenges, report.Sends,
-                    report.IdempotencyRecords, report.SecurityEvents, report.RateLimitWindows);
+                    report.IdempotencyRecords, report.SecurityEvents, report.RateLimitWindows, report.SignInTickets,
+                    report.Handoffs);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -55,9 +56,9 @@ internal sealed partial class RegistrationCleanupService(IServiceScopeFactory sc
     [LoggerMessage(Level = LogLevel.Debug, Message = "Registration cleanup skipped: another server is running it.")]
     private static partial void LogSkipped(ILogger logger);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Registration cleanup removed {Drafts} drafts, {Tokens} tokens, {Challenges} codes, {Sends} send records, {IdempotencyRecords} idempotency records, {SecurityEvents} security events and {RateLimitWindows} rate-limit windows.")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Registration cleanup removed {Drafts} drafts, {Tokens} tokens, {Challenges} codes, {Sends} send records, {IdempotencyRecords} idempotency records, {SecurityEvents} security events, {RateLimitWindows} rate-limit windows, {SignInTickets} provider sign-in tickets and {Handoffs} sign-up handoff codes.")]
     private static partial void LogCompleted(ILogger logger, int drafts, int tokens, int challenges, int sends,
-        int idempotencyRecords, int securityEvents, int rateLimitWindows);
+        int idempotencyRecords, int securityEvents, int rateLimitWindows, int signInTickets, int handoffs);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Registration cleanup failed with {ExceptionType}. It runs again at the next interval.")]
     private static partial void LogFailed(ILogger logger, string exceptionType);
