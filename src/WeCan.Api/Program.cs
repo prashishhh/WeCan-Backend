@@ -95,6 +95,7 @@ builder.Services.AddPhoneDelivery(builder.Configuration["WhatsApp:AccessToken"],
     builder.Configuration["WhatsApp:TemplateLanguage"], builder.Configuration["WhatsApp:ApiVersion"],
     builder.Configuration["WhatsApp:DailyMessageLimit"]);
 builder.Services.AddScoped<PhoneCodeDelivery>();
+builder.Services.AddScoped<RegistrationCodeDelivery>();
 // The authorization server (decision 0003) stays off unless enabled, and then refuses to start without its keys,
 // issuer, app return addresses and database roles.
 var tokenServer = builder.Configuration.GetValue("TokenServer:Enabled", defaultValue: false);

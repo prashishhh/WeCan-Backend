@@ -21,7 +21,7 @@ internal sealed class PostgresRegistrationVerifications(
 {
     // The newest live code of a live, unverified draft. Resend invalidates older codes, so there is at most one.
     private const string LiveChallenge = """
-        SELECT c.id, c.destination_key, c.code_verifier, p.destination, p.expires_at
+        SELECT c.id, c.destination_key, c.code_verifier, p.method, p.destination, p.expires_at
         FROM wecan.pending_registrations p
         JOIN wecan.verification_challenges c ON c.pending_registration_id = p.id AND c.purpose = @purpose
         WHERE p.id = @id AND p.verified_at IS NULL AND p.expires_at > @now
@@ -71,9 +71,8 @@ internal sealed class PostgresRegistrationVerifications(
             await consume.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        var email = EmailDestination.TryCreate(challenge.Destination)
-            ?? throw new InvalidOperationException("A stored draft holds an unusable address.");
-        if (await AccountExistsAsync(connection, transaction, email.LookupKey, cancellationToken))
+        if (await AccountExistsAsync(connection, transaction, challenge.Method, challenge.Destination,
+                cancellationToken))
         {
             await transaction.CommitAsync(cancellationToken);
             return new VerificationOutcome.AccountExists();
@@ -113,8 +112,8 @@ internal sealed class PostgresRegistrationVerifications(
         return new VerificationOutcome.Verified(earlier is not null, tokenExpiresAt, draftExpiresAt);
     }
 
-    private sealed record Challenge(Guid Id, byte[] DestinationKey, byte[] CodeVerifier, string Destination,
-        DateTimeOffset DraftExpiresAt);
+    private sealed record Challenge(Guid Id, byte[] DestinationKey, byte[] CodeVerifier, RegistrationMethod Method,
+        string Destination, DateTimeOffset DraftExpiresAt);
 
     private static async Task<Challenge?> ReadChallengeAsync(NpgsqlConnection connection,
         NpgsqlTransaction transaction, Guid registrationId, DateTimeOffset now, CancellationToken cancellationToken)
@@ -133,8 +132,9 @@ internal sealed class PostgresRegistrationVerifications(
             await reader.GetFieldValueAsync<Guid>(0, cancellationToken),
             await reader.GetFieldValueAsync<byte[]>(1, cancellationToken),
             await reader.GetFieldValueAsync<byte[]>(2, cancellationToken),
-            await reader.GetFieldValueAsync<string>(3, cancellationToken),
-            await reader.GetFieldValueAsync<DateTimeOffset>(4, cancellationToken));
+            (RegistrationMethod)await reader.GetFieldValueAsync<short>(3, cancellationToken),
+            await reader.GetFieldValueAsync<string>(4, cancellationToken),
+            await reader.GetFieldValueAsync<DateTimeOffset>(5, cancellationToken));
     }
 
     // Counts a wrong guess. The guess that reaches the limit also ends the code.
@@ -153,13 +153,22 @@ internal sealed class PostgresRegistrationVerifications(
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    // Identity stores normalized emails in upper case, the same form as the lookup key.
+    // Matches the stored form of each method: Identity keeps normalized emails in upper case, the same form as the
+    // email lookup key, and phone numbers in the same E.164 form as the draft.
     private static async Task<bool> AccountExistsAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
-        string lookupKey, CancellationToken cancellationToken)
+        RegistrationMethod method, string destination, CancellationToken cancellationToken)
     {
-        await using var command = new NpgsqlCommand(
-            "SELECT EXISTS (SELECT FROM wecan.users WHERE normalized_email = @email)", connection, transaction);
-        command.Add("email", NpgsqlDbType.Varchar, lookupKey);
+        var (sql, value) = method switch
+        {
+            RegistrationMethod.Email => ("SELECT EXISTS (SELECT FROM wecan.users WHERE normalized_email = @value)",
+                (EmailDestination.TryCreate(destination)
+                    ?? throw new InvalidOperationException("A stored draft holds an unusable address.")).LookupKey),
+            RegistrationMethod.Phone => ("SELECT EXISTS (SELECT FROM wecan.users WHERE phone_number = @value)",
+                destination),
+            _ => throw new InvalidOperationException("Only email and phone drafts receive codes.")
+        };
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        command.Add("value", NpgsqlDbType.Text, value);
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 

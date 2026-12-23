@@ -38,11 +38,17 @@ internal sealed class RegistrationApi : IAsyncDisposable
             services.AddSingleton<IVerificationCodeSender>(Sender);
             services.AddSingleton<IWelcomeEmailSender>(Sender);
             services.AddSingleton<INewDeviceEmailSender>(Sender);
+            services.AddSingleton<IPhoneCodeSender>(PhoneSender);
+            services.AddSingleton(new PhoneDeliverySettings(true, PhoneBudget));
             services.AddSingleton<TimeProvider>(Clock);
         }));
     }
 
+    /// <summary>The daily WhatsApp cap on the test host, high enough that only budget tests reach it.</summary>
+    public const int PhoneBudget = 100_000;
+
     public RecordingSender Sender { get; } = new();
+    public RecordingPhoneSender PhoneSender { get; } = new();
     public ManualClock Clock { get; } = new(new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero));
 
     /// <summary>The host as configured for production, with the default sender that never delivers.</summary>
@@ -95,6 +101,26 @@ internal sealed class RegistrationApi : IAsyncDisposable
             string.Equals(sent.Email, email, StringComparison.OrdinalIgnoreCase)).Code;
     }
 
+    internal sealed class RecordingPhoneSender : IPhoneCodeSender
+    {
+        public ConcurrentQueue<(string Number, string Code)> Sent { get; } = new();
+        public bool Available { get; set; } = true;
+
+        public Task<bool> SendVerificationCodeAsync(string phoneNumber, string code,
+            CancellationToken cancellationToken)
+        {
+            if (Available)
+            {
+                Sent.Enqueue((phoneNumber, code));
+            }
+
+            return Task.FromResult(Available);
+        }
+
+        /// <summary>The code most recently sent to an E.164 number.</summary>
+        public string LastCodeFor(string number) => Sent.Last(sent => sent.Number == number).Code;
+    }
+
     internal sealed class ManualClock(DateTimeOffset start) : TimeProvider
     {
         private DateTimeOffset now = start;
@@ -103,6 +129,11 @@ internal sealed class RegistrationApi : IAsyncDisposable
     }
 
     public static string NewAddress(string prefix = "Person") => $"{prefix}.{Guid.NewGuid():N}@Example.COM";
+
+    /// <summary>A fresh Nepal mobile number in E.164 form, inside a range numbering plans treat as mobile.</summary>
+    public static string NewPhone() =>
+        "+977984" + System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 10_000_000)
+            .ToString("D7", System.Globalization.CultureInfo.InvariantCulture);
 
     public static async Task<HttpResponseMessage> PostAsync(HttpClient client, string route, string json,
         string? idempotencyKey = null, CancellationToken cancellationToken = default)
@@ -123,6 +154,11 @@ internal sealed class RegistrationApi : IAsyncDisposable
         CancellationToken cancellationToken = default) =>
         PostAsync(client, StartRoute, new JsonObject { ["method"] = "email", ["email"] = email }.ToJsonString(),
             idempotencyKey, cancellationToken);
+
+    public static Task<HttpResponseMessage> StartPhoneAsync(HttpClient client, string phoneNumber,
+        string? idempotencyKey = null) =>
+        PostAsync(client, StartRoute,
+            new JsonObject { ["method"] = "phone", ["phoneNumber"] = phoneNumber }.ToJsonString(), idempotencyKey);
 
     public static Task<HttpResponseMessage> VerifyAsync(HttpClient client, Guid registrationId, string otp) =>
         PostAsync(client, VerifyRoute,

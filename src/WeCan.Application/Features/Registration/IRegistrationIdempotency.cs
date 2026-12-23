@@ -1,3 +1,5 @@
+using WeCan.Domain.Features.Registration;
+
 namespace WeCan.Application.Features.Registration;
 
 /// <summary>
@@ -21,8 +23,8 @@ public interface IRegistrationIdempotency
 }
 
 /// <summary>The public values of an accepted send, as replayed for a retried request.</summary>
-public sealed record AcceptedSend(Guid RegistrationId, string MaskedDestination, DateTimeOffset CodeExpiresAt,
-    DateTimeOffset ResendAvailableAt);
+public sealed record AcceptedSend(Guid RegistrationId, string MaskedDestination, DeliveryChannel Channel,
+    DateTimeOffset CodeExpiresAt, DateTimeOffset ResendAvailableAt);
 
 /// <summary>The state of an idempotency key at the time of a request.</summary>
 public abstract record IdempotencyClaim

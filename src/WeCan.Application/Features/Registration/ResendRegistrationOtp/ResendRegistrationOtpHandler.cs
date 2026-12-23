@@ -4,7 +4,8 @@ using WeCan.Domain.Features.Registration;
 namespace WeCan.Application.Features.Registration.ResendRegistrationOtp;
 
 /// <summary>
-/// Sends a fresh code to the address already stored in an unverified draft. Earlier codes stop working.
+/// Sends a fresh code to the destination already stored in an unverified draft, over the same channel. Earlier codes
+/// stop working.
 /// </summary>
 /// <remarks>
 /// The destination always comes from the draft, never from the request. Resends share the send quota with starts,
@@ -13,7 +14,7 @@ namespace WeCan.Application.Features.Registration.ResendRegistrationOtp;
 public sealed class ResendRegistrationOtpHandler(
     IRegistrationResends resends,
     IVerificationHasher hasher,
-    IVerificationCodeSender sender,
+    RegistrationCodeDelivery delivery,
     IdempotentSends idempotency,
     TimeProvider clock)
 {
@@ -51,16 +52,16 @@ public sealed class ResendRegistrationOtpHandler(
                 return new SendCodeResult.RateLimited(limited.RetryAfter);
         }
 
-        var destination = ((ResendOutcome.Replaced)outcome).Destination;
-        var email = EmailDestination.TryCreate(destination)
-            ?? throw new InvalidOperationException("A stored draft holds an unusable address.");
+        var replaced = (ResendOutcome.Replaced)outcome;
+        var destination = delivery.FromDraft(replaced.Method, replaced.Destination);
 
         // Committed before sending: a delivery failure still counts toward the quota.
-        if (!await sender.SendRegistrationCodeAsync(email.Address, code, OneTimeCode.Lifetime, cancellationToken))
+        if (!await delivery.SendAsync(destination, code, cancellationToken))
         {
             return new SendCodeResult.DeliveryUnavailable();
         }
 
-        return new SendCodeResult.Accepted(registrationId, email.Masked, OneTimeCode.Lifetime, SendQuota.Cooldown);
+        return new SendCodeResult.Accepted(registrationId, destination.Masked, destination.Channel,
+            OneTimeCode.Lifetime, SendQuota.Cooldown);
     }
 }

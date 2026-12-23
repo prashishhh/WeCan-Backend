@@ -28,12 +28,15 @@ public abstract record CompletionOutcome
     /// <summary>The saved username was taken or held since it was chosen. Other saved steps remain.</summary>
     public sealed record UsernameUnavailable : CompletionOutcome;
 
-    /// <summary>The verified email now belongs to another account.</summary>
+    /// <summary>The verified email address or phone number now belongs to another account.</summary>
     public sealed record IdentityConflict : CompletionOutcome;
 
     /// <summary>The password does not meet the published rules. Nothing was saved.</summary>
     public sealed record PasswordRejected(PasswordProblem Problem) : CompletionOutcome;
 
-    /// <summary>The account exists. The draft and its credential are gone.</summary>
-    public sealed record Completed(Guid AccountId, string Email, string Username) : CompletionOutcome;
+    /// <summary>
+    /// The account exists. The draft and its credential are gone. <paramref name="Email"/> is the verified address of
+    /// an email sign-up and null for a phone sign-up, which has no address to welcome.
+    /// </summary>
+    public sealed record Completed(Guid AccountId, string? Email, string Username) : CompletionOutcome;
 }

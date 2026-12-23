@@ -1,5 +1,7 @@
 using System.Text;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.RateLimiting;
+using WeCan.Domain.Features.Registration;
 
 namespace WeCan.Application.Tests;
 
@@ -35,6 +37,55 @@ internal static class RegistrationFakes
             Sent.Add((email, code));
             return Task.FromResult(available);
         }
+    }
+
+    public sealed class PhoneSender(bool available = true) : IPhoneCodeSender
+    {
+        public List<(string Number, string Code)> Sent { get; } = [];
+
+        public Task<bool> SendVerificationCodeAsync(string phoneNumber, string code, CancellationToken cancellationToken)
+        {
+            Sent.Add((phoneNumber, code));
+            return Task.FromResult(available);
+        }
+    }
+
+    /// <summary>Accepts Nepal mobile numbers written with spaces or dashes. The real parser has its own tests.</summary>
+    public sealed class PhoneNumbers : IPhoneNumberParser
+    {
+        public PhoneDestination? TryParse(string? input)
+        {
+            var compact = input?.Replace(" ", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal);
+            return compact is { Length: 14 } && compact.StartsWith("+9779", StringComparison.Ordinal)
+                ? PhoneDestination.TryCreate(compact, 977)
+                : null;
+        }
+    }
+
+    /// <summary>A budget counter that never runs out.</summary>
+    public sealed class Budget : ISharedRateLimits, IMessageBudgetAlerts
+    {
+        private int count;
+
+        public Task<TimeSpan?> TryAcquireAsync(SharedLimit limit, string partition, CancellationToken cancellationToken) =>
+            Task.FromResult<TimeSpan?>(null);
+
+        public Task<SharedLimitUsage> AcquireAsync(SharedLimit limit, string partition,
+            CancellationToken cancellationToken) => Task.FromResult(new SharedLimitUsage(++count, null));
+
+        public void BudgetReached(int percentage, int dailyLimit)
+        {
+        }
+    }
+
+    /// <summary>Email and WhatsApp delivery over the recording senders, with WhatsApp configured unless stated.</summary>
+    public static RegistrationCodeDelivery Delivery(Sender email, PhoneSender? phone = null, bool whatsApp = true)
+    {
+        var budget = new Budget();
+        return new RegistrationCodeDelivery(email,
+            new PhoneCodeDelivery(phone ?? new PhoneSender(), budget, budget,
+                whatsApp ? new PhoneDeliverySettings(true, 1_000) : PhoneDeliverySettings.Disabled),
+            new PhoneNumbers());
     }
 
     /// <summary>Keeps idempotency records in memory with the same claim rules as the database store.</summary>

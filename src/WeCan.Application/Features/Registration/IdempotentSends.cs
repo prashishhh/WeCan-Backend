@@ -48,7 +48,8 @@ public sealed class IdempotentSends(IRegistrationIdempotency store, IVerificatio
                 var now = clock.GetUtcNow();
                 // The code was already handed to the provider, so the record must not be cancelled half way.
                 await store.CompleteAsync(keyVerifier, new AcceptedSend(accepted.RegistrationId,
-                    accepted.MaskedDestination, now + accepted.CodeExpiresIn, now + accepted.ResendAvailableIn),
+                    accepted.MaskedDestination, accepted.Channel, now + accepted.CodeExpiresIn,
+                    now + accepted.ResendAvailableIn),
                     CancellationToken.None);
             }
 
@@ -66,7 +67,7 @@ public sealed class IdempotentSends(IRegistrationIdempotency store, IVerificatio
     private SendCodeResult.Accepted Replay(AcceptedSend send)
     {
         var now = clock.GetUtcNow();
-        return new SendCodeResult.Accepted(send.RegistrationId, send.MaskedDestination,
+        return new SendCodeResult.Accepted(send.RegistrationId, send.MaskedDestination, send.Channel,
             Remaining(send.CodeExpiresAt - now), Remaining(send.ResendAvailableAt - now));
     }
 

@@ -26,14 +26,14 @@ public sealed class RegistrationController(
 {
     private const string IdempotencyHeader = "Idempotency-Key";
 
-    /// <summary>Starts email registration and sends a code.</summary>
+    /// <summary>Starts email or phone registration and sends a code by email or WhatsApp.</summary>
     [HttpPost("start", Name = "StartRegistration")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimits.RegistrationSend)]
     [SharedRateLimit(nameof(RateLimits.SharedSendsPerAddress), PerInstallation = true)]
     [RequestSizeLimit(4096)]
     [Consumes("application/json")]
-    [EndpointSummary("Start email registration and send a six-digit code. The response never reveals whether the address is registered.")]
+    [EndpointSummary("Start email or phone registration and send a six-digit code by email or WhatsApp. The response never reveals whether the address or number is registered.")]
     [ProducesResponseType<CodeSentResponse>(StatusCodes.Status202Accepted, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -83,14 +83,14 @@ public sealed class RegistrationController(
         };
     }
 
-    /// <summary>Sends a fresh code to the draft's own address.</summary>
+    /// <summary>Sends a fresh code to the draft's own address or number, over the same channel.</summary>
     [HttpPost("resend-otp", Name = "ResendRegistrationOtp")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimits.RegistrationSend)]
     [SharedRateLimit(nameof(RateLimits.SharedSendsPerAddress))]
     [RequestSizeLimit(4096)]
     [Consumes("application/json")]
-    [EndpointSummary("Send a fresh code to the address of an unverified draft. Earlier codes stop working; the address cannot be changed.")]
+    [EndpointSummary("Send a fresh code to the address or number of an unverified draft, over the same channel. Earlier codes stop working; the destination cannot be changed.")]
     [ProducesResponseType<CodeSentResponse>(StatusCodes.Status202Accepted, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -110,7 +110,13 @@ public sealed class RegistrationController(
         switch (result)
         {
             case SendCodeResult.Accepted accepted:
-                return Accepted(new CodeSentResponse(accepted.RegistrationId, accepted.MaskedDestination, "email",
+                return Accepted(new CodeSentResponse(accepted.RegistrationId, accepted.MaskedDestination,
+                    accepted.Channel switch
+                    {
+                        DeliveryChannel.Email => "email",
+                        DeliveryChannel.WhatsApp => "whatsapp",
+                        _ => throw new InvalidOperationException("Unexpected delivery channel.")
+                    },
                     "verifyOtp", (int)accepted.CodeExpiresIn.TotalSeconds, (int)accepted.ResendAvailableIn.TotalSeconds));
             case SendCodeResult.Invalid:
                 return Problem(statusCode: StatusCodes.Status400BadRequest);

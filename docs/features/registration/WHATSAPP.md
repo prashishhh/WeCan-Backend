@@ -1,6 +1,6 @@
 # Phone 3A — WhatsApp delivery, phone numbers and the daily budget
 
-Step 3A adds the building blocks for phone sign-up: one canonical form for phone numbers, a WhatsApp sender and a daily cap on paid messages. No route changes yet. Phone sign-up (3B) is the first caller, so `POST /start` with a phone number still answers 503 `delivery_unavailable`. The reasons for the choices are in [decision 0004](../../decisions/0004-whatsapp-delivery.md).
+Step 3A adds the building blocks for phone sign-up: one canonical form for phone numbers, a WhatsApp sender and a daily cap on paid messages. Phone sign-up ([3B](PHONE_REGISTRATION.md)) is the first caller. The reasons for the choices are in [decision 0004](../../decisions/0004-whatsapp-delivery.md).
 
 ## Phone numbers
 
