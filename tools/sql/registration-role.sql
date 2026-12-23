@@ -44,3 +44,7 @@ GRANT SELECT (username, release_at) ON wecan.username_holds TO wecan_registratio
 -- Document versions are read through a view, so the role never reads consent_documents itself.
 GRANT SELECT, INSERT, UPDATE, DELETE ON wecan.pending_registration_consents TO wecan_registration;
 GRANT SELECT ON wecan.registration_document_versions TO wecan_registration;
+
+-- Security events for start, verification and wrong codes. The role cannot set an account or session, and cannot
+-- read, change or delete events.
+GRANT INSERT (id, event_type, created_at) ON wecan.user_security_events TO wecan_registration;

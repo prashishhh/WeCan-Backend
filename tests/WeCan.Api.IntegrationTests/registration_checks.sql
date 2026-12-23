@@ -180,3 +180,52 @@ BEGIN
     END IF;
 END $$;
 ROLLBACK;
+
+-- Cleanup may read deadlines and delete expired rows only. It can never read personal data or change a row.
+BEGIN;
+SET LOCAL ROLE wecan_cleanup;
+DO $$
+BEGIN
+    IF has_column_privilege('wecan.pending_registrations', 'destination', 'SELECT')
+       OR has_column_privilege('wecan.pending_registrations', 'full_name', 'SELECT')
+       OR has_column_privilege('wecan.pending_registrations', 'date_of_birth', 'SELECT')
+       OR has_column_privilege('wecan.verification_challenges', 'code_verifier', 'SELECT')
+       OR has_column_privilege('wecan.verification_challenges', 'destination_key', 'SELECT')
+       OR has_column_privilege('wecan.verification_sends', 'destination_key', 'SELECT')
+       OR has_column_privilege('wecan.registration_tokens', 'token_verifier', 'SELECT')
+       OR has_column_privilege('wecan.user_security_events', 'event_type', 'SELECT')
+       OR has_column_privilege('wecan.user_security_events', 'user_id', 'SELECT')
+       OR has_table_privilege('wecan.users', 'SELECT') OR has_table_privilege('wecan.users', 'DELETE')
+       OR has_table_privilege('wecan.user_consents', 'DELETE')
+       OR has_table_privilege('wecan.pending_registration_consents', 'DELETE')
+       OR has_table_privilege('wecan.username_holds', 'DELETE')
+       OR has_table_privilege('wecan.pending_registrations', 'UPDATE')
+       OR has_table_privilege('wecan.pending_registrations', 'INSERT')
+       OR has_table_privilege('wecan.user_security_events', 'INSERT')
+       OR has_table_privilege('wecan.user_security_events', 'UPDATE') THEN
+        RAISE EXCEPTION 'Cleanup role has excessive privileges';
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Registration and account creation may add events, never read, rewrite or remove them.
+BEGIN;
+DO $$
+BEGIN
+    IF has_table_privilege('wecan_registration', 'wecan.user_security_events', 'SELECT')
+       OR has_table_privilege('wecan_registration', 'wecan.user_security_events', 'DELETE')
+       OR has_column_privilege('wecan_registration', 'wecan.user_security_events', 'user_id', 'INSERT')
+       OR has_column_privilege('wecan_registration', 'wecan.user_security_events', 'session_id', 'INSERT')
+       OR has_table_privilege('wecan_accounts', 'wecan.user_security_events', 'SELECT')
+       OR has_table_privilege('wecan_accounts', 'wecan.user_security_events', 'DELETE')
+       OR has_column_privilege('wecan_accounts', 'wecan.user_security_events', 'session_id', 'INSERT') THEN
+        RAISE EXCEPTION 'An API role can read or rewrite security events';
+    END IF;
+    BEGIN
+        INSERT INTO wecan.user_security_events (id, event_type, created_at)
+        VALUES (gen_random_uuid(), 'Signed up with person@example.com', now());
+        RAISE EXCEPTION 'Free-text event type accepted';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+END $$;
+ROLLBACK;

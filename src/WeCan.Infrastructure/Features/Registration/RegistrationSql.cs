@@ -51,4 +51,26 @@ internal static class RegistrationSql
 
         return SendQuota.RetryAfter(previous, now);
     }
+
+    /// <summary>
+    /// Records a security event in the caller's transaction, so it exists exactly when the action committed.
+    /// Only the type, the time and an optional account identifier are stored.
+    /// </summary>
+    public static async Task RecordEventAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        string eventType, DateTimeOffset now, CancellationToken cancellationToken, Guid? userId = null)
+    {
+        await using var command = new NpgsqlCommand(userId is null
+            ? "INSERT INTO wecan.user_security_events (id, event_type, created_at) VALUES (@id, @type, @now)"
+            : "INSERT INTO wecan.user_security_events (id, user_id, event_type, created_at) VALUES (@id, @user, @type, @now)",
+            connection, transaction);
+        command.Add("id", NpgsqlDbType.Uuid, Guid.CreateVersion7());
+        command.Add("type", NpgsqlDbType.Text, eventType);
+        command.Add("now", NpgsqlDbType.TimestampTz, now);
+        if (userId is { } user)
+        {
+            command.Add("user", NpgsqlDbType.Uuid, user);
+        }
+
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
 }

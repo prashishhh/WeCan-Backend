@@ -64,6 +64,13 @@ builder.Services.AddScoped<SuggestUsernamesHandler>();
 builder.Services.AddScoped<SaveUsernameHandler>();
 builder.Services.AddAccountCreation(builder.Configuration.GetConnectionString("WeCanAccounts")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanAccounts."));
+builder.Services.AddRegistrationCleanup(builder.Configuration.GetConnectionString("WeCanCleanup")
+    ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanCleanup."));
+// Cleanup runs by default. Only test hosts turn it off, to keep their database connections few.
+if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
+{
+    builder.Services.AddHostedService<RegistrationCleanupService>();
+}
 builder.Services.AddScoped<SaveRegistrationConsentsHandler>();
 builder.Services.AddScoped<CompleteRegistrationHandler>();
 builder.Services.AddSingleton(_ => PartitionedRateLimiter.Create<HttpContext, string>(context =>

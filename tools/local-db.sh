@@ -84,11 +84,13 @@ GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_reader;
 SQL
     sql -d "$database" -f tools/sql/registration-role.sql
     sql -d "$database" -f tools/sql/accounts-role.sql
+    sql -d "$database" -f tools/sql/cleanup-role.sql
     seed_documents
     write_blocklist
     ensure_env ConnectionStrings__WeCan "Host=$root;Port=5432;Database=$database;Username=wecan_reader"
     ensure_env ConnectionStrings__WeCanRegistration "Host=$root;Port=5432;Database=$database;Username=wecan_registration"
     ensure_env ConnectionStrings__WeCanAccounts "Host=$root;Port=5432;Database=$database;Username=wecan_accounts"
+    ensure_env ConnectionStrings__WeCanCleanup "Host=$root;Port=5432;Database=$database;Username=wecan_cleanup"
     ensure_env Identity__PasswordBlocklistPath "$blocklist"
     ensure_env Authentication__Authority "https://identity.example.invalid"
     ensure_env Authentication__Audience "wecan-local"
