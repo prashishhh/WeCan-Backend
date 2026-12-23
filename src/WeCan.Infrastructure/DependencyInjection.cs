@@ -3,9 +3,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.StartRegistration;
+using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.GetCurrentUser;
+using WeCan.Infrastructure.Features.Registration;
+using WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
 using WeCan.Infrastructure.Features.Registration.StartRegistration;
+using WeCan.Infrastructure.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Infrastructure.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Identity;
 
@@ -38,7 +44,8 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers registration start with its own database role, which may only write drafts, challenges and sends.
+    /// Registers the registration stores with their own database role, limited to drafts, challenges, sends,
+    /// registration tokens and idempotency records, plus reading whether an email belongs to an account.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="connectionString">Connection string for the registration database role.</param>
@@ -70,6 +77,9 @@ public static class DependencyInjection
                 provider.GetRequiredService<ILogger<ResendVerificationCodeSender>>()));
         }
 
+        services.AddScoped<IRegistrationIdempotency, PostgresRegistrationIdempotency>();
+        services.AddScoped<IRegistrationResends, PostgresRegistrationResends>();
+        services.AddScoped<IRegistrationVerifications, PostgresRegistrationVerifications>();
         return services.AddScoped<IRegistrationDrafts, PostgresRegistrationDrafts>();
     }
 

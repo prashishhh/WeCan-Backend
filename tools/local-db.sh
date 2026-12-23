@@ -80,13 +80,8 @@ CREATE ROLE wecan_reader LOGIN;
 GRANT USAGE ON SCHEMA wecan TO wecan_reader;
 GRANT SELECT (id, issuer, subject, status, is_suspended) ON wecan.users TO wecan_reader;
 GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_reader;
-
-CREATE ROLE wecan_registration LOGIN;
-GRANT USAGE ON SCHEMA wecan TO wecan_registration;
-GRANT INSERT ON wecan.pending_registrations, wecan.verification_challenges, wecan.verification_sends
-    TO wecan_registration;
-GRANT SELECT (destination_key, sent_at) ON wecan.verification_sends TO wecan_registration;
 SQL
+    sql -d "$database" -f tools/sql/registration-role.sql
     ensure_env ConnectionStrings__WeCan "Host=$root;Port=5432;Database=$database;Username=wecan_reader"
     ensure_env ConnectionStrings__WeCanRegistration "Host=$root;Port=5432;Database=$database;Username=wecan_registration"
     ensure_env Authentication__Authority "https://identity.example.invalid"

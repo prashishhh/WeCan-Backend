@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
-using WeCan.Application.Features.Registration.StartRegistration;
+using WeCan.Application.Features.Registration;
 
-namespace WeCan.Infrastructure.Features.Registration.StartRegistration;
+namespace WeCan.Infrastructure.Features.Registration;
 
 /// <summary>HMAC-SHA256 verifiers with a separate prefix for each purpose, so values never collide.</summary>
 internal sealed class HmacVerificationHasher(VerificationKey key) : IVerificationHasher
@@ -10,6 +10,12 @@ internal sealed class HmacVerificationHasher(VerificationKey key) : IVerificatio
     public byte[] DestinationKey(string lookupKey) => Hash($"destination:{lookupKey}");
 
     public byte[] CodeVerifier(Guid challengeId, string code) => Hash($"code:{challengeId:N}:{code}");
+
+    public byte[] TokenVerifier(string token) => Hash($"registration-token:{token}");
+
+    public byte[] IdempotencyKey(string operation, string key) => Hash($"idempotency:{operation}:{key}");
+
+    public byte[] RequestFingerprint(string operation, string request) => Hash($"request:{operation}:{request}");
 
     private byte[] Hash(string value) => HMACSHA256.HashData(key.Value.Span, Encoding.UTF8.GetBytes(value));
 }

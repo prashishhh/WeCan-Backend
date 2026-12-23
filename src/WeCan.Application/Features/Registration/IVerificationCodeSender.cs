@@ -1,4 +1,4 @@
-namespace WeCan.Application.Features.Registration.StartRegistration;
+namespace WeCan.Application.Features.Registration;
 
 /// <summary>Delivers verification codes through the configured provider.</summary>
 public interface IVerificationCodeSender

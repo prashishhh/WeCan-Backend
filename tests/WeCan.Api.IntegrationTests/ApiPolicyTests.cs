@@ -23,7 +23,8 @@ namespace WeCan.Api.IntegrationTests;
 public sealed class ApiPolicyTests
 {
     // Each entry needs review under decision 0003, a rate limit and negative tests.
-    private static readonly string[] ReviewedAnonymousOperations = ["StartRegistration"];
+    private static readonly string[] ReviewedAnonymousOperations =
+        ["ResendRegistrationOtp", "StartRegistration", "VerifyRegistrationOtp"];
 
     internal static WebApplicationFactory<Program> CreateHost() =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
@@ -84,7 +85,7 @@ public sealed class ApiPolicyTests
         await using var configured = host.WithWebHostBuilder(builder => builder.UseEnvironment("Development")
             .UseSetting("Resend:ApiKey", key).UseSetting("Resend:From", "sender@example.invalid"));
         Assert.Equal(expected, configured.Services
-            .GetRequiredService<WeCan.Application.Features.Registration.StartRegistration.IVerificationCodeSender>()
+            .GetRequiredService<WeCan.Application.Features.Registration.IVerificationCodeSender>()
             .GetType().Name);
     }
 

@@ -73,6 +73,15 @@
         ],
         "summary": "Start email registration and send a six-digit code. The response never reveals whether the address is registered.",
         "operationId": "StartRegistration",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -94,13 +103,186 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StartRegistrationResponse"
+                  "$ref": "#/components/schemas/CodeSentResponse"
                 }
               }
             }
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/registration/verify-otp": {
+      "post": {
+        "tags": [
+          "Registration"
+        ],
+        "summary": "Check a registration code. A new or resumed draft receives a 30-minute registration token; an existing account is sent to sign-in.",
+        "operationId": "VerifyRegistrationOtp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRegistrationOtpRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRegistrationOtpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyRegistrationOtpResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/registration/resend-otp": {
+      "post": {
+        "tags": [
+          "Registration"
+        ],
+        "summary": "Send a fresh code to the address of an unverified draft. Earlier codes stop working; the address cannot be changed.",
+        "operationId": "ResendRegistrationOtp",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendRegistrationOtpRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendRegistrationOtpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -146,6 +328,48 @@
   },
   "components": {
     "schemas": {
+      "CodeSentResponse": {
+        "required": [
+          "registrationId",
+          "maskedDestination",
+          "deliveryChannel",
+          "nextStep",
+          "otpExpiresInSeconds",
+          "resendAvailableInSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "registrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maskedDestination": {
+            "type": "string"
+          },
+          "deliveryChannel": {
+            "type": "string"
+          },
+          "nextStep": {
+            "type": "string"
+          },
+          "otpExpiresInSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "resendAvailableInSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "CurrentUserResponse": {
         "required": [
           "id",
@@ -200,6 +424,19 @@
           }
         }
       },
+      "ResendRegistrationOtpRequest": {
+        "required": [
+          "registrationId"
+        ],
+        "type": "object",
+        "properties": {
+          "registrationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
       "StartRegistrationRequest": {
         "required": [
           "method"
@@ -224,14 +461,10 @@
         },
         "additionalProperties": false
       },
-      "StartRegistrationResponse": {
+      "VerifyRegistrationOtpRequest": {
         "required": [
           "registrationId",
-          "maskedDestination",
-          "deliveryChannel",
-          "nextStep",
-          "otpExpiresInSeconds",
-          "resendAvailableInSeconds"
+          "otp"
         ],
         "type": "object",
         "properties": {
@@ -239,30 +472,44 @@
             "type": "string",
             "format": "uuid"
           },
-          "maskedDestination": {
+          "otp": {
             "type": "string"
-          },
-          "deliveryChannel": {
+          }
+        },
+        "additionalProperties": false
+      },
+      "VerifyRegistrationOtpResponse": {
+        "required": [
+          "status",
+          "nextStep"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
             "type": "string"
           },
           "nextStep": {
             "type": "string"
           },
-          "otpExpiresInSeconds": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "registrationToken": {
             "type": [
-              "integer",
+              "null",
               "string"
-            ],
-            "format": "int32"
+            ]
           },
-          "resendAvailableInSeconds": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "tokenExpiresAt": {
             "type": [
-              "integer",
+              "null",
               "string"
             ],
-            "format": "int32"
+            "format": "date-time"
+          },
+          "draftExpiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       }

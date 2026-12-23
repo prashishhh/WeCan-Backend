@@ -1,4 +1,4 @@
-namespace WeCan.Infrastructure.Features.Registration.StartRegistration;
+namespace WeCan.Infrastructure.Features.Registration;
 
 /// <summary>Secret for keyed verifiers. Loaded from a managed secret store, never from source control.</summary>
 internal sealed class VerificationKey

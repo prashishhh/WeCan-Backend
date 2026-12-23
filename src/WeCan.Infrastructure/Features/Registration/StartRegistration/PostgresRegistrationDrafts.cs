@@ -13,36 +13,14 @@ internal sealed class PostgresRegistrationDrafts(
     public async Task<TimeSpan?> TryCreateAsync(NewRegistration registration, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(registration);
-        // PostgreSQL stores microseconds. Truncate so the stored 24-hour expiry check holds exactly.
-        var now = registration.StartedAt.AddTicks(-(registration.StartedAt.UtcTicks % 10));
+        var now = RegistrationSql.Truncate(registration.StartedAt);
 
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-
-        // Serialize sends per destination so concurrent starts cannot exceed the quota.
-        await using (var command = new NpgsqlCommand(
-            "SELECT pg_advisory_xact_lock(hashtextextended(encode(@key, 'hex'), 0))", connection, transaction))
-        {
-            command.Parameters.Add(new NpgsqlParameter("key", NpgsqlDbType.Bytea) { Value = registration.DestinationKey });
-            await command.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        var previous = new List<DateTimeOffset>();
-        await using (var command = new NpgsqlCommand("""
-            SELECT sent_at FROM wecan.verification_sends
-            WHERE destination_key = @key AND sent_at > @since
-            """, connection, transaction))
-        {
-            command.Parameters.Add(new NpgsqlParameter("key", NpgsqlDbType.Bytea) { Value = registration.DestinationKey });
-            command.Parameters.Add(new NpgsqlParameter("since", NpgsqlDbType.TimestampTz) { Value = now - SendQuota.Day });
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                previous.Add(await reader.GetFieldValueAsync<DateTimeOffset>(0, cancellationToken));
-            }
-        }
-
-        if (SendQuota.RetryAfter(previous, now) is { } wait)
+        await RegistrationSql.LockDestinationAsync(connection, transaction, registration.DestinationKey,
+            cancellationToken);
+        if (await RegistrationSql.SendQuotaWaitAsync(connection, transaction, registration.DestinationKey, now,
+                cancellationToken) is { } wait)
         {
             await transaction.RollbackAsync(cancellationToken);
             return wait;
@@ -57,26 +35,17 @@ internal sealed class PostgresRegistrationDrafts(
             INSERT INTO wecan.verification_sends (id, destination_key, sent_at) VALUES (@send, @key, @now);
             """, connection, transaction))
         {
-            command.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = registration.RegistrationId });
-            command.Parameters.Add(new NpgsqlParameter("method", NpgsqlDbType.Smallint) { Value = (short)registration.Method });
-            command.Parameters.Add(new NpgsqlParameter("destination", NpgsqlDbType.Text) { Value = registration.Destination });
-            command.Parameters.Add(new NpgsqlParameter("now", NpgsqlDbType.TimestampTz) { Value = now });
-            command.Parameters.Add(new NpgsqlParameter("expires", NpgsqlDbType.TimestampTz)
-            {
-                Value = now + PendingRegistration.Lifetime
-            });
-            command.Parameters.Add(new NpgsqlParameter("challenge", NpgsqlDbType.Uuid) { Value = registration.ChallengeId });
-            command.Parameters.Add(new NpgsqlParameter("purpose", NpgsqlDbType.Smallint)
-            {
-                Value = (short)VerificationPurpose.Registration
-            });
-            command.Parameters.Add(new NpgsqlParameter("key", NpgsqlDbType.Bytea) { Value = registration.DestinationKey });
-            command.Parameters.Add(new NpgsqlParameter("verifier", NpgsqlDbType.Bytea) { Value = registration.CodeVerifier });
-            command.Parameters.Add(new NpgsqlParameter("codeExpires", NpgsqlDbType.TimestampTz)
-            {
-                Value = now + OneTimeCode.Lifetime
-            });
-            command.Parameters.Add(new NpgsqlParameter("send", NpgsqlDbType.Uuid) { Value = Guid.NewGuid() });
+            command.Add("id", NpgsqlDbType.Uuid, registration.RegistrationId);
+            command.Add("method", NpgsqlDbType.Smallint, (short)registration.Method);
+            command.Add("destination", NpgsqlDbType.Text, registration.Destination);
+            command.Add("now", NpgsqlDbType.TimestampTz, now);
+            command.Add("expires", NpgsqlDbType.TimestampTz, now + PendingRegistration.Lifetime);
+            command.Add("challenge", NpgsqlDbType.Uuid, registration.ChallengeId);
+            command.Add("purpose", NpgsqlDbType.Smallint, (short)VerificationPurpose.Registration);
+            command.Add("key", NpgsqlDbType.Bytea, registration.DestinationKey);
+            command.Add("verifier", NpgsqlDbType.Bytea, registration.CodeVerifier);
+            command.Add("codeExpires", NpgsqlDbType.TimestampTz, now + OneTimeCode.Lifetime);
+            command.Add("send", NpgsqlDbType.Uuid, Guid.NewGuid());
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 

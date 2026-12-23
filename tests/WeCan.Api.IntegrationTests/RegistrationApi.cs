@@ -1,0 +1,152 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using WeCan.Application.Features.Registration;
+using Xunit;
+
+namespace WeCan.Api.IntegrationTests;
+
+/// <summary>
+/// The real API on the disposable PostgreSQL cluster, with a recording email sender and a controllable clock.
+/// </summary>
+internal sealed class RegistrationApi : IAsyncDisposable
+{
+    public const string StartRoute = "/api/v1/registration/start";
+    public const string VerifyRoute = "/api/v1/registration/verify-otp";
+    public const string ResendRoute = "/api/v1/registration/resend-otp";
+
+    private readonly NpgsqlDataSource database = NpgsqlDataSource.Create(
+        Environment.GetEnvironmentVariable("WECAN_TEST_WRITER")!);
+
+    public RegistrationApi()
+    {
+        Host = Root.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IVerificationCodeSender>(Sender);
+            services.AddSingleton<TimeProvider>(Clock);
+        }));
+    }
+
+    public RecordingSender Sender { get; } = new();
+    public ManualClock Clock { get; } = new(new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero));
+
+    /// <summary>The host as configured for production, with the default sender that never delivers.</summary>
+    public WebApplicationFactory<Program> Root { get; } = ApiPolicyTests.CreateHost();
+
+    public WebApplicationFactory<Program> Host { get; }
+
+    public async ValueTask DisposeAsync()
+    {
+        await Host.DisposeAsync();
+        await Root.DisposeAsync();
+        await database.DisposeAsync();
+    }
+
+    internal sealed class RecordingSender : IVerificationCodeSender
+    {
+        public ConcurrentQueue<(string Email, string Code)> Sent { get; } = new();
+        public bool Available { get; set; } = true;
+
+        public Task<bool> SendRegistrationCodeAsync(string email, string code, TimeSpan expiresIn,
+            CancellationToken cancellationToken)
+        {
+            Assert.Equal(TimeSpan.FromMinutes(5), expiresIn);
+            if (Available)
+            {
+                Sent.Enqueue((email, code));
+            }
+
+            return Task.FromResult(Available);
+        }
+
+        /// <summary>The code most recently sent to an address, compared without case.</summary>
+        public string LastCodeFor(string email) => Sent.Last(sent =>
+            string.Equals(sent.Email, email, StringComparison.OrdinalIgnoreCase)).Code;
+    }
+
+    internal sealed class ManualClock(DateTimeOffset start) : TimeProvider
+    {
+        private DateTimeOffset now = start;
+        public void Advance(TimeSpan by) => now += by;
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    public static string NewAddress(string prefix = "Person") => $"{prefix}.{Guid.NewGuid():N}@Example.COM";
+
+    public static async Task<HttpResponseMessage> PostAsync(HttpClient client, string route, string json,
+        string? idempotencyKey = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative))
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json")
+        };
+        if (idempotencyKey is not null)
+        {
+            request.Headers.Add("Idempotency-Key", idempotencyKey);
+        }
+
+        return await client.SendAsync(request);
+    }
+
+    public static Task<HttpResponseMessage> StartAsync(HttpClient client, string email, string? idempotencyKey = null) =>
+        PostAsync(client, StartRoute, new JsonObject { ["method"] = "email", ["email"] = email }.ToJsonString(),
+            idempotencyKey);
+
+    public static Task<HttpResponseMessage> VerifyAsync(HttpClient client, Guid registrationId, string otp) =>
+        PostAsync(client, VerifyRoute,
+            new JsonObject { ["registrationId"] = registrationId, ["otp"] = otp }.ToJsonString());
+
+    public static Task<HttpResponseMessage> ResendAsync(HttpClient client, Guid registrationId,
+        string? idempotencyKey = null) =>
+        PostAsync(client, ResendRoute, new JsonObject { ["registrationId"] = registrationId }.ToJsonString(),
+            idempotencyKey);
+
+    /// <summary>Starts registration and returns the attempt reference and the code that was sent.</summary>
+    public async Task<(Guid RegistrationId, string Code)> StartedAsync(HttpClient client, string email)
+    {
+        using var response = await StartAsync(client, email);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        var body = await ReadObjectAsync(response);
+        return (Guid.Parse(body["registrationId"]!.GetValue<string>()), Sender.LastCodeFor(email));
+    }
+
+    public static async Task<JsonObject> ReadObjectAsync(HttpResponseMessage response) =>
+        JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
+
+    public async Task<long> CountAsync(string sql, params object[] values)
+    {
+        await using var command = database.CreateCommand(sql);
+        foreach (var value in values)
+        {
+            command.Parameters.Add(new NpgsqlParameter { Value = value });
+        }
+
+        return (long)(await command.ExecuteScalarAsync())!;
+    }
+
+    public async Task ExecuteAsync(string sql, params object[] values)
+    {
+        await using var command = database.CreateCommand(sql);
+        foreach (var value in values)
+        {
+            command.Parameters.Add(new NpgsqlParameter { Value = value });
+        }
+
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
+    {
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
+        Assert.Equal(code, problem["code"]!.GetValue<string>());
+        Assert.NotNull(problem["traceId"]);
+        Assert.Null(problem["errors"]);
+    }
+}

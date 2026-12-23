@@ -1,24 +1,15 @@
+using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Domain.Features.Registration;
 using Xunit;
+using Hasher = WeCan.Application.Tests.RegistrationFakes.Hasher;
+using Sender = WeCan.Application.Tests.RegistrationFakes.Sender;
 
 namespace WeCan.Application.Tests;
 
 public sealed class StartRegistrationHandlerTests
 {
-    private static readonly DateTimeOffset Now = new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
-
-    private sealed class Clock : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
-
-    private sealed class Hasher : IVerificationHasher
-    {
-        public byte[] DestinationKey(string lookupKey) => System.Text.Encoding.UTF8.GetBytes("key:" + lookupKey);
-        public byte[] CodeVerifier(Guid challengeId, string code) =>
-            System.Text.Encoding.UTF8.GetBytes($"verifier:{challengeId}:{code}");
-    }
+    private static readonly DateTimeOffset Now = RegistrationFakes.Now;
 
     private sealed class Drafts(TimeSpan? wait = null) : IRegistrationDrafts
     {
@@ -37,20 +28,14 @@ public sealed class StartRegistrationHandlerTests
         }
     }
 
-    private sealed class Sender(bool available = true) : IVerificationCodeSender
+    private static StartRegistrationHandler Handler(Drafts drafts, Sender sender,
+        RegistrationFakes.Idempotency? idempotency = null)
     {
-        public List<(string Email, string Code)> Sent { get; } = [];
-
-        public Task<bool> SendRegistrationCodeAsync(string email, string code, TimeSpan expiresIn,
-            CancellationToken cancellationToken)
-        {
-            Sent.Add((email, code));
-            return Task.FromResult(available);
-        }
+        var clock = new RegistrationFakes.Clock();
+        var hasher = new Hasher();
+        return new(drafts, hasher, sender,
+            new IdempotentSends(idempotency ?? new RegistrationFakes.Idempotency(), hasher, clock), clock);
     }
-
-    private static StartRegistrationHandler Handler(Drafts drafts, Sender sender) =>
-        new(drafts, new Hasher(), sender, new Clock());
 
     [Fact]
     public async Task StoresVerifiersThenSendsCodeAsync()
@@ -61,7 +46,7 @@ public sealed class StartRegistrationHandlerTests
         var result = await Handler(drafts, sender).HandleAsync(
             new StartRegistrationCommand("email", " Person@Example.com", null), source.Token);
 
-        var accepted = Assert.IsType<StartRegistrationResult.Accepted>(result);
+        var accepted = Assert.IsType<SendCodeResult.Accepted>(result);
         var draft = Assert.Single(drafts.Created);
         var (email, code) = Assert.Single(sender.Sent);
         Assert.Equal(draft.RegistrationId, accepted.RegistrationId);
@@ -93,7 +78,7 @@ public sealed class StartRegistrationHandlerTests
         var sender = new Sender();
         var result = await Handler(drafts, sender).HandleAsync(new StartRegistrationCommand(method, email, phone),
             CancellationToken.None);
-        Assert.IsType<StartRegistrationResult.Invalid>(result);
+        Assert.IsType<SendCodeResult.Invalid>(result);
         Assert.Empty(drafts.Created);
         Assert.Empty(sender.Sent);
     }
@@ -105,7 +90,7 @@ public sealed class StartRegistrationHandlerTests
         var sender = new Sender();
         var result = await Handler(drafts, sender).HandleAsync(
             new StartRegistrationCommand("phone", null, "+9779800000000"), CancellationToken.None);
-        Assert.IsType<StartRegistrationResult.DeliveryUnavailable>(result);
+        Assert.IsType<SendCodeResult.DeliveryUnavailable>(result);
         Assert.Empty(drafts.Created);
         Assert.Empty(sender.Sent);
     }
@@ -116,7 +101,7 @@ public sealed class StartRegistrationHandlerTests
         var sender = new Sender();
         var result = await Handler(new Drafts(TimeSpan.FromSeconds(42)), sender).HandleAsync(
             new StartRegistrationCommand("email", "person@example.com", null), CancellationToken.None);
-        Assert.Equal(new StartRegistrationResult.RateLimited(TimeSpan.FromSeconds(42)), result);
+        Assert.Equal(new SendCodeResult.RateLimited(TimeSpan.FromSeconds(42)), result);
         Assert.Empty(sender.Sent);
     }
 
@@ -126,7 +111,7 @@ public sealed class StartRegistrationHandlerTests
         var drafts = new Drafts();
         var result = await Handler(drafts, new Sender(available: false)).HandleAsync(
             new StartRegistrationCommand("email", "person@example.com", null), CancellationToken.None);
-        Assert.IsType<StartRegistrationResult.DeliveryUnavailable>(result);
+        Assert.IsType<SendCodeResult.DeliveryUnavailable>(result);
         Assert.Single(drafts.Created);
     }
 
@@ -137,5 +122,63 @@ public sealed class StartRegistrationHandlerTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => Handler(drafts, new Sender()).HandleAsync(
             new StartRegistrationCommand("email", "person@example.com", null), new CancellationToken(true)));
         Assert.Empty(drafts.Created);
+    }
+
+    [Fact]
+    public async Task SameKeyReplaysWithoutSendingAgainAsync()
+    {
+        var drafts = new Drafts();
+        var sender = new Sender();
+        var handler = Handler(drafts, sender);
+        var first = await handler.HandleAsync(
+            new StartRegistrationCommand("email", "person@example.com", null, "tap-1"), CancellationToken.None);
+        var retry = await handler.HandleAsync(
+            new StartRegistrationCommand("email", " PERSON@example.com", null, "tap-1"), CancellationToken.None);
+
+        Assert.Equal(first, retry);
+        Assert.Single(drafts.Created);
+        Assert.Single(sender.Sent);
+    }
+
+    [Fact]
+    public async Task SameKeyForAnotherAddressIsRefusedAsync()
+    {
+        var sender = new Sender();
+        var handler = Handler(new Drafts(), sender);
+        await handler.HandleAsync(
+            new StartRegistrationCommand("email", "person@example.com", null, "tap-1"), CancellationToken.None);
+        var reused = await handler.HandleAsync(
+            new StartRegistrationCommand("email", "other@example.com", null, "tap-1"), CancellationToken.None);
+
+        Assert.IsType<SendCodeResult.KeyReused>(reused);
+        Assert.Single(sender.Sent);
+    }
+
+    [Fact]
+    public async Task FailedSendReleasesTheKeyAsync()
+    {
+        var idempotency = new RegistrationFakes.Idempotency();
+        var result = await Handler(new Drafts(TimeSpan.FromSeconds(42)), new Sender(), idempotency).HandleAsync(
+            new StartRegistrationCommand("email", "person@example.com", null, "tap-1"), CancellationToken.None);
+
+        Assert.IsType<SendCodeResult.RateLimited>(result);
+        Assert.Empty(idempotency.Records);
+        Assert.Equal(1, idempotency.Releases);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("has space")]
+    [InlineData("ключ")]
+    public async Task MalformedKeyWritesNothingAsync(string key)
+    {
+        var drafts = new Drafts();
+        var sender = new Sender();
+        var result = await Handler(drafts, sender).HandleAsync(
+            new StartRegistrationCommand("email", "person@example.com", null, key), CancellationToken.None);
+
+        Assert.IsType<SendCodeResult.Invalid>(result);
+        Assert.Empty(drafts.Created);
+        Assert.Empty(sender.Sent);
     }
 }
