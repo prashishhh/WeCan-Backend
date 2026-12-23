@@ -78,11 +78,27 @@ if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: 
 }
 builder.Services.AddSharedRateLimits(builder.Configuration.GetConnectionString("WeCanLimits")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanLimits."));
+// The authorization server (decision 0003) stays off unless enabled, and then refuses to start without its keys,
+// issuer, app return addresses and database roles.
+var tokenServer = builder.Configuration.GetValue("TokenServer:Enabled", defaultValue: false);
+if (tokenServer)
+{
+    // OpenIddict writes each extracted request at Information and below. It redacts codes, refresh tokens and
+    // passwords there but not the PKCE code verifier, and at Debug it redacts nothing. Its categories are therefore
+    // held at Warning, whatever the logging configuration says; WeCan records its own security events instead.
+    builder.Logging.AddFilter("OpenIddict", LogLevel.Warning);
+    builder.Services.AddTokenServer(builder.Configuration.GetSection("TokenServer"),
+        builder.Configuration["Authentication:Audience"], builder.Configuration.GetConnectionString("WeCanTokens"),
+        builder.Configuration.GetConnectionString("WeCanTokenClients"), builder.Environment.IsDevelopment());
+}
 builder.Services.Configure<ForwardedHeadersOptions>(options => ConfigureTrustedProxies(options, builder.Configuration));
 builder.Services.AddScoped<SaveRegistrationConsentsHandler>();
 builder.Services.AddScoped<CompleteRegistrationHandler>();
 builder.Services.AddSingleton(_ => PartitionedRateLimiter.Create<HttpContext, string>(context =>
     PerClientAddress(context, RateLimits.RegistrationProfilePerAddressPerHour)));
+builder.Services.AddKeyedSingleton(RateLimits.TokenServer, (_, _) =>
+    PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        PerClientAddress(context, RateLimits.TokenServerPerAddressPerHour)));
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -275,6 +291,30 @@ app.Use(async (context, next) =>
 
     await next(context);
 });
+if (tokenServer)
+{
+    // The token server answers its endpoints during authentication, before routing and the rate limiter, so they
+    // are bounded here. Login-specific limits come with the sign-in page.
+    var tokenAddresses = app.Services.GetRequiredKeyedService<PartitionedRateLimiter<HttpContext>>(
+        RateLimits.TokenServer);
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path.StartsWithSegments("/connect", StringComparison.OrdinalIgnoreCase)
+            || context.Request.Path.StartsWithSegments("/.well-known", StringComparison.OrdinalIgnoreCase))
+        {
+            using var lease = tokenAddresses.AttemptAcquire(context);
+            if (!lease.IsAcquired)
+            {
+                context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                SetRetryAfter(context.Response, lease);
+                return;
+            }
+        }
+
+        await next(context);
+    });
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

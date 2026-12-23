@@ -18,6 +18,14 @@ internal static class RateLimits
     public const string RegistrationVerify = "registration-verify";
     public const int RegistrationVerifyPerHour = 60;
 
+    /// <summary>
+    /// Requests per client address to the token server's anonymous endpoints: discovery, keys, authorize and token.
+    /// Each signed-in device refreshes about four times an hour, so the budget leaves room for many devices behind
+    /// one carrier address while bounding the database work one address can cause.
+    /// </summary>
+    public const string TokenServer = "token-server";
+    public const int TokenServerPerAddressPerHour = 300;
+
     /// <summary>The optional header carrying the app's random installation id.</summary>
     public const string InstallationHeader = "X-Installation-Id";
 
