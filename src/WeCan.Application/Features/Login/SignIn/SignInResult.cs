@@ -37,6 +37,21 @@ public abstract record SignInResult
     public sealed record DeviceLimitReached(string SelectionToken, IReadOnlyList<ActiveSession> Sessions)
         : SignInResult;
 
-    /// <summary>The choice of a device to sign out was already used or has expired. Nothing changed.</summary>
+    /// <summary>
+    /// The choice of a device to sign out, or to keep an account pending deletion, was already used or has expired.
+    /// Nothing changed.
+    /// </summary>
     public sealed record SelectionExpired : SignInResult;
+
+    /// <summary>
+    /// The sign-in was correct, but the account is pending deletion. No session started. The person may keep the
+    /// account with the single-use choice token for a few minutes; signing in alone never cancels a deletion.
+    /// </summary>
+    /// <param name="CancelToken">The bearer token for the choice. Returned once; only its hash is stored.</param>
+    /// <param name="DeletesAt">When the deletion completes.</param>
+    public sealed record DeletionPending(string CancelToken, DateTimeOffset DeletesAt) : SignInResult
+    {
+        /// <summary>Keeps the token out of any log line that formats the result.</summary>
+        public override string ToString() => nameof(DeletionPending);
+    }
 }

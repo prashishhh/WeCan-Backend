@@ -215,13 +215,40 @@ public sealed class ExternalSignInHandlerTests
     public async Task AppleAnswersKeepARelayAddressOrNoneAsync(string? email, string? kept)
     {
         var tickets = new Tickets();
-        var result = await new CompleteAppleSignInHandler(Issuer(tickets))
+        var result = await new CompleteAppleSignInHandler(Issuer(tickets), new AccountDeletionFakes.AppleTokens(),
+                new RegistrationFakes.Clock())
             .HandleAsync(new ProviderAnswer("001234.abcdef.1234", email, email is not null, Binding),
                 CancellationToken.None);
 
         Assert.IsType<ProviderAnswerResult.Accepted>(result);
         Assert.Equal(new ExternalIdentity(ExternalProvider.Apple, "001234.abcdef.1234", kept),
             Assert.Single(tickets.Created).Identity);
+    }
+
+    [Theory]
+    [InlineData("apple-refresh-token", true)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public async Task AppleKeepsItsRefreshTokenOnlyForAnAcceptedAnswerAsync(string? token, bool kept)
+    {
+        var tokens = new AccountDeletionFakes.AppleTokens();
+
+        await new CompleteAppleSignInHandler(Issuer(new Tickets()), tokens, new RegistrationFakes.Clock())
+            .HandleAsync(new ProviderAnswer("001234.abcdef.1234", null, false, Binding, token), CancellationToken.None);
+
+        Assert.Equal(kept ? [("001234.abcdef.1234", token!)] : [], tokens.Stored);
+    }
+
+    [Fact]
+    public async Task AnOversizedAppleTokenIsNotKeptAsync()
+    {
+        var tokens = new AccountDeletionFakes.AppleTokens();
+
+        await new CompleteAppleSignInHandler(Issuer(new Tickets()), tokens, new RegistrationFakes.Clock())
+            .HandleAsync(new ProviderAnswer("001234.abcdef.1234", null, false, Binding, new string('a', 2049)),
+                CancellationToken.None);
+
+        Assert.Empty(tokens.Stored);
     }
 
     [Fact]

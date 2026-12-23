@@ -129,6 +129,44 @@ public sealed class RegistrationCleanupTests
     }
 
     [Fact]
+    public async Task UsedDeletionChoicesAndUnlinkedAppleTokensGoAsync()
+    {
+        await using var api = new SignInApi();
+        var (_, userId) = await api.RegisterAsync();
+        var choices = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        await ExecuteAsync(Writer, """
+            INSERT INTO wecan.deletion_cancellations (id, user_id, token_hash, created_at, expires_at)
+            VALUES ($1, $3, $4, now() - interval '3 hours', now() - interval '3 hours' + interval '5 minutes'),
+                   ($2, $3, $5, now() - interval '1 minute', now() + interval '4 minutes')
+            """, choices[0], choices[1], userId, NewKey(), NewKey());
+        var unlinked = "cleanup-" + Guid.NewGuid().ToString("N");
+        var recent = "cleanup-" + Guid.NewGuid().ToString("N");
+        var linked = "cleanup-" + Guid.NewGuid().ToString("N");
+        await ExecuteAsync(Writer, """
+            INSERT INTO wecan.apple_refresh_tokens (provider_key, token_ciphertext, updated_at)
+            VALUES ($1, $4, now() - interval '26 hours'), ($2, $4, now() - interval '1 hour'),
+                   ($3, $4, now() - interval '26 hours')
+            """, unlinked, recent, linked,
+            System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
+        await ExecuteAsync(Writer, """
+            INSERT INTO wecan.user_logins (login_provider, provider_key, provider_display_name, user_id)
+            VALUES ('Apple', $1, 'Apple', $2)
+            """, linked, userId);
+
+        await using var provider = CleanupProvider();
+        await RunUntilDoneAsync(provider);
+
+        // An ended choice goes; a live one stays until it ends.
+        Assert.False(await ExistsAsync("deletion_cancellations", "id", choices[0]));
+        Assert.True(await ExistsAsync("deletion_cancellations", "id", choices[1]));
+
+        // A token whose identity never signed up goes once a draft could no longer finish; a linked one stays.
+        Assert.False(await ExistsAsync("apple_refresh_tokens", "provider_key", unlinked));
+        Assert.True(await ExistsAsync("apple_refresh_tokens", "provider_key", recent));
+        Assert.True(await ExistsAsync("apple_refresh_tokens", "provider_key", linked));
+    }
+
+    [Fact]
     public async Task OnlyOneServerCleansAtATimeAsync()
     {
         var expired = Guid.NewGuid();

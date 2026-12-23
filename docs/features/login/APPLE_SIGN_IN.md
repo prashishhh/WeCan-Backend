@@ -57,17 +57,17 @@ Automated tests use a fake Apple that serves discovery, signing keys and the tok
 
 ## Phase 5: account deletion and Apple token revocation
 
-App Store review guideline 5.1.1(v) requires in-app account deletion, and Apple asks apps that use Sign in with Apple to revoke the person's Apple tokens when the account is deleted, through Apple's revocation endpoint (`https://appleid.apple.com/auth/revoke`) with the same client assertion. This is part of Phase 5 and must ship before App Store submission. 4B prepares for it:
+App Store review guideline 5.1.1(v) requires in-app account deletion, and Apple asks apps that use Sign in with Apple to revoke the person's Apple tokens when the account is deleted, through Apple's revocation endpoint (`https://appleid.apple.com/auth/revoke`) with the same client assertion. Step 5A does this ([ACCOUNT_DELETION.md](../users/ACCOUNT_DELETION.md)):
 
-- The client assertion and Apple's endpoints are already configured in the OpenIddict client, so revocation needs no new settings.
-- WeCan does not store Apple's access or refresh tokens. The planned deletion flow asks the person to confirm with Apple once more and revokes the token from that exchange, so no long-lived Apple token is ever kept.
-- Deletion must also remove the account's `user_logins` row, so a later Apple sign-in with the same Apple ID starts a new sign-up.
+- Apple's refresh token is kept, encrypted, at each Apple sign-in, because revocation needs a token (TN3194). This replaces the earlier plan to confirm with Apple once more at deletion.
+- The deletion request revokes it at Apple's revocation endpoint with the same client assertion, so no new settings are needed. If that fails, the deletion goes ahead and the app shows the manual steps.
+- Completing the deletion removes the account's `user_logins` row, so a later Apple sign-in with the same Apple ID starts a new sign-up.
 
-Apple can also notify the server when a person stops using Sign in with Apple for WeCan or deletes their Apple ID (server-to-server notifications). Handling those comes with Phase 5.
+Apple can also notify the server when a person stops using Sign in with Apple for WeCan or deletes their Apple ID (server-to-server notifications). Handling those follows in the next pull request of step 5A.
 
 ## Before launch
 
 - The Apple Developer Program enrolled, the Services ID's production Return URL on the final auth domain, and the key in the production secret store.
 - The sending domain registered for Apple's private email relay (step 7), or welcome, new-device and reset emails to relay addresses are not delivered.
 - Apple's button guidelines: the page shows a black text button "Continue with Apple"; add the Apple logo per Apple's Human Interface Guidelines before launch.
-- Account deletion with Apple token revocation (Phase 5).
+- Apple server-to-server notifications registered in the developer account (after they are built).

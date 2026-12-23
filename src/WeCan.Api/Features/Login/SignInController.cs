@@ -17,6 +17,7 @@ using WeCan.Application.Features.Login.GetSignInPage;
 using WeCan.Application.Features.Login.ReplaceDevice;
 using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Login.SignInMethods;
+using WeCan.Application.Features.Users.CancelAccountDeletion;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 using SignInResult = WeCan.Application.Features.Login.SignIn.SignInResult;
 
@@ -59,6 +60,7 @@ public sealed class SignInController(
     SignInHandler signInHandler,
     ReplaceDeviceHandler replaceDeviceHandler,
     ExternalSignInHandler externalSignInHandler,
+    CancelAccountDeletionHandler cancelAccountDeletionHandler,
     ExternalSignInAvailability availability) : ControllerBase
 {
     private const string HtmlContentType = "text/html; charset=utf-8";
@@ -76,7 +78,7 @@ public sealed class SignInController(
 
     // Field names of this page. A copy of any of them in the authorization request is never echoed back.
     private static readonly HashSet<string> PageFields =
-        new(["login", "password", "action", "selection", "session", "provider"], StringComparer.Ordinal);
+        new(["login", "password", "action", "selection", "session", "provider", "deletion"], StringComparer.Ordinal);
 
     /// <summary>Shows the sign-in form for a valid authorization request.</summary>
     [HttpGet(Name = "GetSignInPage")]
@@ -179,7 +181,18 @@ public sealed class SignInController(
 
         var device = Device(request);
         SignInResult result;
-        if (form.Selection is not null || form.Action is not null)
+        if (form.Deletion is not null)
+        {
+            // Only an explicit choice keeps the account; anything else leaves the deletion as it is.
+            if (!string.Equals(form.Action, "keep-account", StringComparison.Ordinal))
+            {
+                return Cancelled();
+            }
+
+            result = await cancelAccountDeletionHandler.HandleAsync(
+                new CancelAccountDeletionCommand(form.Deletion, device), cancellationToken);
+        }
+        else if (form.Selection is not null || form.Action is not null)
         {
             if (string.Equals(form.Action, "cancel", StringComparison.Ordinal))
             {
@@ -221,6 +234,8 @@ public sealed class SignInController(
                     OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
             case SignInResult.DeviceLimitReached full:
                 return DeviceChoice(antiforgery, request, full);
+            case SignInResult.DeletionPending pending:
+                return DeletionChoice(antiforgery, request, pending);
             case SignInResult.SelectionExpired:
                 return Page(antiforgery, request, StatusCodes.Status400BadRequest, login: null,
                     "That choice expired or was already used. Sign in again.");
@@ -344,6 +359,14 @@ public sealed class SignInController(
         return Html(StatusCodes.Status200OK, SignInPageView.RenderDeviceChoice(Request.PathBase + Request.Path, hidden,
             fieldName, token, full.SelectionToken,
             full.Sessions.Select(session => (session.Id, session.DeviceLabel, session.SignedInAt, session.LastUsedAt))));
+    }
+
+    private ContentResult DeletionChoice(IAntiforgery antiforgery, OpenIddictRequest request,
+        SignInResult.DeletionPending pending)
+    {
+        var (fieldName, token, hidden) = Prepare(antiforgery, request);
+        return Html(StatusCodes.Status200OK, SignInPageView.RenderDeletionChoice(Request.PathBase + Request.Path,
+            hidden, fieldName, token, pending.CancelToken, pending.DeletesAt));
     }
 
     /// <summary>

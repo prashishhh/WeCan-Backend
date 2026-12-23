@@ -1,0 +1,53 @@
+-- Least-privilege role for deleting an account at its holder's request (step 5A). Its connection string is
+-- ConnectionStrings:WeCanAccountDeletion. Shared by the test cluster and the local database. Production grants must
+-- match. Review every change here as a security change.
+--
+-- It schedules a deletion from a recently signed-in session and signs out the account's devices, offers and accepts
+-- the choice to cancel, and, when the 30 days have passed, removes the account's personal data, releases its contacts
+-- and holds its username. It cannot read password hashes, profiles or consent history, create accounts or sessions,
+-- or read security events.
+CREATE ROLE wecan_account_deletion LOGIN;
+GRANT USAGE ON SCHEMA wecan TO wecan_account_deletion;
+
+-- The account's state and the values its notices and username hold need. Completion clears every contact,
+-- credential, name and external identifier; the row keeps only its identifier, status and dates.
+GRANT SELECT (id, status, email, email_confirmed, username, security_stamp, deletion_requested_at, deletion_due_at,
+              deleted_at)
+    ON wecan.users TO wecan_account_deletion;
+GRANT UPDATE (status, deletion_requested_at, deletion_due_at, deleted_at, username, normalized_username, email,
+              normalized_email, email_confirmed, phone_number, phone_number_confirmed, password_hash, security_stamp,
+              concurrency_stamp, display_name, issuer, subject, lockout_end, access_failed_count, two_factor_enabled)
+    ON wecan.users TO wecan_account_deletion;
+
+-- A request needs a session that signed in within the last few minutes, and signs out every device.
+GRANT SELECT (id, user_id, authorization_id, created_at, last_seen_at, expires_at, revoked_at),
+      UPDATE (revoked_at)
+    ON wecan.user_sessions TO wecan_account_deletion;
+
+-- The choice to cancel a pending deletion: created after a correct sign-in, used once, removed at completion.
+GRANT SELECT (id, user_id, token_hash, credential_stamp, expires_at, used_at),
+      INSERT (id, user_id, token_hash, credential_stamp, created_at, expires_at),
+      UPDATE (used_at),
+      DELETE
+    ON wecan.deletion_cancellations TO wecan_account_deletion;
+
+-- Open reset tokens end with the request. At completion every row that belongs to the account and holds personal or
+-- sign-in data is removed. Consent history and security events stay, attached to an identifier with no person.
+GRANT SELECT (id, user_id, revoked_at, issued_at), UPDATE (revoked_at), DELETE
+    ON wecan.password_reset_tokens TO wecan_account_deletion;
+GRANT SELECT (id, user_id), DELETE ON wecan.session_selections TO wecan_account_deletion;
+GRANT SELECT (id, user_id), DELETE ON wecan.verification_challenges TO wecan_account_deletion;
+GRANT SELECT (user_id), DELETE ON wecan.user_profiles TO wecan_account_deletion;
+GRANT SELECT (user_id), DELETE ON wecan.user_claims TO wecan_account_deletion;
+GRANT SELECT (user_id), DELETE ON wecan.user_tokens TO wecan_account_deletion;
+GRANT SELECT (login_provider, provider_key, user_id), DELETE ON wecan.user_logins TO wecan_account_deletion;
+
+-- Apple's refresh token is read to revoke WeCan's access at the request, then removed.
+GRANT SELECT (provider_key, token_ciphertext), DELETE ON wecan.apple_refresh_tokens TO wecan_account_deletion;
+
+-- The username of a deleted account stays unavailable for 90 days after completion.
+GRANT SELECT (username, release_at), INSERT (username, release_at), UPDATE (release_at)
+    ON wecan.username_holds TO wecan_account_deletion;
+
+-- Security events. The role cannot read, change or delete events.
+GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events TO wecan_account_deletion;

@@ -154,7 +154,7 @@ public sealed class SessionManagementHandlerTests
 
         var unconfirmed = new DeviceSessionFakes.Mail();
         var withoutAddress = new DeviceAdmission(new DeviceSessionFakes.Sessions(), new Events(),
-            new DeviceSessionFakes.Emails(address: null), unconfirmed, clock);
+            new DeviceSessionFakes.Emails(address: null), unconfirmed, new AccountDeletionFakes.Deletions(), clock);
         Assert.IsType<SignInResult.SignedIn>(
             await withoutAddress.AdmitAsync(Account, Device, replacing: null, "stamp-1", CancellationToken.None));
         Assert.Empty(unconfirmed.Sent);

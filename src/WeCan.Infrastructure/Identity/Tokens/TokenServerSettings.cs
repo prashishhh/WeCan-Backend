@@ -34,6 +34,12 @@ internal sealed class TokenServerSettings
     /// </summary>
     public const string ManageSignInMethodsScope = "sign-in-methods:manage";
 
+    /// <summary>
+    /// Scope allowing the caller to delete their own account. Matches the API policy name
+    /// <c>Policies.DeleteOwnAccount</c>, which a test keeps in step.
+    /// </summary>
+    public const string DeleteAccountScope = "account:delete";
+
     // RSA keys shorter than this are refused. 3072 bits gives security beyond 2030 per NIST SP 800-57.
     private const int MinimumKeyBits = 3072;
 

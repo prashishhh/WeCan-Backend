@@ -6,7 +6,8 @@ This page lists the work that is planned but not built yet, so that nothing agre
 
 | Step | Scope | State |
 | --- | --- | --- |
-| 5A | Delete account: 30-day cancel window, sessions revoked, contacts released and username held 90 days at completion, Apple token revocation and Apple server notifications | In progress |
+| 5A | Delete account: 30-day cancel window, sessions revoked, contacts released and username held 90 days at completion, Apple token revocation ([ACCOUNT_DELETION.md](features/users/ACCOUNT_DELETION.md)) | Built, in review |
+| 5A | Apple server-to-server notifications (consent revoked, Apple ID deleted) | Next |
 | 5B | Deactivate and reactivate | Planned |
 | 5C | Display name change every 14 days, username change every 30 days with a 30-day hold on the old name | Planned |
 | 5D | Set a password on an account made with Google or Apple, so that its provider can be removed | Planned |

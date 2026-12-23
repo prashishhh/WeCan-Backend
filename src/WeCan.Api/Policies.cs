@@ -11,4 +11,7 @@ internal static class Policies
 
     /// <summary>A WeCan access token may list and remove the Google and Apple sign-ins of its own account.</summary>
     public const string ManageOwnSignInMethods = "sign-in-methods:manage";
+
+    /// <summary>A WeCan access token may delete its own account.</summary>
+    public const string DeleteOwnAccount = "account:delete";
 }

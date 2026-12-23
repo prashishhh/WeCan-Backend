@@ -1,5 +1,7 @@
 using WeCan.Application.Features.Login.SignIn;
+using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Domain.Features.Login;
+using WeCan.Domain.Features.Users;
 
 namespace WeCan.Application.Features.Login.Sessions;
 
@@ -8,11 +10,17 @@ namespace WeCan.Application.Features.Login.Sessions;
 /// choice of a device to sign out. Shared by password sign-in and the device choice that may follow it.
 /// </summary>
 /// <remarks>
+/// <para>
+/// An account pending deletion is never admitted. Instead the person is offered a single-use choice to keep the
+/// account, because signing in alone must never cancel a deletion.
+/// </para>
+/// <para>
 /// Each new session is announced to the account's confirmed email address once it is committed. The address is read
 /// before the session starts, so a failed lookup leaves nothing half done; a failed send never affects the sign-in.
+/// </para>
 /// </remarks>
 public sealed class DeviceAdmission(IDeviceSessions sessions, ILoginEvents events, IAccountEmails emails,
-    INewDeviceEmailSender newDeviceEmails, TimeProvider clock)
+    INewDeviceEmailSender newDeviceEmails, IAccountDeletions deletions, TimeProvider clock)
 {
     /// <summary>Admits the device and records the outcome.</summary>
     /// <param name="userId">The account, already authenticated.</param>
@@ -47,6 +55,14 @@ public sealed class DeviceAdmission(IDeviceSessions sessions, ILoginEvents event
                 await events.RecordAsync(LoginEvents.Failed, userId, now, cancellationToken);
                 return new SignInResult.InvalidCredentials();
             case SessionAdmission.AccountUnavailable:
+                if (await deletions.FindPendingAsync(userId, now, cancellationToken) is { } deletesAt)
+                {
+                    var choice = DeviceSessions.NewSelectionToken();
+                    await deletions.CreateCancelChoiceAsync(userId, choice, credentialStamp, now,
+                        now + AccountDeletionRules.CancelChoiceLifetime, cancellationToken);
+                    return new SignInResult.DeletionPending(choice, deletesAt);
+                }
+
                 await events.RecordAsync(LoginEvents.Refused, userId, now, cancellationToken);
                 return new SignInResult.AccountUnavailable();
             default:

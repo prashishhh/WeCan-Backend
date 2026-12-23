@@ -14,6 +14,7 @@ using Microsoft.OpenApi;
 using WeCan.Api;
 using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Registration;
+using WeCan.Api.Features.Users;
 using WeCan.Api.Features.Users.GetCurrentUser;
 using WeCan.Application.Features.Login.CheckSession;
 using WeCan.Application.Features.Login.CompleteAppleSignIn;
@@ -47,7 +48,11 @@ using WeCan.Application.Features.Registration.SaveUsername;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.SuggestUsernames;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
+using WeCan.Application.Features.Users.AccountDeletion;
+using WeCan.Application.Features.Users.CancelAccountDeletion;
+using WeCan.Application.Features.Users.CompleteAccountDeletions;
 using WeCan.Application.Features.Users.GetCurrentUser;
+using WeCan.Application.Features.Users.RequestAccountDeletion;
 using WeCan.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -170,9 +175,19 @@ if (tokenServer)
     builder.Services.AddScoped<CompleteAppleSignInHandler>();
     builder.Services.AddScoped<ExternalSignInHandler>();
     builder.Services.AddScoped<RedeemRegistrationHandoffHandler>();
+    // Deleting an account from the app, cancelling on the sign-in page, and completing after 30 days run on their
+    // own database role. A linked Apple ID's access is revoked through the Apple client registered above.
+    builder.Services.AddAccountDeletion(builder.Configuration.GetConnectionString("WeCanAccountDeletion") is { Length: > 0 } deletion
+        ? deletion
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanAccountDeletion."));
+    builder.Services.AddScoped<DeletionNotices>();
+    builder.Services.AddScoped<RequestAccountDeletionHandler>();
+    builder.Services.AddScoped<CancelAccountDeletionHandler>();
+    builder.Services.AddScoped<CompleteAccountDeletionsHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();
+        builder.Services.AddHostedService<AccountDeletionService>();
     }
 }
 
@@ -374,6 +389,8 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAssertion(context => HasScope(context.User, Policies.ManageOwnSessions)))
     .AddPolicy(Policies.ManageOwnSignInMethods, policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(context => HasScope(context.User, Policies.ManageOwnSignInMethods)))
+    .AddPolicy(Policies.DeleteOwnAccount, policy => policy.RequireAuthenticatedUser()
+        .RequireAssertion(context => HasScope(context.User, Policies.DeleteOwnAccount)))
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 var app = builder.Build();

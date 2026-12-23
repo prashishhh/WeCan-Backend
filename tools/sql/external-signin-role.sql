@@ -48,3 +48,8 @@ GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events
 -- link the identity after that account's password. Only created here; the provider links role ends them.
 GRANT INSERT (id, offer_verifier, request_binding, login_provider, provider_key, email_lookup, created_at, expires_at)
     ON wecan.provider_link_offers TO wecan_external_signin;
+
+-- Apple's refresh token (step 5A), encrypted by the server, stored or replaced at each Apple sign-in so that WeCan's
+-- access can be revoked when the account is deleted. The role cannot read stored tokens back.
+GRANT SELECT (provider_key), INSERT (provider_key, token_ciphertext, updated_at), UPDATE (token_ciphertext, updated_at)
+    ON wecan.apple_refresh_tokens TO wecan_external_signin;

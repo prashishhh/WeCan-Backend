@@ -440,6 +440,9 @@ BEGIN
        OR has_any_column_privilege('wecan_external_signin', 'wecan.provider_link_offers', 'SELECT, UPDATE')
        OR has_table_privilege('wecan_external_signin', 'wecan.provider_link_offers', 'DELETE')
        OR has_function_privilege('wecan_external_signin', 'wecan.user_has_password(uuid)', 'EXECUTE')
+       OR NOT has_column_privilege('wecan_external_signin', 'wecan.apple_refresh_tokens', 'token_ciphertext', 'INSERT')
+       OR has_column_privilege('wecan_external_signin', 'wecan.apple_refresh_tokens', 'token_ciphertext', 'SELECT')
+       OR has_table_privilege('wecan_external_signin', 'wecan.apple_refresh_tokens', 'DELETE')
        OR has_any_column_privilege('wecan_external_signin', 'wecan.user_security_events', 'SELECT, UPDATE')
        OR has_column_privilege('wecan_external_signin', 'wecan.user_security_events', 'session_id', 'INSERT')
        OR has_table_privilege('wecan_external_signin', 'wecan.user_security_events', 'DELETE') THEN
@@ -450,7 +453,7 @@ BEGIN
     WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
       AND c.relname NOT IN ('users', 'user_logins', 'pending_registrations', 'registration_tokens',
                             'external_sign_in_tickets', 'registration_handoffs', 'provider_link_offers',
-                            'user_security_events')
+                            'apple_refresh_tokens', 'user_security_events')
       AND (has_table_privilege('wecan_external_signin', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_external_signin', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -540,7 +543,7 @@ BEGIN
     SELECT string_agg(r.rolname, ', ') INTO reach
     FROM pg_roles r
     WHERE r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_accounts', 'wecan_provider_links', 'wecan_owner',
-                                                          'wecan_writer', 'wecan_migrator')
+                                                          'wecan_writer', 'wecan_migrator', 'wecan_account_deletion')
       AND (has_any_column_privilege(r.oid, 'wecan.user_logins', 'INSERT, UPDATE')
            OR has_table_privilege(r.oid, 'wecan.user_logins', 'DELETE'));
     IF reach IS NOT NULL THEN
@@ -555,6 +558,76 @@ BEGIN
            OR has_any_column_privilege(r.oid, 'wecan.provider_link_offers', 'SELECT, INSERT, UPDATE'));
     IF reach IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected access to link offers: %', reach;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Account deletion role (step 5A): schedules, cancels and completes deletions. It reads only the status, address,
+-- username, stamp and deletion dates of accounts, never a password hash, profile or consent, never adds links,
+-- accounts or sessions, and never reads events.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF NOT has_column_privilege('wecan_account_deletion', 'wecan.users', 'deletion_due_at', 'UPDATE')
+       OR NOT has_column_privilege('wecan_account_deletion', 'wecan.users', 'password_hash', 'UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.users', 'password_hash', 'SELECT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.users', 'phone_number', 'SELECT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.users', 'id', 'UPDATE')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.users', 'INSERT')
+       OR has_table_privilege('wecan_account_deletion', 'wecan.users', 'DELETE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.user_profiles', 'full_name', 'SELECT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.user_profiles', 'date_of_birth', 'SELECT')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_profiles', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_logins', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'INSERT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'expires_at', 'UPDATE')
+       OR has_table_privilege('wecan_account_deletion', 'wecan.user_sessions', 'DELETE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.username_holds', 'username', 'UPDATE')
+       OR has_table_privilege('wecan_account_deletion', 'wecan.username_holds', 'DELETE')
+       OR has_function_privilege('wecan_account_deletion', 'wecan.user_has_password(uuid)', 'EXECUTE')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_security_events', 'SELECT, UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.user_security_events', 'session_id', 'INSERT')
+       OR has_table_privilege('wecan_account_deletion', 'wecan.user_security_events', 'DELETE') THEN
+        RAISE EXCEPTION 'wecan_account_deletion has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
+      AND c.relname NOT IN ('users', 'user_sessions', 'deletion_cancellations', 'password_reset_tokens',
+                            'session_selections', 'verification_challenges', 'user_profiles', 'user_claims',
+                            'user_tokens', 'user_logins', 'apple_refresh_tokens', 'username_holds',
+                            'user_security_events')
+      AND (has_table_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_account_deletion can reach %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Only the account deletion role reads stored Apple tokens; only the external sign-in role writes them.
+BEGIN;
+DO $$
+DECLARE
+    reach text;
+BEGIN
+    SELECT string_agg(r.rolname, ', ') INTO reach
+    FROM pg_roles r
+    WHERE r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_account_deletion', 'wecan_owner', 'wecan_writer',
+                                                          'wecan_migrator')
+      AND has_column_privilege(r.oid, 'wecan.apple_refresh_tokens', 'token_ciphertext', 'SELECT');
+    IF reach IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected read access to Apple tokens: %', reach;
+    END IF;
+    SELECT string_agg(r.rolname, ', ') INTO reach
+    FROM pg_roles r
+    WHERE r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_external_signin', 'wecan_owner', 'wecan_writer',
+                                                          'wecan_migrator')
+      AND has_any_column_privilege(r.oid, 'wecan.apple_refresh_tokens', 'INSERT, UPDATE');
+    IF reach IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected write access to Apple tokens: %', reach;
     END IF;
 END $$;
 ROLLBACK;

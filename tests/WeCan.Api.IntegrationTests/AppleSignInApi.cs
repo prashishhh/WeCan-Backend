@@ -80,10 +80,15 @@ internal sealed class AppleSignInApi : IAsyncDisposable
         privateRelay ? $"{Guid.NewGuid():N}"[..10] + "@privaterelay.appleid.com" : RegistrationApi.NewAddress("Apple"),
         privateRelay);
 
-    /// <summary>Opens the sign-in page, chooses Apple and returns the address of Apple's authorization request.</summary>
-    public async Task<Uri> ChooseAppleAsync(HttpClient browser)
+    /// <summary>
+    /// Opens the sign-in page, asking for the given scope when there is one, chooses Apple and returns the address of
+    /// Apple's authorization request.
+    /// </summary>
+    public async Task<Uri> ChooseAppleAsync(HttpClient browser, string? scope = null)
     {
-        using var page = await browser.GetAsync(TokenServerHost.AuthorizeUri());
+        using var page = await browser.GetAsync(scope is null
+            ? TokenServerHost.AuthorizeUri()
+            : TokenServerHost.AuthorizeUri(("scope", scope)));
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         var html = await page.Content.ReadAsStringAsync();
         Assert.Contains("Continue with Apple", html, StringComparison.Ordinal);
@@ -105,17 +110,19 @@ internal sealed class AppleSignInApi : IAsyncDisposable
             new FormUrlEncodedContent(fields.Select(field => KeyValuePair.Create(field.Name, field.Value))));
 
     /// <summary>Chooses Apple, approves at Apple and returns the callback's answer.</summary>
-    public async Task<HttpResponseMessage> ReturnFromAppleAsync(HttpClient browser, FakeApple.Person person)
+    public async Task<HttpResponseMessage> ReturnFromAppleAsync(HttpClient browser, FakeApple.Person person,
+        string? scope = null)
     {
-        var request = await ChooseAppleAsync(browser);
+        var request = await ChooseAppleAsync(browser, scope);
         var code = Apple.Approve(request, person);
         return await CallbackAsync(browser, ("code", code), ("state", GoogleSignInApi.State(request)));
     }
 
     /// <summary>The whole round trip: returns the answer of the authorization request after the callback.</summary>
-    public async Task<HttpResponseMessage> SignInAsync(HttpClient browser, FakeApple.Person person)
+    public async Task<HttpResponseMessage> SignInAsync(HttpClient browser, FakeApple.Person person,
+        string? scope = null)
     {
-        using var callback = await ReturnFromAppleAsync(browser, person);
+        using var callback = await ReturnFromAppleAsync(browser, person, scope);
         Assert.True(callback.StatusCode == HttpStatusCode.Redirect, await callback.Content.ReadAsStringAsync()
             + string.Join('\n', Apple.Calls));
         var back = callback.Headers.Location!;

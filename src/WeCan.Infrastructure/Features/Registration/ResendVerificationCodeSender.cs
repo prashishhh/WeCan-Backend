@@ -7,6 +7,7 @@ using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Users.AccountDeletion;
 
 namespace WeCan.Infrastructure.Features.Registration;
 
@@ -25,7 +26,7 @@ internal sealed partial class ResendVerificationCodeSender(
     ILogger<ResendVerificationCodeSender> logger,
     TimeSpan? timeout = null)
     : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
-        ISignInMethodEmailSender
+        ISignInMethodEmailSender, IAccountDeletionEmailSender
 {
     internal static readonly Uri Endpoint = new("https://api.resend.com/emails");
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
@@ -146,6 +147,49 @@ internal sealed partial class ResendVerificationCodeSender(
                     + "devices stay signed in.</p>"
                     + "<p>If this was not you, open the WeCan app, sign out your other devices and contact WeCan "
                     + "support.</p>");
+        return SendAsync(message, cancellationToken);
+    }
+
+    public Task<bool> SendDeletionNoticeAsync(string email, DeletionNotice notice, DateTimeOffset deletesAt,
+        CancellationToken cancellationToken)
+    {
+        // Dates in UTC, because the server does not know the reader's time zone. No value here comes from input.
+        var date = deletesAt.UtcDateTime.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+        var message = notice switch
+        {
+            DeletionNotice.Requested => new ResendMessage(
+                options.From,
+                [email],
+                "Your WeCan account will be deleted",
+                $"You asked to delete your WeCan account. It will be deleted on {date}, and every device was signed "
+                    + "out.\n\nTo keep your account, sign in to the WeCan app before then and choose Keep my account. "
+                    + "Signing in alone does not stop the deletion.\n\nIf this was not you, sign in, keep your account, "
+                    + "change your password and contact WeCan support.",
+                $"<p>You asked to delete your WeCan account. It will be deleted on <strong>{date}</strong>, and every "
+                    + "device was signed out.</p><p>To keep your account, sign in to the WeCan app before then and "
+                    + "choose <strong>Keep my account</strong>. Signing in alone does not stop the deletion.</p>"
+                    + "<p>If this was not you, sign in, keep your account, change your password and contact WeCan "
+                    + "support.</p>"),
+            DeletionNotice.Cancelled => new ResendMessage(
+                options.From,
+                [email],
+                "Your WeCan account will not be deleted",
+                "You signed in and chose to keep your WeCan account, so it will not be deleted.\n\n"
+                    + "If this was not you, change your password from the WeCan app straight away and contact WeCan "
+                    + "support.",
+                "<p>You signed in and chose to keep your WeCan account, so it will not be deleted.</p>"
+                    + "<p>If this was not you, change your password from the WeCan app straight away and contact "
+                    + "WeCan support.</p>"),
+            DeletionNotice.Completed => new ResendMessage(
+                options.From,
+                [email],
+                "Your WeCan account was deleted",
+                "Your WeCan account and its personal data were deleted, as you asked 30 days ago. This is the last "
+                    + "message WeCan sends to this address about it.",
+                "<p>Your WeCan account and its personal data were deleted, as you asked 30 days ago. This is the "
+                    + "last message WeCan sends to this address about it.</p>"),
+            _ => throw new ArgumentOutOfRangeException(nameof(notice))
+        };
         return SendAsync(message, cancellationToken);
     }
 

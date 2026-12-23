@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using OpenIddict.Abstractions;
@@ -26,6 +27,7 @@ using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
+using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure.Failures;
@@ -42,6 +44,7 @@ using WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
 using WeCan.Infrastructure.Features.Registration.SaveRegistrationConsents;
 using WeCan.Infrastructure.Features.Registration.StartRegistration;
 using WeCan.Infrastructure.Features.Registration.VerifyRegistrationOtp;
+using WeCan.Infrastructure.Features.Users.AccountDeletion;
 using WeCan.Infrastructure.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Identity;
 using WeCan.Infrastructure.Identity.Tokens;
@@ -66,6 +69,7 @@ public static class DependencyInjection
     internal const string PasswordResetDatabase = "password-reset";
     internal const string ExternalSignInDatabase = "external-sign-in";
     internal const string ProviderLinksDatabase = "provider-links";
+    internal const string AccountDeletionDatabase = "account-deletion";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -141,6 +145,8 @@ public static class DependencyInjection
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
             services.AddSingleton<ISignInMethodEmailSender>(provider =>
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<IAccountDeletionEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
         }
         else
         {
@@ -163,6 +169,8 @@ public static class DependencyInjection
             services.AddSingleton<IPasswordResetEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
             services.AddSingleton<ISignInMethodEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<IAccountDeletionEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
         }
 
@@ -306,6 +314,25 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers account deletion with its own database role, which schedules and cancels deletions, signs out an
+    /// account's devices and, once the 30 days have passed, removes the account's personal data and holds its
+    /// username. It cannot read password hashes, profiles or consent history, or create accounts or sessions. Requires
+    /// <see cref="AddTokenServer"/> for revoking device tokens, <see cref="AddRegistration"/> for the key that
+    /// protects stored Apple tokens, and <see cref="AddExternalSignIn"/> for the Apple client.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the account deletion database role.</param>
+    public static IServiceCollection AddAccountDeletion(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(AccountDeletionDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.TryAddSingleton<AppleTokenProtector>();
+        services.AddScoped<IAccountDeletions, PostgresAccountDeletions>();
+        services.AddScoped<IAccountEvents, PostgresAccountEvents>();
+        return services.AddScoped<IAppleAccessRevocation, OpenIddictAppleAccessRevocation>();
+    }
+
+    /// <summary>
     /// Registers password reset with its own database role, which counts sends and stores codes for a contact,
     /// finds the active account with that confirmed contact, changes only its password columns and ends its reset
     /// tokens, codes and device sessions. Requires <see cref="AddTokenServer"/>, <see cref="AddDeviceSessions"/>,
@@ -395,7 +422,8 @@ public static class DependencyInjection
                         options.CodeChallengeMethods.Add(OpenIddictConstants.CodeChallengeMethods.Sha256);
                     })
                     .RegisterScopes(OpenIddictConstants.Scopes.OfflineAccess, TokenServerSettings.ProfileReadScope,
-                        TokenServerSettings.ManageSessionsScope, TokenServerSettings.ManageSignInMethodsScope)
+                        TokenServerSettings.ManageSessionsScope, TokenServerSettings.ManageSignInMethodsScope,
+                        TokenServerSettings.DeleteAccountScope)
                     .SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
                     .SetRefreshTokenLifetime(TimeSpan.FromDays(30))
                     // A used refresh token still works for 30 seconds, so a response lost on a mobile network does
@@ -485,6 +513,8 @@ public static class DependencyInjection
         services.AddScoped<IExternalAccounts, PostgresExternalAccounts>();
         services.AddScoped<IRegistrationHandoffs, PostgresRegistrationHandoffs>();
         services.AddScoped<IProviderLinkOffers, PostgresProviderLinkOffers>();
+        services.TryAddSingleton<AppleTokenProtector>();
+        services.AddScoped<IAppleRefreshTokens, PostgresAppleRefreshTokens>();
 
         services.AddOpenIddict().AddClient(client =>
         {

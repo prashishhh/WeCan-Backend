@@ -110,8 +110,13 @@ public sealed class ExternalSignInController(
         // here as the claim value "true".
         var verified = string.Equals(principal.GetClaim(Claims.EmailVerified), "true",
             StringComparison.OrdinalIgnoreCase);
+        // Apple's refresh token is kept, encrypted, only so that access can be revoked when the account is deleted.
+        var refreshToken = providerName == Infrastructure.DependencyInjection.AppleProviderName
+            ? result.Properties!.GetTokenValue(OpenIddictClientAspNetCoreConstants.Tokens.RefreshToken)
+            : null;
         var accepted = await accept(new ProviderAnswer(principal.GetClaim(Claims.Subject),
-            principal.GetClaim(Claims.Email), verified, ExternalSignInCookie.Binding(returnTo!)), cancellationToken);
+            principal.GetClaim(Claims.Email), verified, ExternalSignInCookie.Binding(returnTo!), refreshToken),
+            cancellationToken);
         if (accepted is not ProviderAnswerResult.Accepted ticket)
         {
             return Problem(displayName);
