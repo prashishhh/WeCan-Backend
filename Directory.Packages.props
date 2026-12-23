@@ -8,6 +8,9 @@
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="Npgsql" Version="10.0.4" />
+    <PackageVersion Include="OpenIddict.Client.AspNetCore" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Client.SystemNetHttp" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Client.WebIntegration" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.Server.AspNetCore" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.Validation.AspNetCore" Version="7.10.1" />

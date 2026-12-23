@@ -24,3 +24,8 @@ GRANT SELECT (id, expires_at), DELETE ON wecan.session_selections TO wecan_clean
 
 -- Expired password reset tokens (step 3D). The role cannot read which account a token belonged to.
 GRANT SELECT (id, expires_at), DELETE ON wecan.password_reset_tokens TO wecan_cleanup;
+
+-- Provider sign-in tickets and sign-up handoff codes (step 4A), once expired. The role cannot read which identity,
+-- address or draft they belonged to.
+GRANT SELECT (id, expires_at), DELETE ON wecan.external_sign_in_tickets TO wecan_cleanup;
+GRANT SELECT (id, expires_at), DELETE ON wecan.registration_handoffs TO wecan_cleanup;

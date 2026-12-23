@@ -18,6 +18,8 @@ namespace WeCan.Infrastructure.Features.Registration.CompleteRegistration;
 /// <remarks>
 /// ASP.NET Identity creates the account on the same connection and transaction, so its password rules, hashing and
 /// duplicate checks apply. The deferred <c>check_new_registration</c> trigger verifies the final state at commit.
+/// An email or phone sign-up gets a password; a Google or Apple sign-up gets none and is linked to its provider
+/// identity instead, in the same transaction, so the account can never exist without a way to sign in.
 /// Two advisory locks serialize this transaction with future writers:
 /// <list type="bullet">
 /// <item>An exclusive lock per username. Username holds and renames must take the same lock.</item>
@@ -37,11 +39,10 @@ internal sealed class PostgresRegistrationCompletions(
 
     private const string OwnedDraft = PostgresRegistrationTokens.LiveCredential + " AND p.id = @draft AND t.id = @token";
 
-    public async Task<CompletionOutcome> CompleteAsync(RegistrationAccess access, string password,
+    public async Task<CompletionOutcome> CompleteAsync(RegistrationAccess access, string? password,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(access);
-        ArgumentNullException.ThrowIfNull(password);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
@@ -50,10 +51,20 @@ internal sealed class PostgresRegistrationCompletions(
             return new CompletionOutcome.VerificationRequired();
         }
 
-        if (draft.Method is not (RegistrationMethod.Email or RegistrationMethod.Phone) || draft.FullName is null || draft.DisplayName is null
-            || draft.DateOfBirth is null || draft.Username is null)
+        if (draft.FullName is null || draft.DisplayName is null || draft.DateOfBirth is null || draft.Username is null)
         {
             return new CompletionOutcome.StepRequired();
+        }
+
+        // The stored sign-up method decides whether a password belongs to the account, never the request.
+        if (draft.Provider is null && string.IsNullOrEmpty(password))
+        {
+            return new CompletionOutcome.PasswordRejected(PasswordProblem.TooShort);
+        }
+
+        if (draft.Provider is not null && password is not null)
+        {
+            return new CompletionOutcome.PasswordNotAccepted();
         }
 
         await LockAsync(connection, transaction, "pg_advisory_xact_lock_shared", ConsentPublicationLock,
@@ -81,6 +92,12 @@ internal sealed class PostgresRegistrationCompletions(
         if (await CreateAccountAsync(connection, transaction, account, password, cancellationToken) is { } refused)
         {
             return refused;
+        }
+
+        if (draft.Provider is { } provider
+            && await LinkProviderAsync(connection, transaction, account.Id, provider, cancellationToken) is { } linked)
+        {
+            return linked;
         }
 
         await using (var command = new NpgsqlCommand("""
@@ -119,24 +136,33 @@ internal sealed class PostgresRegistrationCompletions(
 
     // Puts the draft's verified email address or phone number on the account, unless another account holds it now.
     // The unique indexes on both columns still decide a race that starts after this check.
+    // A provider sign-up keeps the provider's address only when the provider marked it verified, and may have none.
     private static async Task<CompletionOutcome?> AssignVerifiedContactAsync(NpgsqlConnection connection,
         NpgsqlTransaction transaction, Account account, Draft draft, CancellationToken cancellationToken)
     {
+        if (draft.Provider is not null && draft.Destination is null)
+        {
+            return null;
+        }
+
+        var destination = draft.Destination
+            ?? throw new InvalidOperationException("A stored email or phone draft has no destination.");
+
         if (draft.Method == RegistrationMethod.Phone)
         {
             if (await ExistsAsync(connection, transaction,
-                    "SELECT EXISTS (SELECT FROM wecan.users WHERE phone_number = @value)", draft.Destination,
+                    "SELECT EXISTS (SELECT FROM wecan.users WHERE phone_number = @value)", destination,
                     cancellationToken))
             {
                 return new CompletionOutcome.IdentityConflict();
             }
 
-            account.PhoneNumber = draft.Destination;
+            account.PhoneNumber = destination;
             account.PhoneNumberConfirmed = true;
             return null;
         }
 
-        var email = EmailDestination.TryCreate(draft.Destination)
+        var email = EmailDestination.TryCreate(destination)
             ?? throw new InvalidOperationException("A stored draft holds an unusable address.");
         if (await ExistsAsync(connection, transaction,
                 "SELECT EXISTS (SELECT FROM wecan.users WHERE normalized_email = @value)", email.LookupKey,
@@ -150,16 +176,38 @@ internal sealed class PostgresRegistrationCompletions(
         return null;
     }
 
-    private sealed record Draft(RegistrationMethod Method, string Destination, string? FullName, string? DisplayName,
-        DateOnly? DateOfBirth, string? Username);
+    // Destination is the verified address or phone number; for a provider sign-up, the provider's verified address
+    // or null.
+    private sealed record Draft(RegistrationMethod Method, string? Destination, ProviderIdentity? Provider,
+        string? FullName, string? DisplayName, DateOnly? DateOfBirth, string? Username);
+
+    private sealed record ProviderIdentity(string Name, string Key);
+
+    // Links the new account to its provider identity. The primary key on the provider pair decides a race with
+    // another account that was linked to the same identity after this draft was started.
+    private static async Task<CompletionOutcome?> LinkProviderAsync(NpgsqlConnection connection,
+        NpgsqlTransaction transaction, Guid userId, ProviderIdentity provider, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            INSERT INTO wecan.user_logins (login_provider, provider_key, provider_display_name, user_id)
+            VALUES (@provider, @key, @provider, @user)
+            ON CONFLICT DO NOTHING
+            """, connection, transaction);
+        command.Add("provider", NpgsqlDbType.Text, provider.Name);
+        command.Add("key", NpgsqlDbType.Text, provider.Key);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        return await command.ExecuteNonQueryAsync(cancellationToken) == 1
+            ? null
+            : new CompletionOutcome.IdentityConflict();
+    }
 
     // Locks the draft and credential, then rechecks both deadlines: the request may have waited for the lock.
     private async Task<Draft?> LockDraftAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
         RegistrationAccess access, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand($"""
-            SELECT least(p.expires_at, t.expires_at), p.method, p.destination, p.full_name, p.display_name,
-                   p.date_of_birth, p.username
+            SELECT least(p.expires_at, t.expires_at), p.method, coalesce(p.destination, p.provider_email),
+                   p.login_provider, p.provider_key, p.full_name, p.display_name, p.date_of_birth, p.username
             {OwnedDraft} FOR UPDATE OF p, t
             """, connection, transaction);
         command.Add("draft", NpgsqlDbType.Uuid, access.DraftId);
@@ -172,14 +220,24 @@ internal sealed class PostgresRegistrationCompletions(
             return null;
         }
 
+        var method = (RegistrationMethod)await reader.GetFieldValueAsync<short>(1, cancellationToken);
+        var provider = await reader.IsDBNullAsync(3, cancellationToken)
+            ? null
+            : new ProviderIdentity(reader.GetString(3), reader.GetString(4));
+        if ((provider is null) != (method is RegistrationMethod.Email or RegistrationMethod.Phone))
+        {
+            throw new InvalidOperationException("A stored draft does not match its sign-up method.");
+        }
+
         return new Draft(
-            (RegistrationMethod)await reader.GetFieldValueAsync<short>(1, cancellationToken),
-            await reader.GetFieldValueAsync<string>(2, cancellationToken),
-            await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetString(3),
-            await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetString(4),
-            await reader.IsDBNullAsync(5, cancellationToken) ? null
-                : await reader.GetFieldValueAsync<DateOnly>(5, cancellationToken),
-            await reader.IsDBNullAsync(6, cancellationToken) ? null : reader.GetString(6));
+            method,
+            await reader.IsDBNullAsync(2, cancellationToken) ? null : reader.GetString(2),
+            provider,
+            await reader.IsDBNullAsync(5, cancellationToken) ? null : reader.GetString(5),
+            await reader.IsDBNullAsync(6, cancellationToken) ? null : reader.GetString(6),
+            await reader.IsDBNullAsync(7, cancellationToken) ? null
+                : await reader.GetFieldValueAsync<DateOnly>(7, cancellationToken),
+            await reader.IsDBNullAsync(8, cancellationToken) ? null : reader.GetString(8));
     }
 
     // Uses the same rule as the account trigger: a decision is outdated once a newer material version is published.
@@ -219,7 +277,7 @@ internal sealed class PostgresRegistrationCompletions(
 
     // Runs Identity in its own scope on this connection and transaction. Returns null once the account row exists.
     private async Task<CompletionOutcome?> CreateAccountAsync(NpgsqlConnection connection,
-        NpgsqlTransaction transaction, Account account, string password, CancellationToken cancellationToken)
+        NpgsqlTransaction transaction, Account account, string? password, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<AccountStore>();
@@ -229,7 +287,10 @@ internal sealed class PostgresRegistrationCompletions(
         IdentityResult result;
         try
         {
-            result = await users.CreateAsync(account, password);
+            // Without a password Identity stores no hash, so the account can sign in only through its provider.
+            result = password is null
+                ? await users.CreateAsync(account)
+                : await users.CreateAsync(account, password);
         }
         catch (DbUpdateException failure) when (IsUniqueViolation(failure, out var unique))
         {

@@ -16,7 +16,9 @@ using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Users.GetCurrentUser;
 using WeCan.Application.Features.Login.CheckSession;
+using WeCan.Application.Features.Login.CompleteGoogleSignIn;
 using WeCan.Application.Features.Login.CompletePasswordReset;
+using WeCan.Application.Features.Login.ExternalSignIn;
 using WeCan.Application.Features.Login.GetSignInPage;
 using WeCan.Application.Features.Login.ListSessions;
 using WeCan.Application.Features.Login.PasswordReset;
@@ -33,6 +35,7 @@ using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.CheckUsernameAvailability;
 using WeCan.Application.Features.Registration.CompleteRegistration;
 using WeCan.Application.Features.Registration.GetRegistrationProgress;
+using WeCan.Application.Features.Registration.RedeemRegistrationHandoff;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.SavePersonalDetails;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
@@ -143,6 +146,17 @@ if (tokenServer)
     builder.Services.AddScoped<CompletePasswordResetHandler>();
     builder.Services.AddScoped<SendPasswordResetCodeHandler>();
     builder.Services.AddHostedService<PasswordResetDeliveryService>();
+    // Google sign-in runs on the server through the OpenIddict client, so its secret never reaches the app. The
+    // button appears only once both Google settings are present.
+    builder.Services.AddExternalSignIn(builder.Configuration.GetSection("Google"),
+        builder.Configuration.GetSection("TokenServer"), builder.Configuration["Authentication:Audience"],
+        builder.Configuration.GetConnectionString("WeCanExternalSignIn") is { Length: > 0 } external
+            ? external
+            : throw new InvalidOperationException("Configure ConnectionStrings:WeCanExternalSignIn."),
+        builder.Environment.IsDevelopment());
+    builder.Services.AddScoped<CompleteGoogleSignInHandler>();
+    builder.Services.AddScoped<ExternalSignInHandler>();
+    builder.Services.AddScoped<RedeemRegistrationHandoffHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();

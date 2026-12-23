@@ -5,7 +5,7 @@ These two operations finish email registration after [personal details and usern
 | Operation | Input | Successful result |
 | --- | --- | --- |
 | PUT /consents | `{"decisions":[{"documentId":"…","version":"1","action":"accept"}, …]}` | 200 with the saved decisions, each with the server's `recordedAt`, and `"nextStep":"complete"`. |
-| POST /complete | `{"password":"…"}` | 201 `{"status":"active","nextStep":"signIn"}` with `Location: /api/v1/users/me`. No session or token is issued. |
+| POST /complete | `{"password":"…"}`, or `{}` for a Google or Apple sign-up | 201 `{"status":"active","nextStep":"signIn"}` with `Location: /api/v1/users/me`. No session or token is issued. |
 
 ## Consents
 
@@ -26,7 +26,7 @@ The request runs in one transaction on the dedicated `wecan_accounts` role, the 
 1. Lock the draft and its token, then recheck both deadlines.
 2. Recheck every step: personal details, username, and current terms and privacy decisions.
 3. Take a per-username advisory lock, then refuse an active hold or an existing account with the same email.
-4. Create the account through ASP.NET Identity on the same connection: password length 15–128, the blocklist, hashing and duplicate checks.
+4. Create the account through ASP.NET Identity on the same connection: password length 15–128, the blocklist, hashing and duplicate checks. A Google or Apple sign-up ([GOOGLE_SIGN_IN.md](../login/GOOGLE_SIGN_IN.md)) gets no password; its provider's verified address, if any, becomes the confirmed email, and a `user_logins` row links the provider identity in the same transaction. Whether a password belongs is decided by the stored draft, never by the request.
 5. Insert the profile and copy the decisions, with their original times, into `user_consents`.
 6. Delete the draft. Its tokens, codes and decisions go with it, so the token can never be used again.
 7. Commit. The deferred account trigger checks the whole account at this point.
@@ -47,12 +47,13 @@ There is no `Idempotency-Key` on completion. The draft lock and the deleted toke
 | Status and code | Meaning |
 | --- | --- |
 | 400 `invalid_input` | Malformed body, unknown field, query string, unknown or scheduled document, wrong version, disallowed action, duplicate document or a required decision missing. |
-| 400 `password_too_short` / `password_too_long` / `password_blocked` | The password is under 15 or over 128 characters, or is on the blocklist. The draft is kept. |
+| 400 `password_too_short` / `password_too_long` / `password_blocked` | The password is missing, under 15 or over 128 characters, or is on the blocklist. The draft is kept. |
+| 400 `password_not_accepted` | A password was sent for a Google or Apple sign-up, which signs in through its provider. The draft is kept. |
 | 401 `verification_required` | The token is missing, expired, replaced or already used. |
 | 409 `step_required` | An earlier step is not saved. Read `GET /progress`. |
 | 409 `consent_outdated` | A newer material version was published. Read the documents again and ask for a fresh decision. |
 | 409 `username_unavailable` | The name was taken or held after it was saved. Choose another with `PUT /username`. |
-| 409 `identity_conflict` | An account with this email appeared meanwhile. Sign in instead. |
+| 409 `identity_conflict` | An account with this email, or linked to this Google or Apple identity, appeared meanwhile. Sign in instead. |
 | 503 `consent_unavailable` | Terms or privacy is not published. An operator must publish both. |
 | 429 `rate_limited` / 500 `server_error` | As in 1D. A 500 never leaves a partial account. |
 

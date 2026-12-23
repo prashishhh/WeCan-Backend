@@ -6,7 +6,8 @@ GRANT USAGE ON SCHEMA wecan TO wecan_accounts;
 
 -- The finished draft: locked, read, then removed together with its codes, credential and consent decisions.
 -- UPDATE on verified_at and revoked_at exists only because row locks (FOR UPDATE) require an UPDATE privilege.
-GRANT SELECT (id, method, destination, expires_at, verified_at, full_name, display_name, date_of_birth, username),
+GRANT SELECT (id, method, destination, expires_at, verified_at, full_name, display_name, date_of_birth, username,
+              login_provider, provider_key, provider_email),
       UPDATE (verified_at), DELETE
     ON wecan.pending_registrations TO wecan_accounts;
 GRANT SELECT (id, pending_registration_id, issued_at, expires_at, revoked_at), UPDATE (revoked_at)
@@ -29,6 +30,11 @@ GRANT SELECT (id, user_id, consent_document_id, action, recorded_at), INSERT ON 
 -- Read by the deferred check_new_registration trigger, which runs with the inserting role's privileges.
 GRANT SELECT (issuer, display_name, is_suspended) ON wecan.users TO wecan_accounts;
 GRANT SELECT (user_id) ON wecan.user_logins TO wecan_accounts;
+
+-- A Google or Apple sign-up links its provider identity to the new account in the same transaction (step 4A).
+-- The unique keys of user_logins decide a race for one identity.
+GRANT SELECT (login_provider, provider_key), INSERT (login_provider, provider_key, provider_display_name, user_id)
+    ON wecan.user_logins TO wecan_accounts;
 GRANT SELECT ON wecan.consent_documents TO wecan_accounts;
 GRANT SELECT (username, release_at) ON wecan.username_holds TO wecan_accounts;
 

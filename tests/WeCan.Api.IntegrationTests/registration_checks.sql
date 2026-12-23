@@ -397,3 +397,83 @@ BEGIN
     END IF;
 END $$;
 ROLLBACK;
+
+-- External sign-in role: reads account links and verified addresses, starts provider sign-up drafts, hands them to
+-- the app and issues their registration tokens. It cannot create accounts or links, read secrets or profiles, or
+-- remove a live draft.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF NOT has_column_privilege('wecan_external_signin', 'wecan.user_logins', 'user_id', 'SELECT')
+       OR has_any_column_privilege('wecan_external_signin', 'wecan.user_logins', 'INSERT, UPDATE')
+       OR has_table_privilege('wecan_external_signin', 'wecan.user_logins', 'DELETE')
+       OR NOT has_column_privilege('wecan_external_signin', 'wecan.users', 'normalized_email', 'SELECT')
+       OR has_column_privilege('wecan_external_signin', 'wecan.users', 'email', 'SELECT')
+       OR has_column_privilege('wecan_external_signin', 'wecan.users', 'password_hash', 'SELECT')
+       OR has_column_privilege('wecan_external_signin', 'wecan.users', 'security_stamp', 'SELECT')
+       OR has_column_privilege('wecan_external_signin', 'wecan.users', 'phone_number', 'SELECT')
+       OR has_any_column_privilege('wecan_external_signin', 'wecan.users', 'INSERT, UPDATE')
+       OR has_table_privilege('wecan_external_signin', 'wecan.users', 'DELETE')
+       OR NOT has_column_privilege('wecan_external_signin', 'wecan.pending_registrations', 'provider_key', 'INSERT')
+       OR has_column_privilege('wecan_external_signin', 'wecan.pending_registrations', 'destination', 'INSERT')
+       OR has_column_privilege('wecan_external_signin', 'wecan.pending_registrations', 'full_name', 'SELECT')
+       OR has_column_privilege('wecan_external_signin', 'wecan.pending_registrations', 'username', 'SELECT')
+       OR has_column_privilege('wecan_external_signin', 'wecan.pending_registrations', 'provider_key', 'UPDATE')
+       OR has_column_privilege('wecan_external_signin', 'wecan.pending_registrations', 'expires_at', 'UPDATE')
+       OR has_column_privilege('wecan_external_signin', 'wecan.pending_registrations', 'verified_at', 'UPDATE')
+       OR has_table_privilege('wecan_external_signin', 'wecan.pending_registrations', 'DELETE')
+       OR NOT has_function_privilege('wecan_external_signin',
+                                     'wecan.remove_expired_provider_draft(text, text, timestamptz)', 'EXECUTE')
+       OR has_function_privilege('public', 'wecan.remove_expired_provider_draft(text, text, timestamptz)', 'EXECUTE')
+       OR has_column_privilege('wecan_external_signin', 'wecan.registration_tokens', 'token_verifier', 'SELECT')
+       OR has_column_privilege('wecan_external_signin', 'wecan.registration_tokens', 'expires_at', 'UPDATE')
+       OR has_table_privilege('wecan_external_signin', 'wecan.registration_tokens', 'DELETE')
+       OR has_column_privilege('wecan_external_signin', 'wecan.external_sign_in_tickets', 'ticket_verifier', 'UPDATE')
+       OR has_column_privilege('wecan_external_signin', 'wecan.external_sign_in_tickets', 'expires_at', 'UPDATE')
+       OR has_table_privilege('wecan_external_signin', 'wecan.external_sign_in_tickets', 'DELETE')
+       OR has_column_privilege('wecan_external_signin', 'wecan.registration_handoffs', 'code_challenge', 'UPDATE')
+       OR has_column_privilege('wecan_external_signin', 'wecan.registration_handoffs', 'expires_at', 'UPDATE')
+       OR has_table_privilege('wecan_external_signin', 'wecan.registration_handoffs', 'DELETE')
+       OR has_any_column_privilege('wecan_external_signin', 'wecan.user_security_events', 'SELECT, UPDATE')
+       OR has_column_privilege('wecan_external_signin', 'wecan.user_security_events', 'session_id', 'INSERT')
+       OR has_table_privilege('wecan_external_signin', 'wecan.user_security_events', 'DELETE') THEN
+        RAISE EXCEPTION 'wecan_external_signin has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
+      AND c.relname NOT IN ('users', 'user_logins', 'pending_registrations', 'registration_tokens',
+                            'external_sign_in_tickets', 'registration_handoffs', 'user_security_events')
+      AND (has_table_privilege('wecan_external_signin', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_external_signin', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_external_signin can reach %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Only the account creation role links identities, and only the external sign-in and cleanup roles reach tickets
+-- and handoff codes.
+BEGIN;
+DO $$
+DECLARE
+    reach text;
+BEGIN
+    IF NOT has_column_privilege('wecan_accounts', 'wecan.user_logins', 'provider_key', 'INSERT')
+       OR has_table_privilege('wecan_accounts', 'wecan.user_logins', 'DELETE')
+       OR has_any_column_privilege('wecan_accounts', 'wecan.user_logins', 'UPDATE') THEN
+        RAISE EXCEPTION 'wecan_accounts has the wrong user_logins privileges';
+    END IF;
+    SELECT string_agg(r.rolname || ' on ' || t.name, ', ') INTO reach
+    FROM pg_roles r CROSS JOIN (VALUES ('wecan.external_sign_in_tickets'), ('wecan.registration_handoffs')) t(name)
+    WHERE r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_external_signin', 'wecan_cleanup', 'wecan_owner',
+                                                          'wecan_writer', 'wecan_reader', 'wecan_migrator')
+      AND (has_table_privilege(r.oid, t.name, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege(r.oid, t.name, 'SELECT, INSERT, UPDATE'));
+    IF reach IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to provider sign-in records: %', reach;
+    END IF;
+END $$;
+ROLLBACK;

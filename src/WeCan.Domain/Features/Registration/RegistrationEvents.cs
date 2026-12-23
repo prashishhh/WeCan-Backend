@@ -17,4 +17,10 @@ public static class RegistrationEvents
 
     /// <summary>An account was created from a finished draft.</summary>
     public const string Completed = "registration.completed";
+
+    /// <summary>A Google or Apple sign-up started or resumed a verified draft and handed it to the app.</summary>
+    public const string ProviderStarted = "registration.provider_started";
+
+    /// <summary>The app exchanged a provider sign-up's one-time code for a registration token.</summary>
+    public const string HandoffRedeemed = "registration.handoff_redeemed";
 }

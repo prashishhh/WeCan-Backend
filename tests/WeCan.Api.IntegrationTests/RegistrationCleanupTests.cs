@@ -91,6 +91,44 @@ public sealed class RegistrationCleanupTests
     }
 
     [Fact]
+    public async Task ExpiredProviderTicketsAndHandoffCodesGoAsync()
+    {
+        var draft = Guid.NewGuid();
+        var ids = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid()).ToArray();
+        await ExecuteAsync(Writer, """
+            INSERT INTO wecan.pending_registrations
+                (id, method, login_provider, provider_key, created_at, expires_at, verified_at)
+            VALUES ($1, 3, 'Google', $2, now() - interval '3 hours', now() + interval '21 hours',
+                    now() - interval '3 hours')
+            """, draft, "cleanup-" + Guid.NewGuid().ToString("N"));
+        await ExecuteAsync(Writer, """
+            INSERT INTO wecan.external_sign_in_tickets
+                (id, ticket_verifier, request_binding, login_provider, provider_key, created_at, expires_at)
+            VALUES ($1, $3, $5, 'Google', 'cleanup-subject', now() - interval '3 hours',
+                    now() - interval '3 hours' + interval '5 minutes'),
+                   ($2, $4, $5, 'Google', 'cleanup-subject', now() - interval '20 minutes',
+                    now() - interval '15 minutes')
+            """, ids[0], ids[1], NewKey(), NewKey(), NewKey());
+        await ExecuteAsync(Writer, """
+            INSERT INTO wecan.registration_handoffs
+                (id, pending_registration_id, code_verifier, code_challenge, created_at, expires_at)
+            VALUES ($1, $3, $4, 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', now() - interval '3 hours',
+                    now() - interval '3 hours' + interval '2 minutes'),
+                   ($2, $3, $5, 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', now() - interval '20 minutes',
+                    now() - interval '18 minutes')
+            """, ids[2], ids[3], draft, NewKey(), NewKey());
+
+        await using var provider = CleanupProvider();
+        await RunUntilDoneAsync(provider);
+
+        Assert.False(await ExistsAsync("external_sign_in_tickets", "id", ids[0]));
+        Assert.False(await ExistsAsync("registration_handoffs", "id", ids[2]));
+        Assert.True(await ExistsAsync("external_sign_in_tickets", "id", ids[1]));
+        Assert.True(await ExistsAsync("registration_handoffs", "id", ids[3]));
+        Assert.True(await ExistsAsync("pending_registrations", "id", draft));
+    }
+
+    [Fact]
     public async Task OnlyOneServerCleansAtATimeAsync()
     {
         var expired = Guid.NewGuid();

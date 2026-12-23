@@ -23,6 +23,8 @@ internal static class SignInPageView
         label.device{display:flex;gap:.75rem;align-items:flex-start;font-weight:400;margin:.5rem 0;padding:.75rem;border:1px solid #c5c9d0;border-radius:8px}
         label.device input{width:auto;margin-top:.2rem}
         button.secondary{margin-top:.75rem;background:#fff;color:#1f5fd6;border:1px solid #1f5fd6}
+        button.provider{margin-top:0;background:#fff;color:#1b1d21;border:1px solid #c5c9d0}
+        p.divider{margin:1.5rem 0 1rem;text-align:center;color:#5b616b}
         """;
 
     /// <summary>
@@ -43,8 +45,9 @@ internal static class SignInPageView
     /// <param name="antiforgeryToken">The anti-forgery request token.</param>
     /// <param name="login">The email address or phone number to fill in, or null.</param>
     /// <param name="message">A message for the person, or null.</param>
-    public static string Render(string action, IEnumerable<KeyValuePair<string, string>> parameters,
-        string antiforgeryField, string antiforgeryToken, string? login, string? message)
+    /// <param name="google">Whether to offer Google sign-in, as a second form that posts no typed values.</param>
+    public static string Render(string action, IReadOnlyCollection<KeyValuePair<string, string>> parameters,
+        string antiforgeryField, string antiforgeryToken, string? login, string? message, bool google)
     {
         var html = HtmlEncoder.Default;
         var page = Start(html, "Sign in to WeCan", message);
@@ -64,7 +67,33 @@ internal static class SignInPageView
             .Append("<input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required maxlength=\"256\"")
             .Append(login is null ? string.Empty : " autofocus").Append(">\n")
             .Append("<button type=\"submit\">Sign in</button>\n");
+        if (google)
+        {
+            // A form of its own, so choosing Google never sends what was typed above. It repeats the request so the
+            // token server validates it again before the browser leaves for Google.
+            page.Append("</form>\n<p class=\"divider\">or</p>\n<form method=\"post\" action=\"")
+                .Append(html.Encode(action)).Append("\">\n");
+            foreach (var (name, value) in parameters)
+            {
+                Hidden(page, html, name, value);
+            }
+
+            Hidden(page, html, antiforgeryField, antiforgeryToken);
+            page.Append("<button type=\"submit\" name=\"provider\" value=\"google\" class=\"provider\">Continue with Google</button>\n");
+        }
+
         return End(page);
+    }
+
+    /// <summary>Renders a page with a title and one sentence, for a browser that has no request to continue.</summary>
+    /// <param name="title">The page title.</param>
+    /// <param name="text">What the person can do next.</param>
+    public static string RenderNotice(string title, string text)
+    {
+        var html = HtmlEncoder.Default;
+        var page = Start(html, title, message: null);
+        page.Append("<p>").Append(html.Encode(text)).Append("</p>\n");
+        return page.Append("</main>\n</body>\n</html>\n").ToString();
     }
 
     /// <summary>Renders the choice of a device to sign out, shown when five devices are already signed in.</summary>

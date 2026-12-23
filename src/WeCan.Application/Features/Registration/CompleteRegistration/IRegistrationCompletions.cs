@@ -5,9 +5,16 @@ public interface IRegistrationCompletions
 {
     /// <summary>
     /// In one transaction: locks the draft and its credential, rechecks every step, creates the account, profile and
-    /// consent history, then removes the draft and with it the credential. Any failure leaves no account behind.
+    /// consent history, links a Google or Apple identity, then removes the draft and with it the credential. Any
+    /// failure leaves no account behind.
     /// </summary>
-    Task<CompletionOutcome> CompleteAsync(RegistrationAccess access, string password,
+    /// <param name="access">The caller's draft and credential.</param>
+    /// <param name="password">
+    /// The password for an email or phone sign-up, where null or empty is refused as too short. Must be null for a
+    /// Google or Apple sign-up.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the operation before the account is committed.</param>
+    Task<CompletionOutcome> CompleteAsync(RegistrationAccess access, string? password,
         CancellationToken cancellationToken);
 }
 
@@ -28,15 +35,21 @@ public abstract record CompletionOutcome
     /// <summary>The saved username was taken or held since it was chosen. Other saved steps remain.</summary>
     public sealed record UsernameUnavailable : CompletionOutcome;
 
-    /// <summary>The verified email address or phone number now belongs to another account.</summary>
+    /// <summary>
+    /// The verified email address or phone number now belongs to another account, or the Google or Apple identity is
+    /// linked to one.
+    /// </summary>
     public sealed record IdentityConflict : CompletionOutcome;
+
+    /// <summary>A password was sent for a Google or Apple sign-up, which has none. Nothing was saved.</summary>
+    public sealed record PasswordNotAccepted : CompletionOutcome;
 
     /// <summary>The password does not meet the published rules. Nothing was saved.</summary>
     public sealed record PasswordRejected(PasswordProblem Problem) : CompletionOutcome;
 
     /// <summary>
-    /// The account exists. The draft and its credential are gone. <paramref name="Email"/> is the verified address of
-    /// an email sign-up and null for a phone sign-up, which has no address to welcome.
+    /// The account exists. The draft and its credential are gone. <paramref name="Email"/> is the account's verified
+    /// address, and null for a phone sign-up or a provider sign-up without a verified address.
     /// </summary>
     public sealed record Completed(Guid AccountId, string? Email, string Username) : CompletionOutcome;
 }

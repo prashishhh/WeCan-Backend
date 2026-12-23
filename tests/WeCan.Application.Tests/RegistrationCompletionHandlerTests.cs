@@ -31,10 +31,13 @@ public sealed class RegistrationCompletionHandlerTests
     {
         public int Calls { get; private set; }
 
-        public Task<CompletionOutcome> CompleteAsync(RegistrationAccess access, string password,
+        public List<string?> Passwords { get; } = [];
+
+        public Task<CompletionOutcome> CompleteAsync(RegistrationAccess access, string? password,
             CancellationToken cancellationToken)
         {
             Calls++;
+            Passwords.Add(password);
             return Task.FromResult(outcome);
         }
     }
@@ -115,13 +118,15 @@ public sealed class RegistrationCompletionHandlerTests
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    public async Task EmptyPasswordIsTooShortAsync(string? password)
+    public async Task AMissingPasswordIsJudgedByTheStoredDraftAsync(string? password)
     {
-        var completions = new Completions(new CompletionOutcome.Completed(Guid.NewGuid(), "a@example.invalid", "a"));
+        // Only the draft knows whether the sign-up needs a password, so the handler passes the value on unchanged.
+        var refused = new CompletionOutcome.PasswordRejected(PasswordProblem.TooShort);
+        var completions = new Completions(refused);
         var result = await new CompleteRegistrationHandler(new Caller(Access), completions, new Welcome())
             .HandleAsync(password, CancellationToken.None);
-        Assert.Equal(new CompletionOutcome.PasswordRejected(PasswordProblem.TooShort), result);
-        Assert.Equal(0, completions.Calls);
+        Assert.Equal(refused, result);
+        Assert.Equal([password], completions.Passwords);
     }
 
     [Fact]
