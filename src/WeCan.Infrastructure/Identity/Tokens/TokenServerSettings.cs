@@ -46,6 +46,12 @@ internal sealed class TokenServerSettings
     /// </summary>
     public const string DeactivateAccountScope = "account:deactivate";
 
+    /// <summary>
+    /// Scope allowing the caller to change their own display name and username. Matches the API policy name
+    /// <c>Policies.EditOwnProfile</c>, which a test keeps in step.
+    /// </summary>
+    public const string EditProfileScope = "profile:edit";
+
     // RSA keys shorter than this are refused. 3072 bits gives security beyond 2030 per NIST SP 800-57.
     private const int MinimumKeyBits = 3072;
 

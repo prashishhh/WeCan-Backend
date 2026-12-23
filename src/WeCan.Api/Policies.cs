@@ -17,4 +17,7 @@ internal static class Policies
 
     /// <summary>A WeCan access token may deactivate its own account.</summary>
     public const string DeactivateOwnAccount = "account:deactivate";
+
+    /// <summary>A WeCan access token may change the display name and username of its own account.</summary>
+    public const string EditOwnProfile = "profile:edit";
 }

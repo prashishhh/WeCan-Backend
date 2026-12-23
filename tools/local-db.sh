@@ -94,6 +94,7 @@ SQL
     sql -d "$database" -f tools/sql/external-signin-role.sql
     sql -d "$database" -f tools/sql/provider-links-role.sql
     sql -d "$database" -f tools/sql/account-deletion-role.sql
+    sql -d "$database" -f tools/sql/account-names-role.sql
     seed_documents
     write_blocklist
     write_token_keys
@@ -110,6 +111,7 @@ SQL
     ensure_env ConnectionStrings__WeCanExternalSignIn "Host=$root;Port=5432;Database=$database;Username=wecan_external_signin"
     ensure_env ConnectionStrings__WeCanProviderLinks "Host=$root;Port=5432;Database=$database;Username=wecan_provider_links"
     ensure_env ConnectionStrings__WeCanAccountDeletion "Host=$root;Port=5432;Database=$database;Username=wecan_account_deletion"
+    ensure_env ConnectionStrings__WeCanAccountNames "Host=$root;Port=5432;Database=$database;Username=wecan_account_names"
     ensure_env Identity__PasswordBlocklistPath "$blocklist"
     ensure_env TokenServer__Enabled "true"
     ensure_env TokenServer__Issuer "http://127.0.0.1:5080/"

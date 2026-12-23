@@ -33,6 +33,12 @@ public static class AccountEvents
     /// <summary>A deactivation or reactivation notice was accepted by the email provider. Records no address.</summary>
     public const string DeactivationNotified = "account.deactivation_notified";
 
+    /// <summary>The holder changed the account's display name. Records neither name.</summary>
+    public const string DisplayNameChanged = "account.display_name_changed";
+
+    /// <summary>The holder changed the account's username; the old one is held for 30 days. Records neither name.</summary>
+    public const string UsernameChanged = "account.username_changed";
+
     /// <summary>
     /// Apple reported that the person stopped using Sign in with Apple for WeCan. Every device was signed out; the
     /// link stays, so signing in with Apple again asks for consent again.
