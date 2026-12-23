@@ -105,9 +105,11 @@ public sealed class GetCurrentUserTests : IAsyncDisposable
             $"Host={socket};Database=postgres;Username=wecan_reader;Timeout=1"));
         using var client = Client("alice", server: offline);
         using var response = await client.GetAsync(new Uri(Route, UriKind.Relative));
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        // An unreachable database is temporary: the client is asked to retry, and nothing reveals why.
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("5", Assert.Single(response.Headers.GetValues("Retry-After")));
         var body = await response.Content.ReadAsStringAsync();
-        Assert.Equal("server_error", JsonNode.Parse(body)!["code"]!.GetValue<string>());
+        Assert.Equal("service_unavailable", JsonNode.Parse(body)!["code"]!.GetValue<string>());
         Assert.DoesNotContain(socket, body, StringComparison.Ordinal);
         Assert.DoesNotContain("Npgsql", body, StringComparison.Ordinal);
     }

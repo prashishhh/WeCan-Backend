@@ -258,7 +258,9 @@ public sealed class CompleteRegistrationTests
         var username = NewUsername();
         var id = await ReadyAsync(api, client, username);
         using var response = await CompleteAsync(client);
-        await AssertProblemAsync(response, HttpStatusCode.InternalServerError, "server_error");
+        // An unreachable database is temporary and nothing was committed, so the client is asked to retry.
+        await AssertProblemAsync(response, HttpStatusCode.ServiceUnavailable, "service_unavailable");
+        Assert.Equal("5", Assert.Single(response.Headers.GetValues("Retry-After")));
         var body = await response.Content.ReadAsStringAsync();
         Assert.DoesNotContain(socket, body, StringComparison.Ordinal);
         Assert.DoesNotContain(StrongPassword, body, StringComparison.Ordinal);

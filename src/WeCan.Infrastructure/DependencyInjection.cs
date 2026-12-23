@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using WeCan.Application.Failures;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.Cleanup;
 using WeCan.Application.Features.Registration.CompleteRegistration;
@@ -12,6 +14,7 @@ using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.GetCurrentUser;
+using WeCan.Infrastructure.Failures;
 using WeCan.Infrastructure.Features.Registration;
 using WeCan.Infrastructure.Features.Registration.Cleanup;
 using WeCan.Infrastructure.Features.Registration.RateLimiting;
@@ -37,8 +40,19 @@ public static class DependencyInjection
     {
         var options = SecureConnectionString(connectionString);
         services.AddSingleton(_ => NpgsqlDataSource.Create(options));
-        services.AddDbContext<AccountStore>((provider, builder) =>
-            builder.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
+        services.AddDbContext<AccountStore>((provider, builder) => builder
+            .UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>())
+            // The API's exception handler logs each failure once, without its message. These events would log the
+            // same failure again with its message, and also fire for failures that are handled, such as a taken
+            // username, so they are kept at Debug.
+            .ConfigureWarnings(warnings => warnings.Log(
+                (RelationalEventId.CommandError, LogLevel.Debug),
+                (RelationalEventId.ConnectionError, LogLevel.Debug),
+                (RelationalEventId.TransactionError, LogLevel.Debug),
+                (CoreEventId.SaveChangesFailed, LogLevel.Debug),
+                (CoreEventId.QueryIterationFailed, LogLevel.Debug),
+                (CoreEventId.OptimisticConcurrencyException, LogLevel.Debug))));
+        services.AddSingleton<IFailureClassifier, PostgresFailureClassifier>();
         services.AddScoped<IUserValidator<Account>, AccountValidator>();
         services.AddIdentityCore<Account>(identity =>
         {
