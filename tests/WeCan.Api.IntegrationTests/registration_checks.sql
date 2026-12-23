@@ -277,10 +277,12 @@ DO $$
 DECLARE
     other text;
 BEGIN
+    -- Since phone sign-in (step 3C) the verified number is a sign-in name like the email lookup key.
     IF NOT has_column_privilege('wecan_signin', 'wecan.users', 'password_hash', 'SELECT')
+       OR NOT has_column_privilege('wecan_signin', 'wecan.users', 'phone_number', 'SELECT')
+       OR NOT has_column_privilege('wecan_signin', 'wecan.users', 'phone_number_confirmed', 'SELECT')
        OR has_column_privilege('wecan_signin', 'wecan.users', 'email', 'SELECT')
        OR has_column_privilege('wecan_signin', 'wecan.users', 'username', 'SELECT')
-       OR has_column_privilege('wecan_signin', 'wecan.users', 'phone_number', 'SELECT')
        OR has_column_privilege('wecan_signin', 'wecan.users', 'security_stamp', 'SELECT')
        OR has_any_column_privilege('wecan_signin', 'wecan.users', 'INSERT, UPDATE')
        OR has_table_privilege('wecan_signin', 'wecan.users', 'DELETE') THEN

@@ -17,7 +17,8 @@ namespace WeCan.Api.IntegrationTests;
 public sealed class SignInTests
 {
     private const string WrongPassword = "not the right password at all";
-    private const string PageMessage = "That email and password don&#x27;t match. Check them and try again.";
+    private const string PageMessage =
+        "That email or phone number and password don&#x27;t match. Check them and try again.";
 
     [Fact]
     public async Task SuccessAsync()

@@ -1,22 +1,25 @@
 namespace WeCan.Domain.Features.Login;
 
 /// <summary>
-/// How many password attempts sign-in accepts. Both limits use a fixed window that starts with the first attempt
-/// and are counted across every API server.
+/// How many password attempts sign-in accepts. Every limit uses a fixed window that starts with the first attempt
+/// and is counted across every API server.
 /// </summary>
 /// <remarks>
-/// The email limit counts every attempt for an address, right or wrong, and applies in the same way to addresses
-/// that have no account. A locked address therefore reveals nothing about whether an account exists.
+/// The email and phone limits count every attempt for an address or number, right or wrong, and apply in the same
+/// way to ones that have no account. Being locked therefore reveals nothing about whether an account exists.
 /// </remarks>
 public static class LoginLimits
 {
-    /// <summary>Length of both windows.</summary>
+    /// <summary>Length of every window.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
 
     /// <summary>Attempts per email address in one window. The next attempt waits for the window to end.</summary>
     public const int AttemptsPerEmail = 10;
 
-    /// <summary>Attempts per client network address in one window, whichever email addresses they use.</summary>
+    /// <summary>Attempts per phone number in one window, the same as for an email address.</summary>
+    public const int AttemptsPerPhone = AttemptsPerEmail;
+
+    /// <summary>Attempts per client network address in one window, whichever addresses or numbers they use.</summary>
     public const int AttemptsPerAddress = 20;
 
     /// <summary>
