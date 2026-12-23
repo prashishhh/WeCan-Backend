@@ -47,6 +47,10 @@ public sealed class CompleteRegistrationTests
             "SELECT count(*) FROM wecan.registration_tokens WHERE pending_registration_id = $1", id));
         using var progress = await ProgressAsync(client);
         await AssertChallengeAsync(progress);
+        Assert.Equal(1, await api.CountAsync("""
+            SELECT count(*) FROM wecan.user_security_events e JOIN wecan.users u ON u.id = e.user_id
+            WHERE u.username = $1 AND e.event_type = 'registration.completed' AND e.session_id IS NULL
+            """, username));
         var welcome = Assert.Single(api.Sender.Welcomed);
         Assert.Equal(email, welcome.Email, StringComparer.OrdinalIgnoreCase);
         Assert.Equal(username, welcome.Username);

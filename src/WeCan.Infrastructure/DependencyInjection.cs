@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.Cleanup;
 using WeCan.Application.Features.Registration.CompleteRegistration;
 using WeCan.Application.Features.Registration.GetRegistrationProgress;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
@@ -12,6 +13,7 @@ using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Features.Registration;
+using WeCan.Infrastructure.Features.Registration.Cleanup;
 using WeCan.Infrastructure.Features.Registration.CompleteRegistration;
 using WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
 using WeCan.Infrastructure.Features.Registration.SaveRegistrationConsents;
@@ -26,6 +28,7 @@ public static class DependencyInjection
 {
     internal const string RegistrationDatabase = "registration";
     internal const string AccountsDatabase = "accounts";
+    internal const string CleanupDatabase = "cleanup";
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString,
         string? passwordBlocklistPath = null)
@@ -112,6 +115,20 @@ public static class DependencyInjection
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(AccountsDatabase, (_, _) => NpgsqlDataSource.Create(options));
         return services.AddScoped<IRegistrationCompletions, PostgresRegistrationCompletions>();
+    }
+
+    /// <summary>
+    /// Registers registration cleanup with its own database role, which may only delete expired registration records
+    /// and old security events.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the cleanup database role.</param>
+    public static IServiceCollection AddRegistrationCleanup(this IServiceCollection services, string connectionString)
+    {
+        // One pass needs one connection. A small pool keeps the job from competing with requests.
+        var options = new NpgsqlConnectionStringBuilder(SecureConnectionString(connectionString)) { MaxPoolSize = 2 };
+        services.AddKeyedSingleton(CleanupDatabase, (_, _) => NpgsqlDataSource.Create(options.ConnectionString));
+        return services.AddScoped<IRegistrationCleanup, PostgresRegistrationCleanup>();
     }
 
     private static string SecureConnectionString(string connectionString)

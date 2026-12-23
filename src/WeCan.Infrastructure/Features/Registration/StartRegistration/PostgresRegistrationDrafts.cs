@@ -49,6 +49,8 @@ internal sealed class PostgresRegistrationDrafts(
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        await RegistrationSql.RecordEventAsync(connection, transaction, RegistrationEvents.Started, now,
+            cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return null;
     }

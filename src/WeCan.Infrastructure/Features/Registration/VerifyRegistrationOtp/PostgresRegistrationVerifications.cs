@@ -55,6 +55,8 @@ internal sealed class PostgresRegistrationVerifications(
                 challenge.CodeVerifier))
         {
             await CountFailureAsync(connection, transaction, challenge.Id, now, cancellationToken);
+            await RegistrationSql.RecordEventAsync(connection, transaction, RegistrationEvents.CodeRejected, now,
+                cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return new VerificationOutcome.Rejected();
         }
@@ -105,6 +107,8 @@ internal sealed class PostgresRegistrationVerifications(
             await issue.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        await RegistrationSql.RecordEventAsync(connection, transaction, RegistrationEvents.Verified, now,
+            cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new VerificationOutcome.Verified(earlier is not null, tokenExpiresAt, draftExpiresAt);
     }

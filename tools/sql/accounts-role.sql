@@ -31,3 +31,6 @@ GRANT SELECT (issuer, display_name, is_suspended) ON wecan.users TO wecan_accoun
 GRANT SELECT (user_id) ON wecan.user_logins TO wecan_accounts;
 GRANT SELECT ON wecan.consent_documents TO wecan_accounts;
 GRANT SELECT (username, release_at) ON wecan.username_holds TO wecan_accounts;
+
+-- The account-created security event. The role cannot read, change or delete events.
+GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events TO wecan_accounts;

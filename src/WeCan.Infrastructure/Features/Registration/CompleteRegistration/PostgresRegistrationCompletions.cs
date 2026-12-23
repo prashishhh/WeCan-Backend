@@ -106,6 +106,9 @@ internal sealed class PostgresRegistrationCompletions(
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        await RegistrationSql.RecordEventAsync(connection, transaction, RegistrationEvents.Completed,
+            RegistrationSql.Truncate(clock.GetUtcNow()), cancellationToken, account.Id);
+
         // The deferred trigger rechecks the whole account here. A consent failure can only mean a material version
         // was published without the publication lock; any other violation means a rule above was bypassed.
         try
