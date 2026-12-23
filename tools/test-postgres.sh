@@ -14,7 +14,7 @@ trap cleanup EXIT
 unset PGHOSTADDR PGSERVICE PGSERVICEFILE PGOPTIONS
 initdb -U wecan_owner --auth-local=trust --auth-host=reject --no-locale -E UTF8 -D "$cluster/data" >/dev/null
 # Many test hosts run in parallel, each with one small pool per database role, so the connection count grows with
-# every new role. 400 ran out (53300) once the provider links role was added; 800 leaves room for more roles.
+# every new role. 400 ran out (53300) under the full suite; 800 leaves room for more roles.
 pg_ctl -D "$cluster/data" -l "$cluster/log" -o "-k $cluster -h '' -p 5432 -c max_connections=800" -w start
 sql=(psql -X -v ON_ERROR_STOP=1 -h "$cluster" -p 5432 -U wecan_owner -d postgres)
 for migration in src/WeCan.Infrastructure/Migrations/*.sql; do
