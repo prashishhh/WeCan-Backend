@@ -11,9 +11,11 @@ using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Users.GetCurrentUser;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.CheckUsernameAvailability;
+using WeCan.Application.Features.Registration.CompleteRegistration;
 using WeCan.Application.Features.Registration.GetRegistrationProgress;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.SavePersonalDetails;
+using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.SaveUsername;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.SuggestUsernames;
@@ -32,7 +34,10 @@ builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
     });
 builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("WeCan")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCan."),
-    builder.Configuration["Identity:PasswordBlocklistPath"]);
+    // Without the list every password check would fail closed, so a missing list stops startup instead.
+    builder.Configuration["Identity:PasswordBlocklistPath"] is { Length: > 0 } blocklistPath
+        ? blocklistPath
+        : throw new InvalidOperationException("Configure Identity:PasswordBlocklistPath."));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentCaller, HttpCurrentCaller>();
 builder.Services.AddScoped<GetCurrentUserHandler>();
@@ -57,6 +62,10 @@ builder.Services.AddScoped<SavePersonalDetailsHandler>();
 builder.Services.AddScoped<CheckUsernameAvailabilityHandler>();
 builder.Services.AddScoped<SuggestUsernamesHandler>();
 builder.Services.AddScoped<SaveUsernameHandler>();
+builder.Services.AddAccountCreation(builder.Configuration.GetConnectionString("WeCanAccounts")
+    ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanAccounts."));
+builder.Services.AddScoped<SaveRegistrationConsentsHandler>();
+builder.Services.AddScoped<CompleteRegistrationHandler>();
 builder.Services.AddSingleton(_ => PartitionedRateLimiter.Create<HttpContext, string>(context =>
     PerClientAddress(context, RateLimits.RegistrationProfilePerAddressPerHour)));
 builder.Services.AddRateLimiter(options =>

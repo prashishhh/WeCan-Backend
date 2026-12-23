@@ -1,0 +1,33 @@
+-- Least-privilege role for registration completion, the only operation that creates accounts.
+-- Shared by the test cluster and the local database. Production grants must match.
+-- Review every change here as a security change.
+CREATE ROLE wecan_accounts LOGIN;
+GRANT USAGE ON SCHEMA wecan TO wecan_accounts;
+
+-- The finished draft: locked, read, then removed together with its codes, credential and consent decisions.
+-- UPDATE on verified_at and revoked_at exists only because row locks (FOR UPDATE) require an UPDATE privilege.
+GRANT SELECT (id, method, destination, expires_at, verified_at, full_name, display_name, date_of_birth, username),
+      UPDATE (verified_at), DELETE
+    ON wecan.pending_registrations TO wecan_accounts;
+GRANT SELECT (id, pending_registration_id, issued_at, expires_at, revoked_at), UPDATE (revoked_at)
+    ON wecan.registration_tokens TO wecan_accounts;
+GRANT SELECT (pending_registration_id, consent_document_id, action, recorded_at)
+    ON wecan.pending_registration_consents TO wecan_accounts;
+
+-- New accounts through ASP.NET Identity. Identity reads the columns it maps when checking for duplicates.
+GRANT SELECT (id, username, normalized_username, email, normalized_email, email_confirmed, phone_number,
+              phone_number_confirmed, password_hash, security_stamp, concurrency_stamp, two_factor_enabled,
+              lockout_end, lockout_enabled, access_failed_count, status),
+      INSERT (id, username, normalized_username, email, normalized_email, email_confirmed, phone_number,
+              phone_number_confirmed, password_hash, security_stamp, concurrency_stamp, two_factor_enabled,
+              lockout_end, lockout_enabled, access_failed_count, status)
+    ON wecan.users TO wecan_accounts;
+GRANT SELECT (user_id, display_name, full_name, date_of_birth), INSERT ON wecan.user_profiles TO wecan_accounts;
+GRANT SELECT (id, user_id, consent_document_id, action, recorded_at), INSERT ON wecan.user_consents
+    TO wecan_accounts;
+
+-- Read by the deferred check_new_registration trigger, which runs with the inserting role's privileges.
+GRANT SELECT (issuer, display_name, is_suspended) ON wecan.users TO wecan_accounts;
+GRANT SELECT (user_id) ON wecan.user_logins TO wecan_accounts;
+GRANT SELECT ON wecan.consent_documents TO wecan_accounts;
+GRANT SELECT (username, release_at) ON wecan.username_holds TO wecan_accounts;

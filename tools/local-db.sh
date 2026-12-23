@@ -11,6 +11,7 @@ cd "$(dirname "$0")/.."
 root="$PWD/.local/postgres"
 data="$root/data"
 database="wecan_dev"
+blocklist="$PWD/.local/password-blocklist.txt"
 
 require_tools() {
     if ! command -v pg_config >/dev/null 2>&1; then
@@ -82,8 +83,13 @@ GRANT SELECT (id, issuer, subject, status, is_suspended) ON wecan.users TO wecan
 GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_reader;
 SQL
     sql -d "$database" -f tools/sql/registration-role.sql
+    sql -d "$database" -f tools/sql/accounts-role.sql
+    seed_documents
+    write_blocklist
     ensure_env ConnectionStrings__WeCan "Host=$root;Port=5432;Database=$database;Username=wecan_reader"
     ensure_env ConnectionStrings__WeCanRegistration "Host=$root;Port=5432;Database=$database;Username=wecan_registration"
+    ensure_env ConnectionStrings__WeCanAccounts "Host=$root;Port=5432;Database=$database;Username=wecan_accounts"
+    ensure_env Identity__PasswordBlocklistPath "$blocklist"
     ensure_env Authentication__Authority "https://identity.example.invalid"
     ensure_env Authentication__Audience "wecan-local"
     if ! grep -q "^Registration__VerificationKey=." .env; then
@@ -91,6 +97,31 @@ SQL
         ensure_env Registration__VerificationKey "$(openssl rand -base64 32)"
     fi
     echo "Local database is ready: $database in $root"
+}
+
+# Publishes placeholder terms, privacy and marketing documents so the consent step can be tried locally.
+# The URLs are not real policies. Production documents are published by an operator, never by this script.
+seed_documents() {
+    sql -d "$database" <<'SQL'
+INSERT INTO wecan.consent_documents (id, document_type, version, document_url, published_at, is_material)
+VALUES (gen_random_uuid(), 'terms', 'dev-1', 'https://example.invalid/terms', now(), true),
+       (gen_random_uuid(), 'privacy', 'dev-1', 'https://example.invalid/privacy', now(), true),
+       (gen_random_uuid(), 'marketing', 'dev-1', 'https://example.invalid/marketing', now(), false);
+SQL
+    echo "Published placeholder terms, privacy and marketing documents."
+}
+
+# Writes a small development blocklist: SHA-256 digests of a few well-known passwords, one per line.
+# It only shows how screening behaves. Production uses an approved list supplied by an operator.
+write_blocklist() {
+    local value
+    : > "$blocklist"
+    chmod 600 "$blocklist"
+    for value in "password1234567" "123456789012345" "passwordpassword" "qwertyuiopasdfghjkl" \
+        "iloveyouiloveyou" "correct horse battery staple" "letmeinletmeinletmein" "wecanwecanwecan"; do
+        printf '%s' "$value" | openssl dgst -sha256 -r | cut -d' ' -f1 >> "$blocklist"
+    done
+    echo "Wrote the development password blocklist."
 }
 
 # Removes an empty KEY= line from .env without touching any other line.

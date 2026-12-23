@@ -30,10 +30,17 @@ internal sealed class PostgresRegistrationProfiles(
     {
         await using var command = dataSource.CreateCommand($"""
             SELECT draft.expires_at, draft.full_name, draft.display_name, draft.date_of_birth, draft.username,
-                   d.id, d.document_type, d.version, d.document_url, draft.token_expires_at
+                   d.id, d.document_type, d.version, d.document_url, draft.token_expires_at, draft.consents_saved
             FROM (
                 SELECT p.expires_at, p.full_name, p.display_name, p.date_of_birth, p.username,
-                       t.expires_at AS token_expires_at
+                       t.expires_at AS token_expires_at,
+                       -- Terms accepted (1) and privacy acknowledged (2), both still in force.
+                       (SELECT count(DISTINCT v.document_type)
+                        FROM wecan.pending_registration_consents c
+                        JOIN wecan.registration_document_versions v ON v.id = c.consent_document_id
+                        WHERE c.pending_registration_id = p.id AND NOT v.superseded
+                          AND ((v.document_type = 'terms' AND c.action = 1)
+                               OR (v.document_type = 'privacy' AND c.action = 2))) = 2 AS consents_saved
                 {OwnedDraft}
             ) draft
             LEFT JOIN wecan.current_registration_documents d ON true
@@ -53,6 +60,7 @@ internal sealed class PostgresRegistrationProfiles(
         DateOnly? birthday = await reader.IsDBNullAsync(3, cancellationToken) ? null
             : await reader.GetFieldValueAsync<DateOnly>(3, cancellationToken);
         var username = await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetString(4);
+        var consentsSaved = reader.GetBoolean(10);
         var documents = new List<RegistrationDocument>();
         do
         {
@@ -75,7 +83,8 @@ internal sealed class PostgresRegistrationProfiles(
         // A wait for a pooled connection or a schema lock can consume the remaining token lifetime.
         var now = clock.GetUtcNow();
         return expires > now && tokenExpires > now
-            ? new RegistrationProgress(expires, fullName, displayName, birthday, username, documents)
+            ? new RegistrationProgress(expires, fullName, displayName, birthday, username, documents,
+                consentsSaved)
             : null;
     }
 

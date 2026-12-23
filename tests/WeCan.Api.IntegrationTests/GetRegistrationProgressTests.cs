@@ -7,6 +7,7 @@ using static WeCan.Api.IntegrationTests.RegistrationProfileApi;
 
 namespace WeCan.Api.IntegrationTests;
 
+[Collection(RegistrationDocuments.Name)]
 public sealed class GetRegistrationProgressTests
 {
     [Fact]
@@ -67,12 +68,12 @@ public sealed class GetRegistrationProgressTests
         using var response = await ProgressAsync(client);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var documents = (await ReadObjectAsync(response))["documents"]!.AsArray();
-        Assert.Equal(2, documents.Count);
-        foreach (var (type, action) in new[] { ("terms", "accept"), ("privacy", "acknowledge") })
+        Assert.Equal(3, documents.Count);
+        foreach (var (type, action) in new[] { ("terms", "accept"), ("privacy", "acknowledge"), ("marketing", null) })
         {
             var document = Assert.Single(documents, node => node!["documentType"]!.GetValue<string>() == type)!;
             Assert.Equal(5, document.AsObject().Count);
-            Assert.Equal(action, document["requiredAction"]!.GetValue<string>());
+            Assert.Equal(action, document["requiredAction"]?.GetValue<string>());
             Assert.Equal(1, await api.CountAsync("""
                 SELECT count(*) FROM wecan.consent_documents
                 WHERE id = $1 AND document_type = $2 AND version = $3 AND document_url = $4

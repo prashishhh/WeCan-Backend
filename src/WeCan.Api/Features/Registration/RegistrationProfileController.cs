@@ -35,7 +35,7 @@ public sealed class RegistrationProfileController(SavePersonalDetailsHandler det
     [HttpGet("progress", Name = "GetRegistrationProgress")]
     [RequestSizeLimit(0)]
     [EndpointSummary("Resume the verified draft at its first unfinished step.")]
-    [EndpointDescription("No body or query. Returns personalDetails, username or consents, the original UTC deadline, saved fields and current documents. Unset fields are null. A missing or stale credential returns verification_required.")]
+    [EndpointDescription("No body or query. Returns personalDetails, username, consents or complete, the original UTC deadline, saved fields and current documents. Unset fields are null. A missing or stale credential returns verification_required.")]
     [ProducesResponseType<GetRegistrationProgressResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetRegistrationProgressAsync(CancellationToken cancellationToken)
     {

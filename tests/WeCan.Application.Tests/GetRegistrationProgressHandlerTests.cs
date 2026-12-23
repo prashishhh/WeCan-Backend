@@ -49,16 +49,17 @@ public sealed class GetRegistrationProgressHandlerTests
     }
 
     [Theory]
-    [InlineData(null, null, false, null, "personalDetails")]
-    [InlineData("Private", null, true, "handle", "personalDetails")]
-    [InlineData("Private", "Public", false, "handle", "personalDetails")]
-    [InlineData("Private", "Public", true, null, "username")]
-    [InlineData("Private", "Public", true, "handle", "consents")]
+    [InlineData(null, null, false, null, false, "personalDetails")]
+    [InlineData("Private", null, true, "handle", true, "personalDetails")]
+    [InlineData("Private", "Public", false, "handle", true, "personalDetails")]
+    [InlineData("Private", "Public", true, null, true, "username")]
+    [InlineData("Private", "Public", true, "handle", false, "consents")]
+    [InlineData("Private", "Public", true, "handle", true, "complete")]
     public async Task FirstUnfinishedStepComesFromStorageAsync(string? name, string? display, bool birthday,
-        string? username, string expected)
+        string? username, bool consents, string expected)
     {
         var draft = new RegistrationProgress(RegistrationFakes.Now.AddHours(1), name, display,
-            birthday ? new DateOnly(1990, 1, 1) : null, username, []);
+            birthday ? new DateOnly(1990, 1, 1) : null, username, [], consents);
         var caller = new Caller(new RegistrationAccess(Guid.NewGuid(), Guid.NewGuid()));
         var result = await new GetRegistrationProgressHandler(caller, new Reader(draft))
             .HandleAsync(CancellationToken.None);

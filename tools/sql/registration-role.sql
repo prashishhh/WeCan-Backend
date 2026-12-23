@@ -39,3 +39,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON wecan.registration_idempotency TO wecan_
 -- Check contact ownership and handle availability without reading account credentials or profiles.
 GRANT SELECT (normalized_email, normalized_username) ON wecan.users TO wecan_registration;
 GRANT SELECT (username, release_at) ON wecan.username_holds TO wecan_registration;
+
+-- Consent decisions on the draft: replaced as a set by the consent step. Published documents are read-only here.
+-- Document versions are read through a view, so the role never reads consent_documents itself.
+GRANT SELECT, INSERT, UPDATE, DELETE ON wecan.pending_registration_consents TO wecan_registration;
+GRANT SELECT ON wecan.registration_document_versions TO wecan_registration;

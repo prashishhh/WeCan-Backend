@@ -66,6 +66,200 @@
         }
       }
     },
+    "/api/v1/registration/consents": {
+      "put": {
+        "tags": [
+          "RegistrationCompletion"
+        ],
+        "summary": "Save the applicant\u0027s decisions on the current terms, privacy notice and optional marketing.",
+        "description": "Send every decision each time: terms accept and privacy acknowledge are required; marketing accept or decline is optional and absent means no opt-in. The server records the times. A version replaced by a newer material version returns consent_outdated. If terms or privacy is not published, consent_unavailable (503).",
+        "operationId": "SaveRegistrationConsents",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRegistrationConsentsRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRegistrationConsentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveRegistrationConsentsResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Registration": []
+          }
+        ]
+      }
+    },
+    "/api/v1/registration/complete": {
+      "post": {
+        "tags": [
+          "RegistrationCompletion"
+        ],
+        "summary": "Set the password and create the account. The person signs in afterwards; no session is issued.",
+        "description": "Password: 15\u2013128 characters, any characters, not on the blocked-password list. Every step is rechecked. Conflicts return step_required, consent_outdated, username_unavailable or identity_conflict; nothing is created. After success the registration token stops working.",
+        "operationId": "CompleteRegistration",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteRegistrationRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteRegistrationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompleteRegistrationResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Registration": []
+          }
+        ]
+      }
+    },
     "/api/v1/registration/start": {
       "post": {
         "tags": [
@@ -331,7 +525,7 @@
           "RegistrationProfile"
         ],
         "summary": "Resume the verified draft at its first unfinished step.",
-        "description": "No body or query. Returns personalDetails, username or consents, the original UTC deadline, saved fields and current documents. Unset fields are null. A missing or stale credential returns verification_required.",
+        "description": "No body or query. Returns personalDetails, username, consents or complete, the original UTC deadline, saved fields and current documents. Unset fields are null. A missing or stale credential returns verification_required.",
         "operationId": "GetRegistrationProgress",
         "responses": {
           "400": {
@@ -789,6 +983,54 @@
           }
         }
       },
+      "CompleteRegistrationRequest": {
+        "required": [
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CompleteRegistrationResponse": {
+        "required": [
+          "status",
+          "nextStep"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "nextStep": {
+            "type": "string"
+          }
+        }
+      },
+      "ConsentDecisionRequest": {
+        "required": [
+          "documentId",
+          "version",
+          "action"
+        ],
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "CurrentUserResponse": {
         "required": [
           "id",
@@ -940,6 +1182,35 @@
         },
         "additionalProperties": false
       },
+      "SavedConsentResponse": {
+        "required": [
+          "documentId",
+          "documentType",
+          "version",
+          "action",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "SavePersonalDetailsRequest": {
         "required": [
           "fullName",
@@ -970,6 +1241,39 @@
         "properties": {
           "savedStep": {
             "type": "string"
+          },
+          "nextStep": {
+            "type": "string"
+          }
+        }
+      },
+      "SaveRegistrationConsentsRequest": {
+        "required": [
+          "decisions"
+        ],
+        "type": "object",
+        "properties": {
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentDecisionRequest"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SaveRegistrationConsentsResponse": {
+        "required": [
+          "decisions",
+          "nextStep"
+        ],
+        "type": "object",
+        "properties": {
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedConsentResponse"
+            }
           },
           "nextStep": {
             "type": "string"
@@ -1116,6 +1420,9 @@
   "tags": [
     {
       "name": "Users"
+    },
+    {
+      "name": "RegistrationCompletion"
     },
     {
       "name": "Registration"

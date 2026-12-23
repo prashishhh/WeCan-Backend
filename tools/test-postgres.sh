@@ -23,10 +23,14 @@ for migration in src/WeCan.Infrastructure/Migrations/*.sql; do
 done
 "${sql[@]}" -f tests/WeCan.Api.IntegrationTests/fixtures.sql
 "${sql[@]}" -f tools/sql/registration-role.sql
+"${sql[@]}" -f tools/sql/accounts-role.sql
 "${sql[@]}" -f tests/WeCan.Api.IntegrationTests/registration_checks.sql
 export WECAN_TEST_BLOCKLIST="$cluster/synthetic-blocklist"
 echo "b8aa17dd522d30482899e1e3e808762d18a125fb69fbf5b84c196ada883344c9" > "$WECAN_TEST_BLOCKLIST"
 export WECAN_TEST_WRITER="Host=$cluster;Port=5432;Database=postgres;Username=wecan_writer"
 export WECAN_TEST_REGISTRATION="Host=$cluster;Port=5432;Database=postgres;Username=wecan_registration"
+export WECAN_TEST_ACCOUNTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_accounts"
+# Owner access lets tests publish a new document version. Use it only to arrange data, never as the app.
+export WECAN_TEST_OWNER="Host=$cluster;Port=5432;Database=postgres;Username=wecan_owner"
 export WECAN_TEST_DATABASE="Host=$cluster;Port=5432;Database=postgres;Username=wecan_reader"
 dotnet test WeCan.slnx -c Release --no-build "$@"

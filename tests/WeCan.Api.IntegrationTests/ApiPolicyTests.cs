@@ -33,6 +33,10 @@ public sealed class ApiPolicyTests
                 ?? throw new InvalidOperationException("Run bash tools/check.sh to create an isolated database."))
             .UseSetting("ConnectionStrings:WeCanRegistration", Environment.GetEnvironmentVariable("WECAN_TEST_REGISTRATION")
                 ?? throw new InvalidOperationException("Run bash tools/check.sh to create an isolated database."))
+            .UseSetting("ConnectionStrings:WeCanAccounts", Environment.GetEnvironmentVariable("WECAN_TEST_ACCOUNTS")
+                ?? throw new InvalidOperationException("Run bash tools/check.sh to create an isolated database."))
+            .UseSetting("Identity:PasswordBlocklistPath", Environment.GetEnvironmentVariable("WECAN_TEST_BLOCKLIST")
+                ?? throw new InvalidOperationException("Run bash tools/check.sh to create an isolated database."))
             .UseSetting("Registration:VerificationKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)))
             .UseSetting("Authentication:Authority", "https://identity.example.invalid")
             .UseSetting("Authentication:Audience", "wecan-tests"));
