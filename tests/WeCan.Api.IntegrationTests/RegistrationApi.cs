@@ -94,7 +94,7 @@ internal sealed class RegistrationApi : IAsyncDisposable
     public static string NewAddress(string prefix = "Person") => $"{prefix}.{Guid.NewGuid():N}@Example.COM";
 
     public static async Task<HttpResponseMessage> PostAsync(HttpClient client, string route, string json,
-        string? idempotencyKey = null)
+        string? idempotencyKey = null, CancellationToken cancellationToken = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative))
         {
@@ -105,12 +105,13 @@ internal sealed class RegistrationApi : IAsyncDisposable
             request.Headers.Add("Idempotency-Key", idempotencyKey);
         }
 
-        return await client.SendAsync(request);
+        return await client.SendAsync(request, cancellationToken);
     }
 
-    public static Task<HttpResponseMessage> StartAsync(HttpClient client, string email, string? idempotencyKey = null) =>
+    public static Task<HttpResponseMessage> StartAsync(HttpClient client, string email, string? idempotencyKey = null,
+        CancellationToken cancellationToken = default) =>
         PostAsync(client, StartRoute, new JsonObject { ["method"] = "email", ["email"] = email }.ToJsonString(),
-            idempotencyKey);
+            idempotencyKey, cancellationToken);
 
     public static Task<HttpResponseMessage> VerifyAsync(HttpClient client, Guid registrationId, string otp) =>
         PostAsync(client, VerifyRoute,

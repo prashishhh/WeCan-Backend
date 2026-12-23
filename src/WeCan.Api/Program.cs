@@ -4,10 +4,12 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
 using WeCan.Api;
 using WeCan.Api.Features.Registration;
@@ -108,7 +110,8 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 {
     var problem = context.ProblemDetails;
     problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
-    problem.Extensions["code"] = problem.Status switch
+    // A code chosen by the response's author, such as the exception handler's, is kept.
+    problem.Extensions.TryAdd("code", problem.Status switch
     {
         400 => "invalid_input",
         401 when RegistrationAuthentication.IsDraftRoute(context.HttpContext) => "verification_required",
@@ -120,8 +123,12 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
         503 => "delivery_unavailable",
         >= 500 => "server_error",
         _ => "request_error"
-    };
+    });
 });
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+// GlobalExceptionHandler logs every failure once, without its message. The middleware's own log entry would repeat
+// it with the message, which can quote personal data, so it is turned off.
+builder.Services.Configure<ExceptionHandlerOptions>(options => options.SuppressDiagnosticsCallback = _ => true);
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
 {
     document.Components ??= new OpenApiComponents();
@@ -152,6 +159,35 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
             Description = "Optional random UUID the app creates once per installation. Adds a limit of 10 starts per hour per installation. An abuse signal only, not a device identity. A malformed value returns invalid_input.",
             Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid" }
         });
+    }
+
+    // Any operation can meet a temporary database failure, answered by GlobalExceptionHandler with 503 and
+    // Retry-After. Operations that already document a 503 of their own keep their description.
+    operation.Responses ??= [];
+    if (!operation.Responses.TryGetValue("503", out var unavailable))
+    {
+        unavailable = new OpenApiResponse
+        {
+            Description = "Service Unavailable",
+            Content = new Dictionary<string, OpenApiMediaType>
+            {
+                ["application/problem+json"] = new()
+                {
+                    Schema = new OpenApiSchemaReference(nameof(ProblemDetails), context.Document)
+                }
+            }
+        };
+        operation.Responses["503"] = unavailable;
+    }
+
+    if (unavailable is OpenApiResponse response)
+    {
+        response.Headers ??= new Dictionary<string, IOpenApiHeader>();
+        response.Headers[HeaderNames.RetryAfter] = new OpenApiHeader
+        {
+            Description = "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+            Schema = new OpenApiSchema { Type = JsonSchemaType.Integer }
+        };
     }
 
     if (context.Description.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())

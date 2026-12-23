@@ -250,7 +250,9 @@ public sealed class StartRegistrationTests : IAsyncDisposable
             "ConnectionStrings:WeCanRegistration", $"Host={socket};Database=postgres;Username=wecan_registration;Timeout=1"));
         using var client = offline.CreateClient();
         using var response = await StartAsync(client, NewAddress());
-        await AssertProblemAsync(response, HttpStatusCode.InternalServerError, "server_error");
+        // An unreachable database is temporary and nothing was committed, so the client is asked to retry.
+        await AssertProblemAsync(response, HttpStatusCode.ServiceUnavailable, "service_unavailable");
+        Assert.Equal("5", Assert.Single(response.Headers.GetValues("Retry-After")));
         var body = await response.Content.ReadAsStringAsync();
         Assert.DoesNotContain(socket, body, StringComparison.Ordinal);
         Assert.DoesNotContain("Npgsql", body, StringComparison.Ordinal);
