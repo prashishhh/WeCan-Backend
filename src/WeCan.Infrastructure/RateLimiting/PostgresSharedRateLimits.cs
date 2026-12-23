@@ -19,6 +19,10 @@ internal sealed class PostgresSharedRateLimits(
     IVerificationHasher hasher) : ISharedRateLimits
 {
     public async Task<TimeSpan?> TryAcquireAsync(SharedLimit limit, string partition,
+        CancellationToken cancellationToken) =>
+        (await AcquireAsync(limit, partition, cancellationToken)).RetryAfter;
+
+    public async Task<SharedLimitUsage> AcquireAsync(SharedLimit limit, string partition,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(limit);
@@ -47,6 +51,7 @@ internal sealed class PostgresSharedRateLimits(
         await reader.ReadAsync(cancellationToken);
         var hits = reader.GetInt32(0);
         var remaining = await reader.GetFieldValueAsync<TimeSpan>(1, cancellationToken);
-        return hits <= limit.Permits ? null : remaining < TimeSpan.Zero ? TimeSpan.Zero : remaining;
+        return new SharedLimitUsage(hits,
+            hits <= limit.Permits ? null : remaining < TimeSpan.Zero ? TimeSpan.Zero : remaining);
     }
 }

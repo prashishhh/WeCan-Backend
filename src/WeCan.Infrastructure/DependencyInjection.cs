@@ -156,6 +156,46 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers phone number parsing and WhatsApp code delivery. Without an access token nothing is sent and phone
+    /// delivery reports unavailable. With one, every other WhatsApp setting is checked and a daily message cap is
+    /// required, because each code is a paid message.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="accessToken">WhatsApp Cloud API access token, from the environment only.</param>
+    /// <param name="phoneNumberId">The id of the sending business phone number.</param>
+    /// <param name="templateName">The approved authentication template.</param>
+    /// <param name="templateLanguage">The template's language. Defaults to en_US.</param>
+    /// <param name="apiVersion">The Graph API version. Defaults to a pinned, tested version.</param>
+    /// <param name="dailyMessageLimit">The most WhatsApp messages sent in one budget window, from 1 to 1,000,000.</param>
+    /// <remarks>Requires the shared rate limits, which hold the daily count.</remarks>
+    public static IServiceCollection AddPhoneDelivery(this IServiceCollection services, string? accessToken,
+        string? phoneNumberId = null, string? templateName = null, string? templateLanguage = null,
+        string? apiVersion = null, string? dailyMessageLimit = null)
+    {
+        services.AddSingleton<IPhoneNumberParser, LibPhoneNumberParser>();
+        services.AddSingleton<IMessageBudgetAlerts, LoggedMessageBudgetAlerts>();
+        if (string.IsNullOrWhiteSpace(accessToken))
+        {
+            services.AddSingleton(PhoneDeliverySettings.Disabled);
+            return services.AddSingleton<IPhoneCodeSender, UnavailablePhoneCodeSender>();
+        }
+
+        if (!int.TryParse(dailyMessageLimit, System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out var limit) || limit is < 1 or > 1_000_000)
+        {
+            throw new InvalidOperationException(
+                "Configure WhatsApp:DailyMessageLimit as a whole number from 1 to 1000000 when WhatsApp:AccessToken is set.");
+        }
+
+        services.AddSingleton(new PhoneDeliverySettings(true, limit));
+        services.AddSingleton(new WhatsAppOptions(accessToken, phoneNumberId, templateName, templateLanguage, apiVersion));
+        return services.AddSingleton<IPhoneCodeSender>(provider => new MetaWhatsAppCodeSender(
+            new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }),
+            provider.GetRequiredService<WhatsAppOptions>(),
+            provider.GetRequiredService<ILogger<MetaWhatsAppCodeSender>>()));
+    }
+
+    /// <summary>
     /// Registers registration cleanup with its own database role, which may only delete expired registration records
     /// and old security events.
     /// </summary>
