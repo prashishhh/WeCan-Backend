@@ -357,6 +357,9 @@ DECLARE
     other text;
 BEGIN
     IF NOT has_column_privilege('wecan_password_reset', 'wecan.users', 'password_hash', 'UPDATE')
+       OR NOT has_function_privilege('wecan_password_reset', 'wecan.user_has_password(uuid)', 'EXECUTE')
+       OR NOT has_column_privilege('wecan_password_reset', 'wecan.user_sessions', 'created_at', 'SELECT')
+       OR has_column_privilege('wecan_password_reset', 'wecan.user_sessions', 'created_at', 'UPDATE')
        OR has_column_privilege('wecan_password_reset', 'wecan.users', 'password_hash', 'SELECT')
        OR has_column_privilege('wecan_password_reset', 'wecan.users', 'security_stamp', 'SELECT')
        OR has_column_privilege('wecan_password_reset', 'wecan.users', 'username', 'SELECT')

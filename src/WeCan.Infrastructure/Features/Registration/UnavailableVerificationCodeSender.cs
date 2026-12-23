@@ -28,6 +28,9 @@ internal sealed class UnavailableVerificationCodeSender
     public Task<bool> SendPasswordChangedAsync(string email, DateTimeOffset changedAt,
         CancellationToken cancellationToken) => Task.FromResult(false);
 
+    public Task<bool> SendPasswordAddedAsync(string email, DateTimeOffset addedAt,
+        CancellationToken cancellationToken) => Task.FromResult(false);
+
     public Task<bool> SendRegistrationCodeAsync(string email, string code, TimeSpan expiresIn,
         CancellationToken cancellationToken) => Task.FromResult(false);
 

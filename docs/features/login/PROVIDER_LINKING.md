@@ -10,6 +10,7 @@ Step 4C lets a person who signed up with an email address and password also sign
 | SignIn (existing) | `POST /connect/authorize` with the password, while the browser holds the offer | The sign-in page | As always; the provider is linked first when the offer qualifies |
 | ListSignInMethods | `GET /api/v1/account/sign-in-methods` | The app, scope `sign-in-methods:manage` | 200 `{"password": true, "providers": ["google"]}` |
 | UnlinkSignInMethod | `DELETE /api/v1/account/sign-in-methods/{provider}` | The app, scope `sign-in-methods:manage` | 204 |
+| AddPassword | `POST /api/v1/account/sign-in-methods/password` | The app, scope `sign-in-methods:manage` | 204, see [ADD_PASSWORD.md](ADD_PASSWORD.md) |
 
 Every route here answers 404 while the token server is off. The app must ask for `sign-in-methods:manage` in its authorization request to use the two API operations; a token without it gets 403.
 
@@ -41,7 +42,7 @@ Every route here answers 404 while the token server is off. The app must ask for
 `DELETE /api/v1/account/sign-in-methods/google` (or `apple`) removes the link, when:
 
 - the device making the request signed in within the last 10 minutes, otherwise 403 `recent_sign_in_required`, and the app sends the person through the sign-in page again first. A stolen access or refresh token of an older session cannot remove a sign-in method;
-- the account keeps another way to sign in, its password or another provider, otherwise 409 `last_sign_in_method`. An account made with Google keeps Google until it has a password; setting a password from the app is a later step.
+- the account keeps another way to sign in, its password or another provider, otherwise 409 `last_sign_in_method`. An account made with Google keeps Google until it has a password, which the app can add ([ADD_PASSWORD.md](ADD_PASSWORD.md)).
 
 A provider that is not linked, or any other name, returns 404. Devices stay signed in, and the account's email, if it has one, gets a notice. Two changes to one account run one after the other under an advisory lock, so two removals at once cannot leave the account without a way to sign in.
 
@@ -73,4 +74,3 @@ After pulling, run `bash tools/local-db.sh reset`: it applies migration 016, cre
 ## Later
 
 - Linking a provider from the app's settings screen, without going through sign-in, needs a browser round trip from the app and waits for the Flutter app.
-- Setting a password on an account made with Google or Apple, so that its provider can be removed.

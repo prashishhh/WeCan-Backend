@@ -81,6 +81,20 @@ internal static class ProviderLinkApi
         return client;
     }
 
+    /// <summary>Signs in with Google, asking for the scope, and returns a client that sends the access token.</summary>
+    public static async Task<HttpClient> GoogleManagerAsync(GoogleSignInApi api, FakeGoogle.Person person,
+        string scope = "profile:read sign-in-methods:manage offline_access")
+    {
+        using var browser = api.Browser();
+        using var signedIn = await api.SignInAsync(browser, person, ("scope", scope));
+        using var redeemed = await SignInApi.RedeemAsync(browser, SignInApi.ReturnParameters(signedIn)["code"]);
+        Assert.Equal(HttpStatusCode.OK, redeemed.StatusCode);
+        var client = api.Registration.Host.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",
+            (await RegistrationApi.ReadObjectAsync(redeemed))["access_token"]!.GetValue<string>());
+        return client;
+    }
+
     /// <summary>Creates a password account with Google linked through the sign-in page.</summary>
     public static async Task<(string Email, Guid UserId, FakeGoogle.Person Person)> LinkedAccountAsync(
         GoogleSignInApi api)

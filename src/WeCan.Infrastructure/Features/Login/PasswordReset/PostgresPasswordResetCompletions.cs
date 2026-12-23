@@ -76,7 +76,7 @@ internal sealed class PostgresPasswordResetCompletions(
             return new ResetCompletionOutcome.InvalidToken();
         }
 
-        var (problem, hash) = await HashAsync(userId, password);
+        var (problem, hash) = await PasswordHashing.HashAsync(scopes, userId, password);
         if (problem is { } refused)
         {
             // Nothing was written. The token stays usable for a better password until it expires.
@@ -167,28 +167,6 @@ internal sealed class PostgresPasswordResetCompletions(
             await reader.GetFieldValueAsync<bool>(3, cancellationToken),
             await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetString(4),
             await reader.GetFieldValueAsync<bool>(5, cancellationToken));
-    }
-
-    // Runs every Identity password validator, as account creation does, then hashes the password.
-    private async Task<(PasswordProblem? Problem, string? Hash)> HashAsync(Guid userId, string password)
-    {
-        await using var scope = scopes.CreateAsyncScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<Account>>();
-        var account = Account.ForPasswordCheck(userId);
-        var codes = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var validator in users.PasswordValidators)
-        {
-            var result = await validator.ValidateAsync(users, account, password);
-            codes.UnionWith(result.Errors.Select(error => error.Code));
-        }
-
-        if (codes.Count == 0)
-        {
-            return (null, users.PasswordHasher.HashPassword(account, password));
-        }
-
-        return (PasswordProblems.From(codes)
-            ?? throw new InvalidOperationException("Identity refused a password for an unpublished reason."), null);
     }
 
     private async Task RevokeAuthorizationAsync(Guid authorizationId)

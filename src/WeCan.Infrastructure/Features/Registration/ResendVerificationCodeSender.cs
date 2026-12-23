@@ -120,6 +120,24 @@ internal sealed partial class ResendVerificationCodeSender(
         return SendAsync(message, cancellationToken);
     }
 
+    public Task<bool> SendPasswordAddedAsync(string email, DateTimeOffset addedAt,
+        CancellationToken cancellationToken)
+    {
+        // Stated in UTC because the server does not know the reader's time zone.
+        var when = addedAt.UtcDateTime.ToString("d MMMM yyyy 'at' HH:mm 'UTC'", CultureInfo.InvariantCulture);
+        var message = new ResendMessage(
+            options.From,
+            [email],
+            "A password was added to your WeCan account",
+            $"A password was added to your WeCan account on {when}. You can now also sign in with this email address "
+                + "and the password.\n\nIf this was not you, reset your password from the WeCan app straight away "
+                + "and contact WeCan support.",
+            $"<p>A password was added to your WeCan account on {when}. You can now also sign in with this email "
+                + "address and the password.</p><p>If this was not you, reset your password from the WeCan app "
+                + "straight away and contact WeCan support.</p>");
+        return SendAsync(message, cancellationToken);
+    }
+
     public Task<bool> SendSignInMethodChangedAsync(string email, string providerName, bool linked,
         DateTimeOffset changedAt, CancellationToken cancellationToken)
     {

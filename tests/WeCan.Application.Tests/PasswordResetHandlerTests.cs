@@ -70,6 +70,15 @@ public sealed class PasswordResetHandlerTests
             Changed.Add((email, changedAt));
             return Task.FromResult(accepts);
         }
+
+        public List<(string Email, DateTimeOffset AddedAt)> Added { get; } = [];
+
+        public Task<bool> SendPasswordAddedAsync(string email, DateTimeOffset addedAt,
+            CancellationToken cancellationToken)
+        {
+            Added.Add((email, addedAt));
+            return Task.FromResult(accepts);
+        }
     }
 
     private sealed class Events : ILoginEvents

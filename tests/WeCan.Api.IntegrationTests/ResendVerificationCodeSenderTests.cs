@@ -91,6 +91,20 @@ public sealed class ResendVerificationCodeSenderTests
         }
     }
 
+    [Fact]
+    public async Task APasswordAddedNoticeSaysHowToSignInAsync()
+    {
+        var (sender, handler, _) = Create((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
+
+        Assert.True(await sender.SendPasswordAddedAsync(Email,
+            new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero), CancellationToken.None));
+
+        var json = JsonNode.Parse(Assert.Single(handler.Received).Body)!;
+        Assert.Contains("password was added", json["subject"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Contains("1 January 2027 at 10:00 UTC", json["text"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Contains("If this was not you", json["html"]!.GetValue<string>(), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(DeactivationNotice.Deactivated, "is deactivated", "Nothing was deleted")]
     [InlineData(DeactivationNotice.Reactivated, "is active again", "reactivated your WeCan account")]

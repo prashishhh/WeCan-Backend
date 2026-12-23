@@ -10,7 +10,7 @@ This page lists the work that is planned but not built yet, so that nothing agre
 | 5A | Apple server-to-server notifications (consent revoked, Apple ID deleted) | Built, in review |
 | 5B | Deactivate and reactivate: every device signed out, nothing deleted, explicit reactivation at sign-in ([ACCOUNT_DEACTIVATION.md](features/users/ACCOUNT_DEACTIVATION.md)) | Built, in review |
 | 5C | Display name change every 14 days, username change every 30 days with a 30-day hold on the old name ([NAME_CHANGES.md](features/users/NAME_CHANGES.md)) | Built, in review |
-| 5D | Set a password on an account made with Google or Apple, so that its provider can be removed | Planned |
+| 5D | Set a password on an account made with Google or Apple, so that its provider can be removed ([ADD_PASSWORD.md](features/login/ADD_PASSWORD.md)) | Built, in review |
 | 5E | Suspend, ban, appeals and support recovery | **Deferred** to the admin work below |
 
 ## Admin dashboard and 5E (deferred, built last)
