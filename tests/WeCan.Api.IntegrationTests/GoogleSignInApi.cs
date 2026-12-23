@@ -22,7 +22,7 @@ internal sealed class GoogleSignInApi : IAsyncDisposable
         Google = new FakeGoogle(() => created!.Clock.GetUtcNow());
         created = new RegistrationApi(null,
             services => services.AddSingleton<IPostConfigureOptions<HttpClientFactoryOptions>>(
-                new RouteToFake(Google)),
+                new RouteToFake(Google.CreateHandler)),
             [.. TokenServerHost.Settings().Select(setting => (setting.Key, setting.Value)), .. FakeGoogle.Settings,
                 .. overrides]);
         Registration = created;
@@ -165,9 +165,10 @@ internal sealed class GoogleSignInApi : IAsyncDisposable
     // Every HTTP client of the host sends its requests to the fake instead of the network. The host's other senders
     // are replaced by recording fakes, so only the OpenIddict client creates clients here.
     // Applied after every other configuration, so the fake replaces whatever primary handler was set up.
-    private sealed class RouteToFake(FakeGoogle google) : IPostConfigureOptions<HttpClientFactoryOptions>
+    internal sealed class RouteToFake(Func<HttpMessageHandler> createHandler)
+        : IPostConfigureOptions<HttpClientFactoryOptions>
     {
         public void PostConfigure(string? name, HttpClientFactoryOptions options) =>
-            options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = google.CreateHandler());
+            options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = createHandler());
     }
 }

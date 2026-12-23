@@ -27,7 +27,7 @@ public sealed class ApiPolicyTests
     // Each entry needs review under decision 0003, a rate limit and negative tests.
     private static readonly string[] ReviewedAnonymousOperations =
     [
-        "CompleteGoogleSignIn", "CompletePasswordReset", "GetSignInPage", "RedeemRegistrationHandoff",
+        "CompleteAppleSignIn", "CompleteGoogleSignIn", "CompletePasswordReset", "GetSignInPage", "RedeemRegistrationHandoff",
         "ResendRegistrationOtp", "SignIn", "StartPasswordReset", "StartRegistration", "VerifyPasswordResetOtp",
         "VerifyRegistrationOtp"
     ];

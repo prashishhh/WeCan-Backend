@@ -26,7 +26,8 @@ public abstract record ExternalSignInResult
     /// Another account has the provider's verified address. The person signs in to it first; nothing is linked by
     /// email.
     /// </summary>
-    public sealed record AddressInUse : ExternalSignInResult;
+    /// <param name="ProviderName">The provider's name as shown to the person, such as Google or Apple.</param>
+    public sealed record AddressInUse(string ProviderName) : ExternalSignInResult;
 
     /// <summary>The ticket is missing, used, expired or for another request. The sign-in page is shown again.</summary>
     public sealed record TicketRejected : ExternalSignInResult;

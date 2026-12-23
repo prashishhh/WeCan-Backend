@@ -28,8 +28,8 @@ public sealed class SignInForm
     public string? Selection { get; init; }
 
     /// <summary>
-    /// The provider button: <c>google</c> to sign in with Google instead of a password. Sent from a form of its own,
-    /// so no typed value travels with it.
+    /// The provider button: <c>google</c> or <c>apple</c> to sign in with that provider instead of a password. Sent
+    /// from a form of its own, so no typed value travels with it.
     /// </summary>
     [FromForm(Name = "provider")]
     public string? Provider { get; init; }

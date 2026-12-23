@@ -26,3 +26,6 @@ GEMINI.md
 .claude/
 .cursor/
 .cursorrules
+
+# Sign in with Apple private keys
+*.p8

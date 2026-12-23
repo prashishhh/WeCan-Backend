@@ -64,7 +64,7 @@ public sealed class ExternalSignInHandler(
                     replacing: null, credentialStamp: null, cancellationToken));
             case ExternalResolution.AddressInUse:
                 await events.RecordAsync(LoginEvents.ExternalAddressInUse, null, now, cancellationToken);
-                return new ExternalSignInResult.AddressInUse();
+                return new ExternalSignInResult.AddressInUse(ExternalSignInRules.StoredName(identity.Provider));
             case ExternalResolution.SignUpStarted:
                 return new ExternalSignInResult.SignUp(code);
             default:

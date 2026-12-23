@@ -1,4 +1,5 @@
 using System.Text;
+using WeCan.Application.Features.Login.CompleteAppleSignIn;
 using WeCan.Application.Features.Login.CompleteGoogleSignIn;
 using WeCan.Application.Features.Login.ExternalSignIn;
 using WeCan.Application.Features.Login.SignIn;
@@ -125,7 +126,7 @@ public sealed class ExternalSignInHandlerTests
         var result = await Handler(new Tickets(Identity), new Accounts(new ExternalResolution.AddressInUse()), events)
             .HandleAsync(Command(), CancellationToken.None);
 
-        Assert.IsType<ExternalSignInResult.AddressInUse>(result);
+        Assert.Equal(new ExternalSignInResult.AddressInUse("Google"), result);
         Assert.Equal([(LoginEvents.ExternalAddressInUse, (Guid?)null)], events.Recorded);
     }
 
@@ -167,11 +168,10 @@ public sealed class ExternalSignInHandlerTests
     public async Task OnlyAVerifiedAddressIsKeptAsync(string? email, bool verified, string? kept)
     {
         var tickets = new Tickets();
-        var result = await new CompleteGoogleSignInHandler(tickets, new Hasher(), new RegistrationFakes.Clock())
-            .HandleAsync(new CompleteGoogleSignInCommand("google-subject", email, verified, Binding),
-                CancellationToken.None);
+        var result = await new CompleteGoogleSignInHandler(Issuer(tickets))
+            .HandleAsync(new ProviderAnswer("google-subject", email, verified, Binding), CancellationToken.None);
 
-        var accepted = Assert.IsType<CompleteGoogleSignInResult.Accepted>(result);
+        var accepted = Assert.IsType<ProviderAnswerResult.Accepted>(result);
         var ticket = Assert.Single(tickets.Created);
         Assert.Equal(new ExternalIdentity(ExternalProvider.Google, "google-subject", kept), ticket.Identity);
         Assert.Equal(Encoding.UTF8.GetBytes("ticket:" + accepted.Ticket), ticket.TicketVerifier);
@@ -186,12 +186,40 @@ public sealed class ExternalSignInHandlerTests
     public async Task AnUnusableSubjectStoresNoTicketAsync(string? subject)
     {
         var tickets = new Tickets();
-        var result = await new CompleteGoogleSignInHandler(tickets, new Hasher(), new RegistrationFakes.Clock())
-            .HandleAsync(new CompleteGoogleSignInCommand(subject, null, false, Binding), CancellationToken.None);
+        var result = await new CompleteGoogleSignInHandler(Issuer(tickets))
+            .HandleAsync(new ProviderAnswer(subject, null, false, Binding), CancellationToken.None);
 
-        Assert.IsType<CompleteGoogleSignInResult.Invalid>(result);
+        Assert.IsType<ProviderAnswerResult.Invalid>(result);
         Assert.Empty(tickets.Created);
     }
+
+    [Theory]
+    [InlineData("abc123@privaterelay.appleid.com", "abc123@privaterelay.appleid.com")]
+    [InlineData(null, null)]
+    public async Task AppleAnswersKeepARelayAddressOrNoneAsync(string? email, string? kept)
+    {
+        var tickets = new Tickets();
+        var result = await new CompleteAppleSignInHandler(Issuer(tickets))
+            .HandleAsync(new ProviderAnswer("001234.abcdef.1234", email, email is not null, Binding),
+                CancellationToken.None);
+
+        Assert.IsType<ProviderAnswerResult.Accepted>(result);
+        Assert.Equal(new ExternalIdentity(ExternalProvider.Apple, "001234.abcdef.1234", kept),
+            Assert.Single(tickets.Created).Identity);
+    }
+
+    [Fact]
+    public async Task AnAddressInUseNamesTheProviderAsync()
+    {
+        var apple = new ExternalIdentity(ExternalProvider.Apple, "001234.abcdef.1234", "a@example.invalid");
+        var result = await Handler(new Tickets(apple), new Accounts(new ExternalResolution.AddressInUse()), new Events())
+            .HandleAsync(Command(), CancellationToken.None);
+
+        Assert.Equal(new ExternalSignInResult.AddressInUse("Apple"), result);
+    }
+
+    private static ExternalTicketIssuer Issuer(Tickets tickets) =>
+        new(tickets, new Hasher(), new RegistrationFakes.Clock());
 
     [Fact]
     public async Task ARedeemedHandoffIssuesAHashedTokenAsync()
