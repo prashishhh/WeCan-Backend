@@ -211,10 +211,11 @@ public sealed class StartRegistrationTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task PhoneIsUnavailableUntilWhatsAppDeliveryExistsAsync()
+    public async Task PhoneWithoutWhatsAppIsUnavailableAsync()
     {
-        using var client = host.CreateClient();
-        using var response = await PostAsync(client, """{"method":"phone","phoneNumber":"+9779800000000"}""");
+        // The production configuration without a WhatsApp access token: the draft counts, nothing is sent.
+        using var client = root.CreateClient();
+        using var response = await RegistrationApi.StartPhoneAsync(client, RegistrationApi.NewPhone());
         await AssertProblemAsync(response, HttpStatusCode.ServiceUnavailable, "delivery_unavailable");
         Assert.Empty(sender.Sent);
     }

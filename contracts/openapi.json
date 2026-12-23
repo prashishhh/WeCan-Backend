@@ -309,7 +309,7 @@
         "tags": [
           "Registration"
         ],
-        "summary": "Start email registration and send a six-digit code. The response never reveals whether the address is registered.",
+        "summary": "Start email or phone registration and send a six-digit code by email or WhatsApp. The response never reveals whether the address or number is registered.",
         "operationId": "StartRegistration",
         "parameters": [
           {
@@ -507,7 +507,7 @@
         "tags": [
           "Registration"
         ],
-        "summary": "Send a fresh code to the address of an unverified draft. Earlier codes stop working; the address cannot be changed.",
+        "summary": "Send a fresh code to the address or number of an unverified draft, over the same channel. Earlier codes stop working; the destination cannot be changed.",
         "operationId": "ResendRegistrationOtp",
         "parameters": [
           {

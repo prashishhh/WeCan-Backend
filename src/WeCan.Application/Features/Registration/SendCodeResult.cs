@@ -1,3 +1,5 @@
+using WeCan.Domain.Features.Registration;
+
 namespace WeCan.Application.Features.Registration;
 
 /// <summary>The outcome of sending a verification code by start or resend. Contains no HTTP types.</summary>
@@ -6,8 +8,8 @@ public abstract record SendCodeResult
     private SendCodeResult() { }
 
     /// <summary>The challenge is stored and the provider accepted the code for delivery.</summary>
-    public sealed record Accepted(Guid RegistrationId, string MaskedDestination, TimeSpan CodeExpiresIn,
-        TimeSpan ResendAvailableIn) : SendCodeResult;
+    public sealed record Accepted(Guid RegistrationId, string MaskedDestination, DeliveryChannel Channel,
+        TimeSpan CodeExpiresIn, TimeSpan ResendAvailableIn) : SendCodeResult;
 
     /// <summary>The input is malformed or the method is not supported. Nothing was stored.</summary>
     public sealed record Invalid : SendCodeResult;

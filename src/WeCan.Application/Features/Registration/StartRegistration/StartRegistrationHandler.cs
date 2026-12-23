@@ -3,16 +3,17 @@ using WeCan.Domain.Features.Registration;
 namespace WeCan.Application.Features.Registration.StartRegistration;
 
 /// <summary>
-/// Starts an email registration: validates the address, stores a draft with a hashed code, then sends the code.
+/// Starts an email or phone registration: validates the destination, stores a draft with a hashed code, then sends
+/// the code by email or WhatsApp.
 /// </summary>
 /// <remarks>
-/// The same steps run whether or not the address already belongs to an account, so the response reveals nothing
+/// The same steps run whether or not the destination already belongs to an account, so the response reveals nothing
 /// about account existence.
 /// </remarks>
 public sealed class StartRegistrationHandler(
     IRegistrationDrafts drafts,
     IVerificationHasher hasher,
-    IVerificationCodeSender sender,
+    RegistrationCodeDelivery delivery,
     IdempotentSends idempotency,
     TimeProvider clock)
 {
@@ -30,33 +31,29 @@ public sealed class StartRegistrationHandler(
             return new SendCodeResult.Invalid();
         }
 
-        switch (command.Method)
+        // Exactly one destination, matching the method.
+        var destination = command.Method switch
         {
-            case "phone" when command.Email is null && !string.IsNullOrWhiteSpace(command.PhoneNumber):
-                // WhatsApp delivery is not available yet. The client offers another method.
-                return new SendCodeResult.DeliveryUnavailable();
-            case "email" when command.PhoneNumber is null:
-                break;
-            default:
-                return new SendCodeResult.Invalid();
-        }
-
-        if (EmailDestination.TryCreate(command.Email) is not { } email)
+            "email" when command.PhoneNumber is null => RegistrationCodeDelivery.ForEmail(command.Email),
+            "phone" when command.Email is null => delivery.ForPhone(command.PhoneNumber),
+            _ => null
+        };
+        if (destination is null)
         {
             return new SendCodeResult.Invalid();
         }
 
-        // Every spelling of the same address counts as the same request.
-        return await idempotency.RunAsync(Operation, command.IdempotencyKey, $"email:{email.LookupKey}",
-            token => SendAsync(email, token), cancellationToken);
+        // Every spelling of the same destination counts as the same request.
+        return await idempotency.RunAsync(Operation, command.IdempotencyKey,
+            $"{command.Method}:{destination.LookupKey}", token => SendAsync(destination, token), cancellationToken);
     }
 
-    private async Task<SendCodeResult> SendAsync(EmailDestination email, CancellationToken cancellationToken)
+    private async Task<SendCodeResult> SendAsync(CodeDestination destination, CancellationToken cancellationToken)
     {
         var code = OneTimeCode.Generate();
         var challengeId = Guid.NewGuid();
-        var registration = new NewRegistration(Guid.NewGuid(), challengeId, RegistrationMethod.Email, email.Address,
-            hasher.DestinationKey(email.LookupKey), hasher.CodeVerifier(challengeId, code), clock.GetUtcNow());
+        var registration = new NewRegistration(Guid.NewGuid(), challengeId, destination.Method, destination.Address,
+            hasher.DestinationKey(destination.LookupKey), hasher.CodeVerifier(challengeId, code), clock.GetUtcNow());
 
         if (await drafts.TryCreateAsync(registration, cancellationToken) is { } wait)
         {
@@ -64,12 +61,12 @@ public sealed class StartRegistrationHandler(
         }
 
         // Committed before sending: a delivery failure still counts toward the quota.
-        if (!await sender.SendRegistrationCodeAsync(email.Address, code, OneTimeCode.Lifetime, cancellationToken))
+        if (!await delivery.SendAsync(destination, code, cancellationToken))
         {
             return new SendCodeResult.DeliveryUnavailable();
         }
 
-        return new SendCodeResult.Accepted(registration.RegistrationId, email.Masked, OneTimeCode.Lifetime,
-            SendQuota.Cooldown);
+        return new SendCodeResult.Accepted(registration.RegistrationId, destination.Masked, destination.Channel,
+            OneTimeCode.Lifetime, SendQuota.Cooldown);
     }
 }

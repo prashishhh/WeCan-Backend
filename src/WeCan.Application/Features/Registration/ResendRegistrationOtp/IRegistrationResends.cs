@@ -1,3 +1,5 @@
+using WeCan.Domain.Features.Registration;
+
 namespace WeCan.Application.Features.Registration.ResendRegistrationOtp;
 
 /// <summary>Replaces the code of an unverified draft while enforcing per-destination send limits.</summary>
@@ -22,8 +24,10 @@ public abstract record ResendOutcome
 {
     private ResendOutcome() { }
 
-    /// <summary>The new challenge is stored. Carries the draft's own address, which resend never changes.</summary>
-    public sealed record Replaced(string Destination) : ResendOutcome;
+    /// <summary>
+    /// The new challenge is stored. Carries the draft's own method and destination, which resend never changes.
+    /// </summary>
+    public sealed record Replaced(RegistrationMethod Method, string Destination) : ResendOutcome;
 
     /// <summary>The draft is unknown, expired or already verified. Nothing was stored.</summary>
     public sealed record NotFound : ResendOutcome;

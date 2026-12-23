@@ -125,6 +125,17 @@ public sealed class RegistrationCompletionHandlerTests
     }
 
     [Fact]
+    public async Task PhoneAccountIsCreatedWithoutAWelcomeMessageAsync()
+    {
+        var created = new CompletionOutcome.Completed(Guid.NewGuid(), null, "person");
+        var welcome = new Welcome();
+        var result = await new CompleteRegistrationHandler(new Caller(Access), new Completions(created), welcome)
+            .HandleAsync("correct horse battery staple", CancellationToken.None);
+        Assert.Equal(created, result);
+        Assert.Empty(welcome.Sent);
+    }
+
+    [Fact]
     public async Task WelcomeFollowsOnlyACreatedAccountAndIgnoresRequestCancellationAsync()
     {
         using var request = new CancellationTokenSource();

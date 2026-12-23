@@ -10,9 +10,9 @@ namespace WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
 internal sealed class PostgresRegistrationResends(
     [FromKeyedServices(DependencyInjection.RegistrationDatabase)] NpgsqlDataSource dataSource) : IRegistrationResends
 {
-    // A live, unverified registration draft and the destination verifier of its first challenge.
+    // A live, unverified registration draft, its method and the destination verifier of its first challenge.
     private const string LiveDraft = """
-        SELECT p.destination, c.destination_key
+        SELECT p.method, p.destination, c.destination_key
         FROM wecan.pending_registrations p
         JOIN wecan.verification_challenges c ON c.pending_registration_id = p.id AND c.purpose = @purpose
         WHERE p.id = @id AND p.verified_at IS NULL AND p.expires_at > @now
@@ -72,10 +72,10 @@ internal sealed class PostgresRegistrationResends(
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return new ResendOutcome.Replaced(locked.Destination);
+        return new ResendOutcome.Replaced(locked.Method, locked.Destination);
     }
 
-    private static async Task<(string Destination, byte[] Key)?> ReadLiveDraftAsync(NpgsqlConnection connection,
+    private static async Task<(RegistrationMethod Method, string Destination, byte[] Key)?> ReadLiveDraftAsync(NpgsqlConnection connection,
         NpgsqlTransaction transaction, Guid registrationId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand(LiveDraft, connection, transaction);
@@ -88,7 +88,8 @@ internal sealed class PostgresRegistrationResends(
             return null;
         }
 
-        return (await reader.GetFieldValueAsync<string>(0, cancellationToken),
-            await reader.GetFieldValueAsync<byte[]>(1, cancellationToken));
+        return ((RegistrationMethod)await reader.GetFieldValueAsync<short>(0, cancellationToken),
+            await reader.GetFieldValueAsync<string>(1, cancellationToken),
+            await reader.GetFieldValueAsync<byte[]>(2, cancellationToken));
     }
 }

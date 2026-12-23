@@ -26,6 +26,19 @@ internal static class RegistrationProfileApi
         return id;
     }
 
+    /// <summary>Starts and verifies a phone registration and authorizes the client with its token.</summary>
+    public static async Task<Guid> AuthenticateByPhoneAsync(RegistrationApi api, HttpClient client, string phone)
+    {
+        using var started = await StartPhoneAsync(client, phone);
+        Assert.Equal(HttpStatusCode.Accepted, started.StatusCode);
+        var id = Guid.Parse((await ReadObjectAsync(started))["registrationId"]!.GetValue<string>());
+        using var response = await VerifyAsync(client, id, api.PhoneSender.LastCodeFor(phone));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var token = (await ReadObjectAsync(response))["registrationToken"]!.GetValue<string>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return id;
+    }
+
     public static async Task<Guid> WithDetailsAsync(RegistrationApi api, HttpClient client)
     {
         var id = await AuthenticateAsync(api, client);

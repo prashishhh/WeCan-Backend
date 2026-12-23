@@ -50,7 +50,7 @@ internal sealed class PostgresRegistrationCompletions(
             return new CompletionOutcome.VerificationRequired();
         }
 
-        if (draft.Method != RegistrationMethod.Email || draft.FullName is null || draft.DisplayName is null
+        if (draft.Method is not (RegistrationMethod.Email or RegistrationMethod.Phone) || draft.FullName is null || draft.DisplayName is null
             || draft.DateOfBirth is null || draft.Username is null)
         {
             return new CompletionOutcome.StepRequired();
@@ -72,18 +72,12 @@ internal sealed class PostgresRegistrationCompletions(
             return new CompletionOutcome.UsernameUnavailable();
         }
 
-        var email = EmailDestination.TryCreate(draft.Destination)
-            ?? throw new InvalidOperationException("A stored draft holds an unusable address.");
-        if (await ExistsAsync(connection, transaction,
-                "SELECT EXISTS (SELECT FROM wecan.users WHERE normalized_email = @value)", email.LookupKey,
-                cancellationToken))
+        var account = Account.ForRegistration(draft.Username);
+        if (await AssignVerifiedContactAsync(connection, transaction, account, draft, cancellationToken) is { } taken)
         {
-            return new CompletionOutcome.IdentityConflict();
+            return taken;
         }
 
-        var account = Account.ForRegistration(draft.Username);
-        account.Email = email.Address;
-        account.EmailConfirmed = true;
         if (await CreateAccountAsync(connection, transaction, account, password, cancellationToken) is { } refused)
         {
             return refused;
@@ -120,7 +114,40 @@ internal sealed class PostgresRegistrationCompletions(
             return new CompletionOutcome.ConsentOutdated();
         }
 
-        return new CompletionOutcome.Completed(account.Id, email.Address, draft.Username);
+        return new CompletionOutcome.Completed(account.Id, account.Email, draft.Username);
+    }
+
+    // Puts the draft's verified email address or phone number on the account, unless another account holds it now.
+    // The unique indexes on both columns still decide a race that starts after this check.
+    private static async Task<CompletionOutcome?> AssignVerifiedContactAsync(NpgsqlConnection connection,
+        NpgsqlTransaction transaction, Account account, Draft draft, CancellationToken cancellationToken)
+    {
+        if (draft.Method == RegistrationMethod.Phone)
+        {
+            if (await ExistsAsync(connection, transaction,
+                    "SELECT EXISTS (SELECT FROM wecan.users WHERE phone_number = @value)", draft.Destination,
+                    cancellationToken))
+            {
+                return new CompletionOutcome.IdentityConflict();
+            }
+
+            account.PhoneNumber = draft.Destination;
+            account.PhoneNumberConfirmed = true;
+            return null;
+        }
+
+        var email = EmailDestination.TryCreate(draft.Destination)
+            ?? throw new InvalidOperationException("A stored draft holds an unusable address.");
+        if (await ExistsAsync(connection, transaction,
+                "SELECT EXISTS (SELECT FROM wecan.users WHERE normalized_email = @value)", email.LookupKey,
+                cancellationToken))
+        {
+            return new CompletionOutcome.IdentityConflict();
+        }
+
+        account.Email = email.Address;
+        account.EmailConfirmed = true;
+        return null;
     }
 
     private sealed record Draft(RegistrationMethod Method, string Destination, string? FullName, string? DisplayName,
@@ -206,7 +233,10 @@ internal sealed class PostgresRegistrationCompletions(
         }
         catch (DbUpdateException failure) when (IsUniqueViolation(failure, out var unique))
         {
-            return unique.ConstraintName?.Contains("email", StringComparison.Ordinal) == true
+            // A contact taken by a concurrent registration is an identity conflict; anything else is the username.
+            return unique.ConstraintName is { } constraint
+                && (constraint.Contains("email", StringComparison.Ordinal)
+                    || constraint.Contains("phone", StringComparison.Ordinal))
                 ? new CompletionOutcome.IdentityConflict()
                 : new CompletionOutcome.UsernameUnavailable();
         }

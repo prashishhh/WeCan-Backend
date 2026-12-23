@@ -29,11 +29,12 @@ public sealed class StartRegistrationHandlerTests
     }
 
     private static StartRegistrationHandler Handler(Drafts drafts, Sender sender,
-        RegistrationFakes.Idempotency? idempotency = null)
+        RegistrationFakes.Idempotency? idempotency = null, RegistrationFakes.PhoneSender? phone = null,
+        bool whatsApp = true)
     {
         var clock = new RegistrationFakes.Clock();
         var hasher = new Hasher();
-        return new(drafts, hasher, sender,
+        return new(drafts, hasher, RegistrationFakes.Delivery(sender, phone, whatsApp),
             new IdempotentSends(idempotency ?? new RegistrationFakes.Idempotency(), hasher, clock), clock);
     }
 
@@ -52,6 +53,7 @@ public sealed class StartRegistrationHandlerTests
         Assert.Equal(draft.RegistrationId, accepted.RegistrationId);
         Assert.NotEqual(draft.RegistrationId, draft.ChallengeId);
         Assert.Equal("P***@example.com", accepted.MaskedDestination);
+        Assert.Equal(DeliveryChannel.Email, accepted.Channel);
         Assert.Equal(TimeSpan.FromMinutes(5), accepted.CodeExpiresIn);
         Assert.Equal(TimeSpan.FromSeconds(60), accepted.ResendAvailableIn);
         Assert.Equal(RegistrationMethod.Email, draft.Method);
@@ -84,15 +86,66 @@ public sealed class StartRegistrationHandlerTests
     }
 
     [Fact]
-    public async Task PhoneIsUnavailableWithoutWritingAsync()
+    public async Task PhoneStoresTheE164NumberThenSendsOverWhatsAppAsync()
     {
         var drafts = new Drafts();
         var sender = new Sender();
-        var result = await Handler(drafts, sender).HandleAsync(
-            new StartRegistrationCommand("phone", null, "+9779800000000"), CancellationToken.None);
-        Assert.IsType<SendCodeResult.DeliveryUnavailable>(result);
-        Assert.Empty(drafts.Created);
+        var phone = new RegistrationFakes.PhoneSender();
+        var result = await Handler(drafts, sender, phone: phone).HandleAsync(
+            new StartRegistrationCommand("phone", null, "+977 984-123-4567"), CancellationToken.None);
+
+        var accepted = Assert.IsType<SendCodeResult.Accepted>(result);
+        var draft = Assert.Single(drafts.Created);
+        var (number, code) = Assert.Single(phone.Sent);
         Assert.Empty(sender.Sent);
+        Assert.Equal(DeliveryChannel.WhatsApp, accepted.Channel);
+        Assert.Equal("+977 ******67", accepted.MaskedDestination);
+        Assert.Equal(RegistrationMethod.Phone, draft.Method);
+        Assert.Equal("+9779841234567", draft.Destination);
+        Assert.Equal("+9779841234567", number);
+        Assert.Equal(new Hasher().DestinationKey("+9779841234567"), draft.DestinationKey);
+        Assert.Equal(new Hasher().CodeVerifier(draft.ChallengeId, code), draft.CodeVerifier);
+    }
+
+    [Fact]
+    public async Task PhoneWithoutWhatsAppIsUnavailableAfterCountingTheSendAsync()
+    {
+        var drafts = new Drafts();
+        var phone = new RegistrationFakes.PhoneSender();
+        var result = await Handler(drafts, new Sender(), phone: phone, whatsApp: false).HandleAsync(
+            new StartRegistrationCommand("phone", null, "+9779841234567"), CancellationToken.None);
+        Assert.IsType<SendCodeResult.DeliveryUnavailable>(result);
+        Assert.Single(drafts.Created);
+        Assert.Empty(phone.Sent);
+    }
+
+    [Theory]
+    [InlineData("9841234567")]
+    [InlineData("+1 201 555 0123")]
+    [InlineData("person@example.com")]
+    public async Task UnusablePhoneNumberWritesNothingAsync(string input)
+    {
+        var drafts = new Drafts();
+        var phone = new RegistrationFakes.PhoneSender();
+        var result = await Handler(drafts, new Sender(), phone: phone).HandleAsync(
+            new StartRegistrationCommand("phone", null, input), CancellationToken.None);
+        Assert.IsType<SendCodeResult.Invalid>(result);
+        Assert.Empty(drafts.Created);
+        Assert.Empty(phone.Sent);
+    }
+
+    [Fact]
+    public async Task EverySpellingOfANumberIsTheSameIdempotentRequestAsync()
+    {
+        var phone = new RegistrationFakes.PhoneSender();
+        var handler = Handler(new Drafts(), new Sender(), phone: phone);
+        var first = await handler.HandleAsync(new StartRegistrationCommand("phone", null, "+9779841234567", "tap-1"),
+            CancellationToken.None);
+        var retry = await handler.HandleAsync(new StartRegistrationCommand("phone", null, "+977 984 123 4567",
+            "tap-1"), CancellationToken.None);
+        Assert.Equal(first, retry);
+        Assert.Equal(DeliveryChannel.WhatsApp, Assert.IsType<SendCodeResult.Accepted>(retry).Channel);
+        Assert.Single(phone.Sent);
     }
 
     [Fact]

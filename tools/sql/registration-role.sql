@@ -5,7 +5,8 @@ GRANT USAGE ON SCHEMA wecan TO wecan_registration;
 
 -- Drafts: created by start, marked verified by verify. Profile steps never change the deadline.
 GRANT INSERT ON wecan.pending_registrations TO wecan_registration;
-GRANT SELECT (id, destination, expires_at, verified_at), UPDATE (verified_at)
+-- The method picks the delivery channel for resends and the account lookup for verify.
+GRANT SELECT (id, method, destination, expires_at, verified_at), UPDATE (verified_at)
     ON wecan.pending_registrations TO wecan_registration;
 
 GRANT SELECT (full_name, display_name, date_of_birth, username),
@@ -37,7 +38,7 @@ GRANT SELECT (id, pending_registration_id, token_verifier, issued_at, expires_at
 GRANT SELECT, INSERT, UPDATE, DELETE ON wecan.registration_idempotency TO wecan_registration;
 
 -- Check contact ownership and handle availability without reading account credentials or profiles.
-GRANT SELECT (normalized_email, normalized_username) ON wecan.users TO wecan_registration;
+GRANT SELECT (normalized_email, phone_number, normalized_username) ON wecan.users TO wecan_registration;
 GRANT SELECT (username, release_at) ON wecan.username_holds TO wecan_registration;
 
 -- Consent decisions on the draft: replaced as a set by the consent step. Published documents are read-only here.
