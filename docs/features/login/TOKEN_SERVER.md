@@ -1,6 +1,6 @@
 # Login 2A — token server setup
 
-Step 2A adds WeCan's own authorization server, as decided in [ADR 0003](../../decisions/0003-token-issuance.md). It is the foundation of login: it does not sign anyone in yet. The sign-in page comes in step 2B.
+Step 2A adds WeCan's own authorization server, as decided in [ADR 0003](../../decisions/0003-token-issuance.md). It is the foundation of login. The sign-in page that uses it was added in step 2B, see [SIGN_IN.md](SIGN_IN.md).
 
 ## What is on
 
@@ -10,15 +10,15 @@ When `TokenServer:Enabled` is true, the API also serves:
 | --- | --- |
 | `/.well-known/openid-configuration` | Discovery: issuer, endpoints and what the server supports |
 | `/.well-known/jwks` | The public half of the signing key, so tokens can be checked |
-| `/connect/authorize` | Starts a login. Until 2B, a valid request is sent back to the app with `temporarily_unavailable` |
-| `/connect/token` | Exchanges a code or refresh token. Until 2B there is nothing valid to exchange |
+| `/connect/authorize` | Starts a login. A valid request is passed on to the [sign-in page](SIGN_IN.md) |
+| `/connect/token` | Exchanges a code or refresh token |
 
 Everything else is refused:
 
 - Only authorization code with PKCE and refresh tokens. No password grant, implicit flow or client credentials.
 - PKCE must use S256, named explicitly. OpenIddict's default also allows `plain`, where the challenge is the secret itself; WeCan removes it and refuses a request that omits the method.
 - One client, `wecan-app`: public, without a secret, with the exact return addresses from configuration. Unknown clients and unregistered addresses get an error page and are never redirected to.
-- Each address may make 300 requests an hour to these paths. Login-specific limits come with 2B.
+- Each address may make 300 requests an hour to these paths. The sign-in page adds its own limits.
 
 Token settings follow the decision: 15-minute signed JWT access tokens (type at+jwt), refresh tokens that rotate on every use and expire after 30 days unused, and 2-minute authorization codes. The 90-day absolute limit and the 5-device cap arrive with sessions in 2C.
 

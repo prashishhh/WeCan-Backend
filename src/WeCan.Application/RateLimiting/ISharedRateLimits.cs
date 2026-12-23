@@ -1,4 +1,4 @@
-namespace WeCan.Application.Features.Registration;
+namespace WeCan.Application.RateLimiting;
 
 /// <summary>
 /// Rate limits counted in the database, so every API server shares one count. They add to the per-server limits;

@@ -1,4 +1,4 @@
-using WeCan.Application.Features.Registration;
+using WeCan.Application.RateLimiting;
 
 namespace WeCan.Api;
 
@@ -25,6 +25,14 @@ internal static class RateLimits
     /// </summary>
     public const string TokenServer = "token-server";
     public const int TokenServerPerAddressPerHour = 300;
+
+    /// <summary>
+    /// Requests per client address to the sign-in page, showing and posting the form together. Password attempts
+    /// are also limited per network and per email address across all servers; this per-server limit bounds the
+    /// rest, such as repeated page loads.
+    /// </summary>
+    public const string SignIn = "sign-in";
+    public const int SignInPerAddressPerHour = 120;
 
     /// <summary>The optional header carrying the app's random installation id.</summary>
     public const string InstallationHeader = "X-Installation-Id";

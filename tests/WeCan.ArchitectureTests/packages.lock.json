@@ -384,6 +384,7 @@
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.16, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
+          "OpenIddict.Server.AspNetCore": "[7.10.1, )",
           "WeCan.Application": "[1.0.0, )",
           "WeCan.Infrastructure": "[1.0.0, )"
         }

@@ -16,4 +16,10 @@ internal sealed class Account : IdentityUser<Guid>
         UserName = username,
         Status = AccountStatus.Active
     };
+
+    /// <summary>
+    /// An account known only by its identifier, for checking a stored password hash. Identity's hasher takes the
+    /// account but does not read it.
+    /// </summary>
+    public static Account ForPasswordCheck(Guid id) => new() { Id = id };
 }
