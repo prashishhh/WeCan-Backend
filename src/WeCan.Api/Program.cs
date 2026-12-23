@@ -89,6 +89,12 @@ if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: 
 }
 builder.Services.AddSharedRateLimits(builder.Configuration.GetConnectionString("WeCanLimits")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanLimits."));
+// WhatsApp verification codes are paid messages: they send only with an access token and the owner's daily cap.
+builder.Services.AddPhoneDelivery(builder.Configuration["WhatsApp:AccessToken"],
+    builder.Configuration["WhatsApp:PhoneNumberId"], builder.Configuration["WhatsApp:TemplateName"],
+    builder.Configuration["WhatsApp:TemplateLanguage"], builder.Configuration["WhatsApp:ApiVersion"],
+    builder.Configuration["WhatsApp:DailyMessageLimit"]);
+builder.Services.AddScoped<PhoneCodeDelivery>();
 // The authorization server (decision 0003) stays off unless enabled, and then refuses to start without its keys,
 // issuer, app return addresses and database roles.
 var tokenServer = builder.Configuration.GetValue("TokenServer:Enabled", defaultValue: false);

@@ -24,6 +24,10 @@ public sealed class SignInHandlerTests
             Counted.Add((limit.Name, partition));
             return Task.FromResult<TimeSpan?>(Exhausted.Contains(limit.Name) ? TimeSpan.FromSeconds(125) : null);
         }
+
+        public async Task<SharedLimitUsage> AcquireAsync(SharedLimit limit, string partition,
+            CancellationToken cancellationToken) =>
+            new(Counted.Count, await TryAcquireAsync(limit, partition, cancellationToken));
     }
 
     private sealed class Credentials(PasswordCheck result) : IPasswordCredentials
