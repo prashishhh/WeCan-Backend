@@ -26,7 +26,7 @@ All username operations require saved details. Handles use 3–30 ASCII letters,
 
 ### Resuming a draft
 
-Call `GET /progress` after fresh verification or while the existing token is live. The server ignores identity headers and rejects a body or query string. No registration ID, contact, account data, verification code, token or password is returned. Unset profile fields are null. A new draft starts at `personalDetails`. After all three personal fields are saved the next step is `username`. A saved username advances to `consents`, the last step 1D can identify until consent collection is implemented.
+Call `GET /progress` after fresh verification or while the existing token is live. The server ignores identity headers and rejects a body or query string. No registration ID, contact, account data, verification code, token or password is returned. Unset profile fields are null. A new draft starts at `personalDetails`. After all three personal fields are saved the next step is `username`. A saved username advances to `consents`. Once terms are accepted and the privacy notice acknowledged, and no newer material version has replaced either, the next step is `complete` (see [COMPLETION.md](COMPLETION.md)).
 
 Example after saving personal details with no policies published yet
 

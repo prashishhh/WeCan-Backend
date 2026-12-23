@@ -133,6 +133,9 @@ BEGIN
        OR has_table_privilege('wecan.username_holds', 'INSERT')
        OR has_table_privilege('wecan.pending_registrations', 'DELETE')
        OR has_table_privilege('wecan.consent_documents', 'SELECT')
+       OR has_column_privilege('wecan.consent_documents', 'is_material', 'SELECT')
+       OR has_table_privilege('wecan.registration_document_versions', 'UPDATE')
+       OR has_table_privilege('wecan.user_consents', 'INSERT')
        OR has_table_privilege('wecan.current_registration_documents', 'UPDATE')
        OR has_function_privilege('wecan_reader',
             'wecan.close_ineligible_registration(uuid,uuid,timestamptz)', 'EXECUTE') THEN
@@ -142,6 +145,38 @@ BEGIN
        OR NOT EXISTS (SELECT FROM wecan.current_registration_documents
                       WHERE document_type = 'marketing' AND version = '1') THEN
         RAISE EXCEPTION 'Registration document publication filter failed';
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Account creation may create accounts and remove finished drafts, never edit accounts, drafts or credentials.
+BEGIN;
+SET LOCAL ROLE wecan_accounts;
+DO $$
+BEGIN
+    IF has_table_privilege('wecan.users', 'UPDATE') OR has_table_privilege('wecan.users', 'DELETE')
+       OR has_column_privilege('wecan.users', 'username', 'UPDATE')
+       OR has_column_privilege('wecan.users', 'password_hash', 'UPDATE')
+       OR has_table_privilege('wecan.user_consents', 'UPDATE') OR has_table_privilege('wecan.user_consents', 'DELETE')
+       OR has_table_privilege('wecan.user_profiles', 'UPDATE')
+       OR has_table_privilege('wecan.pending_registrations', 'INSERT')
+       OR has_column_privilege('wecan.pending_registrations', 'full_name', 'UPDATE')
+       OR has_column_privilege('wecan.pending_registrations', 'expires_at', 'UPDATE')
+       OR has_column_privilege('wecan.registration_tokens', 'token_verifier', 'SELECT')
+       OR has_table_privilege('wecan.registration_tokens', 'INSERT')
+       OR has_table_privilege('wecan.pending_registration_consents', 'INSERT')
+       OR has_table_privilege('wecan.verification_challenges', 'SELECT')
+       OR has_table_privilege('wecan.registration_idempotency', 'SELECT')
+       OR has_table_privilege('wecan.username_holds', 'INSERT')
+       OR has_table_privilege('wecan.consent_documents', 'INSERT')
+       OR has_function_privilege('wecan.close_ineligible_registration(uuid,uuid,timestamptz)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'Account creation role has excessive privileges';
+    END IF;
+    IF NOT has_table_privilege('wecan.pending_registrations', 'DELETE')
+       OR NOT has_table_privilege('wecan.user_profiles', 'INSERT')
+       OR NOT has_table_privilege('wecan.user_consents', 'INSERT')
+       OR NOT has_column_privilege('wecan.users', 'password_hash', 'INSERT') THEN
+        RAISE EXCEPTION 'Account creation role is missing a required privilege';
     END IF;
 END $$;
 ROLLBACK;

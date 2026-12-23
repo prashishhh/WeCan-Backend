@@ -28,6 +28,7 @@ internal sealed class RegistrationApi : IAsyncDisposable
         Host = Root.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IVerificationCodeSender>(Sender);
+            services.AddSingleton<IWelcomeEmailSender>(Sender);
             services.AddSingleton<TimeProvider>(Clock);
         }));
     }
@@ -47,9 +48,10 @@ internal sealed class RegistrationApi : IAsyncDisposable
         await database.DisposeAsync();
     }
 
-    internal sealed class RecordingSender : IVerificationCodeSender
+    internal sealed class RecordingSender : IVerificationCodeSender, IWelcomeEmailSender
     {
         public ConcurrentQueue<(string Email, string Code)> Sent { get; } = new();
+        public ConcurrentQueue<(string Email, string Username)> Welcomed { get; } = new();
         public bool Available { get; set; } = true;
 
         public Task<bool> SendRegistrationCodeAsync(string email, string code, TimeSpan expiresIn,
@@ -61,6 +63,12 @@ internal sealed class RegistrationApi : IAsyncDisposable
                 Sent.Enqueue((email, code));
             }
 
+            return Task.FromResult(Available);
+        }
+
+        public Task<bool> SendWelcomeAsync(string email, string username, CancellationToken cancellationToken)
+        {
+            Welcomed.Enqueue((email, username));
             return Task.FromResult(Available);
         }
 
@@ -127,6 +135,17 @@ internal sealed class RegistrationApi : IAsyncDisposable
         }
 
         return (long)(await command.ExecuteScalarAsync())!;
+    }
+
+    public async Task<T> ScalarAsync<T>(string sql, params object[] values)
+    {
+        await using var command = database.CreateCommand(sql);
+        foreach (var value in values)
+        {
+            command.Parameters.Add(new NpgsqlParameter { Value = value });
+        }
+
+        return (T)(await command.ExecuteScalarAsync())!;
     }
 
     public async Task ExecuteAsync(string sql, params object[] values)

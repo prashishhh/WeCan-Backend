@@ -7,23 +7,23 @@ using WeCan.Application.Features.Registration;
 namespace WeCan.Infrastructure.Features.Registration;
 
 /// <summary>
-/// Sends verification codes through the Resend email API. Intended for development only.
+/// Sends verification codes and welcome messages through the Resend email API. Intended for development only.
 /// </summary>
 /// <remarks>
 /// Each send is a single attempt with a short timeout. A failed attempt reports the code as undelivered instead of
 /// retrying, so a slow provider can never cause duplicate emails. Logs record only the HTTP status, never the
-/// address, the code or the message body.
+/// address, the code, the username or the message body.
 /// </remarks>
 internal sealed partial class ResendVerificationCodeSender(
     HttpClient client,
     ResendOptions options,
     ILogger<ResendVerificationCodeSender> logger,
-    TimeSpan? timeout = null) : IVerificationCodeSender
+    TimeSpan? timeout = null) : IVerificationCodeSender, IWelcomeEmailSender
 {
     internal static readonly Uri Endpoint = new("https://api.resend.com/emails");
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
 
-    public async Task<bool> SendRegistrationCodeAsync(string email, string code, TimeSpan expiresIn,
+    public Task<bool> SendRegistrationCodeAsync(string email, string code, TimeSpan expiresIn,
         CancellationToken cancellationToken)
     {
         var minutes = (int)expiresIn.TotalMinutes;
@@ -37,6 +37,27 @@ internal sealed partial class ResendVerificationCodeSender(
                 + $"<p>It expires in {minutes} minutes.</p>"
                 + "<p>If you did not try to create a WeCan account, ignore this email. Never share this code.</p>");
 
+        return SendAsync(message, cancellationToken);
+    }
+
+    public Task<bool> SendWelcomeAsync(string email, string username, CancellationToken cancellationToken)
+    {
+        // The username is limited to ASCII letters, digits, underscores and periods, so it needs no HTML escaping.
+        var message = new ResendMessage(
+            options.From,
+            [email],
+            "Welcome to WeCan",
+            $"Your WeCan account @{username} is ready. Sign in to the WeCan app to get started.\n\n"
+                + "If you did not create this account, contact WeCan support.",
+            $"<p>Your WeCan account <strong>@{username}</strong> is ready.</p>"
+                + "<p>Sign in to the WeCan app to get started.</p>"
+                + "<p>If you did not create this account, contact WeCan support.</p>");
+        return SendAsync(message, cancellationToken);
+    }
+
+    // One attempt with a deadline. Provider failures are reported, never retried. Caller cancellation propagates.
+    private async Task<bool> SendAsync(ResendMessage message, CancellationToken cancellationToken)
+    {
         using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint)
         {
             Content = JsonContent.Create(message)
@@ -68,13 +89,13 @@ internal sealed partial class ResendVerificationCodeSender(
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Resend rejected a verification email with status {Status}.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Resend rejected an email with status {Status}.")]
     private static partial void LogRejected(ILogger logger, int status);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Resend did not answer a verification email in time.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Resend did not answer an email request in time.")]
     private static partial void LogTimedOut(ILogger logger);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Resend could not be reached for a verification email.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Resend could not be reached.")]
     private static partial void LogUnreachable(ILogger logger);
 
     private sealed record ResendMessage(

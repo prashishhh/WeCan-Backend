@@ -1,0 +1,112 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using WeCan.Api.Features.Registration.CompleteRegistration;
+using WeCan.Api.Features.Registration.SaveRegistrationConsents;
+using WeCan.Application.Features.Registration.CompleteRegistration;
+using WeCan.Application.Features.Registration.SaveRegistrationConsents;
+
+namespace WeCan.Api.Features.Registration;
+
+/// <summary>
+/// The last registration steps: consent decisions and account creation. Only the registration credential of the
+/// draft can authorize them; an account access token cannot.
+/// </summary>
+[ApiController]
+[Route("api/v1/registration")]
+[Authorize(Policy = Policies.EditRegistration)]
+[EnableRateLimiting(RateLimits.RegistrationProfile)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
+public sealed class RegistrationCompletionController(
+    SaveRegistrationConsentsHandler saveRegistrationConsentsHandler,
+    CompleteRegistrationHandler completeRegistrationHandler) : ControllerBase
+{
+    /// <summary>Where the new account's profile is read after sign-in.</summary>
+    private const string CurrentUserLocation = "/api/v1/users/me";
+
+    /// <summary>Replaces the draft's consent decisions with the submitted set.</summary>
+    [HttpPut("consents", Name = "SaveRegistrationConsents")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(4096)]
+    [EndpointSummary("Save the applicant's decisions on the current terms, privacy notice and optional marketing.")]
+    [EndpointDescription("Send every decision each time: terms accept and privacy acknowledge are required; marketing accept or decline is optional and absent means no opt-in. The server records the times. A version replaced by a newer material version returns consent_outdated. If terms or privacy is not published, consent_unavailable (503).")]
+    [ProducesResponseType<SaveRegistrationConsentsResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<IActionResult> SaveRegistrationConsentsAsync(SaveRegistrationConsentsRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (Request.Query.Count != 0)
+        {
+            return BadRequest();
+        }
+
+        var outcome = await saveRegistrationConsentsHandler.HandleAsync(new SaveRegistrationConsentsCommand(
+            request.Decisions?.Select(decision => decision is null ? null! : new ConsentDecisionInput(
+                decision.DocumentId, decision.Version, decision.Action)).ToArray()), cancellationToken);
+        return outcome switch
+        {
+            ConsentsOutcome.Saved saved => Ok(new SaveRegistrationConsentsResponse(saved.Decisions
+                .Select(decision => new SavedConsentResponse(decision.DocumentId, decision.DocumentType,
+                    decision.Version, decision.ActionName, decision.RecordedAt.UtcDateTime))
+                .ToArray(), "complete")),
+            ConsentsOutcome.VerificationRequired => Challenge(RegistrationAuthentication.SchemeName),
+            ConsentsOutcome.Invalid => Problem(statusCode: StatusCodes.Status400BadRequest),
+            ConsentsOutcome.StepRequired => CodedProblem(StatusCodes.Status409Conflict, "step_required"),
+            ConsentsOutcome.Outdated => CodedProblem(StatusCodes.Status409Conflict, "consent_outdated"),
+            ConsentsOutcome.Unavailable => CodedProblem(StatusCodes.Status503ServiceUnavailable, "consent_unavailable"),
+            _ => throw new InvalidOperationException("Unexpected consent outcome.")
+        };
+    }
+
+    /// <summary>Creates the account from the finished draft.</summary>
+    [HttpPost("complete", Name = "CompleteRegistration")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(4096)]
+    [EndpointSummary("Set the password and create the account. The person signs in afterwards; no session is issued.")]
+    [EndpointDescription("Password: 15–128 characters, any characters, not on the blocked-password list. Every step is rechecked. Conflicts return step_required, consent_outdated, username_unavailable or identity_conflict; nothing is created. After success the registration token stops working.")]
+    [ProducesResponseType<CompleteRegistrationResponse>(StatusCodes.Status201Created, "application/json")]
+    public async Task<IActionResult> CompleteRegistrationAsync(CompleteRegistrationRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (Request.Query.Count != 0 || request.Password is null)
+        {
+            return BadRequest();
+        }
+
+        var outcome = await completeRegistrationHandler.HandleAsync(request.Password, cancellationToken);
+        return outcome switch
+        {
+            CompletionOutcome.Completed => Created(CurrentUserLocation,
+                new CompleteRegistrationResponse("active", "signIn")),
+            CompletionOutcome.VerificationRequired => Challenge(RegistrationAuthentication.SchemeName),
+            CompletionOutcome.PasswordRejected rejected => CodedProblem(StatusCodes.Status400BadRequest,
+                rejected.Problem switch
+                {
+                    PasswordProblem.TooShort => "password_too_short",
+                    PasswordProblem.TooLong => "password_too_long",
+                    PasswordProblem.Blocked => "password_blocked",
+                    _ => "invalid_input"
+                }),
+            CompletionOutcome.StepRequired => CodedProblem(StatusCodes.Status409Conflict, "step_required"),
+            CompletionOutcome.ConsentOutdated => CodedProblem(StatusCodes.Status409Conflict, "consent_outdated"),
+            CompletionOutcome.UsernameUnavailable => CodedProblem(StatusCodes.Status409Conflict, "username_unavailable"),
+            CompletionOutcome.IdentityConflict => CodedProblem(StatusCodes.Status409Conflict, "identity_conflict"),
+            _ => throw new InvalidOperationException("Unexpected completion outcome.")
+        };
+    }
+
+    // A Problem Details response with a stable code more specific than the one implied by the status.
+    private ObjectResult CodedProblem(int status, string code)
+    {
+        var problem = ProblemDetailsFactory.CreateProblemDetails(HttpContext, status);
+        problem.Extensions["code"] = code;
+        return new ObjectResult(problem) { StatusCode = status, ContentTypes = { "application/problem+json" } };
+    }
+}

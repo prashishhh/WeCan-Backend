@@ -4,13 +4,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.CompleteRegistration;
 using WeCan.Application.Features.Registration.GetRegistrationProgress;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
+using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Features.Registration;
+using WeCan.Infrastructure.Features.Registration.CompleteRegistration;
 using WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
+using WeCan.Infrastructure.Features.Registration.SaveRegistrationConsents;
 using WeCan.Infrastructure.Features.Registration.StartRegistration;
 using WeCan.Infrastructure.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Infrastructure.Features.Users.GetCurrentUser;
@@ -21,6 +25,7 @@ namespace WeCan.Infrastructure;
 public static class DependencyInjection
 {
     internal const string RegistrationDatabase = "registration";
+    internal const string AccountsDatabase = "accounts";
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString,
         string? passwordBlocklistPath = null)
@@ -62,7 +67,11 @@ public static class DependencyInjection
         services.AddSingleton<IVerificationHasher, HmacVerificationHasher>();
         if (string.IsNullOrWhiteSpace(resendApiKey))
         {
-            services.AddSingleton<IVerificationCodeSender, UnavailableVerificationCodeSender>();
+            services.AddSingleton<UnavailableVerificationCodeSender>();
+            services.AddSingleton<IVerificationCodeSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<IWelcomeEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
         }
         else
         {
@@ -72,19 +81,37 @@ public static class DependencyInjection
             }
 
             services.AddSingleton(new ResendOptions(resendApiKey, resendFrom));
-            services.AddSingleton<IVerificationCodeSender>(provider => new ResendVerificationCodeSender(
+            services.AddSingleton(provider => new ResendVerificationCodeSender(
                 new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }),
                 provider.GetRequiredService<ResendOptions>(),
                 provider.GetRequiredService<ILogger<ResendVerificationCodeSender>>()));
+            services.AddSingleton<IVerificationCodeSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<IWelcomeEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
         }
 
         services.AddScoped<IRegistrationTokens, PostgresRegistrationTokens>();
+        services.AddScoped<IRegistrationConsents, PostgresRegistrationConsents>();
         services.AddScoped<IRegistrationProfiles, PostgresRegistrationProfiles>();
         services.AddScoped<IRegistrationProgressReader, PostgresRegistrationProfiles>();
         services.AddScoped<IRegistrationIdempotency, PostgresRegistrationIdempotency>();
         services.AddScoped<IRegistrationResends, PostgresRegistrationResends>();
         services.AddScoped<IRegistrationVerifications, PostgresRegistrationVerifications>();
         return services.AddScoped<IRegistrationDrafts, PostgresRegistrationDrafts>();
+    }
+
+    /// <summary>
+    /// Registers registration completion with its own database role, the only role that may create accounts. It may
+    /// read and remove finished drafts and insert accounts, profiles and consent history.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the account-creation database role.</param>
+    public static IServiceCollection AddAccountCreation(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(AccountsDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        return services.AddScoped<IRegistrationCompletions, PostgresRegistrationCompletions>();
     }
 
     private static string SecureConnectionString(string connectionString)

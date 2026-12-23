@@ -8,6 +8,7 @@ using Xunit;
 
 namespace WeCan.Api.IntegrationTests;
 
+[Collection(RegistrationDocuments.Name)]
 public sealed class IdentityTests
 {
     private static ServiceProvider CreateProvider(bool screening = true) => new ServiceCollection()

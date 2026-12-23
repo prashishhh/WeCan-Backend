@@ -13,6 +13,7 @@ REVOKE INSERT, UPDATE, DELETE ON wecan.consent_documents FROM wecan_writer;
 INSERT INTO wecan.consent_documents (id, document_type, version, document_url, published_at, is_material)
 VALUES (gen_random_uuid(), 'terms', '1', 'https://example.invalid/terms', now(), true),
        (gen_random_uuid(), 'privacy', '1', 'https://example.invalid/privacy', now(), true),
+       (gen_random_uuid(), 'marketing', '2026-12', 'https://example.invalid/marketing', now(), false),
        (gen_random_uuid(), 'marketing', 'scheduled', 'https://example.invalid/future', now() + interval '1 day', false),
        (gen_random_uuid(), 'fitness', '1', 'https://example.invalid/fitness', now(), true);
 
