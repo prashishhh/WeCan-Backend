@@ -14,9 +14,3 @@ INSERT INTO wecan.consent_documents (id, document_type, version, document_url, p
 VALUES (gen_random_uuid(), 'terms', '1', 'https://example.invalid/terms', now(), true),
        (gen_random_uuid(), 'privacy', '1', 'https://example.invalid/privacy', now(), true);
 
--- Registration start may only add drafts, challenges and sends, and read send times for quotas.
-CREATE ROLE wecan_registration LOGIN;
-GRANT USAGE ON SCHEMA wecan TO wecan_registration;
-GRANT INSERT ON wecan.pending_registrations, wecan.verification_challenges, wecan.verification_sends
-    TO wecan_registration;
-GRANT SELECT (destination_key, sent_at) ON wecan.verification_sends TO wecan_registration;

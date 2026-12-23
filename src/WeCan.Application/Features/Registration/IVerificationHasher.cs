@@ -1,0 +1,22 @@
+namespace WeCan.Application.Features.Registration;
+
+/// <summary>Keyed one-way verifiers. The key stays in Infrastructure and never reaches the database.</summary>
+public interface IVerificationHasher
+{
+    /// <summary>Returns the verifier used to count sends to a destination without storing it.</summary>
+    byte[] DestinationKey(string lookupKey);
+
+    /// <summary>Returns the verifier stored in place of a code, bound to its challenge.</summary>
+    byte[] CodeVerifier(Guid challengeId, string code);
+
+    /// <summary>Returns the verifier stored in place of a registration token.</summary>
+    byte[] TokenVerifier(string token);
+
+    /// <summary>Returns the verifier stored in place of an idempotency key, bound to its operation.</summary>
+    byte[] IdempotencyKey(string operation, string key);
+
+    /// <summary>
+    /// Returns a verifier of the meaningful request content, used to detect a key reused for a different request.
+    /// </summary>
+    byte[] RequestFingerprint(string operation, string request);
+}

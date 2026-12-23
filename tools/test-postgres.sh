@@ -22,6 +22,7 @@ for migration in src/WeCan.Infrastructure/Migrations/*.sql; do
     fi
 done
 "${sql[@]}" -f tests/WeCan.Api.IntegrationTests/fixtures.sql
+"${sql[@]}" -f tools/sql/registration-role.sql
 "${sql[@]}" -f tests/WeCan.Api.IntegrationTests/registration_checks.sql
 export WECAN_TEST_BLOCKLIST="$cluster/synthetic-blocklist"
 echo "b8aa17dd522d30482899e1e3e808762d18a125fb69fbf5b84c196ada883344c9" > "$WECAN_TEST_BLOCKLIST"

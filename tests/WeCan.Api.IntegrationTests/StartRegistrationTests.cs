@@ -1,12 +1,11 @@
-using System.Collections.Concurrent;
 using System.Net;
-using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.StartRegistration;
 using Xunit;
 
@@ -14,83 +13,34 @@ namespace WeCan.Api.IntegrationTests;
 
 public sealed class StartRegistrationTests : IAsyncDisposable
 {
-    private const string Route = "/api/v1/registration/start";
-    private readonly RecordingSender sender = new();
-    private readonly ManualClock clock = new(new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero));
-    private readonly WebApplicationFactory<Program> root = ApiPolicyTests.CreateHost();
+    private readonly RegistrationApi api = new();
+    private readonly RegistrationApi.RecordingSender sender;
+    private readonly RegistrationApi.ManualClock clock;
     private readonly WebApplicationFactory<Program> host;
-    private readonly NpgsqlDataSource database = NpgsqlDataSource.Create(
-        Environment.GetEnvironmentVariable("WECAN_TEST_WRITER")!);
+    private readonly WebApplicationFactory<Program> root;
 
     public StartRegistrationTests()
     {
-        host = root.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-        {
-            services.AddSingleton<IVerificationCodeSender>(sender);
-            services.AddSingleton<TimeProvider>(clock);
-        }));
+        sender = api.Sender;
+        clock = api.Clock;
+        host = api.Host;
+        root = api.Root;
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        await host.DisposeAsync();
-        await root.DisposeAsync();
-        await database.DisposeAsync();
-    }
+    public ValueTask DisposeAsync() => api.DisposeAsync();
 
-    private sealed class RecordingSender : IVerificationCodeSender
-    {
-        public ConcurrentQueue<(string Email, string Code)> Sent { get; } = new();
-        public bool Available { get; set; } = true;
-
-        public Task<bool> SendRegistrationCodeAsync(string email, string code, TimeSpan expiresIn,
-            CancellationToken cancellationToken)
-        {
-            Assert.Equal(TimeSpan.FromMinutes(5), expiresIn);
-            if (Available)
-            {
-                Sent.Enqueue((email, code));
-            }
-
-            return Task.FromResult(Available);
-        }
-    }
-
-    private sealed class ManualClock(DateTimeOffset start) : TimeProvider
-    {
-        private DateTimeOffset now = start;
-        public void Advance(TimeSpan by) => now += by;
-        public override DateTimeOffset GetUtcNow() => now;
-    }
-
-    private static string NewAddress(string prefix = "Person") => $"{prefix}.{Guid.NewGuid():N}@Example.COM";
+    private static string NewAddress(string prefix = "Person") => RegistrationApi.NewAddress(prefix);
 
     private static Task<HttpResponseMessage> PostAsync(HttpClient client, string json) =>
-        client.PostAsync(new Uri(Route, UriKind.Relative), new StringContent(json, Encoding.UTF8, "application/json"));
+        RegistrationApi.PostAsync(client, RegistrationApi.StartRoute, json);
 
-    private static Task<HttpResponseMessage> StartAsync(HttpClient client, string email) =>
-        PostAsync(client, new JsonObject { ["method"] = "email", ["email"] = email }.ToJsonString());
+    private static Task<HttpResponseMessage> StartAsync(HttpClient client, string email, string? key = null) =>
+        RegistrationApi.StartAsync(client, email, key);
 
-    private async Task<long> CountAsync(string sql, params object[] values)
-    {
-        await using var command = database.CreateCommand(sql);
-        foreach (var value in values)
-        {
-            command.Parameters.Add(new NpgsqlParameter { Value = value });
-        }
+    private Task<long> CountAsync(string sql, params object[] values) => api.CountAsync(sql, values);
 
-        return (long)(await command.ExecuteScalarAsync())!;
-    }
-
-    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
-    {
-        Assert.Equal(status, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        var problem = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
-        Assert.Equal(code, problem["code"]!.GetValue<string>());
-        Assert.NotNull(problem["traceId"]);
-        Assert.Null(problem["errors"]);
-    }
+    private static Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code) =>
+        RegistrationApi.AssertProblemAsync(response, status, code);
 
     [Fact]
     public async Task SuccessAsync()
@@ -304,6 +254,68 @@ public sealed class StartRegistrationTests : IAsyncDisposable
         var body = await response.Content.ReadAsStringAsync();
         Assert.DoesNotContain(socket, body, StringComparison.Ordinal);
         Assert.DoesNotContain("Npgsql", body, StringComparison.Ordinal);
+        Assert.Empty(sender.Sent);
+    }
+
+    [Fact]
+    public async Task RetryWithTheSameKeyReplaysTheFirstResponseAsync()
+    {
+        var address = NewAddress();
+        using var client = host.CreateClient();
+        using var first = await StartAsync(client, address, "3f2b8c1e-5a7d-4e2f-9b1c-0d6e8f4a2b7c");
+        clock.Advance(TimeSpan.FromSeconds(20));
+        using var retry = await StartAsync(client, address.ToLowerInvariant(), "3f2b8c1e-5a7d-4e2f-9b1c-0d6e8f4a2b7c");
+
+        Assert.Equal(HttpStatusCode.Accepted, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, retry.StatusCode);
+        var one = await RegistrationApi.ReadObjectAsync(first);
+        var two = await RegistrationApi.ReadObjectAsync(retry);
+        Assert.Equal(one["registrationId"]!.GetValue<string>(), two["registrationId"]!.GetValue<string>());
+        Assert.Equal(280, two["otpExpiresInSeconds"]!.GetValue<int>());
+        Assert.Equal(40, two["resendAvailableInSeconds"]!.GetValue<int>());
+        Assert.Single(sender.Sent);
+        Assert.Equal(1, await CountAsync("""
+            SELECT count(*) FROM wecan.registration_idempotency
+            WHERE registration_id = $1 AND length(key_verifier) = 32 AND masked_destination = 'P***@example.com'
+            """, Guid.Parse(one["registrationId"]!.GetValue<string>())));
+    }
+
+    [Fact]
+    public async Task KeyReusedForAnotherAddressIsRefusedAsync()
+    {
+        var key = Guid.NewGuid().ToString();
+        using var client = host.CreateClient();
+        using var first = await StartAsync(client, NewAddress(), key);
+        Assert.Equal(HttpStatusCode.Accepted, first.StatusCode);
+        using var reused = await StartAsync(client, NewAddress(), key);
+        await AssertProblemAsync(reused, HttpStatusCode.Conflict, "idempotency_key_reused");
+        Assert.Single(sender.Sent);
+    }
+
+    [Fact]
+    public async Task FailedSendDoesNotKeepTheKeyAsync()
+    {
+        var key = Guid.NewGuid().ToString();
+        var address = NewAddress();
+        sender.Available = false;
+        using var client = host.CreateClient();
+        using var failed = await StartAsync(client, address, key);
+        await AssertProblemAsync(failed, HttpStatusCode.ServiceUnavailable, "delivery_unavailable");
+        sender.Available = true;
+        clock.Advance(TimeSpan.FromSeconds(61));
+        using var retry = await StartAsync(client, address, key);
+        Assert.Equal(HttpStatusCode.Accepted, retry.StatusCode);
+        Assert.Single(sender.Sent);
+    }
+
+    [Theory]
+    [InlineData("has space")]
+    [InlineData("a:b")]
+    public async Task MalformedKeyIsRejectedAsync(string key)
+    {
+        using var client = host.CreateClient();
+        using var response = await StartAsync(client, NewAddress(), key);
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "invalid_input");
         Assert.Empty(sender.Sent);
     }
 }

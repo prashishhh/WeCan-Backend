@@ -13,30 +13,46 @@ public sealed class StartRegistrationHandler(
     IRegistrationDrafts drafts,
     IVerificationHasher hasher,
     IVerificationCodeSender sender,
+    IdempotentSends idempotency,
     TimeProvider clock)
 {
+    /// <summary>The operation name that scopes idempotency keys.</summary>
+    public const string Operation = "StartRegistration";
+
     /// <summary>Runs the operation. Cancellation before storage leaves no trace.</summary>
-    public async Task<StartRegistrationResult> HandleAsync(StartRegistrationCommand command,
+    public async Task<SendCodeResult> HandleAsync(StartRegistrationCommand command,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         cancellationToken.ThrowIfCancellationRequested();
+        if (command.IdempotencyKey is not null && !IdempotencyKey.IsWellFormed(command.IdempotencyKey))
+        {
+            return new SendCodeResult.Invalid();
+        }
+
         switch (command.Method)
         {
             case "phone" when command.Email is null && !string.IsNullOrWhiteSpace(command.PhoneNumber):
                 // WhatsApp delivery is not available yet. The client offers another method.
-                return new StartRegistrationResult.DeliveryUnavailable();
+                return new SendCodeResult.DeliveryUnavailable();
             case "email" when command.PhoneNumber is null:
                 break;
             default:
-                return new StartRegistrationResult.Invalid();
+                return new SendCodeResult.Invalid();
         }
 
         if (EmailDestination.TryCreate(command.Email) is not { } email)
         {
-            return new StartRegistrationResult.Invalid();
+            return new SendCodeResult.Invalid();
         }
 
+        // Every spelling of the same address counts as the same request.
+        return await idempotency.RunAsync(Operation, command.IdempotencyKey, $"email:{email.LookupKey}",
+            token => SendAsync(email, token), cancellationToken);
+    }
+
+    private async Task<SendCodeResult> SendAsync(EmailDestination email, CancellationToken cancellationToken)
+    {
         var code = OneTimeCode.Generate();
         var challengeId = Guid.NewGuid();
         var registration = new NewRegistration(Guid.NewGuid(), challengeId, RegistrationMethod.Email, email.Address,
@@ -44,16 +60,16 @@ public sealed class StartRegistrationHandler(
 
         if (await drafts.TryCreateAsync(registration, cancellationToken) is { } wait)
         {
-            return new StartRegistrationResult.RateLimited(wait);
+            return new SendCodeResult.RateLimited(wait);
         }
 
         // Committed before sending: a delivery failure still counts toward the quota.
         if (!await sender.SendRegistrationCodeAsync(email.Address, code, OneTimeCode.Lifetime, cancellationToken))
         {
-            return new StartRegistrationResult.DeliveryUnavailable();
+            return new SendCodeResult.DeliveryUnavailable();
         }
 
-        return new StartRegistrationResult.Accepted(registration.RegistrationId, email.Masked, OneTimeCode.Lifetime,
+        return new SendCodeResult.Accepted(registration.RegistrationId, email.Masked, OneTimeCode.Lifetime,
             SendQuota.Cooldown);
     }
 }

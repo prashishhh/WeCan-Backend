@@ -1,6 +1,6 @@
-using WeCan.Application.Features.Registration.StartRegistration;
+using WeCan.Application.Features.Registration;
 
-namespace WeCan.Infrastructure.Features.Registration.StartRegistration;
+namespace WeCan.Infrastructure.Features.Registration;
 
 /// <summary>Default until an email provider adapter is configured. Sends nothing.</summary>
 internal sealed class UnavailableVerificationCodeSender : IVerificationCodeSender

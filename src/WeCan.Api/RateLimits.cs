@@ -3,6 +3,11 @@ namespace WeCan.Api;
 /// <summary>Names and limits of the API rate-limiting policies.</summary>
 internal static class RateLimits
 {
-    public const string RegistrationStart = "registration-start";
-    public const int RegistrationStartPerHour = 30;
+    /// <summary>Shared by start and resend, so one client address cannot multiply sends across both routes.</summary>
+    public const string RegistrationSend = "registration-send";
+    public const int RegistrationSendPerHour = 30;
+
+    /// <summary>Code checks per client address, on top of the five guesses each code allows.</summary>
+    public const string RegistrationVerify = "registration-verify";
+    public const int RegistrationVerifyPerHour = 60;
 }

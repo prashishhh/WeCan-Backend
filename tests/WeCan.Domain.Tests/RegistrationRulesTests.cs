@@ -97,4 +97,51 @@ public sealed class RegistrationRulesTests
 
     [Fact]
     public void DraftsLiveTwentyFourHours() => Assert.Equal(TimeSpan.FromHours(24), PendingRegistration.Lifetime);
+
+    [Theory]
+    [InlineData("000000", true)]
+    [InlineData("123456", true)]
+    [InlineData("12345", false)]
+    [InlineData("1234567", false)]
+    [InlineData("12 456", false)]
+    [InlineData("١٢٣٤٥٦", false)]
+    [InlineData(null, false)]
+    public void CodesMustBeSixAsciiDigits(string? code, bool expected) =>
+        Assert.Equal(expected, OneTimeCode.IsWellFormed(code));
+
+    [Fact]
+    public void CodesAllowFiveWrongGuesses() => Assert.Equal(5, OneTimeCode.MaxFailedAttempts);
+
+    [Fact]
+    public void TokensAreRandomAndUrlSafe()
+    {
+        var tokens = Enumerable.Range(0, 50).Select(_ => RegistrationToken.Generate()).ToArray();
+        Assert.Equal(50, tokens.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(tokens, token => Assert.Matches("^[A-Za-z0-9_-]{43}$", token));
+    }
+
+    [Fact]
+    public void TokensLastThirtyMinutes() =>
+        Assert.Equal(Now.AddMinutes(30), RegistrationToken.ExpiresAt(Now, Now.AddHours(24)));
+
+    [Fact]
+    public void TokensNeverOutliveTheDraft() =>
+        Assert.Equal(Now.AddMinutes(2), RegistrationToken.ExpiresAt(Now, Now.AddMinutes(2)));
+
+    [Theory]
+    [InlineData("3f2b8c1e-5a7d-4e2f-9b1c-0d6e8f4a2b7c", true)]
+    [InlineData("tap_1", true)]
+    [InlineData("", false)]
+    [InlineData("has space", false)]
+    [InlineData("a:b", false)]
+    [InlineData(null, false)]
+    public void IdempotencyKeysAreShortAsciiTokens(string? key, bool expected) =>
+        Assert.Equal(expected, IdempotencyKey.IsWellFormed(key));
+
+    [Fact]
+    public void IdempotencyKeysAreLimitedTo128Characters()
+    {
+        Assert.True(IdempotencyKey.IsWellFormed(new string('a', 128)));
+        Assert.False(IdempotencyKey.IsWellFormed(new string('a', 129)));
+    }
 }
