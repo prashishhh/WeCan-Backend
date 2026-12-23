@@ -274,6 +274,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "X-Installation-Id",
+            "in": "header",
+            "description": "Optional random UUID the app creates once per installation. Adds a limit of 10 starts per hour per installation. An abuse signal only, not a device identity. A malformed value returns invalid_input.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "requestBody": {

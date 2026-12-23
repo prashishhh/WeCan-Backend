@@ -1,10 +1,13 @@
 using System.Globalization;
+using System.Net;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using WeCan.Api;
 using WeCan.Api.Features.Registration;
@@ -71,6 +74,9 @@ if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: 
 {
     builder.Services.AddHostedService<RegistrationCleanupService>();
 }
+builder.Services.AddSharedRateLimits(builder.Configuration.GetConnectionString("WeCanLimits")
+    ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanLimits."));
+builder.Services.Configure<ForwardedHeadersOptions>(options => ConfigureTrustedProxies(options, builder.Configuration));
 builder.Services.AddScoped<SaveRegistrationConsentsHandler>();
 builder.Services.AddScoped<CompleteRegistrationHandler>();
 builder.Services.AddSingleton(_ => PartitionedRateLimiter.Create<HttpContext, string>(context =>
@@ -134,6 +140,20 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     return Task.CompletedTask;
 }).AddOperationTransformer((operation, context, _) =>
 {
+    if (context.Description.ActionDescriptor.EndpointMetadata.OfType<SharedRateLimitAttribute>()
+        .Any(limit => limit.PerInstallation))
+    {
+        operation.Parameters ??= [];
+        operation.Parameters.Add(new OpenApiParameter
+        {
+            Name = RateLimits.InstallationHeader,
+            In = ParameterLocation.Header,
+            Required = false,
+            Description = "Optional random UUID the app creates once per installation. Adds a limit of 10 starts per hour per installation. An abuse signal only, not a device identity. A malformed value returns invalid_input.",
+            Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid" }
+        });
+    }
+
     if (context.Description.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())
     {
         operation.Security = [];
@@ -189,6 +209,14 @@ builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 var app = builder.Build();
+
+// Runs first, so every limit and log sees the real client address. Only configured proxies are believed. The
+// middleware believes every sender when no proxy is configured, so without configuration it is not added at all.
+var forwarding = app.Services.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value;
+if (forwarding.KnownProxies.Count > 0 || forwarding.KnownIPNetworks.Count > 0)
+{
+    app.UseForwardedHeaders();
+}
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
@@ -234,5 +262,35 @@ static RateLimitPartition<string> PerClientAddress(HttpContext context, int perm
             Window = TimeSpan.FromHours(1),
             QueueLimit = 0
         });
+
+// Trusts X-Forwarded-For and X-Forwarded-Proto only from the configured proxies. The default loopback entries are
+// removed, so with nothing configured no proxy is trusted and a client cannot choose its own address with a header.
+static void ConfigureTrustedProxies(ForwardedHeadersOptions options, IConfiguration configuration)
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownProxies.Clear();
+    options.KnownIPNetworks.Clear();
+    foreach (var proxy in Entries(configuration["ForwardedHeaders:KnownProxies"]))
+    {
+        options.KnownProxies.Add(IPAddress.TryParse(proxy, out var address)
+            ? address : throw new InvalidOperationException("ForwardedHeaders:KnownProxies holds an invalid address."));
+    }
+
+    foreach (var network in Entries(configuration["ForwardedHeaders:KnownNetworks"]))
+    {
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.TryParse(network, out var parsed)
+            ? parsed : throw new InvalidOperationException("ForwardedHeaders:KnownNetworks holds an invalid network."));
+    }
+
+    // Each trusted hop adds one entry. A chain of a CDN and a load balancer needs 2.
+    options.ForwardLimit = configuration.GetValue("ForwardedHeaders:ForwardLimit", 1);
+    if (options.ForwardLimit is < 1 or > 5)
+    {
+        throw new InvalidOperationException("ForwardedHeaders:ForwardLimit must be between 1 and 5.");
+    }
+
+    static string[] Entries(string? value) =>
+        value?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+}
 
 public partial class Program;

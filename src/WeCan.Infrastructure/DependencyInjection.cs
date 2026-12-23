@@ -14,6 +14,7 @@ using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Features.Registration;
 using WeCan.Infrastructure.Features.Registration.Cleanup;
+using WeCan.Infrastructure.Features.Registration.RateLimiting;
 using WeCan.Infrastructure.Features.Registration.CompleteRegistration;
 using WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
 using WeCan.Infrastructure.Features.Registration.SaveRegistrationConsents;
@@ -29,6 +30,7 @@ public static class DependencyInjection
     internal const string RegistrationDatabase = "registration";
     internal const string AccountsDatabase = "accounts";
     internal const string CleanupDatabase = "cleanup";
+    internal const string LimitsDatabase = "limits";
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString,
         string? passwordBlocklistPath = null)
@@ -129,6 +131,19 @@ public static class DependencyInjection
         var options = new NpgsqlConnectionStringBuilder(SecureConnectionString(connectionString)) { MaxPoolSize = 2 };
         services.AddKeyedSingleton(CleanupDatabase, (_, _) => NpgsqlDataSource.Create(options.ConnectionString));
         return services.AddScoped<IRegistrationCleanup, PostgresRegistrationCleanup>();
+    }
+
+    /// <summary>
+    /// Registers the rate limits shared by all API servers, with their own database role that can only count
+    /// requests. Requires the registration services for the keyed verifier.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the limits database role.</param>
+    public static IServiceCollection AddSharedRateLimits(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(LimitsDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        return services.AddScoped<ISharedRateLimits, PostgresSharedRateLimits>();
     }
 
     private static string SecureConnectionString(string connectionString)

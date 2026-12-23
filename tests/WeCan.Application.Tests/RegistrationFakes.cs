@@ -22,6 +22,7 @@ internal static class RegistrationFakes
         public byte[] IdempotencyKey(string operation, string key) => Encoding.UTF8.GetBytes($"idem:{operation}:{key}");
         public byte[] RequestFingerprint(string operation, string request) =>
             Encoding.UTF8.GetBytes($"request:{operation}:{request}");
+        public byte[] RateLimitKey(string limit, string partition) => Encoding.UTF8.GetBytes($"rate:{limit}:{partition}");
     }
 
     public sealed class Sender(bool available = true) : IVerificationCodeSender

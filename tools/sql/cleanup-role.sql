@@ -13,3 +13,6 @@ GRANT SELECT (key_verifier, expires_at), DELETE ON wecan.registration_idempotenc
 
 -- Security events are kept for 180 days. Only this role may delete them.
 GRANT SELECT (id, created_at), DELETE ON wecan.user_security_events TO wecan_cleanup;
+
+-- Finished rate-limit windows.
+GRANT SELECT (key_verifier, window_end), DELETE ON wecan.rate_limit_counters TO wecan_cleanup;

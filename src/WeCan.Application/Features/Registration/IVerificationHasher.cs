@@ -19,4 +19,10 @@ public interface IVerificationHasher
     /// Returns a verifier of the meaningful request content, used to detect a key reused for a different request.
     /// </summary>
     byte[] RequestFingerprint(string operation, string request);
+
+    /// <summary>
+    /// Returns the verifier stored in place of a rate-limit partition, such as a client address or an installation
+    /// id, bound to its limit. The raw value is never stored.
+    /// </summary>
+    byte[] RateLimitKey(string limit, string partition);
 }
