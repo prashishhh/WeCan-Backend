@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.GetRegistrationProgress;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
@@ -45,7 +46,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// Registers the registration stores with their own database role, limited to drafts, challenges, sends,
-    /// registration tokens and idempotency records, plus reading whether an email belongs to an account.
+    /// registration tokens and idempotency records, plus email and username availability checks.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="connectionString">Connection string for the registration database role.</param>
@@ -77,6 +78,9 @@ public static class DependencyInjection
                 provider.GetRequiredService<ILogger<ResendVerificationCodeSender>>()));
         }
 
+        services.AddScoped<IRegistrationTokens, PostgresRegistrationTokens>();
+        services.AddScoped<IRegistrationProfiles, PostgresRegistrationProfiles>();
+        services.AddScoped<IRegistrationProgressReader, PostgresRegistrationProfiles>();
         services.AddScoped<IRegistrationIdempotency, PostgresRegistrationIdempotency>();
         services.AddScoped<IRegistrationResends, PostgresRegistrationResends>();
         services.AddScoped<IRegistrationVerifications, PostgresRegistrationVerifications>();

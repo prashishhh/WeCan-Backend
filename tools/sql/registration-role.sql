@@ -3,10 +3,18 @@
 CREATE ROLE wecan_registration LOGIN;
 GRANT USAGE ON SCHEMA wecan TO wecan_registration;
 
--- Drafts: created by start, marked verified by verify. Saved profile fields are not readable yet.
+-- Drafts: created by start, marked verified by verify. Profile steps never change the deadline.
 GRANT INSERT ON wecan.pending_registrations TO wecan_registration;
 GRANT SELECT (id, destination, expires_at, verified_at), UPDATE (verified_at)
     ON wecan.pending_registrations TO wecan_registration;
+
+GRANT SELECT (full_name, display_name, date_of_birth, username),
+      UPDATE (full_name, display_name, date_of_birth, username)
+    ON wecan.pending_registrations TO wecan_registration;
+
+-- Read only current registration policies. Closure cannot delete arbitrary drafts or send history.
+GRANT SELECT ON wecan.current_registration_documents TO wecan_registration;
+GRANT EXECUTE ON FUNCTION wecan.close_ineligible_registration(uuid, uuid, timestamptz) TO wecan_registration;
 
 -- Codes: added by start and resend, checked and ended by verify.
 GRANT INSERT ON wecan.verification_challenges TO wecan_registration;
@@ -19,13 +27,15 @@ GRANT SELECT (id, pending_registration_id, purpose, destination_key, code_verifi
 GRANT INSERT ON wecan.verification_sends TO wecan_registration;
 GRANT SELECT (destination_key, sent_at) ON wecan.verification_sends TO wecan_registration;
 
--- Registration tokens: issued and revoked by verify. Verifiers are never read back here.
+-- Registration tokens: matched by keyed verifier and revoked on re-verification. Closing an
+-- ineligible draft deletes its tokens through wecan.close_ineligible_registration.
 GRANT INSERT ON wecan.registration_tokens TO wecan_registration;
-GRANT SELECT (pending_registration_id, issued_at, revoked_at), UPDATE (revoked_at)
+GRANT SELECT (id, pending_registration_id, token_verifier, issued_at, expires_at, revoked_at), UPDATE (revoked_at)
     ON wecan.registration_tokens TO wecan_registration;
 
 -- Idempotency records for start and resend.
 GRANT SELECT, INSERT, UPDATE, DELETE ON wecan.registration_idempotency TO wecan_registration;
 
--- Whether a verified email already belongs to an account. No other account data.
-GRANT SELECT (normalized_email) ON wecan.users TO wecan_registration;
+-- Check contact ownership and handle availability without reading account credentials or profiles.
+GRANT SELECT (normalized_email, normalized_username) ON wecan.users TO wecan_registration;
+GRANT SELECT (username, release_at) ON wecan.username_holds TO wecan_registration;

@@ -7,6 +7,11 @@ internal static class RateLimits
     public const string RegistrationSend = "registration-send";
     public const int RegistrationSendPerHour = 30;
 
+    /// <summary>Shared by all profile steps, including availability probes and suggestion requests.</summary>
+    public const string RegistrationProfile = "registration-profile";
+    public const int RegistrationProfilePerAddressPerHour = 600;
+    public const int RegistrationProfilePerMinute = 60;
+
     /// <summary>Code checks per client address, on top of the five guesses each code allows.</summary>
     public const string RegistrationVerify = "registration-verify";
     public const int RegistrationVerifyPerHour = 60;

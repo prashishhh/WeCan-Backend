@@ -56,6 +56,25 @@ public sealed class GetCurrentUserTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ValidAccountTokenCannotAuthorizeDraftOperationsAsync()
+    {
+        using var client = Client("alice", "profile:read registration:edit");
+        using var profile = await client.GetAsync(new Uri(Route, UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, profile.StatusCode);
+        using var details = await RegistrationProfileApi.PutAsync(client, RegistrationProfileApi.Details,
+            RegistrationProfileApi.ValidDetails);
+        using var availability = await RegistrationProfileApi.CheckAsync(client, "sample");
+        using var suggestions = await RegistrationProfileApi.SuggestAsync(client);
+        using var selection = await RegistrationProfileApi.PutAsync(client, RegistrationProfileApi.Selection,
+            """{"username":"sample"}""");
+        using var progress = await RegistrationProfileApi.ProgressAsync(client);
+        foreach (var response in new[] { details, availability, suggestions, selection, progress })
+        {
+            await RegistrationProfileApi.AssertChallengeAsync(response);
+        }
+    }
+
+    [Fact]
     public async Task SuccessAsync()
     {
         using var alice = Client("alice");
