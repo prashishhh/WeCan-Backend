@@ -25,6 +25,8 @@ internal static class SignInPageView
         button.secondary{margin-top:.75rem;background:#fff;color:#1f5fd6;border:1px solid #1f5fd6}
         button.provider{margin-top:0;background:#fff;color:#1b1d21;border:1px solid #c5c9d0}
         p.divider{margin:1.5rem 0 1rem;text-align:center;color:#5b616b}
+        button.provider+button.provider{margin-top:.75rem}
+        button.apple{background:#000;color:#fff;border-color:#000}
         """;
 
     /// <summary>
@@ -45,9 +47,10 @@ internal static class SignInPageView
     /// <param name="antiforgeryToken">The anti-forgery request token.</param>
     /// <param name="login">The email address or phone number to fill in, or null.</param>
     /// <param name="message">A message for the person, or null.</param>
-    /// <param name="google">Whether to offer Google sign-in, as a second form that posts no typed values.</param>
+    /// <param name="google">Whether to offer Google sign-in, in a second form that posts no typed values.</param>
+    /// <param name="apple">Whether to offer Apple sign-in, in the same second form.</param>
     public static string Render(string action, IReadOnlyCollection<KeyValuePair<string, string>> parameters,
-        string antiforgeryField, string antiforgeryToken, string? login, string? message, bool google)
+        string antiforgeryField, string antiforgeryToken, string? login, string? message, bool google, bool apple)
     {
         var html = HtmlEncoder.Default;
         var page = Start(html, "Sign in to WeCan", message);
@@ -67,10 +70,10 @@ internal static class SignInPageView
             .Append("<input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required maxlength=\"256\"")
             .Append(login is null ? string.Empty : " autofocus").Append(">\n")
             .Append("<button type=\"submit\">Sign in</button>\n");
-        if (google)
+        if (google || apple)
         {
-            // A form of its own, so choosing Google never sends what was typed above. It repeats the request so the
-            // token server validates it again before the browser leaves for Google.
+            // A form of its own, so choosing a provider never sends what was typed above. It repeats the request so
+            // the token server validates it again before the browser leaves for the provider.
             page.Append("</form>\n<p class=\"divider\">or</p>\n<form method=\"post\" action=\"")
                 .Append(html.Encode(action)).Append("\">\n");
             foreach (var (name, value) in parameters)
@@ -79,7 +82,15 @@ internal static class SignInPageView
             }
 
             Hidden(page, html, antiforgeryField, antiforgeryToken);
-            page.Append("<button type=\"submit\" name=\"provider\" value=\"google\" class=\"provider\">Continue with Google</button>\n");
+            if (google)
+            {
+                page.Append("<button type=\"submit\" name=\"provider\" value=\"google\" class=\"provider\">Continue with Google</button>\n");
+            }
+
+            if (apple)
+            {
+                page.Append("<button type=\"submit\" name=\"provider\" value=\"apple\" class=\"provider apple\">Continue with Apple</button>\n");
+            }
         }
 
         return End(page);

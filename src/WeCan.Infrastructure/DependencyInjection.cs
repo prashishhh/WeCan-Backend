@@ -70,6 +70,12 @@ public static class DependencyInjection
     /// <summary>The provider name the Google registration uses, and the name stored in account links.</summary>
     public const string GoogleProviderName = "Google";
 
+    /// <summary>The path, relative to the issuer, that Apple posts the person's answer to after sign-in.</summary>
+    public const string AppleCallbackPath = "connect/callback/apple";
+
+    /// <summary>The provider name the Apple registration uses, and the name stored in account links.</summary>
+    public const string AppleProviderName = "Apple";
+
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString,
         string? passwordBlocklistPath = null)
     {
@@ -402,7 +408,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers sign-in with Google and the stores of provider sign-in on their own database role, which reads
+    /// Registers sign-in with Google and Apple and the stores of provider sign-in on their own database role, which reads
     /// account links and verified addresses, starts provider sign-up drafts and issues their registration tokens,
     /// but cannot create accounts or links. Requires <see cref="AddTokenServer"/>.
     /// </summary>
@@ -414,20 +420,31 @@ public static class DependencyInjection
     /// finish a sign-in that another started.
     /// </para>
     /// <para>
-    /// Google is offered only when both its client identifier and secret are configured. Without them the client
-    /// still runs, so the callback answers, but no registration exists and no sign-in can start.
+    /// Google is offered only when both its client identifier and secret are configured, and Apple only when its
+    /// services identifier, team identifier, key identifier and private key file are all configured. A provider
+    /// without settings has no registration, so no sign-in with it can start.
+    /// </para>
+    /// <para>
+    /// Apple has no fixed client secret. The OpenIddict integration signs a short-lived client assertion with the
+    /// Apple private key (ES256) for each code exchange, so the key file never leaves the server.
     /// </para>
     /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <param name="google">The <c>Google</c> configuration section, with <c>ClientId</c> and <c>ClientSecret</c>.</param>
+    /// <param name="apple">
+    /// The <c>Apple</c> configuration section, with <c>ClientId</c> (the services identifier), <c>TeamId</c>,
+    /// <c>KeyId</c> and <c>KeyPath</c> (the downloaded <c>.p8</c> file).
+    /// </param>
     /// <param name="tokenServer">The <c>TokenServer</c> configuration section.</param>
     /// <param name="audience">The API audience, read with the token server settings.</param>
     /// <param name="connectionString">Connection string for the external sign-in database role.</param>
     /// <param name="development">Whether the host runs in Development, which allows a plain-HTTP loopback issuer.</param>
     public static IServiceCollection AddExternalSignIn(this IServiceCollection services, IConfigurationSection google,
-        IConfigurationSection tokenServer, string? audience, string connectionString, bool development)
+        IConfigurationSection apple, IConfigurationSection tokenServer, string? audience, string connectionString,
+        bool development)
     {
         ArgumentNullException.ThrowIfNull(google);
+        ArgumentNullException.ThrowIfNull(apple);
         var settings = TokenServerSettings.Read(tokenServer, audience, development);
         var clientId = google["ClientId"];
         var clientSecret = google["ClientSecret"];
@@ -438,9 +455,10 @@ public static class DependencyInjection
         }
 
         var googleEnabled = !string.IsNullOrWhiteSpace(clientId);
+        var appleSettings = AppleSignInSettings.Read(apple);
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(ExternalSignInDatabase, (_, _) => NpgsqlDataSource.Create(options));
-        services.AddSingleton(new ExternalSignInAvailability(googleEnabled));
+        services.AddSingleton(new ExternalSignInAvailability(googleEnabled, appleSettings is not null));
         services.AddScoped<IExternalSignInTickets, PostgresExternalSignInTickets>();
         services.AddScoped<IExternalAccounts, PostgresExternalAccounts>();
         services.AddScoped<IRegistrationHandoffs, PostgresRegistrationHandoffs>();
@@ -448,7 +466,7 @@ public static class DependencyInjection
         services.AddOpenIddict().AddClient(client =>
         {
             client.AllowAuthorizationCodeFlow()
-                .SetRedirectionEndpointUris(GoogleCallbackPath)
+                .SetRedirectionEndpointUris(GoogleCallbackPath, AppleCallbackPath)
                 .AddSigningKey(settings.SigningKey)
                 .AddEncryptionKey(settings.EncryptionKey);
 
@@ -478,6 +496,19 @@ public static class DependencyInjection
                     .AddScopes(OpenIddictConstants.Scopes.Email)
                     // Shared phones are common: Google always asks which account to use.
                     .SetPrompt("select_account"));
+            }
+
+            if (appleSettings is not null)
+            {
+                // Apple answers with a form post to the callback. Only the address scope is asked for: the name
+                // Apple can share once is not needed, because the person types it in the app.
+                client.UseWebProviders().AddApple(provider => provider
+                    .SetClientId(appleSettings.ClientId)
+                    .SetTeamId(appleSettings.TeamId)
+                    .SetSigningKey(appleSettings.SigningKey)
+                    .SetRedirectUri(new Uri(settings.Issuer, AppleCallbackPath))
+                    .SetProviderName(AppleProviderName)
+                    .AddScopes(OpenIddictConstants.Scopes.Email));
             }
         });
         return services;

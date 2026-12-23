@@ -16,6 +16,7 @@ using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Users.GetCurrentUser;
 using WeCan.Application.Features.Login.CheckSession;
+using WeCan.Application.Features.Login.CompleteAppleSignIn;
 using WeCan.Application.Features.Login.CompleteGoogleSignIn;
 using WeCan.Application.Features.Login.CompletePasswordReset;
 using WeCan.Application.Features.Login.ExternalSignIn;
@@ -146,15 +147,17 @@ if (tokenServer)
     builder.Services.AddScoped<CompletePasswordResetHandler>();
     builder.Services.AddScoped<SendPasswordResetCodeHandler>();
     builder.Services.AddHostedService<PasswordResetDeliveryService>();
-    // Google sign-in runs on the server through the OpenIddict client, so its secret never reaches the app. The
-    // button appears only once both Google settings are present.
+    // Google and Apple sign-in run on the server through the OpenIddict client, so their secrets never reach the app.
+    // Each button appears only once all of that provider's settings are present.
     builder.Services.AddExternalSignIn(builder.Configuration.GetSection("Google"),
-        builder.Configuration.GetSection("TokenServer"), builder.Configuration["Authentication:Audience"],
+        builder.Configuration.GetSection("Apple"), builder.Configuration.GetSection("TokenServer"), builder.Configuration["Authentication:Audience"],
         builder.Configuration.GetConnectionString("WeCanExternalSignIn") is { Length: > 0 } external
             ? external
             : throw new InvalidOperationException("Configure ConnectionStrings:WeCanExternalSignIn."),
         builder.Environment.IsDevelopment());
+    builder.Services.AddScoped<ExternalTicketIssuer>();
     builder.Services.AddScoped<CompleteGoogleSignInHandler>();
+    builder.Services.AddScoped<CompleteAppleSignInHandler>();
     builder.Services.AddScoped<ExternalSignInHandler>();
     builder.Services.AddScoped<RedeemRegistrationHandoffHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))

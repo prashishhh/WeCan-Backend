@@ -38,7 +38,7 @@ namespace WeCan.Api.Features.Login;
 /// ticket cookie lives five minutes and is removed on first use.
 /// </para>
 /// <para>
-/// When Google is configured the page also offers it. Choosing it sends the browser to Google through the OpenIddict
+/// When Google or Apple is configured the page also offers it. Choosing one sends the browser there through the OpenIddict
 /// client, and the callback returns it here with a one-time ticket bound to this exact request. A linked account is
 /// then admitted like a password sign-in. A new person is sent back to the app with a one-time
 /// <c>registration_code</c> instead of an authorization code, which the app redeems with its PKCE verifier to
@@ -64,8 +64,9 @@ public sealed class SignInController(
     // The session claim in every token, which the token server checks on each code and refresh.
     private const string SessionClaim = "sid";
 
-    // The value of the page's provider button for Google.
+    // The values of the page's provider buttons.
     private const string GoogleProvider = "google";
+    private const string AppleProvider = "apple";
 
     // The parameter that carries a sign-up handoff code to the app's return address.
     private const string RegistrationCodeParameter = "registration_code";
@@ -77,7 +78,7 @@ public sealed class SignInController(
     /// <summary>Shows the sign-in form for a valid authorization request.</summary>
     [HttpGet(Name = "GetSignInPage")]
     [EndpointSummary("Show the WeCan sign-in page for a valid authorization request.")]
-    [EndpointDescription("Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app's return address with registration_code and state instead of a code, and a Google address that another account already uses shows the page with a request to sign in with the password.")]
+    [EndpointDescription("Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google or Apple with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app's return address with registration_code and state instead of a code, and a provider address that another account already uses shows the page with a request to sign in with the password.")]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/html")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(typeof(string), StatusCodes.Status403Forbidden, "text/html")]
@@ -106,9 +107,9 @@ public sealed class SignInController(
                         cancellationToken);
                 case ExternalSignInResult.SignUp signUp:
                     return HandOff(request, signUp.HandoffCode);
-                case ExternalSignInResult.AddressInUse:
+                case ExternalSignInResult.AddressInUse inUse:
                     return Page(antiforgery, request, StatusCodes.Status200OK, login: null,
-                        "A WeCan account already uses this Google account's email. Sign in to it with its email or phone number and password.");
+                        $"A WeCan account already uses this {inUse.ProviderName} account's email. Sign in to it with its email or phone number and password.");
                 case ExternalSignInResult.TicketRejected:
                     // An old, used or foreign ticket: the page is shown as if the browser had none.
                     break;
@@ -131,7 +132,7 @@ public sealed class SignInController(
     [RequestSizeLimit(16 * 1024)]
     [RequestFormLimits(ValueCountLimit = 32, KeyLengthLimit = 64, ValueLengthLimit = 4096)]
     [EndpointSummary("Sign in with an email address or phone number and a password from the sign-in page.")]
-    [EndpointDescription("Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google instead, when Google sign-in is configured, redirects the browser to Google; nothing typed is sent. On success a device session starts and the browser is redirected to the app's registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403.")]
+    [EndpointDescription("Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google or provider=apple instead, when that provider is configured, redirects the browser to it; nothing typed is sent. On success a device session starts and the browser is redirected to the app's registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403.")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/html")]
     [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest, "text/html")]
@@ -160,8 +161,14 @@ public sealed class SignInController(
 
         if (form.Provider is not null)
         {
-            return string.Equals(form.Provider, GoogleProvider, StringComparison.Ordinal) && availability.Google
-                ? GoogleChallenge(antiforgery, request)
+            var providerName = form.Provider switch
+            {
+                GoogleProvider when availability.Google => Infrastructure.DependencyInjection.GoogleProviderName,
+                AppleProvider when availability.Apple => Infrastructure.DependencyInjection.AppleProviderName,
+                _ => null
+            };
+            return providerName is not null
+                ? ProviderChallenge(antiforgery, request, providerName)
                 : Page(antiforgery, request, StatusCodes.Status400BadRequest, login: null,
                     "That sign-in option isn't available. Sign in with your email or phone number and password.");
         }
@@ -249,10 +256,10 @@ public sealed class SignInController(
         DeviceLabel.FromUserAgent(Request.Headers.UserAgent.ToString()));
 
     /// <summary>
-    /// Sends the browser to Google through the OpenIddict client. The client keeps this request's address in its
+    /// Sends the browser to the provider through the OpenIddict client. The client keeps this request's address in its
     /// protected state, and the callback returns the browser to it, so the token server checks the request again.
     /// </summary>
-    private ChallengeResult GoogleChallenge(IAntiforgery antiforgery, OpenIddictRequest request)
+    private ChallengeResult ProviderChallenge(IAntiforgery antiforgery, OpenIddictRequest request, string providerName)
     {
         var fieldName = antiforgery.GetTokens(HttpContext).FormFieldName;
         var parameters = new List<KeyValuePair<string, string?>>();
@@ -269,8 +276,7 @@ public sealed class SignInController(
 
         var properties = new AuthenticationProperties(new Dictionary<string, string?>
         {
-            [OpenIddictClientAspNetCoreConstants.Properties.ProviderName] =
-                Infrastructure.DependencyInjection.GoogleProviderName
+            [OpenIddictClientAspNetCoreConstants.Properties.ProviderName] = providerName
         })
         {
             RedirectUri = $"{Request.PathBase}{Request.Path}{QueryString.Create(parameters)}"
@@ -315,7 +321,7 @@ public sealed class SignInController(
     {
         var (fieldName, token, hidden) = Prepare(antiforgery, request);
         return Html(status, SignInPageView.Render(Request.PathBase + Request.Path, hidden, fieldName, token, login,
-            message, availability.Google));
+            message, availability.Google, availability.Apple));
     }
 
     private ContentResult DeviceChoice(IAntiforgery antiforgery, OpenIddictRequest request,

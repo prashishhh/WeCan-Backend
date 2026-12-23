@@ -1260,6 +1260,70 @@
         "security": []
       }
     },
+    "/connect/callback/apple": {
+      "post": {
+        "tags": [
+          "ExternalSignIn"
+        ],
+        "summary": "Receive the person back from Apple and continue the sign-in.",
+        "description": "Apple\u0027s form post after sign-in, with code, state and id_token (and user on the first sign-in, which is ignored), or error when the person cancelled. The server exchanges the code with Apple using a client assertion signed with the Sign in with Apple key, checks the signed identity token, stores a single-use ticket valid for 5 minutes in an HTTP-only cookie and redirects to the authorization request that started the sign-in, which continues as for Google. Apple may share a private relay address or no address. Not called by the app. Returns 404 when Apple sign-in is not configured.",
+        "operationId": "CompleteAppleSignIn",
+        "responses": {
+          "302": {
+            "description": "Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/api/v1/password-reset/start": {
       "post": {
         "tags": [
@@ -1804,7 +1868,7 @@
           "SignIn"
         ],
         "summary": "Show the WeCan sign-in page for a valid authorization request.",
-        "description": "Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app\u0027s return address with registration_code and state instead of a code, and a Google address that another account already uses shows the page with a request to sign in with the password.",
+        "description": "Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google or Apple with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app\u0027s return address with registration_code and state instead of a code, and a provider address that another account already uses shows the page with a request to sign in with the password.",
         "operationId": "GetSignInPage",
         "responses": {
           "200": {
@@ -1876,7 +1940,7 @@
           "SignIn"
         ],
         "summary": "Sign in with an email address or phone number and a password from the sign-in page.",
-        "description": "Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google instead, when Google sign-in is configured, redirects the browser to Google; nothing typed is sent. On success a device session starts and the browser is redirected to the app\u0027s registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403.",
+        "description": "Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google or provider=apple instead, when that provider is configured, redirects the browser to it; nothing typed is sent. On success a device session starts and the browser is redirected to the app\u0027s registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403.",
         "operationId": "SignIn",
         "requestBody": {
           "content": {

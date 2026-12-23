@@ -1,6 +1,6 @@
 # Login 4A — sign in with Google
 
-Step 4A adds "Continue with Google" to the [sign-in page](SIGN_IN.md). It follows [decision 0003](../../decisions/0003-token-issuance.md): the server talks to Google through the OpenIddict client, so the Google client secret never reaches the app, and identities are linked through `wecan.user_logins` only, never by email address. The design is built so that Apple (step 4B) adds no new tables or routes beyond its own callback.
+Step 4A adds "Continue with Google" to the [sign-in page](SIGN_IN.md). It follows [decision 0003](../../decisions/0003-token-issuance.md): the server talks to Google through the OpenIddict client, so the Google client secret never reaches the app, and identities are linked through `wecan.user_logins` only, never by email address. Apple (step 4B) uses the same design with its own callback, see [APPLE_SIGN_IN.md](APPLE_SIGN_IN.md).
 
 ## Operations
 
