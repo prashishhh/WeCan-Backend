@@ -33,6 +33,7 @@ internal static class TokenServerHost
             ["TokenServer:EncryptionKeyPath"] = keys.EncryptionPath,
             ["ConnectionStrings:WeCanTokens"] = Environment.GetEnvironmentVariable("WECAN_TEST_TOKENS")!,
             ["ConnectionStrings:WeCanTokenClients"] = Environment.GetEnvironmentVariable("WECAN_TEST_TOKEN_CLIENTS")!,
+            ["ConnectionStrings:WeCanSessions"] = Environment.GetEnvironmentVariable("WECAN_TEST_SESSIONS")!,
             ["ConnectionStrings:WeCanSignIn"] = Environment.GetEnvironmentVariable("WECAN_TEST_SIGNIN")!
         };
         foreach (var (key, value) in overrides)

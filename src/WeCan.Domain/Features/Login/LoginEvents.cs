@@ -17,4 +17,13 @@ public static class LoginEvents
 
     /// <summary>The attempt was refused by a sign-in limit before the password was checked.</summary>
     public const string Limited = "login.limited";
+
+    /// <summary>The password was right, but five devices were already signed in. A choice was offered.</summary>
+    public const string DeviceLimitReached = "login.device_limit";
+
+    /// <summary>A device was signed in and its session started.</summary>
+    public const string SessionStarted = "session.started";
+
+    /// <summary>A session was signed out to make room for a new device.</summary>
+    public const string SessionReplaced = "session.replaced";
 }

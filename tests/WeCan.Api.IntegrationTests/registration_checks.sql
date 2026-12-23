@@ -303,3 +303,42 @@ BEGIN
     END IF;
 END $$;
 ROLLBACK;
+
+-- Sessions role: manages sessions and device choices, reads only statuses elsewhere, and never sees token material.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF has_any_column_privilege('wecan_sessions', 'wecan.users', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_sessions', 'wecan.users', 'password_hash', 'SELECT')
+       OR has_column_privilege('wecan_sessions', 'wecan.users', 'email', 'SELECT')
+       OR has_table_privilege('wecan_sessions', 'wecan.user_sessions', 'DELETE')
+       OR has_column_privilege('wecan_sessions', 'wecan.user_sessions', 'user_id', 'UPDATE')
+       OR has_column_privilege('wecan_sessions', 'wecan.user_sessions', 'expires_at', 'UPDATE')
+       OR has_column_privilege('wecan_sessions', 'wecan.user_sessions', 'authorization_id', 'UPDATE')
+       OR has_column_privilege('wecan_sessions', 'wecan.openiddict_authorizations', 'subject', 'SELECT')
+       OR has_any_column_privilege('wecan_sessions', 'wecan.openiddict_authorizations', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_sessions', 'wecan.openiddict_tokens', 'SELECT, INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_sessions', 'wecan.user_security_events', 'SELECT, UPDATE')
+       OR has_column_privilege('wecan_sessions', 'wecan.session_selections', 'user_id', 'UPDATE') THEN
+        RAISE EXCEPTION 'wecan_sessions has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
+      AND c.relname NOT IN ('users', 'user_sessions', 'session_selections', 'openiddict_authorizations',
+                            'user_security_events')
+      AND (has_table_privilege('wecan_sessions', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_sessions', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_sessions can reach %', other;
+    END IF;
+    BEGIN
+        INSERT INTO wecan.session_selections (id, user_id, token_hash, created_at, expires_at)
+        SELECT gen_random_uuid(), id, sha256('x'), now(), now() + interval '1 hour' FROM wecan.users LIMIT 1;
+        RAISE EXCEPTION 'A long-lived session selection was accepted';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+END $$;
+ROLLBACK;

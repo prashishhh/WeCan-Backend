@@ -16,3 +16,8 @@ GRANT SELECT (id, created_at), DELETE ON wecan.user_security_events TO wecan_cle
 
 -- Finished rate-limit windows.
 GRANT SELECT (key_verifier, window_end), DELETE ON wecan.rate_limit_counters TO wecan_cleanup;
+
+-- Device sessions (login step 2C): sessions are removed 30 days after they ended, and session selections once they
+-- expire. The role cannot read which device or authorization a session belonged to.
+GRANT SELECT (id, last_seen_at, expires_at, revoked_at), DELETE ON wecan.user_sessions TO wecan_cleanup;
+GRANT SELECT (id, expires_at), DELETE ON wecan.session_selections TO wecan_cleanup;

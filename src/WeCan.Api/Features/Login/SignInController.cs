@@ -11,6 +11,7 @@ using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using WeCan.Api.Features.Login.SignIn;
 using WeCan.Application.Features.Login.GetSignInPage;
+using WeCan.Application.Features.Login.ReplaceDevice;
 using WeCan.Application.Features.Login.SignIn;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 using SignInResult = WeCan.Application.Features.Login.SignIn.SignInResult;
@@ -41,14 +42,18 @@ namespace WeCan.Api.Features.Login;
 [ValidatedAuthorizationRequest]
 public sealed class SignInController(
     GetSignInPageHandler getSignInPageHandler,
-    SignInHandler signInHandler) : ControllerBase
+    SignInHandler signInHandler,
+    ReplaceDeviceHandler replaceDeviceHandler) : ControllerBase
 {
     private const string HtmlContentType = "text/html; charset=utf-8";
     private const string AuthenticationType = "WeCan.Password";
 
+    // The session claim in every token, which the token server checks on each code and refresh.
+    private const string SessionClaim = "sid";
+
     // Field names of this page. A copy of any of them in the authorization request is never echoed back.
-    private const string EmailField = "email";
-    private const string PasswordField = "password";
+    private static readonly HashSet<string> PageFields =
+        new(["email", "password", "action", "selection", "session"], StringComparer.Ordinal);
 
     /// <summary>Shows the sign-in form for a valid authorization request.</summary>
     [HttpGet(Name = "GetSignInPage")]
@@ -72,13 +77,16 @@ public sealed class SignInController(
         return Page(antiforgery, request, StatusCodes.Status200OK, page.Email, message: null);
     }
 
-    /// <summary>Checks the email address and password, then returns to the app with an authorization code.</summary>
+    /// <summary>
+    /// Checks the email address and password, or the device chosen to sign out, then returns to the app with an
+    /// authorization code for a new device session.
+    /// </summary>
     [HttpPost(Name = "SignIn")]
     [Consumes("application/x-www-form-urlencoded")]
     [RequestSizeLimit(16 * 1024)]
     [RequestFormLimits(ValueCountLimit = 32, KeyLengthLimit = 64, ValueLengthLimit = 4096)]
     [EndpointSummary("Sign in with an email address and password from the sign-in page.")]
-    [EndpointDescription("Posted by the sign-in page with email, password, the anti-forgery field and the authorization request repeated as hidden fields. On success the browser is redirected to the app's registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. A wrong password and an unknown address give the same page. Attempts are limited to 20 per network address and 10 per email address in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403.")]
+    [EndpointDescription("Posted by the sign-in page with email, password, the anti-forgery field and the authorization request repeated as hidden fields. On success a device session starts and the browser is redirected to the app's registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address give the same page. Attempts are limited to 20 per network address and 10 per email address in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403.")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/html")]
     [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest, "text/html")]
@@ -105,13 +113,35 @@ public sealed class SignInController(
             return LoginRequired();
         }
 
-        var result = await signInHandler.HandleAsync(new SignInCommand(form.Email, form.Password,
-            HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"), cancellationToken);
+        var device = new SignInDevice(request.ClientId!, [.. request.GetScopes()],
+            DeviceLabel.FromUserAgent(Request.Headers.UserAgent.ToString()));
+        SignInResult result;
+        if (form.Selection is not null || form.Action is not null)
+        {
+            if (string.Equals(form.Action, "cancel", StringComparison.Ordinal))
+            {
+                return Cancelled();
+            }
+
+            result = await replaceDeviceHandler.HandleAsync(new ReplaceDeviceCommand(form.Selection, form.Session,
+                device), cancellationToken);
+        }
+        else
+        {
+            result = await signInHandler.HandleAsync(new SignInCommand(form.Email, form.Password,
+                HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown", device), cancellationToken);
+        }
+
         switch (result)
         {
             case SignInResult.SignedIn signedIn:
-                return SignIn(await PrincipalAsync(signedIn.UserId, request, scopes, cancellationToken),
+                return SignIn(await PrincipalAsync(signedIn, request, scopes, cancellationToken),
                     OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+            case SignInResult.DeviceLimitReached full:
+                return DeviceChoice(antiforgery, request, full);
+            case SignInResult.SelectionExpired:
+                return Page(antiforgery, request, StatusCodes.Status400BadRequest, email: null,
+                    "That choice expired or was already used. Sign in again.");
             case SignInResult.InvalidCredentials:
                 return Page(antiforgery, request, StatusCodes.Status200OK, email,
                     "That email and password don't match. Check them and try again.");
@@ -129,15 +159,18 @@ public sealed class SignInController(
     }
 
     /// <summary>
-    /// Builds the identity the token server turns into tokens: the account identifier as subject, the scopes the
-    /// request asked for (already checked against the client's permissions) and the API audiences those scopes grant.
-    /// Only the access token carries claims; no identity token is issued.
+    /// Builds the identity the token server turns into tokens: the account identifier as subject, the device session,
+    /// the session's authorization, the scopes the request asked for (already checked against the client's
+    /// permissions) and the API audiences those scopes grant. Only the access token carries claims; no identity token
+    /// is issued.
     /// </summary>
-    private static async Task<ClaimsPrincipal> PrincipalAsync(Guid userId, OpenIddictRequest request,
-        IOpenIddictScopeManager scopes, CancellationToken cancellationToken)
+    private static async Task<ClaimsPrincipal> PrincipalAsync(SignInResult.SignedIn signedIn,
+        OpenIddictRequest request, IOpenIddictScopeManager scopes, CancellationToken cancellationToken)
     {
         var identity = new ClaimsIdentity(AuthenticationType, Claims.Name, Claims.Role);
-        identity.SetClaim(Claims.Subject, userId.ToString("D"));
+        identity.SetClaim(Claims.Subject, signedIn.UserId.ToString("D"));
+        identity.SetClaim(SessionClaim, signedIn.SessionId.ToString("D"));
+        identity.SetAuthorizationId(signedIn.AuthorizationId);
         identity.SetScopes(request.GetScopes());
         var resources = new List<string>();
         await foreach (var resource in scopes.ListResourcesAsync(identity.GetScopes(), cancellationToken))
@@ -157,8 +190,35 @@ public sealed class SignInController(
         [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "Signing in needs the password."
     }), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
 
+    /// <summary>Returns <c>access_denied</c> to the app after the person cancelled. Nothing was changed.</summary>
+    private ForbidResult Cancelled() => Forbid(new AuthenticationProperties(new Dictionary<string, string?>
+    {
+        [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.AccessDenied,
+        [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "The sign-in was cancelled."
+    }), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+
     private ContentResult Page(IAntiforgery antiforgery, OpenIddictRequest request, int status, string? email,
         string? message)
+    {
+        var (fieldName, token, hidden) = Prepare(antiforgery, request);
+        return Html(status, SignInPageView.Render(Request.PathBase + Request.Path, hidden, fieldName, token, email,
+            message));
+    }
+
+    private ContentResult DeviceChoice(IAntiforgery antiforgery, OpenIddictRequest request,
+        SignInResult.DeviceLimitReached full)
+    {
+        var (fieldName, token, hidden) = Prepare(antiforgery, request);
+        return Html(StatusCodes.Status200OK, SignInPageView.RenderDeviceChoice(Request.PathBase + Request.Path, hidden,
+            fieldName, token, full.SelectionToken,
+            full.Sessions.Select(session => (session.Id, session.DeviceLabel, session.SignedInAt, session.LastUsedAt))));
+    }
+
+    /// <summary>
+    /// Sets the page's security headers and returns the anti-forgery field and the request parameters to repeat.
+    /// </summary>
+    private (string FieldName, string Token, List<KeyValuePair<string, string>> Hidden) Prepare(
+        IAntiforgery antiforgery, OpenIddictRequest request)
     {
         // Private, never cached or framed, and never sent on as a referrer: the address carries the request's state.
         var headers = Response.Headers;
@@ -173,7 +233,7 @@ public sealed class SignInController(
         var hidden = new List<KeyValuePair<string, string>>();
         foreach (var (name, parameter) in request.GetParameters())
         {
-            if (name is EmailField or PasswordField || name == tokens.FormFieldName)
+            if (PageFields.Contains(name) || name == tokens.FormFieldName)
             {
                 continue;
             }
@@ -182,12 +242,9 @@ public sealed class SignInController(
             hidden.AddRange(((StringValues)parameter).OfType<string>().Select(value => KeyValuePair.Create(name, value)));
         }
 
-        return new ContentResult
-        {
-            StatusCode = status,
-            ContentType = HtmlContentType,
-            Content = SignInPageView.Render(Request.PathBase + Request.Path, hidden, tokens.FormFieldName,
-                tokens.RequestToken!, email, message)
-        };
+        return (tokens.FormFieldName, tokens.RequestToken!, hidden);
     }
+
+    private static ContentResult Html(int status, string content) =>
+        new() { StatusCode = status, ContentType = HtmlContentType, Content = content };
 }

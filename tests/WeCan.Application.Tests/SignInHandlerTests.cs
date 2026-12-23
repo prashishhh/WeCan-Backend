@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Login.GetSignInPage;
+using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.RateLimiting;
 using WeCan.Domain.Features.Login;
@@ -48,18 +49,22 @@ public sealed class SignInHandlerTests
         }
     }
 
+    private static readonly SignInDevice Device = new("wecan-app", ["profile:read", "offline_access"], "iPhone");
+
     private static (SignInHandler Handler, Limits Limits, Credentials Credentials, Events Events) Create(
-        PasswordCheck check)
+        PasswordCheck check, DeviceSessionFakes.Sessions? sessions = null)
     {
         var limits = new Limits();
         var credentials = new Credentials(check);
         var events = new Events();
-        return (new SignInHandler(limits, credentials, events, new RegistrationFakes.Clock()), limits, credentials,
-            events);
+        var clock = new RegistrationFakes.Clock();
+        return (new SignInHandler(limits, credentials, events,
+            new DeviceAdmission(sessions ?? new DeviceSessionFakes.Sessions(), events, clock), clock), limits,
+            credentials, events);
     }
 
     private static SignInCommand Command(string? email = " Person@Example.COM", string? password = Password) =>
-        new(email, password, Address);
+        new(email, password, Address, Device);
 
     [Fact]
     public async Task ActiveAccountWithTheRightPasswordSignsInAsync()
@@ -68,7 +73,10 @@ public sealed class SignInHandlerTests
 
         var result = await handler.HandleAsync(Command(), CancellationToken.None);
 
-        Assert.Equal(Account, Assert.IsType<SignInResult.SignedIn>(result).UserId);
+        var signedIn = Assert.IsType<SignInResult.SignedIn>(result);
+        Assert.Equal(Account, signedIn.UserId);
+        Assert.Equal(DeviceSessionFakes.SessionId, signedIn.SessionId);
+        Assert.Equal(DeviceSessionFakes.AuthorizationId, signedIn.AuthorizationId);
         // The lookup key is the same for every spelling of the address.
         Assert.Equal(("PERSON@EXAMPLE.COM", Password), Assert.Single(credentials.Checked));
         Assert.Equal([("login-address", Address), ("login-email", "PERSON@EXAMPLE.COM")], limits.Counted);
