@@ -1168,7 +1168,7 @@
           "SignIn"
         ],
         "summary": "Sign in with an email address and password from the sign-in page.",
-        "description": "Posted by the sign-in page with email, password, the anti-forgery field and the authorization request repeated as hidden fields. On success the browser is redirected to the app\u0027s registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. A wrong password and an unknown address give the same page. Attempts are limited to 20 per network address and 10 per email address in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403.",
+        "description": "Posted by the sign-in page with email, password, the anti-forgery field and the authorization request repeated as hidden fields. On success a device session starts and the browser is redirected to the app\u0027s registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address give the same page. Attempts are limited to 20 per network address and 10 per email address in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403.",
         "operationId": "SignIn",
         "requestBody": {
           "content": {
@@ -1181,6 +1181,16 @@
                   },
                   "password": {
                     "type": "string"
+                  },
+                  "action": {
+                    "type": "string"
+                  },
+                  "selection": {
+                    "type": "string"
+                  },
+                  "session": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 }
               }

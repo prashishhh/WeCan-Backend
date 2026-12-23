@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.RateLimiting;
 using WeCan.Domain.Features.Login;
 using WeCan.Domain.Features.Registration;
@@ -6,8 +7,8 @@ using WeCan.Domain.Features.Users;
 namespace WeCan.Application.Features.Login.SignIn;
 
 /// <summary>
-/// Checks an email address and password for the sign-in page. On success the page issues an authorization code for
-/// the account; this operation never issues tokens itself.
+/// Checks an email address and password for the sign-in page and, when they are right, starts a device session.
+/// The page then issues an authorization code for that session; this operation never issues tokens itself.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -19,11 +20,16 @@ namespace WeCan.Application.Features.Login.SignIn;
 /// An unknown address, an address without a password and a wrong password give the same answer and take about the
 /// same time. Only after a correct password does the answer say that the account cannot sign in.
 /// </para>
+/// <para>
+/// With five devices already signed in, no session starts. The person gets a single-use token to choose a device to
+/// sign out, handled by <c>ReplaceDeviceHandler</c>.
+/// </para>
 /// </remarks>
 public sealed class SignInHandler(
     ISharedRateLimits limits,
     IPasswordCredentials credentials,
     ILoginEvents events,
+    DeviceAdmission admission,
     TimeProvider clock)
 {
     /// <summary>Attempts per client network address, shared by every server.</summary>
@@ -39,6 +45,7 @@ public sealed class SignInHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentException.ThrowIfNullOrEmpty(command.ClientAddress);
+        ArgumentNullException.ThrowIfNull(command.Device);
         cancellationToken.ThrowIfCancellationRequested();
 
         if (await limits.TryAcquireAsync(PerAddress, command.ClientAddress, cancellationToken) is { } addressWait)
@@ -64,8 +71,7 @@ public sealed class SignInHandler(
         switch (check)
         {
             case PasswordCheck.Matched { Status: AccountStatus.Active } matched:
-                await events.RecordAsync(LoginEvents.Succeeded, matched.UserId, clock.GetUtcNow(), cancellationToken);
-                return new SignInResult.SignedIn(matched.UserId);
+                return await admission.AdmitAsync(matched.UserId, command.Device, replacing: null, cancellationToken);
             case PasswordCheck.Matched matched:
                 await events.RecordAsync(LoginEvents.Refused, matched.UserId, clock.GetUtcNow(), cancellationToken);
                 return new SignInResult.AccountUnavailable();

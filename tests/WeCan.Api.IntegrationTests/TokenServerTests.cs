@@ -261,6 +261,7 @@ public sealed class TokenServerTests
     [InlineData("ConnectionStrings:WeCanTokens", "")]
     [InlineData("ConnectionStrings:WeCanTokenClients", "")]
     [InlineData("ConnectionStrings:WeCanSignIn", "")]
+    [InlineData("ConnectionStrings:WeCanSessions", "")]
     [InlineData("Authentication:Audience", "")]
     public async Task UnsafeSettingsStopStartupAsync(string key, string value)
     {

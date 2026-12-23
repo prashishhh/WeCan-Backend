@@ -1,6 +1,6 @@
 # Login 2B — sign-in page
 
-Step 2B lets a registered person sign in to the app with their email address and password, as decided in [ADR 0003](../../decisions/0003-token-issuance.md). It builds on the [token server](TOKEN_SERVER.md) from step 2A. Devices, the five-device limit and the 90-day limit come in step 2C. The API starts accepting WeCan tokens in step 2D, so until then the tokens issued here are not yet usable on `/api/v1/users/me`.
+Step 2B lets a registered person sign in to the app with their email address and password, as decided in [ADR 0003](../../decisions/0003-token-issuance.md). It builds on the [token server](TOKEN_SERVER.md) from step 2A. Devices, the five-device limit and the 90-day limit are added by [step 2C](SESSIONS.md). The API starts accepting WeCan tokens in step 2D, so until then the tokens issued here are not yet usable on `/api/v1/users/me`.
 
 ## How the app signs in
 
@@ -14,7 +14,7 @@ The app never sees the password, and the page never sees the tokens.
 | Operation | Route | Answer |
 | --- | --- | --- |
 | GetSignInPage | `GET /connect/authorize` | 200 with the form. `prompt=none` goes back to the app with `login_required`, because signing in always needs the password |
-| SignIn | `POST /connect/authorize` | 302 to the app with a code; 200 with the form again after a wrong address or password; 403 for an account that may not sign in; 429 with Retry-After when limited; 400 when the page expired |
+| SignIn | `POST /connect/authorize` | 302 to the app with a code; 200 with the form again after a wrong address or password, or with the device choice when five devices are signed in ([SESSIONS.md](SESSIONS.md)); 403 for an account that may not sign in; 429 with Retry-After when limited; 400 when the page expired |
 
 Both are anonymous by design and rate limited, and are in the reviewed anonymous list and the [OpenAPI contract](../../../contracts/openapi.json).
 
@@ -43,13 +43,13 @@ Both limits are counted in the database, so every server shares them, and both s
 - **Locked-down page.** A Content-Security-Policy allows only the page's own style block (by hash), no scripts, no frames (`frame-ancestors 'none'`, `X-Frame-Options: DENY`) and no base address change. Responses are `no-store` and send no referrer, because the address holds the request's `state`.
 - **Everything encoded.** Every value written into the page, including the request's own parameters and the login hint, is HTML-encoded.
 - **Checked twice.** The authorization request travels with the form as hidden fields and the token server validates it again on post. Changing the return address, client or PKCE method there is refused.
-- **Codes and refresh tokens.** A code works once, lasts 2 minutes and needs the PKCE verifier. Using a code a second time revokes the tokens it produced. Refresh tokens rotate on every use. An old one used again more than 30 seconds after its replacement was issued ends the whole sign-in, including the newest token. The 30 seconds is OpenIddict's default grace for a response lost on a mobile network; step 2C reviews it with sessions.
+- **Codes and refresh tokens.** A code works once, lasts 2 minutes and needs the PKCE verifier. Using a code a second time revokes the tokens it produced. Refresh tokens rotate on every use. An old one used again more than 30 seconds after its replacement was issued ends the whole sign-in, including the newest token. The 30 seconds is a grace for a response lost on a mobile network, set explicitly in step 2C; see [SESSIONS.md](SESSIONS.md#refresh-tokens).
 
 ## Data and logs
 
 Password checks use the `wecan_signin` role from [signin-role.sql](../../../tools/sql/signin-role.sql). It can read only an account's id, email lookup key, confirmation flag, password hash and status, and can add security events. It cannot change any account, read events back, or reach any other table. A hash in an older format still verifies but is not upgraded, because the role cannot write passwords; every hash written so far uses the current format.
 
-Each attempt records one security event with only its type, time and, when known, the account: `login.succeeded`, `login.failed`, `login.refused` or `login.limited`. Addresses, passwords and network addresses are never recorded. Events follow the existing retention clean-up.
+Each attempt records one security event with only its type, time and, when known, the account: `login.succeeded`, `login.failed`, `login.refused`, `login.limited` or `login.device_limit`. Addresses, passwords and network addresses are never recorded. Events follow the existing retention clean-up.
 
 Neither the password nor the email address reaches any log, at any level. A test signs in with logging at Trace and checks every entry.
 

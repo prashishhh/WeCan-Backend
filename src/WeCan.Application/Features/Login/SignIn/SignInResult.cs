@@ -1,13 +1,17 @@
+using WeCan.Application.Features.Login.Sessions;
+
 namespace WeCan.Application.Features.Login.SignIn;
 
-/// <summary>The outcome of a password sign-in attempt. Contains no HTTP types.</summary>
+/// <summary>The outcome of a sign-in step on the sign-in page. Contains no HTTP types.</summary>
 public abstract record SignInResult
 {
     private SignInResult() { }
 
-    /// <summary>The password matched an active account. The caller may issue a sign-in code for it.</summary>
+    /// <summary>The device is signed in. The caller issues an authorization code for this session.</summary>
     /// <param name="UserId">The account identifier, used as the token subject.</param>
-    public sealed record SignedIn(Guid UserId) : SignInResult;
+    /// <param name="SessionId">The device session, carried in the tokens.</param>
+    /// <param name="AuthorizationId">The token server authorization that holds the session's tokens.</param>
+    public sealed record SignedIn(Guid UserId, Guid SessionId, string AuthorizationId) : SignInResult;
 
     /// <summary>
     /// The address is unknown, malformed or has no password, or the password is wrong. Every case looks the same.
@@ -23,4 +27,16 @@ public abstract record SignInResult
     /// <summary>Too many attempts for this address or from this network. Nothing was checked.</summary>
     /// <param name="RetryAfter">How long until the limit's window ends.</param>
     public sealed record Limited(TimeSpan RetryAfter) : SignInResult;
+
+    /// <summary>
+    /// The password was right, but five devices are signed in. The person may choose one to sign out with the
+    /// single-use selection token, for a few minutes.
+    /// </summary>
+    /// <param name="SelectionToken">The bearer token for the choice. Returned once; only its hash is stored.</param>
+    /// <param name="Sessions">The devices that may be signed out.</param>
+    public sealed record DeviceLimitReached(string SelectionToken, IReadOnlyList<ActiveSession> Sessions)
+        : SignInResult;
+
+    /// <summary>The choice of a device to sign out was already used or has expired. Nothing changed.</summary>
+    public sealed record SelectionExpired : SignInResult;
 }

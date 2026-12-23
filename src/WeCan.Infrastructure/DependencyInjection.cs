@@ -7,6 +7,8 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using OpenIddict.Abstractions;
 using WeCan.Application.Failures;
+using WeCan.Application.Features.Login.Cleanup;
+using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.Cleanup;
@@ -19,6 +21,7 @@ using WeCan.Application.RateLimiting;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Failures;
+using WeCan.Infrastructure.Features.Login.Sessions;
 using WeCan.Infrastructure.Features.Login.SignIn;
 using WeCan.Infrastructure.Features.Registration;
 using WeCan.Infrastructure.Features.Registration.Cleanup;
@@ -41,6 +44,7 @@ public static class DependencyInjection
     internal const string CleanupDatabase = "cleanup";
     internal const string LimitsDatabase = "limits";
     internal const string SignInDatabase = "sign-in";
+    internal const string SessionsDatabase = "sessions";
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString,
         string? passwordBlocklistPath = null)
@@ -183,13 +187,30 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers device sessions with their own database role, which admits devices under the five-device limit,
+    /// ends and renews sessions, and reads only the status of accounts and token server authorizations. Also
+    /// registers session cleanup on the cleanup role. Requires <see cref="AddTokenServer"/> and
+    /// <see cref="AddRegistrationCleanup"/>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the sessions database role.</param>
+    public static IServiceCollection AddDeviceSessions(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(SessionsDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDeviceSessions, PostgresDeviceSessions>();
+        return services.AddScoped<ISessionCleanup, PostgresSessionCleanup>();
+    }
+
+    /// <summary>
     /// Registers the OpenIddict authorization server (decision 0003) when <c>TokenServer:Enabled</c> is true.
     /// </summary>
     /// <remarks>
     /// The server offers only authorization code with PKCE S256 and refresh tokens, to the one public app client.
     /// Access tokens are signed JWTs (type at+jwt) valid for 15 minutes; refresh tokens rotate on every use and
-    /// expire after 30 days without use. Authorization codes and refresh tokens are encrypted and recorded, so they
-    /// can be revoked and a reused refresh token is detected. Every setting is validated here, so a missing key,
+    /// expire after 30 days without use, and never outlive their device session, so 90 days at most. Each code and
+    /// refresh is checked against the session first. Authorization codes and refresh tokens are encrypted and
+    /// recorded, so they can be revoked and a reused refresh token is detected. Every setting is validated here, so a missing key,
     /// issuer or redirect address stops startup.
     /// </remarks>
     /// <param name="services">The service collection.</param>
@@ -255,12 +276,16 @@ public static class DependencyInjection
                     .RegisterScopes(OpenIddictConstants.Scopes.OfflineAccess, TokenServerSettings.ProfileReadScope)
                     .SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
                     .SetRefreshTokenLifetime(TimeSpan.FromDays(30))
+                    // A used refresh token still works for 30 seconds, so a response lost on a mobile network does
+                    // not sign the device out. After that, using it again ends the whole sign-in.
+                    .SetRefreshTokenReuseLeeway(TimeSpan.FromSeconds(30))
                     .SetAuthorizationCodeLifetime(TimeSpan.FromMinutes(2))
                     // Access tokens are read by the API itself, so they are signed but not encrypted (decision 0003).
                     .DisableAccessTokenEncryption()
                     .AddSigningKey(settings.SigningKey)
                     .AddEncryptionKey(settings.EncryptionKey)
-                    .AddEventHandler(RequireS256CodeChallenge.Descriptor);
+                    .AddEventHandler(RequireS256CodeChallenge.Descriptor)
+                    .AddEventHandler(EnforceDeviceSession.Descriptor);
 
                 // A request that passes every protocol check continues to the API's sign-in page, which issues the
                 // code once the password is checked.

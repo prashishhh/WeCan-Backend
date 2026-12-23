@@ -14,7 +14,11 @@ using Microsoft.OpenApi;
 using WeCan.Api;
 using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Users.GetCurrentUser;
+using WeCan.Api.Features.Login;
 using WeCan.Application.Features.Login.GetSignInPage;
+using WeCan.Application.Features.Login.RenewSession;
+using WeCan.Application.Features.Login.ReplaceDevice;
+using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.CheckUsernameAvailability;
@@ -99,6 +103,17 @@ if (tokenServer)
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanSignIn."));
     builder.Services.AddScoped<GetSignInPageHandler>();
     builder.Services.AddScoped<SignInHandler>();
+    // Each signed-in device gets a session under the five-device limit, checked again on every code and refresh.
+    builder.Services.AddDeviceSessions(builder.Configuration.GetConnectionString("WeCanSessions") is { Length: > 0 } sessions
+        ? sessions
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanSessions."));
+    builder.Services.AddScoped<DeviceAdmission>();
+    builder.Services.AddScoped<ReplaceDeviceHandler>();
+    builder.Services.AddScoped<RenewSessionHandler>();
+    if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
+    {
+        builder.Services.AddHostedService<SessionCleanupService>();
+    }
 }
 
 // Only the sign-in page posts forms. Its anti-forgery cookie never leaves the site, cannot be read by scripts and,

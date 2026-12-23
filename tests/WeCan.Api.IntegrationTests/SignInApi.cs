@@ -69,6 +69,23 @@ internal sealed partial class SignInApi : IAsyncDisposable
         return browser.PostAsync(new Uri(AuthorizePath, UriKind.Relative), new FormUrlEncodedContent(fields));
     }
 
+    /// <summary>Posts exactly the given fields to the sign-in page.</summary>
+    public static Task<HttpResponseMessage> PostAsync(HttpClient browser, IEnumerable<KeyValuePair<string, string>> fields) =>
+        browser.PostAsync(new Uri(AuthorizePath, UriKind.Relative), new FormUrlEncodedContent(fields));
+
+    /// <summary>The session choices on a device-limit page, in the order shown.</summary>
+    public static List<Guid> DeviceChoices(string html) =>
+        DeviceOption().Matches(html).Select(match => Guid.Parse(match.Groups[1].Value)).ToList();
+
+    /// <summary>Signs in and redeems the code, returning the token response.</summary>
+    public static async Task<JsonObject> TokensAsync(HttpClient browser, string email, string password = StrongPassword)
+    {
+        using var response = await SignInAsync(browser, email, password);
+        using var redeemed = await RedeemAsync(browser, ReturnParameters(response)["code"]);
+        Assert.Equal(HttpStatusCode.OK, redeemed.StatusCode);
+        return JsonNode.Parse(await redeemed.Content.ReadAsStringAsync())!.AsObject();
+    }
+
     /// <summary>Opens the page and signs in, returning the response to the post.</summary>
     public static async Task<HttpResponseMessage> SignInAsync(HttpClient browser, string email,
         string password = StrongPassword) => await SubmitAsync(browser, await OpenAsync(browser), email, password);
@@ -113,6 +130,9 @@ internal sealed partial class SignInApi : IAsyncDisposable
     /// <summary>The page with its per-request anti-forgery token removed, for comparing two answers.</summary>
     public static string WithoutToken(string html) => HiddenInput().Replace(html, match =>
         match.Groups[1].Value == "__RequestVerificationToken" ? string.Empty : match.Value);
+
+    [GeneratedRegex("<input type=\"radio\" name=\"session\" value=\"([0-9a-f-]{36})\"")]
+    private static partial Regex DeviceOption();
 
     [GeneratedRegex("<input type=\"hidden\" name=\"([^\"]*)\" value=\"([^\"]*)\">")]
     private static partial Regex HiddenInput();
