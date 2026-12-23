@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using OpenIddict.Abstractions;
 using WeCan.Application.Failures;
+using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.Cleanup;
 using WeCan.Application.Features.Registration.CompleteRegistration;
@@ -14,12 +15,14 @@ using WeCan.Application.Features.Registration.GetRegistrationProgress;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.StartRegistration;
+using WeCan.Application.RateLimiting;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Failures;
+using WeCan.Infrastructure.Features.Login.SignIn;
 using WeCan.Infrastructure.Features.Registration;
 using WeCan.Infrastructure.Features.Registration.Cleanup;
-using WeCan.Infrastructure.Features.Registration.RateLimiting;
+using WeCan.Infrastructure.RateLimiting;
 using WeCan.Infrastructure.Features.Registration.CompleteRegistration;
 using WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
 using WeCan.Infrastructure.Features.Registration.SaveRegistrationConsents;
@@ -37,6 +40,7 @@ public static class DependencyInjection
     internal const string AccountsDatabase = "accounts";
     internal const string CleanupDatabase = "cleanup";
     internal const string LimitsDatabase = "limits";
+    internal const string SignInDatabase = "sign-in";
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString,
         string? passwordBlocklistPath = null)
@@ -164,6 +168,21 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers password sign-in with its own database role, which may read only an account's identifier, verified
+    /// email lookup key, password hash and status, and may only add security events. It cannot change accounts.
+    /// Requires <see cref="AddInfrastructure"/> for Identity's password hasher.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the sign-in database role.</param>
+    public static IServiceCollection AddPasswordSignIn(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(SignInDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IPasswordCredentials, PostgresPasswordCredentials>();
+        return services.AddScoped<ILoginEvents, PostgresLoginEvents>();
+    }
+
+    /// <summary>
     /// Registers the OpenIddict authorization server (decision 0003) when <c>TokenServer:Enabled</c> is true.
     /// </summary>
     /// <remarks>
@@ -241,10 +260,11 @@ public static class DependencyInjection
                     .DisableAccessTokenEncryption()
                     .AddSigningKey(settings.SigningKey)
                     .AddEncryptionKey(settings.EncryptionKey)
-                    .AddEventHandler(RequireS256CodeChallenge.Descriptor)
-                    .AddEventHandler(SignInNotAvailable.Descriptor);
+                    .AddEventHandler(RequireS256CodeChallenge.Descriptor);
 
-                var aspNetCore = server.UseAspNetCore();
+                // A request that passes every protocol check continues to the API's sign-in page, which issues the
+                // code once the password is checked.
+                var aspNetCore = server.UseAspNetCore().EnableAuthorizationEndpointPassthrough();
                 if (development && settings.Issuer.Scheme == Uri.UriSchemeHttp)
                 {
                     aspNetCore.DisableTransportSecurityRequirement();

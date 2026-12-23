@@ -20,6 +20,15 @@
           "Microsoft.OpenApi": "[2.13.0, 3.0.0)"
         }
       },
+      "OpenIddict.Server.AspNetCore": {
+        "type": "Direct",
+        "requested": "[7.10.1, )",
+        "resolved": "7.10.1",
+        "contentHash": "9St6xX50vrXW1ru0GhU59XpPMHxyKr+YhXn2o61i7qqmbBxJVrqxBLZoAr6jhNWPD74DjI2q7WApzPmW300ZTw==",
+        "dependencies": {
+          "OpenIddict.Server": "7.10.1"
+        }
+      },
       "Microsoft.EntityFrameworkCore": {
         "type": "Transitive",
         "resolved": "10.0.16",
@@ -200,15 +209,6 @@
           "Microsoft.EntityFrameworkCore.Relational": "10.0.15",
           "OpenIddict.Core": "7.10.1",
           "OpenIddict.EntityFrameworkCore.Models": "7.10.1"
-        }
-      },
-      "OpenIddict.Server.AspNetCore": {
-        "type": "CentralTransitive",
-        "requested": "[7.10.1, )",
-        "resolved": "7.10.1",
-        "contentHash": "9St6xX50vrXW1ru0GhU59XpPMHxyKr+YhXn2o61i7qqmbBxJVrqxBLZoAr6jhNWPD74DjI2q7WApzPmW300ZTw==",
-        "dependencies": {
-          "OpenIddict.Server": "7.10.1"
         }
       }
     }

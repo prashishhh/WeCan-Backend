@@ -2,7 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
-using WeCan.Application.Features.Registration;
+using WeCan.Application.RateLimiting;
 
 namespace WeCan.Api;
 

@@ -270,3 +270,36 @@ BEGIN
     END;
 END $$;
 ROLLBACK;
+
+-- Sign-in role: reads only what a password check needs, changes no account and reaches nothing else.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF NOT has_column_privilege('wecan_signin', 'wecan.users', 'password_hash', 'SELECT')
+       OR has_column_privilege('wecan_signin', 'wecan.users', 'email', 'SELECT')
+       OR has_column_privilege('wecan_signin', 'wecan.users', 'username', 'SELECT')
+       OR has_column_privilege('wecan_signin', 'wecan.users', 'phone_number', 'SELECT')
+       OR has_column_privilege('wecan_signin', 'wecan.users', 'security_stamp', 'SELECT')
+       OR has_any_column_privilege('wecan_signin', 'wecan.users', 'INSERT, UPDATE')
+       OR has_table_privilege('wecan_signin', 'wecan.users', 'DELETE') THEN
+        RAISE EXCEPTION 'wecan_signin has the wrong privileges on accounts';
+    END IF;
+    IF NOT has_column_privilege('wecan_signin', 'wecan.user_security_events', 'user_id', 'INSERT')
+       OR has_column_privilege('wecan_signin', 'wecan.user_security_events', 'session_id', 'INSERT')
+       OR has_any_column_privilege('wecan_signin', 'wecan.user_security_events', 'SELECT, UPDATE')
+       OR has_table_privilege('wecan_signin', 'wecan.user_security_events', 'DELETE') THEN
+        RAISE EXCEPTION 'wecan_signin has the wrong privileges on security events';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
+      AND c.relname NOT IN ('users', 'user_security_events')
+      AND (has_table_privilege('wecan_signin', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_signin', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_signin can reach %', other;
+    END IF;
+END $$;
+ROLLBACK;

@@ -26,7 +26,7 @@ public sealed class ApiPolicyTests
 {
     // Each entry needs review under decision 0003, a rate limit and negative tests.
     private static readonly string[] ReviewedAnonymousOperations =
-        ["ResendRegistrationOtp", "StartRegistration", "VerifyRegistrationOtp"];
+        ["GetSignInPage", "ResendRegistrationOtp", "SignIn", "StartRegistration", "VerifyRegistrationOtp"];
 
     // One key per test run, like one key shared by every production server, so limits counted through the
     // database match across test hosts.

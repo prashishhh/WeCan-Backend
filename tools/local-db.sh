@@ -88,6 +88,7 @@ SQL
     sql -d "$database" -f tools/sql/cleanup-role.sql
     sql -d "$database" -f tools/sql/limits-role.sql
     sql -d "$database" -f tools/sql/tokens-role.sql
+    sql -d "$database" -f tools/sql/signin-role.sql
     seed_documents
     write_blocklist
     write_token_keys
@@ -98,6 +99,7 @@ SQL
     ensure_env ConnectionStrings__WeCanLimits "Host=$root;Port=5432;Database=$database;Username=wecan_limits"
     ensure_env ConnectionStrings__WeCanTokens "Host=$root;Port=5432;Database=$database;Username=wecan_tokens"
     ensure_env ConnectionStrings__WeCanTokenClients "Host=$root;Port=5432;Database=$database;Username=wecan_token_clients"
+    ensure_env ConnectionStrings__WeCanSignIn "Host=$root;Port=5432;Database=$database;Username=wecan_signin"
     ensure_env Identity__PasswordBlocklistPath "$blocklist"
     ensure_env TokenServer__Enabled "true"
     ensure_env TokenServer__Issuer "http://127.0.0.1:5080/"

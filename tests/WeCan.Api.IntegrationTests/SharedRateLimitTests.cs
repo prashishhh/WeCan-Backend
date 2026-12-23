@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure;
 using Xunit;
 using static WeCan.Api.IntegrationTests.RegistrationApi;

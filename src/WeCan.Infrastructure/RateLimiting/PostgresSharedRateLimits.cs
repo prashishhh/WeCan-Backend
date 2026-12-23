@@ -2,8 +2,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.RateLimiting;
+using WeCan.Infrastructure.Features.Registration;
 
-namespace WeCan.Infrastructure.Features.Registration.RateLimiting;
+namespace WeCan.Infrastructure.RateLimiting;
 
 /// <summary>
 /// Counts requests in one row per limit and partition with a single atomic statement on the dedicated limits role.

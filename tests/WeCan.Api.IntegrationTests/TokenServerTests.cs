@@ -22,12 +22,8 @@ public sealed class TokenServerTests
     /// <summary>Serializes the tests that rewrite the shared client registration.</summary>
     public const string Name = "Token server";
 
-    private const string Issuer = "https://auth.wecan.test/";
-    private const string Redirect = "com.wecan.app:/oauth/callback";
-    // A PKCE S256 pair from RFC 7636 appendix B.
-    private const string Challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
-
-    private static readonly Lazy<Keys> SharedKeys = new(Keys.Create);
+    private const string Issuer = TokenServerHost.Issuer;
+    private const string Redirect = TokenServerHost.Redirect;
 
     [Fact]
     public async Task ServerIsOffUnlessEnabledAsync()
@@ -38,11 +34,15 @@ public sealed class TokenServerTests
         using var discovery = await client.GetAsync(new Uri("/.well-known/openid-configuration", UriKind.Relative));
         using var token = await client.PostAsync(new Uri("/connect/token", UriKind.Relative),
             new FormUrlEncodedContent([new("grant_type", "refresh_token")]));
+        using var authorize = await client.GetAsync(TokenServerHost.AuthorizeUri());
 
         // Nothing answers these paths: the fallback policy challenges the anonymous caller like any unknown route.
         Assert.Equal(HttpStatusCode.Unauthorized, discovery.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, token.StatusCode);
         Assert.NotEqual("application/json", discovery.Content.Headers.ContentType?.MediaType);
+        // The sign-in page's route exists, but without a token server there is no request for it to serve.
+        Assert.Equal(HttpStatusCode.NotFound, authorize.StatusCode);
+        Assert.DoesNotContain("<form", await authorize.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class TokenServerTests
         }
 
         using var signing = RSA.Create();
-        signing.ImportFromPem(await File.ReadAllTextAsync(SharedKeys.Value.SigningPath));
+        signing.ImportFromPem(await File.ReadAllTextAsync(TokenServerHost.TestKeys.SigningPath));
         Assert.Equal(Base64Url(signing.ExportParameters(false).Modulus!), key["n"]!.GetValue<string>());
     }
 
@@ -129,20 +129,17 @@ public sealed class TokenServerTests
     }
 
     [Fact]
-    public async Task ValidAuthorizationRequestIsAnsweredWithoutSignInUntilStepTwoBAsync()
+    public async Task ValidAuthorizationRequestOpensTheSignInPageAsync()
     {
         await using var host = EnabledHost();
         using var client = Client(host);
 
         using var response = await AuthorizeAsync(client);
 
-        // Accepted by every check, then sent back to the app: the sign-in page arrives in step 2B.
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        var location = response.Headers.Location!;
-        Assert.StartsWith(Redirect, location.OriginalString, StringComparison.Ordinal);
-        Assert.Contains("error=temporarily_unavailable", location.Query, StringComparison.Ordinal);
-        Assert.Contains("state=state-1", location.Query, StringComparison.Ordinal);
-        Assert.DoesNotContain("code=", location.Query, StringComparison.Ordinal);
+        // Accepted by every check, then shown the sign-in form. Nothing goes back to the app until the password.
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+        Assert.Null(response.Headers.Location);
     }
 
     [Theory]
@@ -263,10 +260,11 @@ public sealed class TokenServerTests
     [InlineData("TokenServer:EncryptionKeyPath", "same")]
     [InlineData("ConnectionStrings:WeCanTokens", "")]
     [InlineData("ConnectionStrings:WeCanTokenClients", "")]
+    [InlineData("ConnectionStrings:WeCanSignIn", "")]
     [InlineData("Authentication:Audience", "")]
     public async Task UnsafeSettingsStopStartupAsync(string key, string value)
     {
-        var keys = SharedKeys.Value;
+        var keys = TokenServerHost.TestKeys;
         value = value switch
         {
             "weak" => keys.WeakPath,
@@ -279,63 +277,13 @@ public sealed class TokenServerTests
         Assert.ThrowsAny<InvalidOperationException>(() => host.CreateClient());
     }
 
-    private static WebApplicationFactory<Program> EnabledHost(params (string Key, string Value)[] overrides)
-    {
-        var keys = SharedKeys.Value;
-        var settings = new Dictionary<string, string>
-        {
-            ["TokenServer:Enabled"] = "true",
-            ["TokenServer:Issuer"] = Issuer,
-            ["TokenServer:RedirectUris"] = Redirect,
-            ["TokenServer:SigningKeyPath"] = keys.SigningPath,
-            ["TokenServer:EncryptionKeyPath"] = keys.EncryptionPath,
-            ["ConnectionStrings:WeCanTokens"] = Environment.GetEnvironmentVariable("WECAN_TEST_TOKENS")!,
-            ["ConnectionStrings:WeCanTokenClients"] = Environment.GetEnvironmentVariable("WECAN_TEST_TOKEN_CLIENTS")!
-        };
-        foreach (var (key, value) in overrides)
-        {
-            settings[key] = value;
-        }
+    private static WebApplicationFactory<Program> EnabledHost(params (string Key, string Value)[] overrides) =>
+        TokenServerHost.Create(null, overrides);
 
-        return ApiPolicyTests.CreateHost().WithWebHostBuilder(builder =>
-        {
-            foreach (var (key, value) in settings)
-            {
-                builder.UseSetting(key, value);
-            }
-        });
-    }
+    private static HttpClient Client(WebApplicationFactory<Program> host) => TokenServerHost.Client(host);
 
-    // Requests go to the issuer's host over HTTPS, as in production. OpenIddict refuses plain HTTP outside development.
-    private static HttpClient Client(WebApplicationFactory<Program> host) =>
-        host.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri(Issuer),
-            AllowAutoRedirect = false
-        });
-
-    private static async Task<HttpResponseMessage> AuthorizeAsync(HttpClient client,
-        params (string Name, string? Value)[] changes)
-    {
-        var parameters = new Dictionary<string, string?>
-        {
-            ["client_id"] = TokenServerSettings.AppClientId,
-            ["redirect_uri"] = Redirect,
-            ["response_type"] = "code",
-            ["scope"] = "profile:read offline_access",
-            ["state"] = "state-1",
-            ["code_challenge"] = Challenge,
-            ["code_challenge_method"] = "S256"
-        };
-        foreach (var (name, value) in changes)
-        {
-            parameters[name] = value;
-        }
-
-        var query = string.Join('&', parameters.Where(p => p.Value is not null)
-            .Select(p => $"{Uri.EscapeDataString(p.Key)}={Uri.EscapeDataString(p.Value!)}"));
-        return await client.GetAsync(new Uri($"/connect/authorize?{query}", UriKind.Relative));
-    }
+    private static Task<HttpResponseMessage> AuthorizeAsync(HttpClient client,
+        params (string Name, string? Value)[] changes) => client.GetAsync(TokenServerHost.AuthorizeUri(changes));
 
     private static async Task<JsonObject> GetJsonAsync(HttpClient client, string path)
     {
@@ -361,28 +309,5 @@ public sealed class TokenServerTests
         Assert.True(await reader.ReadAsync());
         return (reader.GetString(0), await reader.IsDBNullAsync(1) ? null : reader.GetString(1), reader.GetString(2),
             reader.GetString(3), reader.GetString(4));
-    }
-
-    /// <summary>Synthetic test keys, written once per run to a private temporary folder.</summary>
-    private sealed record Keys(string SigningPath, string EncryptionPath, string WeakPath, string PublicPath)
-    {
-        public static Keys Create()
-        {
-            var folder = Directory.CreateTempSubdirectory("wecan-token-keys-").FullName;
-            string Write(string name, string pem)
-            {
-                var path = Path.Combine(folder, name);
-                File.WriteAllText(path, pem);
-                return path;
-            }
-
-            using var signing = RSA.Create(3072);
-            using var encryption = RSA.Create(3072);
-            using var weak = RSA.Create(2048);
-            return new Keys(Write("signing.pem", signing.ExportRSAPrivateKeyPem()),
-                Write("encryption.pem", encryption.ExportRSAPrivateKeyPem()),
-                Write("weak.pem", weak.ExportRSAPrivateKeyPem()),
-                Write("public.pem", signing.ExportSubjectPublicKeyInfoPem()));
-        }
     }
 }

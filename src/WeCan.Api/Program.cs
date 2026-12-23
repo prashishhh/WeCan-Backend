@@ -14,6 +14,8 @@ using Microsoft.OpenApi;
 using WeCan.Api;
 using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Users.GetCurrentUser;
+using WeCan.Application.Features.Login.GetSignInPage;
+using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.CheckUsernameAvailability;
 using WeCan.Application.Features.Registration.CompleteRegistration;
@@ -90,7 +92,28 @@ if (tokenServer)
     builder.Services.AddTokenServer(builder.Configuration.GetSection("TokenServer"),
         builder.Configuration["Authentication:Audience"], builder.Configuration.GetConnectionString("WeCanTokens"),
         builder.Configuration.GetConnectionString("WeCanTokenClients"), builder.Environment.IsDevelopment());
+    // The sign-in page checks passwords through its own database role. Without the token server the page has no
+    // requests to serve, so nothing here is registered.
+    builder.Services.AddPasswordSignIn(builder.Configuration.GetConnectionString("WeCanSignIn") is { Length: > 0 } signIn
+        ? signIn
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanSignIn."));
+    builder.Services.AddScoped<GetSignInPageHandler>();
+    builder.Services.AddScoped<SignInHandler>();
 }
+
+// Only the sign-in page posts forms. Its anti-forgery cookie never leaves the site, cannot be read by scripts and,
+// outside development, is sent only over HTTPS with the __Host- prefix, which also forbids a domain or path.
+builder.Services.AddAntiforgery(options =>
+{
+    var development = builder.Environment.IsDevelopment();
+    options.Cookie.Name = development ? "wecan-signin" : "__Host-wecan-signin";
+    options.Cookie.SecurePolicy = development ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Strict;
+    options.Cookie.HttpOnly = true;
+    options.Cookie.Path = "/";
+    // The page sends DENY and a frame-ancestors policy itself.
+    options.SuppressXFrameOptionsHeader = true;
+});
 builder.Services.Configure<ForwardedHeadersOptions>(options => ConfigureTrustedProxies(options, builder.Configuration));
 builder.Services.AddScoped<SaveRegistrationConsentsHandler>();
 builder.Services.AddScoped<CompleteRegistrationHandler>();
@@ -106,6 +129,7 @@ builder.Services.AddRateLimiter(options =>
         RateLimits.RegistrationSendPerHour));
     options.AddPolicy(RateLimits.RegistrationVerify, context => PerClientAddress(context,
         RateLimits.RegistrationVerifyPerHour));
+    options.AddPolicy(RateLimits.SignIn, context => PerClientAddress(context, RateLimits.SignInPerAddressPerHour));
     options.AddPolicy(RateLimits.RegistrationProfile, context => RateLimitPartition.GetFixedWindowLimiter(
         RegistrationAuthentication.Access(context.User)?.DraftId.ToString("D") ?? "unverified",
         _ => new FixedWindowRateLimiterOptions
@@ -294,7 +318,7 @@ app.Use(async (context, next) =>
 if (tokenServer)
 {
     // The token server answers its endpoints during authentication, before routing and the rate limiter, so they
-    // are bounded here. Login-specific limits come with the sign-in page.
+    // are bounded here. The sign-in page adds its own limits on top.
     var tokenAddresses = app.Services.GetRequiredKeyedService<PartitionedRateLimiter<HttpContext>>(
         RateLimits.TokenServer);
     app.Use(async (context, next) =>
