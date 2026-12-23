@@ -27,7 +27,8 @@ GRANT SELECT (id, pending_registration_id, purpose, destination_key, code_verifi
 GRANT INSERT ON wecan.verification_sends TO wecan_registration;
 GRANT SELECT (destination_key, sent_at) ON wecan.verification_sends TO wecan_registration;
 
--- Registration tokens: matched by keyed verifier and revoked on re-verification or ineligibility.
+-- Registration tokens: matched by keyed verifier and revoked on re-verification. Closing an
+-- ineligible draft deletes its tokens through wecan.close_ineligible_registration.
 GRANT INSERT ON wecan.registration_tokens TO wecan_registration;
 GRANT SELECT (id, pending_registration_id, token_verifier, issued_at, expires_at, revoked_at), UPDATE (revoked_at)
     ON wecan.registration_tokens TO wecan_registration;

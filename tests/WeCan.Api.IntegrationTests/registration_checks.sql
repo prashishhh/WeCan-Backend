@@ -106,6 +106,14 @@ INSERT INTO wecan.registration_tokens (id, pending_registration_id, token_verifi
 VALUES ('00000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000010',
         decode(repeat('ab', 32), 'hex'), now(), now() + interval '30 minutes');
 
+-- A credential that expired by the database clock must stay unusable even with an earlier caller instant.
+INSERT INTO wecan.pending_registrations (id, method, destination, created_at, expires_at, verified_at)
+VALUES ('00000000-0000-0000-0000-000000000013', 1, 'synthetic@example.invalid', now() - interval '2 hours',
+        now() + interval '22 hours', now() - interval '2 hours');
+INSERT INTO wecan.registration_tokens (id, pending_registration_id, token_verifier, issued_at, expires_at)
+VALUES ('00000000-0000-0000-0000-000000000014', '00000000-0000-0000-0000-000000000013',
+        decode(repeat('cd', 32), 'hex'), now() - interval '1 hour', now() - interval '30 minutes');
+
 -- Registration may edit draft fields only. Test the same grants used by the local API.
 SET LOCAL ROLE wecan_registration;
 DO $$
@@ -113,7 +121,9 @@ BEGIN
     IF wecan.close_ineligible_registration('00000000-0000-0000-0000-000000000011',
                                           '00000000-0000-0000-0000-000000000012', now())
        OR wecan.close_ineligible_registration('00000000-0000-0000-0000-000000000010',
-                                             '00000000-0000-0000-0000-000000000012', now() + interval '30 minutes') THEN
+                                             '00000000-0000-0000-0000-000000000012', now() + interval '30 minutes')
+       OR wecan.close_ineligible_registration('00000000-0000-0000-0000-000000000013',
+                                             '00000000-0000-0000-0000-000000000014', now() - interval '45 minutes') THEN
         RAISE EXCEPTION 'Closure accepted a mismatched or expired credential';
     END IF;
     IF has_column_privilege('wecan.users', 'password_hash', 'SELECT')

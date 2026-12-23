@@ -11,6 +11,8 @@ ORDER BY document_type, published_at DESC, id DESC;
 
 -- The registration role has no table DELETE privilege. Restrict closure to one verified draft
 -- paired with its live credential. The caller locks both rows and supplies the checked UTC instant.
+-- Both deadlines are also checked against the database clock, so an earlier caller-supplied instant
+-- cannot close a draft whose credential has already expired.
 -- Cascades remove all credentials and challenges. Independent send history remains intact.
 CREATE FUNCTION wecan.close_ineligible_registration(draft_id uuid, credential_id uuid, checked_at timestamptz)
 RETURNS boolean
@@ -23,6 +25,7 @@ AS $$
         WHERE p.id = draft_id AND t.id = credential_id AND t.pending_registration_id = p.id
           AND p.verified_at <= t.issued_at AND t.revoked_at IS NULL
           AND t.issued_at <= checked_at AND t.expires_at > checked_at AND p.expires_at > checked_at
+          AND t.expires_at > statement_timestamp() AND p.expires_at > statement_timestamp()
         RETURNING p.id
     )
     SELECT EXISTS (SELECT FROM closed)
