@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using OpenIddict.Abstractions;
+using OpenIddict.Validation.AspNetCore;
 using WeCan.Application.Failures;
 using WeCan.Application.Features.Login.Cleanup;
 using WeCan.Application.Features.Login.Sessions;
@@ -39,6 +40,12 @@ namespace WeCan.Infrastructure;
 
 public static class DependencyInjection
 {
+    /// <summary>
+    /// The authentication scheme that validates WeCan access tokens when the token server is on. The API sends only
+    /// tokens from the WeCan issuer to it; tokens from an external provider keep the JWT bearer scheme.
+    /// </summary>
+    public const string AccountTokenScheme = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
+
     internal const string RegistrationDatabase = "registration";
     internal const string AccountsDatabase = "accounts";
     internal const string CleanupDatabase = "cleanup";
@@ -203,7 +210,8 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers the OpenIddict authorization server (decision 0003) when <c>TokenServer:Enabled</c> is true.
+    /// Registers the OpenIddict authorization server (decision 0003) when <c>TokenServer:Enabled</c> is true, and
+    /// the validation of its access tokens by the API under <see cref="AccountTokenScheme"/>.
     /// </summary>
     /// <remarks>
     /// The server offers only authorization code with PKCE S256 and refresh tokens, to the one public app client.
@@ -294,6 +302,15 @@ public static class DependencyInjection
                 {
                     aspNetCore.DisableTransportSecurityRequirement();
                 }
+            })
+            // The API validates its own access tokens with the server's keys and issuer, so no discovery request is
+            // made. The audience must be the API's, and every accepted token's device session must still be live.
+            .AddValidation(validation =>
+            {
+                validation.UseLocalServer();
+                validation.UseAspNetCore();
+                validation.AddAudiences(settings.Audience)
+                    .AddEventHandler(RequireLiveSession.Descriptor);
             });
         return services;
     }

@@ -48,6 +48,25 @@
           "OpenIddict.Server": "7.10.1"
         }
       },
+      "OpenIddict.Validation.AspNetCore": {
+        "type": "Direct",
+        "requested": "[7.10.1, )",
+        "resolved": "7.10.1",
+        "contentHash": "a7l7o0m2TN3yP2krqEgcb09Ab9igXDyst6qD+4vMLZ/jTfVQ0z+ExbSUCo6oTkfzD5lf6yEHYlQ5YZ/KxR/YuA==",
+        "dependencies": {
+          "OpenIddict.Validation": "7.10.1"
+        }
+      },
+      "OpenIddict.Validation.ServerIntegration": {
+        "type": "Direct",
+        "requested": "[7.10.1, )",
+        "resolved": "7.10.1",
+        "contentHash": "D0FXTyvyPRsA1KqY7cNWIldQQsZo12os2WyqjbzoC0y53H+ngD/++f7teOegI8RZTy3IaO28KVBPk5r3UtWhLg==",
+        "dependencies": {
+          "OpenIddict.Server": "7.10.1",
+          "OpenIddict.Validation": "7.10.1"
+        }
+      },
       "Microsoft.EntityFrameworkCore": {
         "type": "Transitive",
         "resolved": "10.0.16",
@@ -96,6 +115,14 @@
           "Microsoft.IdentityModel.Abstractions": "8.23.0"
         }
       },
+      "Microsoft.IdentityModel.Protocols": {
+        "type": "Transitive",
+        "resolved": "8.23.0",
+        "contentHash": "wQxyMdH/9Q25/kF7B56YgyqEaUBXJEQ5IY0TEKNH3oAPewNxVOl0ENuaKu0sazR0kw4owQDDSF+AvWcEFEvo2g==",
+        "dependencies": {
+          "Microsoft.IdentityModel.Tokens": "8.23.0"
+        }
+      },
       "Microsoft.IdentityModel.Tokens": {
         "type": "Transitive",
         "resolved": "8.23.0",
@@ -132,6 +159,16 @@
         "contentHash": "ozjuxw4eAsLiK4pWRtsUZjlg2pzfLLUZViKA/a5qOZiSY60lnPXxSatn5OWGotCzPXaWycDo0DL2BrCgaBICvQ==",
         "dependencies": {
           "Microsoft.IdentityModel.JsonWebTokens": "8.23.0",
+          "OpenIddict.Abstractions": "7.10.1"
+        }
+      },
+      "OpenIddict.Validation": {
+        "type": "Transitive",
+        "resolved": "7.10.1",
+        "contentHash": "6jPzrd+OQ4BG6btUNKWXSIrvYYvi4IWZK1aEEJSn7tv6E58x8gIgiNVBMDvHwoRcRa+a429dJoX7k2yamfq8yQ==",
+        "dependencies": {
+          "Microsoft.IdentityModel.JsonWebTokens": "8.23.0",
+          "Microsoft.IdentityModel.Protocols": "8.23.0",
           "OpenIddict.Abstractions": "7.10.1"
         }
       },

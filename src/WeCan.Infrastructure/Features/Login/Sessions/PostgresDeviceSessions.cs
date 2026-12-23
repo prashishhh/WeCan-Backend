@@ -107,6 +107,24 @@ internal sealed class PostgresDeviceSessions(
             : null;
     }
 
+    public async Task<bool> IsLiveAsync(Guid sessionId, Guid userId, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // One indexed lookup per request. The authorization join catches a sign-in ended by refresh token reuse.
+        await using var command = dataSource.CreateCommand("""
+            SELECT EXISTS (
+                SELECT 1 FROM wecan.user_sessions AS s
+                JOIN wecan.openiddict_authorizations AS a ON a.id = s.authorization_id
+                WHERE s.id = @session AND s.user_id = @user AND s.revoked_at IS NULL
+                  AND s.expires_at > @now AND s.last_seen_at > @now - @idle AND a.status = 'valid')
+            """);
+        Add(command, "session", NpgsqlDbType.Uuid, sessionId);
+        Add(command, "user", NpgsqlDbType.Uuid, userId);
+        Add(command, "now", NpgsqlDbType.TimestampTz, now.UtcDateTime);
+        Add(command, "idle", NpgsqlDbType.Interval, DeviceSessions.IdleLifetime);
+        return await command.ExecuteScalarAsync(cancellationToken) is true;
+    }
+
     private async Task<object> CreateAuthorizationAsync(NewSession session, CancellationToken cancellationToken)
     {
         var application = await applications.FindByClientIdAsync(session.ClientId, cancellationToken)

@@ -17,6 +17,8 @@ internal static class DeviceSessionFakes
         public List<(Guid User, string Token, DateTimeOffset Expires)> Selections { get; } = [];
         public Dictionary<string, Guid> Open { get; } = new(StringComparer.Ordinal);
         public DateTimeOffset? RenewedUntil { get; set; }
+        public bool Live { get; set; }
+        public List<(Guid Session, Guid User, DateTimeOffset Now)> Checked { get; } = [];
 
         public Task<SessionAdmission> AdmitAsync(NewSession session, CancellationToken cancellationToken)
         {
@@ -36,5 +38,12 @@ internal static class DeviceSessionFakes
 
         public Task<DateTimeOffset?> RenewAsync(Guid sessionId, Guid userId, DateTimeOffset now,
             CancellationToken cancellationToken) => Task.FromResult(RenewedUntil);
+
+        public Task<bool> IsLiveAsync(Guid sessionId, Guid userId, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            Checked.Add((sessionId, userId, now));
+            return Task.FromResult(Live);
+        }
     }
 }

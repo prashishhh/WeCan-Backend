@@ -20,7 +20,7 @@ Everything else is refused:
 - One client, `wecan-app`: public, without a secret, with the exact return addresses from configuration. Unknown clients and unregistered addresses get an error page and are never redirected to.
 - Each address may make 300 requests an hour to these paths. The sign-in page adds its own limits.
 
-Token settings follow the decision: 15-minute signed JWT access tokens (type at+jwt), refresh tokens that rotate on every use and expire after 30 days unused, and 2-minute authorization codes. The 90-day absolute limit and the 5-device cap arrive with sessions in 2C ([SESSIONS.md](SESSIONS.md)).
+Token settings follow the decision: 15-minute signed JWT access tokens (type at+jwt), refresh tokens that rotate on every use and expire after 30 days unused, and 2-minute authorization codes. The 90-day absolute limit and the 5-device cap arrive with sessions in 2C ([SESSIONS.md](SESSIONS.md)). The API validates these access tokens itself from step 2D ([ACCOUNT_TOKENS.md](ACCOUNT_TOKENS.md)).
 
 ## Configuration
 

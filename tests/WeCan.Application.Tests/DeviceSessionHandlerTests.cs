@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Login.CheckSession;
 using WeCan.Application.Features.Login.RenewSession;
 using WeCan.Application.Features.Login.ReplaceDevice;
 using WeCan.Application.Features.Login.Sessions;
@@ -137,6 +138,32 @@ public sealed class DeviceSessionHandlerTests
         sessions.RenewedUntil = null;
         Assert.Null(await handler.HandleAsync(Chosen, Account, CancellationToken.None));
         Assert.Null(await handler.HandleAsync(Guid.Empty, Account, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task RequestCheckAsksAboutTheTokensOwnSessionAtTheCurrentTimeAsync()
+    {
+        var sessions = new DeviceSessionFakes.Sessions { Live = true };
+        var handler = new CheckSessionHandler(sessions, new RegistrationFakes.Clock());
+
+        Assert.True(await handler.HandleAsync(Chosen, Account, CancellationToken.None));
+        Assert.Equal((Chosen, Account, RegistrationFakes.Now), Assert.Single(sessions.Checked));
+
+        sessions.Live = false;
+        Assert.False(await handler.HandleAsync(Chosen, Account, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task RequestCheckRefusesEmptyIdentifiersWithoutALookupAsync()
+    {
+        var sessions = new DeviceSessionFakes.Sessions { Live = true };
+        var handler = new CheckSessionHandler(sessions, new RegistrationFakes.Clock());
+
+        Assert.False(await handler.HandleAsync(Guid.Empty, Account, CancellationToken.None));
+        Assert.False(await handler.HandleAsync(Chosen, Guid.Empty, CancellationToken.None));
+        Assert.Empty(sessions.Checked);
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            handler.HandleAsync(Chosen, Account, new CancellationToken(true)));
     }
 
     [Fact]

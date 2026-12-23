@@ -1758,6 +1758,7 @@
       },
       "Bearer": {
         "type": "http",
+        "description": "Access token (at\u002Bjwt) from WeCan\u0027s token server, or from the configured external provider. A WeCan token stops working as soon as its device is signed out.",
         "scheme": "bearer",
         "bearerFormat": "JWT"
       }
