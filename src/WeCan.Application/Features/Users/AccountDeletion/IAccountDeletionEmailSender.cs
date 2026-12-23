@@ -25,5 +25,11 @@ public enum DeletionNotice
     Cancelled = 2,
 
     /// <summary>The account and its personal data were deleted.</summary>
-    Completed = 3
+    Completed = 3,
+
+    /// <summary>
+    /// The deletion was scheduled because the Apple ID that was the account's only way to sign in was deleted. The
+    /// notice explains how to keep the account by resetting the password.
+    /// </summary>
+    AppleIdDeleted = 4
 }

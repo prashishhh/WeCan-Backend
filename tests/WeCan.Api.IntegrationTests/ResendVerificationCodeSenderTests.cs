@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
+using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Infrastructure.Features.Registration;
 using Xunit;
 
@@ -65,6 +66,28 @@ public sealed class ResendVerificationCodeSenderTests
         Assert.Contains("5 minutes", json["text"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Contains(Code, json["html"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Empty(logs.Lines);
+    }
+
+    [Theory]
+    [InlineData(DeletionNotice.Requested, "will be deleted", "Keep my account")]
+    [InlineData(DeletionNotice.Cancelled, "will not be deleted", "chose to keep")]
+    [InlineData(DeletionNotice.Completed, "was deleted", "personal data were deleted")]
+    [InlineData(DeletionNotice.AppleIdDeleted, "will be deleted", "Forgot password")]
+    public async Task EachDeletionNoticeSaysWhatHappenedAsync(DeletionNotice notice, string subject, string text)
+    {
+        var (sender, handler, _) = Create((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
+        var deletesAt = new DateTimeOffset(2027, 1, 31, 10, 0, 0, TimeSpan.Zero);
+
+        Assert.True(await sender.SendDeletionNoticeAsync(Email, notice, deletesAt, CancellationToken.None));
+
+        var json = JsonNode.Parse(Assert.Single(handler.Received).Body)!;
+        Assert.Contains(subject, json["subject"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Contains(text, json["text"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Contains(text, json["html"]!.GetValue<string>(), StringComparison.Ordinal);
+        if (notice is DeletionNotice.Requested or DeletionNotice.AppleIdDeleted)
+        {
+            Assert.Contains("31 January 2027", json["text"]!.GetValue<string>(), StringComparison.Ordinal);
+        }
     }
 
     [Theory]

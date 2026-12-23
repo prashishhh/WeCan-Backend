@@ -140,7 +140,7 @@ public sealed class ReceiveAppleNotificationHandlerTests
 
         await handler.HandleAsync(new ReceiveAppleNotificationCommand("token"), CancellationToken.None);
 
-        Assert.Equal(("person@example.com", DeletionNotice.Requested, dueAt), Assert.Single(deletionMail.Sent));
+        Assert.Equal(("person@example.com", DeletionNotice.AppleIdDeleted, dueAt), Assert.Single(deletionMail.Sent));
     }
 
     [Fact]

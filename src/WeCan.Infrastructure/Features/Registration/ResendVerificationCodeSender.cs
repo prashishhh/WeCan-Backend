@@ -188,6 +188,19 @@ internal sealed partial class ResendVerificationCodeSender(
                     + "message WeCan sends to this address about it.",
                 "<p>Your WeCan account and its personal data were deleted, as you asked 30 days ago. This is the "
                     + "last message WeCan sends to this address about it.</p>"),
+            DeletionNotice.AppleIdDeleted => new ResendMessage(
+                options.From,
+                [email],
+                "Your WeCan account will be deleted",
+                $"The Apple ID you used to sign in to WeCan was deleted, and it was the only way to sign in to your "
+                    + $"WeCan account. The account will be deleted on {date}, and every device was signed out.\n\n"
+                    + "To keep your account, open the WeCan app before then, choose Forgot password with this email "
+                    + "address, set a password, sign in and choose Keep my account.",
+                $"<p>The Apple ID you used to sign in to WeCan was deleted, and it was the only way to sign in to your "
+                    + $"WeCan account. The account will be deleted on <strong>{date}</strong>, and every device was "
+                    + "signed out.</p><p>To keep your account, open the WeCan app before then, choose <strong>Forgot "
+                    + "password</strong> with this email address, set a password, sign in and choose <strong>Keep my "
+                    + "account</strong>.</p>"),
             _ => throw new ArgumentOutOfRangeException(nameof(notice))
         };
         return SendAsync(message, cancellationToken);

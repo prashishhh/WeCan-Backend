@@ -56,7 +56,7 @@ public sealed class ReceiveAppleNotificationHandler(IAppleNotificationReader rea
                     linked: false, now);
                 break;
             case AppleIdentityChange.DeletionScheduled scheduled:
-                await deletionNotices.SendAsync(scheduled.UserId, scheduled.Email, DeletionNotice.Requested,
+                await deletionNotices.SendAsync(scheduled.UserId, scheduled.Email, DeletionNotice.AppleIdDeleted,
                     scheduled.DeletesAt, now);
                 break;
         }

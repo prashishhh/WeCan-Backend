@@ -132,7 +132,7 @@ public sealed class ReceiveAppleNotificationTests
         Assert.Equal(1, await EventsAsync(api, userId, AccountEvents.DeletionRequested));
         Assert.Contains(api.Registration.Sender.DeletionNotices, notice =>
             string.Equals(notice.Email, person.Email, StringComparison.OrdinalIgnoreCase)
-            && notice.Notice == DeletionNotice.Requested);
+            && notice.Notice == DeletionNotice.AppleIdDeleted);
 
         // A repeat delivery schedules nothing new.
         using var again = await PostAsync(api, api.Apple.Notification("account-delete", person.Subject));
