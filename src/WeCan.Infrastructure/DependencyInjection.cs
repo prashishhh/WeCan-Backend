@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Users.GetCurrentUser;
@@ -39,14 +40,36 @@ public static class DependencyInjection
     /// <summary>
     /// Registers registration start with its own database role, which may only write drafts, challenges and sends.
     /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the registration database role.</param>
+    /// <param name="verificationKey">Base64 key of at least 32 bytes for keyed verifiers.</param>
+    /// <param name="resendApiKey">Resend API key. When absent, no email is sent and delivery reports unavailable.</param>
+    /// <param name="resendFrom">Sender address for Resend. Required when an API key is set.</param>
     public static IServiceCollection AddRegistration(this IServiceCollection services, string connectionString,
-        string? verificationKey)
+        string? verificationKey, string? resendApiKey = null, string? resendFrom = null)
     {
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(RegistrationDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddSingleton(new VerificationKey(verificationKey));
         services.AddSingleton<IVerificationHasher, HmacVerificationHasher>();
-        services.AddSingleton<IVerificationCodeSender, UnavailableVerificationCodeSender>();
+        if (string.IsNullOrWhiteSpace(resendApiKey))
+        {
+            services.AddSingleton<IVerificationCodeSender, UnavailableVerificationCodeSender>();
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(resendFrom))
+            {
+                throw new InvalidOperationException("Configure Resend:From when Resend:ApiKey is set.");
+            }
+
+            services.AddSingleton(new ResendOptions(resendApiKey, resendFrom));
+            services.AddSingleton<IVerificationCodeSender>(provider => new ResendVerificationCodeSender(
+                new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }),
+                provider.GetRequiredService<ResendOptions>(),
+                provider.GetRequiredService<ILogger<ResendVerificationCodeSender>>()));
+        }
+
         return services.AddScoped<IRegistrationDrafts, PostgresRegistrationDrafts>();
     }
 

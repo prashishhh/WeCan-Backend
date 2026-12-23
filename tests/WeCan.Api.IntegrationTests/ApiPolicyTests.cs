@@ -57,6 +57,37 @@ public sealed class ApiPolicyTests
         Assert.Throws<InvalidOperationException>(() => invalid.Services);
     }
 
+    [Fact]
+    public async Task ResendIsRefusedInProductionAsync()
+    {
+        await using var host = CreateHost();
+        await using var invalid = host.WithWebHostBuilder(builder => builder
+            .UseSetting("Resend:ApiKey", "re_synthetic").UseSetting("Resend:From", "sender@example.invalid"));
+        Assert.Throws<InvalidOperationException>(() => invalid.Services);
+    }
+
+    [Fact]
+    public async Task ResendNeedsASenderAddressAsync()
+    {
+        await using var host = CreateHost();
+        await using var invalid = host.WithWebHostBuilder(builder => builder.UseEnvironment("Development")
+            .UseSetting("Resend:ApiKey", "re_synthetic"));
+        Assert.Throws<InvalidOperationException>(() => invalid.Services);
+    }
+
+    [Theory]
+    [InlineData(null, "UnavailableVerificationCodeSender")]
+    [InlineData("re_synthetic", "ResendVerificationCodeSender")]
+    public async Task EmailSenderFollowsConfigurationAsync(string? key, string expected)
+    {
+        await using var host = CreateHost();
+        await using var configured = host.WithWebHostBuilder(builder => builder.UseEnvironment("Development")
+            .UseSetting("Resend:ApiKey", key).UseSetting("Resend:From", "sender@example.invalid"));
+        Assert.Equal(expected, configured.Services
+            .GetRequiredService<WeCan.Application.Features.Registration.StartRegistration.IVerificationCodeSender>()
+            .GetType().Name);
+    }
+
     [Theory]
     [InlineData("valid", HttpStatusCode.NotFound)]
     [InlineData("issuer", HttpStatusCode.Unauthorized)]

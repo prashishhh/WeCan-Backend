@@ -27,9 +27,15 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentCaller, HttpCurrentCaller>();
 builder.Services.AddScoped<GetCurrentUserHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
+var resendApiKey = builder.Configuration["Resend:ApiKey"];
+if (builder.Environment.IsProduction() && !string.IsNullOrWhiteSpace(resendApiKey))
+{
+    throw new InvalidOperationException("Resend is for development only. Production email uses Amazon SES.");
+}
+
 builder.Services.AddRegistration(builder.Configuration.GetConnectionString("WeCanRegistration")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanRegistration."),
-    builder.Configuration["Registration:VerificationKey"]);
+    builder.Configuration["Registration:VerificationKey"], resendApiKey, builder.Configuration["Resend:From"]);
 builder.Services.AddScoped<StartRegistrationHandler>();
 builder.Services.AddRateLimiter(options =>
 {
