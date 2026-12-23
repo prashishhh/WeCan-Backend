@@ -324,10 +324,362 @@
         },
         "security": []
       }
+    },
+    "/api/v1/registration/personal-details": {
+      "put": {
+        "tags": [
+          "RegistrationProfile"
+        ],
+        "summary": "Save the private full name, chosen display name and birth date on the verified draft.",
+        "description": "Full name 1\u2013150 and display name 1\u201350 graphemes. Use YYYY-MM-DD. Age 18 on the UTC date is required. An underage declaration ends this attempt (age_ineligible).",
+        "operationId": "SavePersonalDetails",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePersonalDetailsRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePersonalDetailsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavePersonalDetailsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Registration": []
+          }
+        ]
+      }
+    },
+    "/api/v1/registration/username-availability": {
+      "get": {
+        "tags": [
+          "RegistrationProfile"
+        ],
+        "summary": "Check a username without reserving it. Requires saved personal details.",
+        "description": "Use 3\u201330 ASCII letters, digits, underscores or periods. No leading, trailing or consecutive periods. Reserved names are invalid.",
+        "operationId": "CheckUsernameAvailability",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckUsernameAvailabilityResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Registration": []
+          }
+        ]
+      }
+    },
+    "/api/v1/registration/username-suggestions": {
+      "post": {
+        "tags": [
+          "RegistrationProfile"
+        ],
+        "summary": "Suggest up to five available usernames from the saved full name. Send no body.",
+        "operationId": "SuggestUsernames",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestUsernamesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Registration": []
+          }
+        ]
+      }
+    },
+    "/api/v1/registration/username": {
+      "put": {
+        "tags": [
+          "RegistrationProfile"
+        ],
+        "summary": "Save an available username on the verified draft. This does not reserve the name.",
+        "description": "Same rules as username availability. A conflict returns step_required or username_unavailable.",
+        "operationId": "SaveUsername",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveUsernameRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveUsernameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveUsernameResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Registration": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "CheckUsernameAvailabilityResponse": {
+        "required": [
+          "username",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          }
+        }
+      },
       "CodeSentResponse": {
         "required": [
           "registrationId",
@@ -437,6 +789,69 @@
         },
         "additionalProperties": false
       },
+      "SavePersonalDetailsRequest": {
+        "required": [
+          "fullName",
+          "displayName",
+          "dateOfBirth"
+        ],
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SavePersonalDetailsResponse": {
+        "required": [
+          "savedStep",
+          "nextStep"
+        ],
+        "type": "object",
+        "properties": {
+          "savedStep": {
+            "type": "string"
+          },
+          "nextStep": {
+            "type": "string"
+          }
+        }
+      },
+      "SaveUsernameRequest": {
+        "required": [
+          "username"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SaveUsernameResponse": {
+        "required": [
+          "username",
+          "nextStep"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "nextStep": {
+            "type": "string"
+          }
+        }
+      },
       "StartRegistrationRequest": {
         "required": [
           "method"
@@ -460,6 +875,20 @@
           }
         },
         "additionalProperties": false
+      },
+      "SuggestUsernamesResponse": {
+        "required": [
+          "suggestions"
+        ],
+        "type": "object",
+        "properties": {
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "VerifyRegistrationOtpRequest": {
         "required": [
@@ -515,6 +944,12 @@
       }
     },
     "securitySchemes": {
+      "Registration": {
+        "type": "http",
+        "description": "Registration token from verify-otp. Valid for one draft for up to 30 minutes.",
+        "scheme": "bearer",
+        "bearerFormat": "Opaque"
+      },
       "Bearer": {
         "type": "http",
         "scheme": "bearer",
@@ -533,6 +968,9 @@
     },
     {
       "name": "Registration"
+    },
+    {
+      "name": "RegistrationProfile"
     }
   ]
 }

@@ -92,4 +92,17 @@ BEGIN
     EXCEPTION WHEN check_violation THEN NULL;
     END;
 END $$;
+-- Registration may edit draft fields only. Test the same grants used by the local API.
+SET LOCAL ROLE wecan_registration;
+DO $$
+BEGIN
+    IF has_column_privilege('wecan.users', 'password_hash', 'SELECT')
+       OR has_column_privilege('wecan.users', 'username', 'UPDATE')
+       OR has_column_privilege('wecan.pending_registrations', 'expires_at', 'UPDATE')
+       OR has_column_privilege('wecan.registration_tokens', 'expires_at', 'UPDATE')
+       OR has_table_privilege('wecan.username_holds', 'INSERT')
+       OR has_table_privilege('wecan.pending_registrations', 'DELETE') THEN
+        RAISE EXCEPTION 'Registration role has excessive privileges';
+    END IF;
+END $$;
 ROLLBACK;

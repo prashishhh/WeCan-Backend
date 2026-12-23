@@ -1,15 +1,21 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.OpenApi;
 using WeCan.Api;
+using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Users.GetCurrentUser;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.CheckUsernameAvailability;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
+using WeCan.Application.Features.Registration.SavePersonalDetails;
+using WeCan.Application.Features.Registration.SaveUsername;
 using WeCan.Application.Features.Registration.StartRegistration;
+using WeCan.Application.Features.Registration.SuggestUsernames;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure;
@@ -43,6 +49,14 @@ builder.Services.AddScoped<IdempotentSends>();
 builder.Services.AddScoped<StartRegistrationHandler>();
 builder.Services.AddScoped<VerifyRegistrationOtpHandler>();
 builder.Services.AddScoped<ResendRegistrationOtpHandler>();
+builder.Services.AddScoped<AuthenticateRegistrationHandler>();
+builder.Services.AddScoped<ICurrentRegistration, HttpCurrentRegistration>();
+builder.Services.AddScoped<SavePersonalDetailsHandler>();
+builder.Services.AddScoped<CheckUsernameAvailabilityHandler>();
+builder.Services.AddScoped<SuggestUsernamesHandler>();
+builder.Services.AddScoped<SaveUsernameHandler>();
+builder.Services.AddSingleton(_ => PartitionedRateLimiter.Create<HttpContext, string>(context =>
+    PerClientAddress(context, RateLimits.RegistrationProfilePerAddressPerHour)));
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -50,13 +64,17 @@ builder.Services.AddRateLimiter(options =>
         RateLimits.RegistrationSendPerHour));
     options.AddPolicy(RateLimits.RegistrationVerify, context => PerClientAddress(context,
         RateLimits.RegistrationVerifyPerHour));
+    options.AddPolicy(RateLimits.RegistrationProfile, context => RateLimitPartition.GetFixedWindowLimiter(
+        RegistrationAuthentication.Access(context.User)?.DraftId.ToString("D") ?? "unverified",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = RateLimits.RegistrationProfilePerMinute,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
     options.OnRejected = async (context, _) =>
     {
-        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-        {
-            context.HttpContext.Response.Headers.RetryAfter =
-                Math.Ceiling(retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
-        }
+        SetRetryAfter(context.HttpContext.Response, context.Lease);
 
         await context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>()
             .WriteAsync(new ProblemDetailsContext { HttpContext = context.HttpContext });
@@ -69,6 +87,7 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     problem.Extensions["code"] = problem.Status switch
     {
         400 => "invalid_input",
+        401 when RegistrationAuthentication.IsDraftRoute(context.HttpContext) => "verification_required",
         401 => "unauthenticated",
         403 => "forbidden",
         404 => "not_found",
@@ -84,6 +103,13 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     document.Components ??= new OpenApiComponents();
     document.Components.SecuritySchemes = new Dictionary<string, IOpenApiSecurityScheme>
     {
+        [RegistrationAuthentication.SchemeName] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "Opaque",
+            Description = "Registration token from verify-otp. Valid for one draft for up to 30 minutes."
+        },
         ["Bearer"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT" }
     };
     document.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] }];
@@ -94,12 +120,34 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     {
         operation.Security = [];
     }
+    else if (context.Description.ActionDescriptor.EndpointMetadata.OfType<IAuthorizeData>()
+        .Any(attribute => attribute.Policy == Policies.EditRegistration))
+    {
+        operation.Security = [new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference(RegistrationAuthentication.SchemeName, context.Document)] = []
+        }];
+    }
 
     return Task.CompletedTask;
 }));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddScheme<AuthenticationSchemeOptions, RegistrationAuthentication>(RegistrationAuthentication.SchemeName, _ => { })
     .AddJwtBearer(options =>
     {
+        // Keep registration credentials out of the account token validator and its diagnostics.
+        options.ForwardDefaultSelector = context => RegistrationAuthentication.IsDraftRoute(context)
+            ? RegistrationAuthentication.SchemeName : null;
+        options.Events.OnMessageReceived = context =>
+        {
+            if (context.Request.Headers.Authorization is { Count: 1 } headers
+                && headers[0] is { } value && !value.Contains('.', StringComparison.Ordinal))
+            {
+                context.NoResult();
+            }
+
+            return Task.CompletedTask;
+        };
         options.Authority = builder.Configuration["Authentication:Authority"];
         options.Audience = builder.Configuration["Authentication:Audience"];
         options.TokenValidationParameters.ValidTypes = ["at+jwt", "application/at+jwt"];
@@ -113,6 +161,10 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         "Configure an HTTPS Authentication:Authority and Authentication:Audience.")
     .ValidateOnStart();
 builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Policies.EditRegistration, policy => policy
+        .AddAuthenticationSchemes(RegistrationAuthentication.SchemeName)
+        .RequireAuthenticatedUser()
+        .RequireAssertion(context => RegistrationAuthentication.Access(context.User) is not null))
     .AddPolicy(Policies.ReadOwnProfile, policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(context => context.User.FindAll("scope")
             .Any(claim => claim.Value.Split(' ').Contains(Policies.ReadOwnProfile, StringComparer.Ordinal))))
@@ -121,11 +173,39 @@ builder.Services.AddAuthorizationBuilder()
 var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+// Unknown but well-formed bearer values require a database lookup. Bound those requests before
+// authentication, then use the verified draft ID for the tighter per-applicant limit below.
+var profileAddresses = app.Services.GetRequiredService<PartitionedRateLimiter<HttpContext>>();
+app.Use(async (context, next) =>
+{
+    if (RegistrationAuthentication.IsDraftRoute(context))
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        using var lease = profileAddresses.AttemptAcquire(context);
+        if (!lease.IsAcquired)
+        {
+            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            SetRetryAfter(context.Response, lease);
+            return;
+        }
+    }
+
+    await next(context);
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
 app.Run();
+
+static void SetRetryAfter(HttpResponse response, RateLimitLease lease)
+{
+    if (lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+    {
+        response.Headers.RetryAfter = Math.Ceiling(retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+    }
+}
 
 // Fixed hourly window per client address. Configure trusted forwarded headers before running behind a proxy.
 static RateLimitPartition<string> PerClientAddress(HttpContext context, int permitsPerHour) =>
