@@ -78,7 +78,8 @@ public sealed class SignInHandler(
         switch (check)
         {
             case PasswordCheck.Matched { Status: AccountStatus.Active } matched:
-                return await admission.AdmitAsync(matched.UserId, command.Device, replacing: null, cancellationToken);
+                return await admission.AdmitAsync(matched.UserId, command.Device, replacing: null,
+                    matched.CredentialStamp, cancellationToken);
             case PasswordCheck.Matched matched:
                 await events.RecordAsync(LoginEvents.Refused, matched.UserId, clock.GetUtcNow(), cancellationToken);
                 return new SignInResult.AccountUnavailable();

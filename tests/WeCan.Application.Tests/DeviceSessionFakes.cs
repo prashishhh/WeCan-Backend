@@ -20,6 +20,11 @@ internal static class DeviceSessionFakes
 
         public List<NewSession> Admitted { get; } = [];
         public List<(Guid User, string Token, DateTimeOffset Expires)> Selections { get; } = [];
+
+        public List<string?> SelectionStamps { get; } = [];
+
+        /// <summary>The stamp every consumed selection carries.</summary>
+        public string? OpenStamp { get; set; } = "stamp-1";
         public Dictionary<string, Guid> Open { get; } = new(StringComparer.Ordinal);
         public DateTimeOffset? RenewedUntil { get; set; }
         public bool Live { get; set; }
@@ -35,14 +40,16 @@ internal static class DeviceSessionFakes
         }
 
         public Task CreateSelectionAsync(Guid userId, string token, DateTimeOffset now, DateTimeOffset expiresAt,
-            CancellationToken cancellationToken)
+            string? credentialStamp, CancellationToken cancellationToken)
         {
             Selections.Add((userId, token, expiresAt));
+            SelectionStamps.Add(credentialStamp);
             return Task.CompletedTask;
         }
 
-        public Task<Guid?> ConsumeSelectionAsync(string token, DateTimeOffset now, CancellationToken cancellationToken) =>
-            Task.FromResult(Open.Remove(token, out var user) ? user : (Guid?)null);
+        public Task<ConsumedSelection?> ConsumeSelectionAsync(string token, DateTimeOffset now,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(Open.Remove(token, out var user) ? new ConsumedSelection(user, OpenStamp) : null);
 
         public Task<DateTimeOffset?> RenewAsync(Guid sessionId, Guid userId, DateTimeOffset now,
             CancellationToken cancellationToken) => Task.FromResult(RenewedUntil);

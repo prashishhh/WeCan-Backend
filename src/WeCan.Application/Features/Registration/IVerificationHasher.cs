@@ -12,6 +12,9 @@ public interface IVerificationHasher
     /// <summary>Returns the verifier stored in place of a registration token.</summary>
     byte[] TokenVerifier(string token);
 
+    /// <summary>Returns the verifier stored in place of a password reset token.</summary>
+    byte[] PasswordResetTokenVerifier(string token);
+
     /// <summary>Returns the verifier stored in place of an idempotency key, bound to its operation.</summary>
     byte[] IdempotencyKey(string operation, string key);
 

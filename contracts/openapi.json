@@ -1100,6 +1100,264 @@
         ]
       }
     },
+    "/api/v1/password-reset/start": {
+      "post": {
+        "tags": [
+          "PasswordReset"
+        ],
+        "summary": "Ask for a six-digit password reset code by email or WhatsApp. The response never reveals whether an account has the address or number.",
+        "description": "Send login as an email address or an international mobile number with its country code. When an active account has it as its verified contact, a code that works for ten minutes is sent to that contact in the background and earlier reset codes stop working. Every answer is the same otherwise. Codes count toward the same per-address and per-number send limits as sign-up codes: one per minute, five per hour and ten per day. A phone number gets 503 delivery_unavailable while WhatsApp is not configured.",
+        "operationId": "StartPasswordReset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPasswordResetRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPasswordResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetStartedResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/password-reset/verify-otp": {
+      "post": {
+        "tags": [
+          "PasswordReset"
+        ],
+        "summary": "Check a password reset code. A correct code returns a single-use reset token that works for ten minutes.",
+        "description": "Each code allows five wrong guesses, then stops working. A wrong code, an expired or used code and an unknown resetId all answer 400 invalid_or_expired_code. A correct code also ends any earlier reset token of the account.",
+        "operationId": "VerifyPasswordResetOtp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyPasswordResetOtpRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyPasswordResetOtpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyPasswordResetOtpResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/password-reset/complete": {
+      "post": {
+        "tags": [
+          "PasswordReset"
+        ],
+        "summary": "Set a new password with a reset token. Every device of the account is signed out, and the account\u0027s email address is told.",
+        "description": "The password follows the sign-up rules: 15 to 128 characters and not a common or leaked password. A refused password answers 400 password_too_short, password_too_long or password_blocked and the token keeps working until it expires. An unknown, used or expired token answers 400 invalid_or_expired_reset_token: start again. No session is issued; the person signs in with the new password.",
+        "operationId": "CompletePasswordReset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompletePasswordResetRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/CompletePasswordResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletePasswordResetResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/api/v1/sessions": {
       "get": {
         "tags": [
@@ -1614,6 +1872,37 @@
           }
         }
       },
+      "CompletePasswordResetRequest": {
+        "required": [
+          "resetToken",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "resetToken": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CompletePasswordResetResponse": {
+        "required": [
+          "status",
+          "nextStep"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "nextStep": {
+            "type": "string"
+          }
+        }
+      },
       "CompleteRegistrationRequest": {
         "required": [
           "password"
@@ -1727,6 +2016,48 @@
             "items": {
               "$ref": "#/components/schemas/RegistrationDocumentResponse"
             }
+          }
+        }
+      },
+      "PasswordResetStartedResponse": {
+        "required": [
+          "resetId",
+          "maskedDestination",
+          "deliveryChannel",
+          "nextStep",
+          "otpExpiresInSeconds",
+          "resendAvailableInSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "resetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maskedDestination": {
+            "type": "string"
+          },
+          "deliveryChannel": {
+            "type": "string"
+          },
+          "nextStep": {
+            "type": "string"
+          },
+          "otpExpiresInSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "resendAvailableInSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -1982,6 +2313,18 @@
           }
         }
       },
+      "StartPasswordResetRequest": {
+        "required": [
+          "login"
+        ],
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "StartRegistrationRequest": {
         "required": [
           "method"
@@ -2017,6 +2360,43 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "VerifyPasswordResetOtpRequest": {
+        "required": [
+          "resetId",
+          "otp"
+        ],
+        "type": "object",
+        "properties": {
+          "resetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "otp": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VerifyPasswordResetOtpResponse": {
+        "required": [
+          "resetToken",
+          "tokenExpiresAt",
+          "nextStep"
+        ],
+        "type": "object",
+        "properties": {
+          "resetToken": {
+            "type": "string"
+          },
+          "tokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nextStep": {
+            "type": "string"
           }
         }
       },
@@ -2105,6 +2485,9 @@
     },
     {
       "name": "RegistrationProfile"
+    },
+    {
+      "name": "PasswordReset"
     },
     {
       "name": "Sessions"

@@ -21,6 +21,7 @@ internal static class RegistrationFakes
         public byte[] DestinationKey(string lookupKey) => Encoding.UTF8.GetBytes("key:" + lookupKey);
         public byte[] CodeVerifier(Guid challengeId, string code) => Encoding.UTF8.GetBytes($"verifier:{challengeId}:{code}");
         public byte[] TokenVerifier(string token) => Encoding.UTF8.GetBytes("token:" + token);
+        public byte[] PasswordResetTokenVerifier(string token) => Encoding.UTF8.GetBytes("reset-token:" + token);
         public byte[] IdempotencyKey(string operation, string key) => Encoding.UTF8.GetBytes($"idem:{operation}:{key}");
         public byte[] RequestFingerprint(string operation, string request) =>
             Encoding.UTF8.GetBytes($"request:{operation}:{request}");
@@ -72,6 +73,14 @@ internal static class RegistrationFakes
 
         public Task<SharedLimitUsage> AcquireAsync(SharedLimit limit, string partition,
             CancellationToken cancellationToken) => Task.FromResult(new SharedLimitUsage(++count, null));
+
+        public Task ResetAsync(SharedLimit limit, string partition, CancellationToken cancellationToken)
+        {
+            Reset.Add((limit.Name, partition));
+            return Task.CompletedTask;
+        }
+
+        public List<(string Limit, string Partition)> Reset { get; } = [];
 
         public void BudgetReached(int percentage, int dailyLimit)
         {

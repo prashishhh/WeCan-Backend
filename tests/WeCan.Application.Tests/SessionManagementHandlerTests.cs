@@ -134,7 +134,7 @@ public sealed class SessionManagementHandlerTests
         var events = new Events();
 
         await DeviceSessionFakes.Admission(new DeviceSessionFakes.Sessions(), events, new RegistrationFakes.Clock(), mail)
-            .AdmitAsync(Account, Device, replacing: null, CancellationToken.None);
+            .AdmitAsync(Account, Device, replacing: null, "stamp-1", CancellationToken.None);
 
         Assert.Equal(("person@example.invalid", "iPhone", RegistrationFakes.Now), Assert.Single(mail.Sent));
         Assert.Equal([LoginEvents.Succeeded, LoginEvents.NewDeviceNotified], events.Recorded);
@@ -147,7 +147,7 @@ public sealed class SessionManagementHandlerTests
         var rejected = new DeviceSessionFakes.Mail(accepted: false);
         var events = new Events();
         var result = await DeviceSessionFakes.Admission(new DeviceSessionFakes.Sessions(), events, clock, rejected)
-            .AdmitAsync(Account, Device, replacing: null, CancellationToken.None);
+            .AdmitAsync(Account, Device, replacing: null, "stamp-1", CancellationToken.None);
         Assert.IsType<SignInResult.SignedIn>(result);
         Assert.Single(rejected.Sent);
         Assert.Equal([LoginEvents.Succeeded], events.Recorded);
@@ -156,14 +156,14 @@ public sealed class SessionManagementHandlerTests
         var withoutAddress = new DeviceAdmission(new DeviceSessionFakes.Sessions(), new Events(),
             new DeviceSessionFakes.Emails(address: null), unconfirmed, clock);
         Assert.IsType<SignInResult.SignedIn>(
-            await withoutAddress.AdmitAsync(Account, Device, replacing: null, CancellationToken.None));
+            await withoutAddress.AdmitAsync(Account, Device, replacing: null, "stamp-1", CancellationToken.None));
         Assert.Empty(unconfirmed.Sent);
 
         // At the device limit no session starts, so nothing is announced.
         var full = new DeviceSessionFakes.Mail();
         var sessions = new DeviceSessionFakes.Sessions { Outcome = new SessionAdmission.LimitReached([]) };
         await DeviceSessionFakes.Admission(sessions, new Events(), clock, full)
-            .AdmitAsync(Account, Device, replacing: null, CancellationToken.None);
+            .AdmitAsync(Account, Device, replacing: null, "stamp-1", CancellationToken.None);
         Assert.Empty(full.Sent);
     }
 }

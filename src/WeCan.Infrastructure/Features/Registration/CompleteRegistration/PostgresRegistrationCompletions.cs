@@ -247,21 +247,10 @@ internal sealed class PostgresRegistrationCompletions(
         }
 
         var codes = result.Errors.Select(error => error.Code).ToHashSet(StringComparer.Ordinal);
-        if (codes.Contains("PasswordScreeningUnavailable"))
-        {
-            throw new InvalidOperationException("Password screening is not configured.");
-        }
-
-        return codes switch
-        {
-            _ when codes.Contains("DuplicateUserName") => new CompletionOutcome.UsernameUnavailable(),
-            _ when codes.Contains("PasswordTooShort") => new CompletionOutcome.PasswordRejected(PasswordProblem.TooShort),
-            _ when codes.Contains("PasswordTooLong") => new CompletionOutcome.PasswordRejected(PasswordProblem.TooLong),
-            _ when codes.Contains("PasswordBlocked") => new CompletionOutcome.PasswordRejected(PasswordProblem.Blocked),
-            _ when codes.Contains("InvalidPasswordEncoding") =>
-                new CompletionOutcome.PasswordRejected(PasswordProblem.Malformed),
-            _ => throw new InvalidOperationException("Identity refused a validated registration.")
-        };
+        var problem = PasswordProblems.From(codes);
+        return codes.Contains("DuplicateUserName") ? new CompletionOutcome.UsernameUnavailable()
+            : problem is { } refused ? new CompletionOutcome.PasswordRejected(refused)
+            : throw new InvalidOperationException("Identity refused a validated registration.");
     }
 
     private static bool IsMissingConsent(PostgresException failure) =>

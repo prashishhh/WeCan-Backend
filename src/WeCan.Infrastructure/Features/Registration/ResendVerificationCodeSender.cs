@@ -3,14 +3,15 @@ using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
+using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Registration;
 
 namespace WeCan.Infrastructure.Features.Registration;
 
 /// <summary>
-/// Sends verification codes, welcome messages and new-device notices through the Resend email API. Intended for
-/// development only.
+/// Sends verification codes, welcome messages, new-device notices and password reset emails through the Resend email
+/// API. Intended for development only.
 /// </summary>
 /// <remarks>
 /// Each send is a single attempt with a short timeout. A failed attempt reports the code as undelivered instead of
@@ -21,7 +22,8 @@ internal sealed partial class ResendVerificationCodeSender(
     HttpClient client,
     ResendOptions options,
     ILogger<ResendVerificationCodeSender> logger,
-    TimeSpan? timeout = null) : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender
+    TimeSpan? timeout = null)
+    : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender
 {
     internal static readonly Uri Endpoint = new("https://api.resend.com/emails");
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
@@ -74,6 +76,42 @@ internal sealed partial class ResendVerificationCodeSender(
             $"<p>Your WeCan account was signed in on a new device: <strong>{deviceLabel}</strong>, on {when}.</p>"
                 + "<p>If this was you, there is nothing to do. If it was not, open the WeCan app, go to your devices "
                 + "and sign that device out.</p>");
+        return SendAsync(message, cancellationToken);
+    }
+
+    public Task<bool> SendPasswordResetCodeAsync(string email, string code, TimeSpan expiresIn,
+        CancellationToken cancellationToken)
+    {
+        var minutes = (int)expiresIn.TotalMinutes;
+        var message = new ResendMessage(
+            options.From,
+            [email],
+            "Your WeCan password reset code",
+            $"Your WeCan password reset code is {code}. It expires in {minutes} minutes.\n\n"
+                + "If you did not ask to reset your password, ignore this email: your password stays the same. "
+                + "Never share this code.",
+            $"<p>Your WeCan password reset code is</p><p style=\"font-size:24px;font-weight:bold;letter-spacing:4px\">{code}</p>"
+                + $"<p>It expires in {minutes} minutes.</p>"
+                + "<p>If you did not ask to reset your password, ignore this email: your password stays the same. "
+                + "Never share this code.</p>");
+        return SendAsync(message, cancellationToken);
+    }
+
+    public Task<bool> SendPasswordChangedAsync(string email, DateTimeOffset changedAt,
+        CancellationToken cancellationToken)
+    {
+        // Stated in UTC because the server does not know the reader's time zone.
+        var when = changedAt.UtcDateTime.ToString("d MMMM yyyy 'at' HH:mm 'UTC'", CultureInfo.InvariantCulture);
+        var message = new ResendMessage(
+            options.From,
+            [email],
+            "Your WeCan password was changed",
+            $"The password of your WeCan account was changed on {when}, and every device was signed out.\n\n"
+                + "If this was you, sign in again with the new password. If it was not, reset your password from the "
+                + "WeCan app straight away and contact WeCan support.",
+            $"<p>The password of your WeCan account was changed on {when}, and every device was signed out.</p>"
+                + "<p>If this was you, sign in again with the new password. If it was not, reset your password from "
+                + "the WeCan app straight away and contact WeCan support.</p>");
         return SendAsync(message, cancellationToken);
     }
 

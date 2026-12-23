@@ -21,3 +21,6 @@ GRANT SELECT (key_verifier, window_end), DELETE ON wecan.rate_limit_counters TO 
 -- expire. The role cannot read which device or authorization a session belonged to.
 GRANT SELECT (id, last_seen_at, expires_at, revoked_at), DELETE ON wecan.user_sessions TO wecan_cleanup;
 GRANT SELECT (id, expires_at), DELETE ON wecan.session_selections TO wecan_cleanup;
+
+-- Expired password reset tokens (step 3D). The role cannot read which account a token belonged to.
+GRANT SELECT (id, expires_at), DELETE ON wecan.password_reset_tokens TO wecan_cleanup;

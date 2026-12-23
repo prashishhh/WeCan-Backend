@@ -15,7 +15,7 @@ Every body holds only `type`, `title`, `status`, `code` and `traceId`. Never a m
 
 A 503 does not say whether a write took effect: a connection lost during commit leaves the outcome unknown. The server never retries. A client may retry reads, repeat start and resend with the same `Idempotency-Key`, and treat a 401 after retrying complete as "the account may already exist, sign in".
 
-Business 503 codes keep their meaning and carry no `Retry-After`: `delivery_unavailable` (no email provider) and `consent_unavailable` (terms not published).
+Business 503 codes keep their meaning and carry no `Retry-After`: `delivery_unavailable` (no email provider, or a phone number while WhatsApp is not configured) and `consent_unavailable` (terms not published).
 
 ## Classification
 

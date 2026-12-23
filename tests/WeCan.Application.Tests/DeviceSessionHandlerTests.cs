@@ -37,7 +37,7 @@ public sealed class DeviceSessionHandlerTests
         var events = new Events();
 
         var result = await DeviceSessionFakes.Admission(sessions, events, new RegistrationFakes.Clock())
-            .AdmitAsync(Account, Device, replacing: null, CancellationToken.None);
+            .AdmitAsync(Account, Device, replacing: null, "stamp-1", CancellationToken.None);
 
         Assert.IsType<SignInResult.SignedIn>(result);
         var admitted = Assert.Single(sessions.Admitted);
@@ -59,7 +59,7 @@ public sealed class DeviceSessionHandlerTests
         var events = new Events();
 
         var result = await DeviceSessionFakes.Admission(sessions, events, new RegistrationFakes.Clock())
-            .AdmitAsync(Account, Device, replacing: null, CancellationToken.None);
+            .AdmitAsync(Account, Device, replacing: null, "stamp-1", CancellationToken.None);
 
         var choice = Assert.IsType<SignInResult.DeviceLimitReached>(result);
         Assert.Equal(full, choice.Sessions);
@@ -75,7 +75,7 @@ public sealed class DeviceSessionHandlerTests
         var sessions = new DeviceSessionFakes.Sessions { Outcome = new SessionAdmission.AccountUnavailable() };
 
         var result = await DeviceSessionFakes.Admission(sessions, new Events(), new RegistrationFakes.Clock())
-            .AdmitAsync(Account, Device, replacing: null, CancellationToken.None);
+            .AdmitAsync(Account, Device, replacing: null, "stamp-1", CancellationToken.None);
 
         Assert.IsType<SignInResult.AccountUnavailable>(result);
     }

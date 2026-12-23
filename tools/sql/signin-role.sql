@@ -6,6 +6,8 @@
 -- never read them back.
 CREATE ROLE wecan_signin LOGIN;
 GRANT USAGE ON SCHEMA wecan TO wecan_signin;
-GRANT SELECT (id, normalized_email, email_confirmed, phone_number, phone_number_confirmed, password_hash, status)
+-- security_stamp is read with the password, so the session starts only if no password reset happened in between.
+GRANT SELECT (id, normalized_email, email_confirmed, phone_number, phone_number_confirmed, password_hash, status,
+              security_stamp)
     ON wecan.users TO wecan_signin;
 GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events TO wecan_signin;

@@ -33,12 +33,12 @@ internal sealed class PostgresPasswordCredentials(
 
     // Only a confirmed contact signs in. Both columns are unique, so at most one account matches.
     private const string ByEmail = """
-        SELECT id, password_hash, status FROM wecan.users
+        SELECT id, password_hash, status, security_stamp FROM wecan.users
         WHERE normalized_email = @name AND email_confirmed
         """;
 
     private const string ByPhone = """
-        SELECT id, password_hash, status FROM wecan.users
+        SELECT id, password_hash, status, security_stamp FROM wecan.users
         WHERE phone_number = @name AND phone_number_confirmed
         """;
 
@@ -51,6 +51,7 @@ internal sealed class PostgresPasswordCredentials(
         Guid? userId = null;
         string? hash = null;
         var status = AccountStatus.Active;
+        string? stamp = null;
         await using (var command = dataSource.CreateCommand(name.Kind == LoginNameKind.Phone ? ByPhone : ByEmail))
         {
             command.Parameters.Add(new NpgsqlParameter("name", NpgsqlDbType.Text) { Value = name.LookupKey });
@@ -60,6 +61,7 @@ internal sealed class PostgresPasswordCredentials(
                 userId = reader.GetGuid(0);
                 hash = await reader.IsDBNullAsync(1, cancellationToken) ? null : reader.GetString(1);
                 status = (AccountStatus)reader.GetInt16(2);
+                stamp = await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetString(3);
             }
         }
 
@@ -72,6 +74,6 @@ internal sealed class PostgresPasswordCredentials(
 
         return hasher.VerifyHashedPassword(account, hash, password) == PasswordVerificationResult.Failed
             ? new PasswordCheck.WrongPassword(id)
-            : new PasswordCheck.Matched(id, status);
+            : new PasswordCheck.Matched(id, status, stamp);
     }
 }

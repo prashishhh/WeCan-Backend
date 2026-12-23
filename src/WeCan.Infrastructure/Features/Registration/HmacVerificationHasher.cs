@@ -13,6 +13,8 @@ internal sealed class HmacVerificationHasher(VerificationKey key) : IVerificatio
 
     public byte[] TokenVerifier(string token) => Hash($"registration-token:{token}");
 
+    public byte[] PasswordResetTokenVerifier(string token) => Hash($"password-reset-token:{token}");
+
     public byte[] IdempotencyKey(string operation, string key) => Hash($"idempotency:{operation}:{key}");
 
     public byte[] RequestFingerprint(string operation, string request) => Hash($"request:{operation}:{request}");

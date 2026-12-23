@@ -54,4 +54,19 @@ internal sealed class PostgresSharedRateLimits(
         return new SharedLimitUsage(hits,
             hits <= limit.Permits ? null : remaining < TimeSpan.Zero ? TimeSpan.Zero : remaining);
     }
+
+    public async Task ResetAsync(SharedLimit limit, string partition, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(limit);
+        ArgumentException.ThrowIfNullOrEmpty(partition);
+
+        // Ending the window makes the next request start a new one, exactly as when a window runs out.
+        await using var command = dataSource.CreateCommand("""
+            UPDATE wecan.rate_limit_counters
+            SET window_end = greatest(statement_timestamp(), window_start + interval '1 microsecond')
+            WHERE key_verifier = @key AND window_end > statement_timestamp()
+            """);
+        command.Add("key", NpgsqlDbType.Bytea, hasher.RateLimitKey(limit.Name, partition));
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
 }

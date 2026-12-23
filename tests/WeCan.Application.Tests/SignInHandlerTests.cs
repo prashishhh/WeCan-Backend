@@ -28,6 +28,14 @@ public sealed class SignInHandlerTests
         public async Task<SharedLimitUsage> AcquireAsync(SharedLimit limit, string partition,
             CancellationToken cancellationToken) =>
             new(Counted.Count, await TryAcquireAsync(limit, partition, cancellationToken));
+
+        public Task ResetAsync(SharedLimit limit, string partition, CancellationToken cancellationToken)
+        {
+            Reset.Add((limit.Name, partition));
+            return Task.CompletedTask;
+        }
+
+        public List<(string Limit, string Partition)> Reset { get; } = [];
     }
 
     private sealed class Credentials(PasswordCheck result) : IPasswordCredentials
@@ -76,7 +84,7 @@ public sealed class SignInHandlerTests
     [Fact]
     public async Task ActiveAccountWithTheRightPasswordSignsInAsync()
     {
-        var (handler, limits, credentials, events) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active));
+        var (handler, limits, credentials, events) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active, "stamp-1"));
 
         var result = await handler.HandleAsync(Command(), CancellationToken.None);
 
@@ -95,7 +103,7 @@ public sealed class SignInHandlerTests
     [Fact]
     public async Task PhoneNumberSignsInWithItsOwnLimitAsync()
     {
-        var (handler, limits, credentials, _) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active));
+        var (handler, limits, credentials, _) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active, "stamp-1"));
 
         var result = await handler.HandleAsync(Command(" +977 984-123-4567 "), CancellationToken.None);
 
@@ -109,7 +117,7 @@ public sealed class SignInHandlerTests
     [Fact]
     public async Task PhoneLimitStopsEvenTheRightPasswordAsync()
     {
-        var (handler, limits, credentials, _) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active));
+        var (handler, limits, credentials, _) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active, "stamp-1"));
         limits.Exhausted.Add("login-phone");
 
         var result = await handler.HandleAsync(Command("+9779841234567"), CancellationToken.None);
@@ -125,7 +133,7 @@ public sealed class SignInHandlerTests
     [InlineData("person@")]
     public async Task UnusableNameChecksNothingAndCountsNoAccountAsync(string login)
     {
-        var (handler, limits, credentials, events) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active));
+        var (handler, limits, credentials, events) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active, "stamp-1"));
 
         var result = await handler.HandleAsync(Command(login), CancellationToken.None);
 
@@ -158,7 +166,7 @@ public sealed class SignInHandlerTests
     [InlineData(AccountStatus.Banned)]
     public async Task OnlyActiveAccountsSignInAsync(AccountStatus status)
     {
-        var (handler, _, _, events) = Create(new PasswordCheck.Matched(Account, status));
+        var (handler, _, _, events) = Create(new PasswordCheck.Matched(Account, status, "stamp-1"));
 
         var result = await handler.HandleAsync(Command(), CancellationToken.None);
 
@@ -169,7 +177,7 @@ public sealed class SignInHandlerTests
     [Fact]
     public async Task NetworkLimitStopsTheAttemptBeforeAnythingElseAsync()
     {
-        var (handler, limits, credentials, events) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active));
+        var (handler, limits, credentials, events) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active, "stamp-1"));
         limits.Exhausted.Add("login-address");
 
         var result = await handler.HandleAsync(Command(), CancellationToken.None);
@@ -183,7 +191,7 @@ public sealed class SignInHandlerTests
     [Fact]
     public async Task EmailLimitStopsEvenTheRightPasswordAsync()
     {
-        var (handler, limits, credentials, _) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active));
+        var (handler, limits, credentials, _) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active, "stamp-1"));
         limits.Exhausted.Add("login-email");
 
         var result = await handler.HandleAsync(Command(), CancellationToken.None);
@@ -200,7 +208,7 @@ public sealed class SignInHandlerTests
     [InlineData("person@example.com", "")]
     public async Task MalformedInputChecksNothingButCountsTheNetworkAsync(string? email, string? password)
     {
-        var (handler, limits, credentials, events) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active));
+        var (handler, limits, credentials, events) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active, "stamp-1"));
 
         var result = await handler.HandleAsync(Command(email, password), CancellationToken.None);
 
@@ -213,7 +221,7 @@ public sealed class SignInHandlerTests
     [Fact]
     public async Task OverlongPasswordIsNeverHashedAsync()
     {
-        var (handler, _, credentials, _) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active));
+        var (handler, _, credentials, _) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active, "stamp-1"));
 
         var result = await handler.HandleAsync(Command(password: new string('x', LoginLimits.MaxPasswordLength + 1)),
             CancellationToken.None);

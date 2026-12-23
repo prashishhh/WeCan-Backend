@@ -163,6 +163,8 @@ BEGIN
        OR has_column_privilege('wecan.pending_registrations', 'full_name', 'UPDATE')
        OR has_column_privilege('wecan.pending_registrations', 'expires_at', 'UPDATE')
        OR has_column_privilege('wecan.registration_tokens', 'token_verifier', 'SELECT')
+       OR has_column_privilege('wecan.password_reset_tokens', 'token_verifier', 'SELECT')
+       OR has_column_privilege('wecan.password_reset_tokens', 'user_id', 'SELECT')
        OR has_table_privilege('wecan.registration_tokens', 'INSERT')
        OR has_table_privilege('wecan.pending_registration_consents', 'INSERT')
        OR has_table_privilege('wecan.verification_challenges', 'SELECT')
@@ -193,6 +195,8 @@ BEGIN
        OR has_column_privilege('wecan.verification_challenges', 'destination_key', 'SELECT')
        OR has_column_privilege('wecan.verification_sends', 'destination_key', 'SELECT')
        OR has_column_privilege('wecan.registration_tokens', 'token_verifier', 'SELECT')
+       OR has_column_privilege('wecan.password_reset_tokens', 'token_verifier', 'SELECT')
+       OR has_column_privilege('wecan.password_reset_tokens', 'user_id', 'SELECT')
        OR has_column_privilege('wecan.user_security_events', 'event_type', 'SELECT')
        OR has_column_privilege('wecan.user_security_events', 'user_id', 'SELECT')
        OR has_table_privilege('wecan.users', 'SELECT') OR has_table_privilege('wecan.users', 'DELETE')
@@ -283,7 +287,7 @@ BEGIN
        OR NOT has_column_privilege('wecan_signin', 'wecan.users', 'phone_number_confirmed', 'SELECT')
        OR has_column_privilege('wecan_signin', 'wecan.users', 'email', 'SELECT')
        OR has_column_privilege('wecan_signin', 'wecan.users', 'username', 'SELECT')
-       OR has_column_privilege('wecan_signin', 'wecan.users', 'security_stamp', 'SELECT')
+       OR NOT has_column_privilege('wecan_signin', 'wecan.users', 'security_stamp', 'SELECT')
        OR has_any_column_privilege('wecan_signin', 'wecan.users', 'INSERT, UPDATE')
        OR has_table_privilege('wecan_signin', 'wecan.users', 'DELETE') THEN
         RAISE EXCEPTION 'wecan_signin has the wrong privileges on accounts';
@@ -342,5 +346,54 @@ BEGIN
         RAISE EXCEPTION 'A long-lived session selection was accepted';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
+END $$;
+ROLLBACK;
+
+-- Password reset role: changes only the password columns of an account, ends its codes, reset tokens and
+-- sessions, and reads no profile, password hash, token material or other account data.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF NOT has_column_privilege('wecan_password_reset', 'wecan.users', 'password_hash', 'UPDATE')
+       OR has_column_privilege('wecan_password_reset', 'wecan.users', 'password_hash', 'SELECT')
+       OR has_column_privilege('wecan_password_reset', 'wecan.users', 'security_stamp', 'SELECT')
+       OR has_column_privilege('wecan_password_reset', 'wecan.users', 'username', 'SELECT')
+       OR has_column_privilege('wecan_password_reset', 'wecan.users', 'status', 'UPDATE')
+       OR has_column_privilege('wecan_password_reset', 'wecan.users', 'email', 'UPDATE')
+       OR has_column_privilege('wecan_password_reset', 'wecan.users', 'phone_number', 'UPDATE')
+       OR has_any_column_privilege('wecan_password_reset', 'wecan.users', 'INSERT')
+       OR has_table_privilege('wecan_password_reset', 'wecan.users', 'DELETE')
+       OR has_column_privilege('wecan_password_reset', 'wecan.verification_challenges', 'pending_registration_id',
+                               'SELECT')
+       OR has_column_privilege('wecan_password_reset', 'wecan.verification_challenges', 'pending_registration_id',
+                               'INSERT')
+       OR has_column_privilege('wecan_password_reset', 'wecan.verification_challenges', 'code_verifier', 'UPDATE')
+       OR has_table_privilege('wecan_password_reset', 'wecan.verification_challenges', 'DELETE')
+       OR has_table_privilege('wecan_password_reset', 'wecan.verification_sends', 'DELETE')
+       OR has_any_column_privilege('wecan_password_reset', 'wecan.verification_sends', 'UPDATE')
+       OR has_column_privilege('wecan_password_reset', 'wecan.password_reset_tokens', 'token_verifier', 'UPDATE')
+       OR has_column_privilege('wecan_password_reset', 'wecan.password_reset_tokens', 'expires_at', 'UPDATE')
+       OR has_table_privilege('wecan_password_reset', 'wecan.password_reset_tokens', 'DELETE')
+       OR has_column_privilege('wecan_password_reset', 'wecan.user_sessions', 'device_label', 'SELECT')
+       OR has_any_column_privilege('wecan_password_reset', 'wecan.user_sessions', 'INSERT')
+       OR has_column_privilege('wecan_password_reset', 'wecan.user_sessions', 'expires_at', 'UPDATE')
+       OR has_table_privilege('wecan_password_reset', 'wecan.user_sessions', 'DELETE')
+       OR has_any_column_privilege('wecan_password_reset', 'wecan.user_security_events', 'SELECT, UPDATE')
+       OR has_column_privilege('wecan_password_reset', 'wecan.user_security_events', 'session_id', 'INSERT')
+       OR has_table_privilege('wecan_password_reset', 'wecan.user_security_events', 'DELETE') THEN
+        RAISE EXCEPTION 'wecan_password_reset has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
+      AND c.relname NOT IN ('users', 'verification_sends', 'verification_challenges', 'password_reset_tokens',
+                            'user_sessions', 'user_security_events')
+      AND (has_table_privilege('wecan_password_reset', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_password_reset', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_password_reset can reach %', other;
+    END IF;
 END $$;
 ROLLBACK;

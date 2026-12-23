@@ -34,6 +34,8 @@ internal sealed partial class SharedRateLimitAttribute(string limit) : Attribute
         {
             nameof(RateLimits.SharedSendsPerAddress) => RateLimits.SharedSendsPerAddress,
             nameof(RateLimits.SharedVerifiesPerAddress) => RateLimits.SharedVerifiesPerAddress,
+            nameof(RateLimits.SharedPasswordResetSendsPerAddress) => RateLimits.SharedPasswordResetSendsPerAddress,
+            nameof(RateLimits.SharedPasswordResetVerifiesPerAddress) => RateLimits.SharedPasswordResetVerifiesPerAddress,
             _ => throw new InvalidOperationException("Unknown shared limit.")
         },
         PerInstallation);

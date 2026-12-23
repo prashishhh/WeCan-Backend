@@ -47,7 +47,7 @@ Both limits are counted in the database, so every server shares them, and both s
 
 ## Data and logs
 
-Password checks use the `wecan_signin` role from [signin-role.sql](../../../tools/sql/signin-role.sql). It can read only an account's id, email lookup key, confirmation flag, password hash and status, and can add security events. It cannot change any account, read events back, or reach any other table. A hash in an older format still verifies but is not upgraded, because the role cannot write passwords; every hash written so far uses the current format.
+Password checks use the `wecan_signin` role from [signin-role.sql](../../../tools/sql/signin-role.sql). It can read only an account's id, email lookup key, confirmation flag, password hash, status and security stamp, and can add security events. The stamp is passed on to the session check, so a sign-in that races a [password reset](PASSWORD_RESET.md#sign-ins-that-race-a-reset) gets no session. It cannot change any account, read events back, or reach any other table. A hash in an older format still verifies but is not upgraded, because the role cannot write passwords; every hash written so far uses the current format.
 
 Each attempt records one security event with only its type, time and, when known, the account: `login.succeeded`, `login.failed`, `login.refused`, `login.limited` or `login.device_limit`. Addresses, passwords and network addresses are never recorded. Events follow the existing retention clean-up.
 

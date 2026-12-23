@@ -35,7 +35,7 @@ Refresh tokens still rotate on every use. The grace period for reusing the previ
 
 ## Concurrency
 
-Admission takes a transaction-scoped advisory lock per account (`wecan:session-admission:<account id>`), checks the account is active, optionally signs out the chosen device, counts live sessions and inserts the new one. Two devices signing in at the same moment are therefore admitted one after the other; a test signs in six browsers at once against an account with three sessions and checks exactly two get in.
+Admission takes a transaction-scoped advisory lock per account (`wecan:session-admission:<account id>`), checks the account is active and its security stamp is the one read with the password (so a sign-in checked before a [password reset](PASSWORD_RESET.md#sign-ins-that-race-a-reset) cannot start a session after it), optionally signs out the chosen device, counts live sessions and inserts the new one. Two devices signing in at the same moment are therefore admitted one after the other; a test signs in six browsers at once against an account with three sessions and checks exactly two get in.
 
 The authorization is created before the transaction, because OpenIddict uses its own connection. When admission is refused, that unused authorization is revoked straight away. A replaced device's tokens are revoked after the commit; if that step fails, its refresh still fails because the session row is already signed out.
 
@@ -43,7 +43,7 @@ The authorization is created before the transaction, because OpenIddict uses its
 
 Migration `012_device_sessions.sql` adds `authorization_id` and `device_label` to `user_sessions`, makes `device_key` optional until devices are bound to an app installation key (an ADR 0003 release blocker), and adds `session_selections`.
 
-The `wecan_sessions` role from [sessions-role.sql](../../../tools/sql/sessions-role.sql) can read only account ids and statuses and authorization ids and statuses, manage sessions and selections, and add security events. It cannot read passwords, email addresses or tokens, delete sessions, or change who a session belongs to or when it expires. `registration_checks.sql` verifies this on every test run.
+The `wecan_sessions` role from [sessions-role.sql](../../../tools/sql/sessions-role.sql) can read only account ids, statuses and security stamps (compared, never changed) and authorization ids and statuses, manage sessions and selections, and add security events. It cannot read passwords, email addresses or tokens, delete sessions, or change who a session belongs to or when it expires. `registration_checks.sql` verifies this on every test run.
 
 An hourly job (when `RegistrationCleanup:Enabled` is on) deletes sessions that ended more than 30 days ago, expired choices, and OpenIddict tokens and authorizations past their use. It runs as `wecan_cleanup`, which gains only the columns it needs.
 
