@@ -41,10 +41,10 @@ internal static class SignInPageView
     /// </param>
     /// <param name="antiforgeryField">The anti-forgery form field name.</param>
     /// <param name="antiforgeryToken">The anti-forgery request token.</param>
-    /// <param name="email">The address to fill in, or null.</param>
+    /// <param name="login">The email address or phone number to fill in, or null.</param>
     /// <param name="message">A message for the person, or null.</param>
     public static string Render(string action, IEnumerable<KeyValuePair<string, string>> parameters,
-        string antiforgeryField, string antiforgeryToken, string? email, string? message)
+        string antiforgeryField, string antiforgeryToken, string? login, string? message)
     {
         var html = HtmlEncoder.Default;
         var page = Start(html, "Sign in to WeCan", message);
@@ -55,12 +55,14 @@ internal static class SignInPageView
         }
 
         Hidden(page, html, antiforgeryField, antiforgeryToken);
-        page.Append("<label for=\"email\">Email</label>\n")
-            .Append("<input id=\"email\" name=\"email\" type=\"email\" autocomplete=\"username\" required maxlength=\"254\"")
-            .Append(email is null ? " autofocus" : $" value=\"{html.Encode(email)}\"").Append(">\n")
+        // A plain text field, because a phone number is not an email address. The hint asks for the country code.
+        page.Append("<label for=\"login\">Email or phone number</label>\n")
+            .Append("<input id=\"login\" name=\"login\" type=\"text\" autocomplete=\"username\" autocapitalize=\"none\"")
+            .Append(" spellcheck=\"false\" required maxlength=\"254\" placeholder=\"you@example.com or +977 98…\"")
+            .Append(login is null ? " autofocus" : $" value=\"{html.Encode(login)}\"").Append(">\n")
             .Append("<label for=\"password\">Password</label>\n")
             .Append("<input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required maxlength=\"256\"")
-            .Append(email is null ? string.Empty : " autofocus").Append(">\n")
+            .Append(login is null ? string.Empty : " autofocus").Append(">\n")
             .Append("<button type=\"submit\">Sign in</button>\n");
         return End(page);
     }

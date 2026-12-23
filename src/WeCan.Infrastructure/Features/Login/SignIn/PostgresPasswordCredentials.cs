@@ -16,7 +16,7 @@ namespace WeCan.Infrastructure.Features.Login.SignIn;
 /// <remarks>
 /// <para>
 /// When no account or no password exists, the submitted password is checked against a fixed hash of a random value,
-/// so every answer costs one full hash and the timing does not reveal which addresses have accounts.
+/// so every answer costs one full hash and the timing does not reveal which addresses or numbers have accounts.
 /// </para>
 /// <para>
 /// A hash in an older format still verifies, but it is not upgraded here, because the role cannot write passwords.
@@ -31,21 +31,29 @@ internal sealed class PostgresPasswordCredentials(
     private static readonly Lazy<string> Decoy = new(() => new PasswordHasher<Account>()
         .HashPassword(Account.ForPasswordCheck(Guid.Empty), Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))));
 
-    public async Task<PasswordCheck> CheckAsync(string emailLookupKey, string password,
-        CancellationToken cancellationToken)
+    // Only a confirmed contact signs in. Both columns are unique, so at most one account matches.
+    private const string ByEmail = """
+        SELECT id, password_hash, status FROM wecan.users
+        WHERE normalized_email = @name AND email_confirmed
+        """;
+
+    private const string ByPhone = """
+        SELECT id, password_hash, status FROM wecan.users
+        WHERE phone_number = @name AND phone_number_confirmed
+        """;
+
+    public async Task<PasswordCheck> CheckAsync(LoginName name, string password, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrEmpty(emailLookupKey);
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentException.ThrowIfNullOrEmpty(name.LookupKey);
         ArgumentException.ThrowIfNullOrEmpty(password);
 
         Guid? userId = null;
         string? hash = null;
         var status = AccountStatus.Active;
-        await using (var command = dataSource.CreateCommand("""
-            SELECT id, password_hash, status FROM wecan.users
-            WHERE normalized_email = @email AND email_confirmed
-            """))
+        await using (var command = dataSource.CreateCommand(name.Kind == LoginNameKind.Phone ? ByPhone : ByEmail))
         {
-            command.Parameters.Add(new NpgsqlParameter("email", NpgsqlDbType.Varchar) { Value = emailLookupKey });
+            command.Parameters.Add(new NpgsqlParameter("name", NpgsqlDbType.Text) { Value = name.LookupKey });
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
             {

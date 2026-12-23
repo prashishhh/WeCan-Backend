@@ -8,9 +8,9 @@ namespace WeCan.Api.Features.Login.SignIn;
 /// </summary>
 public sealed class SignInForm
 {
-    /// <summary>The account's verified email address.</summary>
-    [FromForm(Name = "email")]
-    public string? Email { get; init; }
+    /// <summary>The account's verified email address or phone number, as typed.</summary>
+    [FromForm(Name = "login")]
+    public string? Login { get; init; }
 
     /// <summary>The account password. Never logged, stored or written back into the page.</summary>
     [FromForm(Name = "password")]

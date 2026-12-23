@@ -14,7 +14,7 @@ public sealed class GetSignInPageTests
         using var browser = TokenServerHost.Client(host);
 
         using var response = await browser.GetAsync(TokenServerHost.AuthorizeUri(
-            ("login_hint", " Person@Example.COM "), ("password", "planted"), ("email", "planted")));
+            ("login_hint", " Person@Example.COM "), ("password", "planted"), ("login", "planted")));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
@@ -29,7 +29,9 @@ public sealed class GetSignInPageTests
         Assert.Equal(TokenServerHost.Challenge, hidden["code_challenge"]);
         Assert.Equal("state-1", hidden["state"]);
         Assert.False(hidden.ContainsKey("password"));
-        Assert.False(hidden.ContainsKey("email"));
+        Assert.False(hidden.ContainsKey("login"));
+        Assert.Contains("<label for=\"login\">Email or phone number</label>", html, StringComparison.Ordinal);
+        Assert.Contains("type=\"text\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("planted", html, StringComparison.Ordinal);
         Assert.False(string.IsNullOrEmpty(hidden["__RequestVerificationToken"]));
 

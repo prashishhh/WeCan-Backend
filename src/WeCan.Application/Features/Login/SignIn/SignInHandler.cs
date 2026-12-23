@@ -1,24 +1,25 @@
 using WeCan.Application.Features.Login.Sessions;
+using WeCan.Application.Features.Registration;
 using WeCan.Application.RateLimiting;
 using WeCan.Domain.Features.Login;
-using WeCan.Domain.Features.Registration;
 using WeCan.Domain.Features.Users;
 
 namespace WeCan.Application.Features.Login.SignIn;
 
 /// <summary>
-/// Checks an email address and password for the sign-in page and, when they are right, starts a device session.
+/// Checks an email address or phone number and a password for the sign-in page and, when they are right, starts a
+/// device session.
 /// The page then issues an authorization code for that session; this operation never issues tokens itself.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The network limit is counted first, then the email limit, and only then is the password checked, so a refused
-/// attempt costs no password hashing. Both limits count every attempt, whether or not an account exists, so being
-/// limited reveals nothing about the address.
+/// The network limit is counted first, then the limit for the email address or phone number, and only then is the
+/// password checked, so a refused attempt costs no password hashing. The limits count every attempt, whether or not
+/// an account exists, so being limited reveals nothing about the address or number.
 /// </para>
 /// <para>
-/// An unknown address, an address without a password and a wrong password give the same answer and take about the
-/// same time. Only after a correct password does the answer say that the account cannot sign in.
+/// An unknown address or number, one without a password and a wrong password give the same answer and take about
+/// the same time. Only after a correct password does the answer say that the account cannot sign in.
 /// </para>
 /// <para>
 /// With five devices already signed in, no session starts. The person gets a single-use token to choose a device to
@@ -28,6 +29,7 @@ namespace WeCan.Application.Features.Login.SignIn;
 public sealed class SignInHandler(
     ISharedRateLimits limits,
     IPasswordCredentials credentials,
+    IPhoneNumberParser phoneNumbers,
     ILoginEvents events,
     DeviceAdmission admission,
     TimeProvider clock)
@@ -39,6 +41,10 @@ public sealed class SignInHandler(
     /// <summary>Attempts per email address, shared by every server.</summary>
     public static readonly SharedLimit PerEmail =
         new("login-email", LoginLimits.AttemptsPerEmail, LoginLimits.Window);
+
+    /// <summary>Attempts per phone number, shared by every server. Every spelling of a number shares one count.</summary>
+    public static readonly SharedLimit PerPhone =
+        new("login-phone", LoginLimits.AttemptsPerPhone, LoginLimits.Window);
 
     /// <summary>Runs the operation.</summary>
     public async Task<SignInResult> HandleAsync(SignInCommand command, CancellationToken cancellationToken)
@@ -53,8 +59,8 @@ public sealed class SignInHandler(
             return await LimitedAsync(addressWait, cancellationToken);
         }
 
-        var email = EmailDestination.TryCreate(command.Email);
-        if (email is null || string.IsNullOrEmpty(command.Password)
+        var name = LoginName.Parse(command.Login, phoneNumbers);
+        if (name is null || string.IsNullOrEmpty(command.Password)
             || command.Password.Length > LoginLimits.MaxPasswordLength)
         {
             // Nothing identifies an account, so nothing is counted against one. The network limit still applies.
@@ -62,12 +68,13 @@ public sealed class SignInHandler(
             return new SignInResult.InvalidCredentials();
         }
 
-        if (await limits.TryAcquireAsync(PerEmail, email.LookupKey, cancellationToken) is { } emailWait)
+        var perName = name.Kind == LoginNameKind.Phone ? PerPhone : PerEmail;
+        if (await limits.TryAcquireAsync(perName, name.LookupKey, cancellationToken) is { } nameWait)
         {
-            return await LimitedAsync(emailWait, cancellationToken);
+            return await LimitedAsync(nameWait, cancellationToken);
         }
 
-        var check = await credentials.CheckAsync(email.LookupKey, command.Password, cancellationToken);
+        var check = await credentials.CheckAsync(name, command.Password, cancellationToken);
         switch (check)
         {
             case PasswordCheck.Matched { Status: AccountStatus.Active } matched:

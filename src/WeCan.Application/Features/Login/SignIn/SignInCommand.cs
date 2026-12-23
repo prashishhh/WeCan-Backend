@@ -1,11 +1,11 @@
 namespace WeCan.Application.Features.Login.SignIn;
 
 /// <summary>A password sign-in attempt from the sign-in page.</summary>
-/// <param name="Email">The submitted email address, as typed.</param>
+/// <param name="Login">The submitted email address or phone number, as typed.</param>
 /// <param name="Password">The submitted password. Never stored, logged or returned.</param>
 /// <param name="ClientAddress">The caller's network address, used only as a rate-limit partition.</param>
 /// <param name="Device">The app client, its granted scopes and the device kind, for the session.</param>
-public sealed record SignInCommand(string? Email, string? Password, string ClientAddress, SignInDevice Device);
+public sealed record SignInCommand(string? Login, string? Password, string ClientAddress, SignInDevice Device);
 
 /// <summary>What the new session is for, taken from the validated authorization request.</summary>
 /// <param name="ClientId">The app client.</param>

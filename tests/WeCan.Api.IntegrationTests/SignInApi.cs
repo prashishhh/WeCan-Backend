@@ -42,6 +42,28 @@ internal sealed partial class SignInApi : IAsyncDisposable
         return (email, await Registration.ScalarAsync<Guid>("SELECT id FROM wecan.users WHERE username = $1", username));
     }
 
+    /// <summary>
+    /// Registers an account by phone with <see cref="StrongPassword"/> and returns its E.164 number and identifier.
+    /// </summary>
+    public async Task<(string Phone, Guid UserId)> RegisterByPhoneAsync()
+    {
+        using var client = Registration.Host.CreateClient();
+        var phone = RegistrationApi.NewPhone();
+        var username = NewUsername();
+        await RegistrationProfileApi.AuthenticateByPhoneAsync(Registration, client, phone);
+        using var details = await RegistrationProfileApi.PutAsync(client, RegistrationProfileApi.Details, AdultDetails);
+        Assert.Equal(HttpStatusCode.OK, details.StatusCode);
+        using var selection = await RegistrationProfileApi.PutAsync(client, RegistrationProfileApi.Selection,
+            new JsonObject { ["username"] = username }.ToJsonString());
+        Assert.Equal(HttpStatusCode.OK, selection.StatusCode);
+        using var consents = await RegistrationProfileApi.PutAsync(client, Consents,
+            RequiredDecisions(await DocumentsAsync(client)));
+        Assert.Equal(HttpStatusCode.OK, consents.StatusCode);
+        using var created = await CompleteAsync(client);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        return (phone, await Registration.ScalarAsync<Guid>("SELECT id FROM wecan.users WHERE username = $1", username));
+    }
+
     /// <summary>Opens the sign-in page and returns its hidden fields, anti-forgery token included.</summary>
     public static async Task<List<KeyValuePair<string, string>>> OpenAsync(HttpClient browser,
         params (string Name, string? Value)[] changes)
@@ -51,14 +73,14 @@ internal sealed partial class SignInApi : IAsyncDisposable
         return HiddenFields(await page.Content.ReadAsStringAsync());
     }
 
-    /// <summary>Posts the form with the given hidden fields, address and password.</summary>
+    /// <summary>Posts the form with the given hidden fields, email address or phone number, and password.</summary>
     public static Task<HttpResponseMessage> SubmitAsync(HttpClient browser,
-        IEnumerable<KeyValuePair<string, string>> hidden, string? email, string? password)
+        IEnumerable<KeyValuePair<string, string>> hidden, string? login, string? password)
     {
         var fields = hidden.ToList();
-        if (email is not null)
+        if (login is not null)
         {
-            fields.Add(new("email", email));
+            fields.Add(new("login", login));
         }
 
         if (password is not null)

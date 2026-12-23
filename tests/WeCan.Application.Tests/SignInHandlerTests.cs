@@ -34,9 +34,12 @@ public sealed class SignInHandlerTests
     {
         public List<(string Key, string Password)> Checked { get; } = [];
 
-        public Task<PasswordCheck> CheckAsync(string emailLookupKey, string password, CancellationToken cancellationToken)
+        public List<LoginNameKind> Kinds { get; } = [];
+
+        public Task<PasswordCheck> CheckAsync(LoginName name, string password, CancellationToken cancellationToken)
         {
-            Checked.Add((emailLookupKey, password));
+            Checked.Add((name.LookupKey, password));
+            Kinds.Add(name.Kind);
             return Task.FromResult(result);
         }
     }
@@ -62,7 +65,7 @@ public sealed class SignInHandlerTests
         var credentials = new Credentials(check);
         var events = new Events();
         var clock = new RegistrationFakes.Clock();
-        return (new SignInHandler(limits, credentials, events,
+        return (new SignInHandler(limits, credentials, new RegistrationFakes.PhoneNumbers(), events,
             DeviceSessionFakes.Admission(sessions ?? new DeviceSessionFakes.Sessions(), events, clock), clock), limits,
             credentials, events);
     }
@@ -83,9 +86,53 @@ public sealed class SignInHandlerTests
         Assert.Equal(DeviceSessionFakes.AuthorizationId, signedIn.AuthorizationId);
         // The lookup key is the same for every spelling of the address.
         Assert.Equal(("PERSON@EXAMPLE.COM", Password), Assert.Single(credentials.Checked));
+        Assert.Equal(LoginNameKind.Email, Assert.Single(credentials.Kinds));
         Assert.Equal([("login-address", Address), ("login-email", "PERSON@EXAMPLE.COM")], limits.Counted);
         Assert.Equal([(LoginEvents.Succeeded, (Guid?)Account, RegistrationFakes.Now),
             (LoginEvents.NewDeviceNotified, Account, RegistrationFakes.Now)], events.Recorded);
+    }
+
+    [Fact]
+    public async Task PhoneNumberSignsInWithItsOwnLimitAsync()
+    {
+        var (handler, limits, credentials, _) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active));
+
+        var result = await handler.HandleAsync(Command(" +977 984-123-4567 "), CancellationToken.None);
+
+        Assert.IsType<SignInResult.SignedIn>(result);
+        // Every spelling of the number is one lookup key and one count.
+        Assert.Equal(("+9779841234567", Password), Assert.Single(credentials.Checked));
+        Assert.Equal(LoginNameKind.Phone, Assert.Single(credentials.Kinds));
+        Assert.Equal([("login-address", Address), ("login-phone", "+9779841234567")], limits.Counted);
+    }
+
+    [Fact]
+    public async Task PhoneLimitStopsEvenTheRightPasswordAsync()
+    {
+        var (handler, limits, credentials, _) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active));
+        limits.Exhausted.Add("login-phone");
+
+        var result = await handler.HandleAsync(Command("+9779841234567"), CancellationToken.None);
+
+        Assert.IsType<SignInResult.Limited>(result);
+        Assert.Empty(credentials.Checked);
+    }
+
+    [Theory]
+    [InlineData("9841234567")]
+    [InlineData("+1 201 555 0123")]
+    [InlineData("person")]
+    [InlineData("person@")]
+    public async Task UnusableNameChecksNothingAndCountsNoAccountAsync(string login)
+    {
+        var (handler, limits, credentials, events) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active));
+
+        var result = await handler.HandleAsync(Command(login), CancellationToken.None);
+
+        Assert.IsType<SignInResult.InvalidCredentials>(result);
+        Assert.Empty(credentials.Checked);
+        Assert.Equal([("login-address", Address)], limits.Counted);
+        Assert.Equal((LoginEvents.Failed, (Guid?)null, RegistrationFakes.Now), Assert.Single(events.Recorded));
     }
 
     [Theory]
@@ -180,16 +227,21 @@ public sealed class SignInHandlerTests
     {
         Assert.Equal(new SharedLimit("login-address", 20, TimeSpan.FromMinutes(15)), SignInHandler.PerAddress);
         Assert.Equal(new SharedLimit("login-email", 10, TimeSpan.FromMinutes(15)), SignInHandler.PerEmail);
+        Assert.Equal(new SharedLimit("login-phone", 10, TimeSpan.FromMinutes(15)), SignInHandler.PerPhone);
     }
 
     [Theory]
     [InlineData(" Person@Example.COM ", "Person@example.com")]
+    [InlineData("+977 984-123-4567", "+9779841234567")]
     [InlineData("not-an-address", null)]
+    [InlineData("9841234567", null)]
+    [InlineData("person@", null)]
     [InlineData(null, null)]
     public async Task SignInPageFillsInOnlyAWellFormedHintAsync(string? hint, string? expected)
     {
-        var page = await new GetSignInPageHandler().HandleAsync(new GetSignInPageQuery(hint), CancellationToken.None);
+        var page = await new GetSignInPageHandler(new RegistrationFakes.PhoneNumbers())
+            .HandleAsync(new GetSignInPageQuery(hint), CancellationToken.None);
 
-        Assert.Equal(expected, page.Email);
+        Assert.Equal(expected, page.Login);
     }
 }

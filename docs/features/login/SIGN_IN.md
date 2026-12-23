@@ -1,12 +1,12 @@
 # Login 2B — sign-in page
 
-Step 2B lets a registered person sign in to the app with their email address and password, as decided in [ADR 0003](../../decisions/0003-token-issuance.md). It builds on the [token server](TOKEN_SERVER.md) from step 2A. Devices, the five-device limit and the 90-day limit are added by [step 2C](SESSIONS.md). Since [step 2D](ACCOUNT_TOKENS.md) the access tokens issued here work on `/api/v1/users/me`.
+Step 2B lets a registered person sign in to the app with their email address and password (since [step 3C](PHONE_SIGN_IN.md) also with a verified phone number), as decided in [ADR 0003](../../decisions/0003-token-issuance.md). It builds on the [token server](TOKEN_SERVER.md) from step 2A. Devices, the five-device limit and the 90-day limit are added by [step 2C](SESSIONS.md). Since [step 2D](ACCOUNT_TOKENS.md) the access tokens issued here work on `/api/v1/users/me`.
 
 ## How the app signs in
 
 1. The app creates a random PKCE verifier and opens the system browser (ASWebAuthenticationSession on iOS, Custom Tabs on Android) at `/connect/authorize` with `client_id=wecan-app`, its return address, `response_type=code`, `scope=profile:read offline_access`, a random `state`, and the verifier's S256 challenge. It may add `login_hint` with the address the person just registered.
 2. The token server checks the request. A valid one gets the sign-in page; anything else is refused without showing it.
-3. The person enters their email and password. On success the browser goes back to the app's return address with a single-use code and the same `state`.
+3. The person enters their email address or phone number and password. On success the browser goes back to the app's return address with a single-use code and the same `state`.
 4. The app sends the code and its verifier to `/connect/token` and receives a 15-minute access token and a refresh token.
 
 The app never sees the password, and the page never sees the tokens.
