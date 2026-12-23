@@ -14,6 +14,7 @@ using WeCan.Application.Features.Login.ExternalSignIn;
 using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignIn;
+using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Login.StartPasswordReset;
 using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
 using WeCan.Application.Features.Registration;
@@ -32,6 +33,7 @@ using WeCan.Infrastructure.Features.Login.ExternalSignIn;
 using WeCan.Infrastructure.Features.Login.PasswordReset;
 using WeCan.Infrastructure.Features.Login.Sessions;
 using WeCan.Infrastructure.Features.Login.SignIn;
+using WeCan.Infrastructure.Features.Login.SignInMethods;
 using WeCan.Infrastructure.Features.Registration;
 using WeCan.Infrastructure.Features.Registration.Cleanup;
 using WeCan.Infrastructure.Features.Registration.CompleteRegistration;
@@ -63,6 +65,7 @@ public static class DependencyInjection
     internal const string SessionsDatabase = "sessions";
     internal const string PasswordResetDatabase = "password-reset";
     internal const string ExternalSignInDatabase = "external-sign-in";
+    internal const string ProviderLinksDatabase = "provider-links";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -136,6 +139,8 @@ public static class DependencyInjection
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
             services.AddSingleton<IPasswordResetEmailSender>(provider =>
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<ISignInMethodEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
         }
         else
         {
@@ -156,6 +161,8 @@ public static class DependencyInjection
             services.AddSingleton<INewDeviceEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
             services.AddSingleton<IPasswordResetEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<ISignInMethodEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
         }
 
@@ -284,6 +291,21 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers the linking and unlinking of Google and Apple identities with their own database role, which may end
+    /// link offers, add, list and remove an account's provider links, and read only the status and address of
+    /// accounts and the sign-in time of sessions. It cannot read passwords or create accounts. Offers are created by
+    /// the external sign-in role, registered in <see cref="AddExternalSignIn"/>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the provider links database role.</param>
+    public static IServiceCollection AddProviderLinks(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(ProviderLinksDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        return services.AddScoped<IProviderLinks, PostgresProviderLinks>();
+    }
+
+    /// <summary>
     /// Registers password reset with its own database role, which counts sends and stores codes for a contact,
     /// finds the active account with that confirmed contact, changes only its password columns and ends its reset
     /// tokens, codes and device sessions. Requires <see cref="AddTokenServer"/>, <see cref="AddDeviceSessions"/>,
@@ -373,7 +395,7 @@ public static class DependencyInjection
                         options.CodeChallengeMethods.Add(OpenIddictConstants.CodeChallengeMethods.Sha256);
                     })
                     .RegisterScopes(OpenIddictConstants.Scopes.OfflineAccess, TokenServerSettings.ProfileReadScope,
-                        TokenServerSettings.ManageSessionsScope)
+                        TokenServerSettings.ManageSessionsScope, TokenServerSettings.ManageSignInMethodsScope)
                     .SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
                     .SetRefreshTokenLifetime(TimeSpan.FromDays(30))
                     // A used refresh token still works for 30 seconds, so a response lost on a mobile network does
@@ -462,6 +484,7 @@ public static class DependencyInjection
         services.AddScoped<IExternalSignInTickets, PostgresExternalSignInTickets>();
         services.AddScoped<IExternalAccounts, PostgresExternalAccounts>();
         services.AddScoped<IRegistrationHandoffs, PostgresRegistrationHandoffs>();
+        services.AddScoped<IProviderLinkOffers, PostgresProviderLinkOffers>();
 
         services.AddOpenIddict().AddClient(client =>
         {

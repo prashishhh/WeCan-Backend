@@ -22,15 +22,18 @@ using WeCan.Application.Features.Login.CompletePasswordReset;
 using WeCan.Application.Features.Login.ExternalSignIn;
 using WeCan.Application.Features.Login.GetSignInPage;
 using WeCan.Application.Features.Login.ListSessions;
+using WeCan.Application.Features.Login.ListSignInMethods;
 using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.RenewSession;
 using WeCan.Application.Features.Login.ReplaceDevice;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignIn;
+using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Login.SignOutCurrentSession;
 using WeCan.Application.Features.Login.SignOutOtherSessions;
 using WeCan.Application.Features.Login.SignOutSession;
 using WeCan.Application.Features.Login.StartPasswordReset;
+using WeCan.Application.Features.Login.UnlinkSignInMethod;
 using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.CheckUsernameAvailability;
@@ -123,6 +126,13 @@ if (tokenServer)
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanSignIn."));
     builder.Services.AddScoped<GetSignInPageHandler>();
     builder.Services.AddScoped<SignInHandler>();
+    // Linking a provider to an existing account, listing and removing links run on their own database role.
+    builder.Services.AddProviderLinks(builder.Configuration.GetConnectionString("WeCanProviderLinks") is { Length: > 0 } links
+        ? links
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanProviderLinks."));
+    builder.Services.AddScoped<SignInMethodNotices>();
+    builder.Services.AddScoped<ListSignInMethodsHandler>();
+    builder.Services.AddScoped<UnlinkSignInMethodHandler>();
     // Each signed-in device gets a session under the five-device limit, checked again on every code and refresh.
     builder.Services.AddDeviceSessions(builder.Configuration.GetConnectionString("WeCanSessions") is { Length: > 0 } sessions
         ? sessions
@@ -362,6 +372,8 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAssertion(context => HasScope(context.User, Policies.ReadOwnProfile)))
     .AddPolicy(Policies.ManageOwnSessions, policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(context => HasScope(context.User, Policies.ManageOwnSessions)))
+    .AddPolicy(Policies.ManageOwnSignInMethods, policy => policy.RequireAuthenticatedUser()
+        .RequireAssertion(context => HasScope(context.User, Policies.ManageOwnSignInMethods)))
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 var app = builder.Build();

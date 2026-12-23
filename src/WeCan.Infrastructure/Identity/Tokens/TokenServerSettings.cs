@@ -28,6 +28,12 @@ internal sealed class TokenServerSettings
     /// </summary>
     public const string ManageSessionsScope = "sessions:manage";
 
+    /// <summary>
+    /// Scope allowing the caller to see and remove the Google and Apple sign-ins linked to their own account. Matches
+    /// the API policy name <c>Policies.ManageOwnSignInMethods</c>, which a test keeps in step.
+    /// </summary>
+    public const string ManageSignInMethodsScope = "sign-in-methods:manage";
+
     // RSA keys shorter than this are refused. 3072 bits gives security beyond 2030 per NIST SP 800-57.
     private const int MinimumKeyBits = 3072;
 

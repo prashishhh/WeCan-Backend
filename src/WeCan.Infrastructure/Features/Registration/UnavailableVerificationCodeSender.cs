@@ -1,13 +1,18 @@
 using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
+using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration;
 
 namespace WeCan.Infrastructure.Features.Registration;
 
 /// <summary>Default until an email provider adapter is configured. Sends nothing.</summary>
 internal sealed class UnavailableVerificationCodeSender
-    : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender
+    : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
+        ISignInMethodEmailSender
 {
+    public Task<bool> SendSignInMethodChangedAsync(string email, string providerName, bool linked,
+        DateTimeOffset changedAt, CancellationToken cancellationToken) => Task.FromResult(false);
+
     public Task<bool> SendPasswordResetCodeAsync(string email, string code, TimeSpan expiresIn,
         CancellationToken cancellationToken) => Task.FromResult(false);
 

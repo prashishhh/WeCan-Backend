@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using System.Globalization;
 using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
+using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration;
 
 namespace WeCan.Infrastructure.Features.Registration;
@@ -23,7 +24,8 @@ internal sealed partial class ResendVerificationCodeSender(
     ResendOptions options,
     ILogger<ResendVerificationCodeSender> logger,
     TimeSpan? timeout = null)
-    : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender
+    : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
+        ISignInMethodEmailSender
 {
     internal static readonly Uri Endpoint = new("https://api.resend.com/emails");
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
@@ -112,6 +114,38 @@ internal sealed partial class ResendVerificationCodeSender(
             $"<p>The password of your WeCan account was changed on {when}, and every device was signed out.</p>"
                 + "<p>If this was you, sign in again with the new password. If it was not, reset your password from "
                 + "the WeCan app straight away and contact WeCan support.</p>");
+        return SendAsync(message, cancellationToken);
+    }
+
+    public Task<bool> SendSignInMethodChangedAsync(string email, string providerName, bool linked,
+        DateTimeOffset changedAt, CancellationToken cancellationToken)
+    {
+        // The provider name is Google or Apple, never input, so it needs no HTML escaping. Stated in UTC because the
+        // server does not know the reader's time zone.
+        var when = changedAt.UtcDateTime.ToString("d MMMM yyyy 'at' HH:mm 'UTC'", CultureInfo.InvariantCulture);
+        var message = linked
+            ? new ResendMessage(
+                options.From,
+                [email],
+                $"{providerName} was linked to your WeCan account",
+                $"{providerName} sign-in was linked to your WeCan account on {when}, after your password was entered. "
+                    + $"You can now sign in with {providerName} too.\n\n"
+                    + "If this was not you, change your password from the WeCan app straight away, remove "
+                    + $"{providerName} under sign-in methods, and contact WeCan support.",
+                $"<p><strong>{providerName}</strong> sign-in was linked to your WeCan account on {when}, after your "
+                    + $"password was entered. You can now sign in with {providerName} too.</p>"
+                    + "<p>If this was not you, change your password from the WeCan app straight away, remove "
+                    + $"{providerName} under sign-in methods, and contact WeCan support.</p>")
+            : new ResendMessage(
+                options.From,
+                [email],
+                $"{providerName} was removed from your WeCan account",
+                $"{providerName} sign-in was removed from your WeCan account on {when}. Your devices stay signed in.\n\n"
+                    + "If this was not you, open the WeCan app, sign out your other devices and contact WeCan support.",
+                $"<p><strong>{providerName}</strong> sign-in was removed from your WeCan account on {when}. Your "
+                    + "devices stay signed in.</p>"
+                    + "<p>If this was not you, open the WeCan app, sign out your other devices and contact WeCan "
+                    + "support.</p>");
         return SendAsync(message, cancellationToken);
     }
 

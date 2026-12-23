@@ -38,4 +38,4 @@ With nothing configured, no forwarded header is believed at all, not even from l
 
 Apply [010](../../../src/WeCan.Infrastructure/Migrations/010_shared_rate_limits.sql) after 009, create `wecan_limits` with [limits-role.sql](../../../tools/sql/limits-role.sql), add the new cleanup grant from [cleanup-role.sql](../../../tools/sql/cleanup-role.sql), and set `ConnectionStrings:WeCanLimits`. The API refuses to start without it. All servers must use the same `Registration:VerificationKey`, which they already need for codes and tokens.
 
-Each server now opens up to six small connection pools, one per database role. Set `Maximum Pool Size` in each connection string so the total across all servers stays below the database's `max_connections`.
+Each server opens one small connection pool per database role, twelve with the token server on. Set `Maximum Pool Size` in each connection string so the total across all servers stays below the database's `max_connections`.

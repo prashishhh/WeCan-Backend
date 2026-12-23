@@ -40,6 +40,8 @@ internal sealed partial class TokenClientRegistration(IServiceScopeFactory scope
             cancellationToken);
         await RegisterScopeAsync(scopeManager, TokenServerSettings.ManageSessionsScope,
             "See and sign out the devices signed in to your WeCan account", cancellationToken);
+        await RegisterScopeAsync(scopeManager, TokenServerSettings.ManageSignInMethodsScope,
+            "See and remove the Google and Apple sign-ins of your WeCan account", cancellationToken);
         await RegisterClientAsync(scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -86,7 +88,8 @@ internal sealed partial class TokenClientRegistration(IServiceScopeFactory scope
                 Permissions.GrantTypes.RefreshToken,
                 Permissions.ResponseTypes.Code,
                 Permissions.Prefixes.Scope + TokenServerSettings.ProfileReadScope,
-                Permissions.Prefixes.Scope + TokenServerSettings.ManageSessionsScope
+                Permissions.Prefixes.Scope + TokenServerSettings.ManageSessionsScope,
+                Permissions.Prefixes.Scope + TokenServerSettings.ManageSignInMethodsScope
             },
             Requirements = { Requirements.Features.ProofKeyForCodeExchange }
         };

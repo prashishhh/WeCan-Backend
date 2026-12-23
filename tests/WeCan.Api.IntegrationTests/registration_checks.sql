@@ -436,6 +436,10 @@ BEGIN
        OR has_column_privilege('wecan_external_signin', 'wecan.registration_handoffs', 'code_challenge', 'UPDATE')
        OR has_column_privilege('wecan_external_signin', 'wecan.registration_handoffs', 'expires_at', 'UPDATE')
        OR has_table_privilege('wecan_external_signin', 'wecan.registration_handoffs', 'DELETE')
+       OR NOT has_column_privilege('wecan_external_signin', 'wecan.provider_link_offers', 'offer_verifier', 'INSERT')
+       OR has_any_column_privilege('wecan_external_signin', 'wecan.provider_link_offers', 'SELECT, UPDATE')
+       OR has_table_privilege('wecan_external_signin', 'wecan.provider_link_offers', 'DELETE')
+       OR has_function_privilege('wecan_external_signin', 'wecan.user_has_password(uuid)', 'EXECUTE')
        OR has_any_column_privilege('wecan_external_signin', 'wecan.user_security_events', 'SELECT, UPDATE')
        OR has_column_privilege('wecan_external_signin', 'wecan.user_security_events', 'session_id', 'INSERT')
        OR has_table_privilege('wecan_external_signin', 'wecan.user_security_events', 'DELETE') THEN
@@ -445,7 +449,8 @@ BEGIN
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
       AND c.relname NOT IN ('users', 'user_logins', 'pending_registrations', 'registration_tokens',
-                            'external_sign_in_tickets', 'registration_handoffs', 'user_security_events')
+                            'external_sign_in_tickets', 'registration_handoffs', 'provider_link_offers',
+                            'user_security_events')
       AND (has_table_privilege('wecan_external_signin', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_external_signin', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -474,6 +479,82 @@ BEGIN
            OR has_any_column_privilege(r.oid, t.name, 'SELECT, INSERT, UPDATE'));
     IF reach IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected access to provider sign-in records: %', reach;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Provider links role: ends link offers, adds, lists and removes an account's provider links, and reads only the
+-- status and address of accounts and the sign-in time of sessions. It cannot read passwords, create offers or
+-- accounts, change accounts or sessions, or read events.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF NOT has_column_privilege('wecan_provider_links', 'wecan.provider_link_offers', 'used_at', 'UPDATE')
+       OR has_column_privilege('wecan_provider_links', 'wecan.provider_link_offers', 'offer_verifier', 'UPDATE')
+       OR has_column_privilege('wecan_provider_links', 'wecan.provider_link_offers', 'expires_at', 'UPDATE')
+       OR has_any_column_privilege('wecan_provider_links', 'wecan.provider_link_offers', 'INSERT')
+       OR has_table_privilege('wecan_provider_links', 'wecan.provider_link_offers', 'DELETE')
+       OR NOT has_column_privilege('wecan_provider_links', 'wecan.user_logins', 'provider_key', 'INSERT')
+       OR NOT has_table_privilege('wecan_provider_links', 'wecan.user_logins', 'DELETE')
+       OR has_any_column_privilege('wecan_provider_links', 'wecan.user_logins', 'UPDATE')
+       OR NOT has_column_privilege('wecan_provider_links', 'wecan.users', 'normalized_email', 'SELECT')
+       OR has_column_privilege('wecan_provider_links', 'wecan.users', 'password_hash', 'SELECT')
+       OR has_column_privilege('wecan_provider_links', 'wecan.users', 'security_stamp', 'SELECT')
+       OR has_column_privilege('wecan_provider_links', 'wecan.users', 'phone_number', 'SELECT')
+       OR has_column_privilege('wecan_provider_links', 'wecan.users', 'username', 'SELECT')
+       OR has_any_column_privilege('wecan_provider_links', 'wecan.users', 'INSERT, UPDATE')
+       OR has_table_privilege('wecan_provider_links', 'wecan.users', 'DELETE')
+       OR NOT has_column_privilege('wecan_provider_links', 'wecan.user_sessions', 'created_at', 'SELECT')
+       OR has_column_privilege('wecan_provider_links', 'wecan.user_sessions', 'device_key', 'SELECT')
+       OR has_any_column_privilege('wecan_provider_links', 'wecan.user_sessions', 'INSERT, UPDATE')
+       OR has_table_privilege('wecan_provider_links', 'wecan.user_sessions', 'DELETE')
+       OR NOT has_function_privilege('wecan_provider_links', 'wecan.user_has_password(uuid)', 'EXECUTE')
+       OR has_function_privilege('public', 'wecan.user_has_password(uuid)', 'EXECUTE')
+       OR has_any_column_privilege('wecan_provider_links', 'wecan.user_security_events', 'SELECT, UPDATE')
+       OR has_column_privilege('wecan_provider_links', 'wecan.user_security_events', 'session_id', 'INSERT')
+       OR has_table_privilege('wecan_provider_links', 'wecan.user_security_events', 'DELETE') THEN
+        RAISE EXCEPTION 'wecan_provider_links has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
+      AND c.relname NOT IN ('users', 'user_logins', 'user_sessions', 'provider_link_offers', 'user_security_events')
+      AND (has_table_privilege('wecan_provider_links', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_provider_links', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_provider_links can reach %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Only the account creation role (at sign-up) and the provider links role (after a password) add links, only the
+-- provider links role removes them, and only the external sign-in, provider links and cleanup roles reach link
+-- offers.
+BEGIN;
+DO $$
+DECLARE
+    reach text;
+BEGIN
+    SELECT string_agg(r.rolname, ', ') INTO reach
+    FROM pg_roles r
+    WHERE r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_accounts', 'wecan_provider_links', 'wecan_owner',
+                                                          'wecan_writer', 'wecan_migrator')
+      AND (has_any_column_privilege(r.oid, 'wecan.user_logins', 'INSERT, UPDATE')
+           OR has_table_privilege(r.oid, 'wecan.user_logins', 'DELETE'));
+    IF reach IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected write access to provider links: %', reach;
+    END IF;
+    SELECT string_agg(r.rolname, ', ') INTO reach
+    FROM pg_roles r
+    WHERE r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_external_signin', 'wecan_provider_links',
+                                                          'wecan_cleanup', 'wecan_owner', 'wecan_writer',
+                                                          'wecan_reader', 'wecan_migrator')
+      AND (has_table_privilege(r.oid, 'wecan.provider_link_offers', 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege(r.oid, 'wecan.provider_link_offers', 'SELECT, INSERT, UPDATE'));
+    IF reach IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to link offers: %', reach;
     END IF;
 END $$;
 ROLLBACK;

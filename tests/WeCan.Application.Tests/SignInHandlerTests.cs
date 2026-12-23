@@ -1,6 +1,7 @@
 using WeCan.Application.Features.Login.GetSignInPage;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignIn;
+using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.RateLimiting;
 using WeCan.Domain.Features.Login;
 using WeCan.Domain.Features.Users;
@@ -67,15 +68,18 @@ public sealed class SignInHandlerTests
     private static readonly SignInDevice Device = new("wecan-app", ["profile:read", "offline_access"], "iPhone");
 
     private static (SignInHandler Handler, Limits Limits, Credentials Credentials, Events Events) Create(
-        PasswordCheck check, DeviceSessionFakes.Sessions? sessions = null)
+        PasswordCheck check, DeviceSessionFakes.Sessions? sessions = null, SignInMethodFakes.Links? links = null,
+        SignInMethodFakes.Mail? mail = null)
     {
         var limits = new Limits();
         var credentials = new Credentials(check);
         var events = new Events();
         var clock = new RegistrationFakes.Clock();
         return (new SignInHandler(limits, credentials, new RegistrationFakes.PhoneNumbers(), events,
-            DeviceSessionFakes.Admission(sessions ?? new DeviceSessionFakes.Sessions(), events, clock), clock), limits,
-            credentials, events);
+            DeviceSessionFakes.Admission(sessions ?? new DeviceSessionFakes.Sessions(), events, clock),
+            links ?? new SignInMethodFakes.Links(), new RegistrationFakes.Hasher(),
+            SignInMethodFakes.Notices(mail ?? new SignInMethodFakes.Mail(), events), clock), limits, credentials,
+            events);
     }
 
     private static SignInCommand Command(string? email = " Person@Example.COM", string? password = Password) =>
@@ -251,5 +255,85 @@ public sealed class SignInHandlerTests
             .HandleAsync(new GetSignInPageQuery(hint), CancellationToken.None);
 
         Assert.Equal(expected, page.Login);
+    }
+
+    private static readonly byte[] LinkBinding = [.. Enumerable.Repeat((byte)9, 32)];
+
+    [Fact]
+    public async Task ARightPasswordAcceptsTheLinkOfferBeforeAdmissionAndSendsANoticeAsync()
+    {
+        var links = new SignInMethodFakes.Links(new LinkOfferOutcome.Linked(ExternalProvider.Google,
+            "person@example.invalid"));
+        var mail = new SignInMethodFakes.Mail();
+        var sessions = new DeviceSessionFakes.Sessions();
+        var (handler, _, _, events) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active, "stamp-1"),
+            sessions, links, mail);
+        var offer = ExternalSignInRules.GenerateSecret();
+
+        var result = await handler.HandleAsync(Command() with { Link = new LinkOffer(offer, LinkBinding) },
+            CancellationToken.None);
+
+        Assert.IsType<SignInResult.SignedIn>(result);
+        var accepted = Assert.Single(links.Accepted);
+        Assert.Equal(Account, accepted.User);
+        Assert.Equal(System.Text.Encoding.UTF8.GetBytes("link-offer:" + offer), accepted.Verifier);
+        Assert.Equal(LinkBinding, accepted.Binding);
+        Assert.Equal([("person@example.invalid", "Google", true)], mail.Sent);
+        Assert.Contains(events.Recorded, recorded => recorded.Type == LoginEvents.SignInMethodNotified);
+        Assert.Single(sessions.Admitted);
+    }
+
+    [Fact]
+    public async Task AWrongPasswordOrAnInactiveAccountNeverTouchesTheLinkOfferAsync()
+    {
+        var offer = new LinkOffer(ExternalSignInRules.GenerateSecret(), LinkBinding);
+        foreach (PasswordCheck check in new PasswordCheck[]
+                 {
+                     new PasswordCheck.WrongPassword(Account), new PasswordCheck.NoMatch(null),
+                     new PasswordCheck.Matched(Account, AccountStatus.Suspended, "stamp-1")
+                 })
+        {
+            var links = new SignInMethodFakes.Links(new LinkOfferOutcome.Linked(ExternalProvider.Google, "a@b.invalid"));
+            var (handler, _, _, _) = Create(check, links: links);
+
+            await handler.HandleAsync(Command() with { Link = offer }, CancellationToken.None);
+
+            Assert.Empty(links.Accepted);
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("short")]
+    public async Task AMalformedOfferIsIgnoredAndTheSignInGoesOnAsync(string? token)
+    {
+        var links = new SignInMethodFakes.Links();
+        var mail = new SignInMethodFakes.Mail();
+        var (handler, _, _, _) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active, "stamp-1"),
+            links: links, mail: mail);
+
+        var result = await handler.HandleAsync(Command() with { Link = new LinkOffer(token, LinkBinding) },
+            CancellationToken.None);
+
+        Assert.IsType<SignInResult.SignedIn>(result);
+        Assert.Empty(links.Accepted);
+        Assert.Empty(mail.Sent);
+    }
+
+    [Fact]
+    public async Task AnOfferThatLinksNothingSendsNoNoticeAsync()
+    {
+        var mail = new SignInMethodFakes.Mail();
+        var (handler, _, _, _) = Create(new PasswordCheck.Matched(Account, AccountStatus.Active, "stamp-1"),
+            links: new SignInMethodFakes.Links(new LinkOfferOutcome.NotLinked()), mail: mail);
+
+        var result = await handler.HandleAsync(Command() with
+        {
+            Link = new LinkOffer(ExternalSignInRules.GenerateSecret(), LinkBinding)
+        }, CancellationToken.None);
+
+        Assert.IsType<SignInResult.SignedIn>(result);
+        Assert.Empty(mail.Sent);
+        Assert.Equal(nameof(SignInCommand), (Command() with { Link = new LinkOffer("x", LinkBinding) }).ToString());
     }
 }

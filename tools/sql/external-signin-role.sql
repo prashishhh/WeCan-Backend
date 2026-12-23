@@ -43,3 +43,8 @@ GRANT SELECT (id, pending_registration_id, revoked_at, issued_at),
 
 -- Security events. The role cannot read, change or delete events.
 GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events TO wecan_external_signin;
+
+-- Link offers (step 4C): when a verified provider address already belongs to an account, the sign-in page offers to
+-- link the identity after that account's password. Only created here; the provider links role ends them.
+GRANT INSERT (id, offer_verifier, request_binding, login_provider, provider_key, email_lookup, created_at, expires_at)
+    ON wecan.provider_link_offers TO wecan_external_signin;
