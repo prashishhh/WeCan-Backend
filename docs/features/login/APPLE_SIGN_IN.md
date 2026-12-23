@@ -34,6 +34,7 @@ Every case in the Google table applies the same way, with the page titled "Apple
 | `Apple__TeamId` | Apple Developer account, Membership details, Team ID (10 characters) |
 | `Apple__KeyId` | Keys, the Sign in with Apple key's Key ID (10 characters) |
 | `Apple__KeyPath` | Path of the downloaded `AuthKey_<KeyId>.p8`, for example `.local/apple/AuthKey_ABC123DEFG.p8` |
+| `Apple__AppBundleId` (optional) | The app's bundle ID, such as `com.wecan.app`, accepted as the audience of Apple's server-to-server notifications besides the Services ID |
 
 `.gitignore` ignores `*.p8` and `.local/`. In production the key comes from the secret store chosen with the hosting.
 
@@ -45,7 +46,7 @@ The Apple Developer Program costs $99 a year. A company account needs a D-U-N-S 
 
 1. In [developer.apple.com/account](https://developer.apple.com/account), open **Certificates, Identifiers & Profiles**, then **Identifiers**. Create or open the app's **App ID** (bundle ID such as `com.wecan.app`) and tick **Sign in with Apple** (as a primary App ID).
 2. Create a **Services ID** (the plus button, then Services IDs), with the description "WeCan sign-in" and an identifier such as `com.wecan.signin`. This identifier is `Apple__ClientId`.
-3. Open the Services ID, tick **Sign in with Apple** and click **Configure**. Choose the App ID from step 1 as primary. Under **Domains and Subdomains** add the auth domain, and under **Return URLs** add the issuer plus `connect/callback/apple`, for example `https://auth.example.com/connect/callback/apple`. Apple accepts only HTTPS on a real domain: no `localhost`, no IP address.
+3. Open the Services ID, tick **Sign in with Apple** and click **Configure**. Choose the App ID from step 1 as primary. Under **Domains and Subdomains** add the auth domain, and under **Return URLs** add the issuer plus `connect/callback/apple`, for example `https://auth.example.com/connect/callback/apple`. Apple accepts only HTTPS on a real domain: no `localhost`, no IP address. Apple also requires a **Server-to-Server Notification Endpoint**: enter the API address plus `api/v1/apple/notifications`, for example `https://api.example.com/api/v1/apple/notifications` ([ACCOUNT_DELETION.md](../users/ACCOUNT_DELETION.md#apples-notifications)).
 4. Under **Keys**, create a key named "WeCan Sign in with Apple", tick **Sign in with Apple**, configure it with the App ID, and register it. Download the `.p8` file: Apple lets it be downloaded only once. Note its **Key ID**.
 5. Copy the **Team ID** from **Membership details**.
 6. Put the key file in `.local/apple/` and the four values into `.env`. Never paste the key or its contents into chat, email or Git.
@@ -63,11 +64,11 @@ App Store review guideline 5.1.1(v) requires in-app account deletion, and Apple 
 - The deletion request revokes it at Apple's revocation endpoint with the same client assertion, so no new settings are needed. If that fails, the deletion goes ahead and the app shows the manual steps.
 - Completing the deletion removes the account's `user_logins` row, so a later Apple sign-in with the same Apple ID starts a new sign-up.
 
-Apple can also notify the server when a person stops using Sign in with Apple for WeCan or deletes their Apple ID (server-to-server notifications). Handling those follows in the next pull request of step 5A.
+Apple also notifies the server when a person stops using Sign in with Apple for WeCan or deletes their Apple ID (server-to-server notifications, `POST /api/v1/apple/notifications`). See [ACCOUNT_DELETION.md](../users/ACCOUNT_DELETION.md#apples-notifications).
 
 ## Before launch
 
 - The Apple Developer Program enrolled, the Services ID's production Return URL on the final auth domain, and the key in the production secret store.
 - The sending domain registered for Apple's private email relay (step 7), or welcome, new-device and reset emails to relay addresses are not delivered.
 - Apple's button guidelines: the page shows a black text button "Continue with Apple"; add the Apple logo per Apple's Human Interface Guidelines before launch.
-- Apple server-to-server notifications registered in the developer account (after they are built).
+- The server-to-server notification endpoint registered on the Services ID (step 3), on the production API address.

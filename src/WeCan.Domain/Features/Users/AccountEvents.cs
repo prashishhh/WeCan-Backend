@@ -23,4 +23,16 @@ public static class AccountEvents
 
     /// <summary>A deletion notice was accepted by the email provider. Records no address.</summary>
     public const string DeletionNotified = "account.deletion_notified";
+
+    /// <summary>
+    /// Apple reported that the person stopped using Sign in with Apple for WeCan. Every device was signed out; the
+    /// link stays, so signing in with Apple again asks for consent again.
+    /// </summary>
+    public const string AppleConsentRevoked = "account.apple_consent_revoked";
+
+    /// <summary>
+    /// Apple reported that the account's Apple ID was deleted. Every device was signed out, and the link was removed
+    /// when the account has another way to sign in.
+    /// </summary>
+    public const string AppleIdDeleted = "account.apple_id_deleted";
 }

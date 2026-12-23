@@ -28,6 +28,7 @@ using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.AccountDeletion;
+using WeCan.Application.Features.Users.AppleNotifications;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure.Failures;
@@ -45,6 +46,7 @@ using WeCan.Infrastructure.Features.Registration.SaveRegistrationConsents;
 using WeCan.Infrastructure.Features.Registration.StartRegistration;
 using WeCan.Infrastructure.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Infrastructure.Features.Users.AccountDeletion;
+using WeCan.Infrastructure.Features.Users.AppleNotifications;
 using WeCan.Infrastructure.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Identity;
 using WeCan.Infrastructure.Identity.Tokens;
@@ -318,7 +320,9 @@ public static class DependencyInjection
     /// account's devices and, once the 30 days have passed, removes the account's personal data and holds its
     /// username. It cannot read password hashes, profiles or consent history, or create accounts or sessions. Requires
     /// <see cref="AddTokenServer"/> for revoking device tokens, <see cref="AddRegistration"/> for the key that
-    /// protects stored Apple tokens, and <see cref="AddExternalSignIn"/> for the Apple client.
+    /// protects stored Apple tokens, and <see cref="AddExternalSignIn"/> for the Apple client. The same role applies
+    /// Apple's server-to-server notifications, which sign out an account, remove its Apple link or schedule its
+    /// deletion.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="connectionString">Connection string for the account deletion database role.</param>
@@ -329,6 +333,8 @@ public static class DependencyInjection
         services.TryAddSingleton<AppleTokenProtector>();
         services.AddScoped<IAccountDeletions, PostgresAccountDeletions>();
         services.AddScoped<IAccountEvents, PostgresAccountEvents>();
+        services.AddScoped<IAppleIdentityChanges, PostgresAppleIdentityChanges>();
+        services.AddScoped<IAppleNotificationReader, OpenIddictAppleNotificationReader>();
         return services.AddScoped<IAppleAccessRevocation, OpenIddictAppleAccessRevocation>();
     }
 
@@ -509,6 +515,11 @@ public static class DependencyInjection
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(ExternalSignInDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddSingleton(new ExternalSignInAvailability(googleEnabled, appleSettings is not null));
+        if (appleSettings is not null)
+        {
+            services.AddSingleton(new AppleNotificationAudiences(appleSettings.NotificationAudiences));
+        }
+
         services.AddScoped<IExternalSignInTickets, PostgresExternalSignInTickets>();
         services.AddScoped<IExternalAccounts, PostgresExternalAccounts>();
         services.AddScoped<IRegistrationHandoffs, PostgresRegistrationHandoffs>();

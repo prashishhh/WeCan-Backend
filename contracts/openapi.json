@@ -75,6 +75,95 @@
         }
       }
     },
+    "/api/v1/apple/notifications": {
+      "post": {
+        "tags": [
+          "AppleNotifications"
+        ],
+        "summary": "Receive a Sign in with Apple notification from Apple\u0027s servers.",
+        "description": "Apple posts {\u0022payload\u0022: \u0022\u003Csigned token\u003E\u0022}. The token must be signed by Apple with RS256, issued by https://appleid.apple.com for WeCan\u0027s services identifier (or the app\u0027s bundle identifier) within the last day. consent-revoked signs out every device of the account linked to the Apple ID; the link stays. account-delete removes the Apple link when the account has another way to sign in, and otherwise schedules the account\u0027s deletion in 30 days; every device is signed out either way and the account\u0027s email gets a notice. email-enabled, email-disabled and unknown types change nothing. Any valid notification gets 200, also when no account is linked; anything else gets 400. Not called by the app. Returns 404 when Apple sign-in is not configured.",
+        "operationId": "ReceiveAppleNotification",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleNotificationRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleNotificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK"
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/api/v1/users/me": {
       "get": {
         "tags": [
@@ -2308,6 +2397,20 @@
           }
         }
       },
+      "AppleNotificationRequest": {
+        "required": [
+          "payload"
+        ],
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CheckUsernameAvailabilityResponse": {
         "required": [
           "username",
@@ -3032,6 +3135,9 @@
   "tags": [
     {
       "name": "AccountDeletion"
+    },
+    {
+      "name": "AppleNotifications"
     },
     {
       "name": "Users"

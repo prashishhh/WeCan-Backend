@@ -27,9 +27,9 @@ public sealed class ApiPolicyTests
     // Each entry needs review under decision 0003, a rate limit and negative tests.
     private static readonly string[] ReviewedAnonymousOperations =
     [
-        "CompleteAppleSignIn", "CompleteGoogleSignIn", "CompletePasswordReset", "GetSignInPage", "RedeemRegistrationHandoff",
-        "ResendRegistrationOtp", "SignIn", "StartPasswordReset", "StartRegistration", "VerifyPasswordResetOtp",
-        "VerifyRegistrationOtp"
+        "CompleteAppleSignIn", "CompleteGoogleSignIn", "CompletePasswordReset", "GetSignInPage",
+        "ReceiveAppleNotification", "RedeemRegistrationHandoff", "ResendRegistrationOtp", "SignIn",
+        "StartPasswordReset", "StartRegistration", "VerifyPasswordResetOtp", "VerifyRegistrationOtp"
     ];
 
     // One key per test run, like one key shared by every production server, so limits counted through the

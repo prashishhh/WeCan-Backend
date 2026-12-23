@@ -215,6 +215,34 @@ internal sealed class FakeApple : IDisposable
         });
     }
 
+    /// <summary>
+    /// A server-to-server notification as Apple signs it: the event under <c>events</c>, as a JSON string by default
+    /// or as an object, addressed to WeCan's services identifier unless another audience is given.
+    /// </summary>
+    public string Notification(string type, string subject, string? audience = null, DateTimeOffset? issuedAt = null,
+        bool eventsAsString = true, RSA? signer = null)
+    {
+        var at = issuedAt ?? clock();
+        var events = new JsonObject
+        {
+            ["type"] = type,
+            ["sub"] = subject,
+            ["event_time"] = at.ToUnixTimeMilliseconds()
+        };
+        var claims = new JsonObject
+        {
+            ["iss"] = Issuer,
+            ["aud"] = audience ?? ClientId,
+            ["iat"] = at.ToUnixTimeSeconds(),
+            ["jti"] = Guid.NewGuid().ToString("N"),
+            ["events"] = eventsAsString ? events.ToJsonString() : events
+        };
+        var credentials = new SigningCredentials(new RsaSecurityKey(signer ?? key) { KeyId = "apple-test-key" },
+            SecurityAlgorithms.RsaSha256);
+        return new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(
+            claims.ToJsonString(), credentials);
+    }
+
     // Revokes as Apple does: the same client assertion as the token endpoint, then the token, answered with 200 and
     // no body.
     private async Task<HttpResponseMessage> RevokeAsync(HttpRequestMessage request,
