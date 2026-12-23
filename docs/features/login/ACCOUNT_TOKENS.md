@@ -1,6 +1,6 @@
 # Login 2D — the API accepts WeCan tokens
 
-Step 2D lets the app use the access token from WeCan's own token server on the API, starting with `GET /api/v1/users/me`, as decided in [ADR 0003](../../decisions/0003-token-issuance.md). It builds on the [device sessions](SESSIONS.md) from step 2C. Session management for the person (listing and signing out devices) and the new-device email come in step 2E.
+Step 2D lets the app use the access token from WeCan's own token server on the API, starting with `GET /api/v1/users/me`, as decided in [ADR 0003](../../decisions/0003-token-issuance.md). It builds on the [device sessions](SESSIONS.md) from step 2C. Session management for the person (listing and signing out devices) and the new-device email are in [step 2E](MANAGE_DEVICES.md).
 
 ## How a request is checked
 

@@ -34,6 +34,20 @@ public interface IDeviceSessions
     /// within 30 days, under 90 days old, and with a valid token server authorization.
     /// </summary>
     Task<bool> IsLiveAsync(Guid sessionId, Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lists the account's live sessions, most recently used first. Returns null when the account is no longer
+    /// active.
+    /// </summary>
+    Task<IReadOnlyList<ActiveSession>?> ListAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Signs out the account's sessions chosen by <paramref name="scope"/>, revokes their tokens and records one
+    /// event per session. Only live sessions of that account are touched; of two concurrent sign-outs of the same
+    /// session, one succeeds.
+    /// </summary>
+    /// <returns>The number of sessions signed out, or null when the account is no longer active.</returns>
+    Task<int?> SignOutAsync(Guid userId, SignOutScope scope, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 /// <summary>A device to admit.</summary>
@@ -45,6 +59,20 @@ public interface IDeviceSessions
 /// <param name="Replacing">A session the person chose to sign out to make room, or null.</param>
 public sealed record NewSession(Guid UserId, string ClientId, IReadOnlyList<string> Scopes, string DeviceLabel,
     DateTimeOffset Now, Guid? Replacing = null);
+
+/// <summary>Which sessions of an account a sign-out ends.</summary>
+public abstract record SignOutScope
+{
+    private SignOutScope() { }
+
+    /// <summary>Exactly one session.</summary>
+    /// <param name="SessionId">The session to end.</param>
+    public sealed record One(Guid SessionId) : SignOutScope;
+
+    /// <summary>Every session except the one making the request.</summary>
+    /// <param name="KeptSessionId">The session that stays signed in.</param>
+    public sealed record AllExcept(Guid KeptSessionId) : SignOutScope;
+}
 
 /// <summary>A live session, as shown when choosing a device to sign out. Holds no token or network data.</summary>
 public sealed record ActiveSession(Guid Id, string DeviceLabel, DateTimeOffset SignedInAt, DateTimeOffset LastUsedAt);

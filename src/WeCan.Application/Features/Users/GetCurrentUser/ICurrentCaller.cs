@@ -22,5 +22,6 @@ public abstract record CallerIdentity
 
     /// <summary>A token from WeCan's own token server, whose subject is the account identifier itself.</summary>
     /// <param name="UserId">The account the token was issued to.</param>
-    public sealed record Account(Guid UserId) : CallerIdentity;
+    /// <param name="SessionId">The device session the token belongs to, already checked to be live.</param>
+    public sealed record Account(Guid UserId, Guid SessionId) : CallerIdentity;
 }

@@ -2,12 +2,15 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
+using System.Globalization;
+using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Registration;
 
 namespace WeCan.Infrastructure.Features.Registration;
 
 /// <summary>
-/// Sends verification codes and welcome messages through the Resend email API. Intended for development only.
+/// Sends verification codes, welcome messages and new-device notices through the Resend email API. Intended for
+/// development only.
 /// </summary>
 /// <remarks>
 /// Each send is a single attempt with a short timeout. A failed attempt reports the code as undelivered instead of
@@ -18,7 +21,7 @@ internal sealed partial class ResendVerificationCodeSender(
     HttpClient client,
     ResendOptions options,
     ILogger<ResendVerificationCodeSender> logger,
-    TimeSpan? timeout = null) : IVerificationCodeSender, IWelcomeEmailSender
+    TimeSpan? timeout = null) : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender
 {
     internal static readonly Uri Endpoint = new("https://api.resend.com/emails");
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
@@ -52,6 +55,25 @@ internal sealed partial class ResendVerificationCodeSender(
             $"<p>Your WeCan account <strong>@{username}</strong> is ready.</p>"
                 + "<p>Sign in to the WeCan app to get started.</p>"
                 + "<p>If you did not create this account, contact WeCan support.</p>");
+        return SendAsync(message, cancellationToken);
+    }
+
+    public Task<bool> SendNewDeviceAsync(string email, string deviceLabel, DateTimeOffset signedInAt,
+        CancellationToken cancellationToken)
+    {
+        // The label comes from a fixed list of device kinds, so it needs no HTML escaping. The time is stated in UTC
+        // because the server does not know the reader's time zone.
+        var when = signedInAt.UtcDateTime.ToString("d MMMM yyyy 'at' HH:mm 'UTC'", CultureInfo.InvariantCulture);
+        var message = new ResendMessage(
+            options.From,
+            [email],
+            "New sign-in to your WeCan account",
+            $"Your WeCan account was signed in on a new device: {deviceLabel}, on {when}.\n\n"
+                + "If this was you, there is nothing to do. If it was not, open the WeCan app, go to your devices and "
+                + "sign that device out.",
+            $"<p>Your WeCan account was signed in on a new device: <strong>{deviceLabel}</strong>, on {when}.</p>"
+                + "<p>If this was you, there is nothing to do. If it was not, open the WeCan app, go to your devices "
+                + "and sign that device out.</p>");
         return SendAsync(message, cancellationToken);
     }
 

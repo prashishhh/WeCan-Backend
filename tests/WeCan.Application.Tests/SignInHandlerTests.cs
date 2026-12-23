@@ -59,7 +59,7 @@ public sealed class SignInHandlerTests
         var events = new Events();
         var clock = new RegistrationFakes.Clock();
         return (new SignInHandler(limits, credentials, events,
-            new DeviceAdmission(sessions ?? new DeviceSessionFakes.Sessions(), events, clock), clock), limits,
+            DeviceSessionFakes.Admission(sessions ?? new DeviceSessionFakes.Sessions(), events, clock), clock), limits,
             credentials, events);
     }
 
@@ -80,7 +80,8 @@ public sealed class SignInHandlerTests
         // The lookup key is the same for every spelling of the address.
         Assert.Equal(("PERSON@EXAMPLE.COM", Password), Assert.Single(credentials.Checked));
         Assert.Equal([("login-address", Address), ("login-email", "PERSON@EXAMPLE.COM")], limits.Counted);
-        Assert.Equal((LoginEvents.Succeeded, (Guid?)Account, RegistrationFakes.Now), Assert.Single(events.Recorded));
+        Assert.Equal([(LoginEvents.Succeeded, (Guid?)Account, RegistrationFakes.Now),
+            (LoginEvents.NewDeviceNotified, Account, RegistrationFakes.Now)], events.Recorded);
     }
 
     [Theory]

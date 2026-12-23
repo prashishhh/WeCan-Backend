@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Registration;
 using Xunit;
 
@@ -36,6 +37,7 @@ internal sealed class RegistrationApi : IAsyncDisposable
         {
             services.AddSingleton<IVerificationCodeSender>(Sender);
             services.AddSingleton<IWelcomeEmailSender>(Sender);
+            services.AddSingleton<INewDeviceEmailSender>(Sender);
             services.AddSingleton<TimeProvider>(Clock);
         }));
     }
@@ -55,8 +57,10 @@ internal sealed class RegistrationApi : IAsyncDisposable
         await database.DisposeAsync();
     }
 
-    internal sealed class RecordingSender : IVerificationCodeSender, IWelcomeEmailSender
+    internal sealed class RecordingSender : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender
     {
+        public ConcurrentQueue<(string Email, string Device, DateTimeOffset At)> NewDevices { get; } = new();
+
         public ConcurrentQueue<(string Email, string Code)> Sent { get; } = new();
         public ConcurrentQueue<(string Email, string Username)> Welcomed { get; } = new();
         public bool Available { get; set; } = true;
@@ -76,6 +80,13 @@ internal sealed class RegistrationApi : IAsyncDisposable
         public Task<bool> SendWelcomeAsync(string email, string username, CancellationToken cancellationToken)
         {
             Welcomed.Enqueue((email, username));
+            return Task.FromResult(Available);
+        }
+
+        public Task<bool> SendNewDeviceAsync(string email, string deviceLabel, DateTimeOffset signedInAt,
+            CancellationToken cancellationToken)
+        {
+            NewDevices.Enqueue((email, deviceLabel, signedInAt));
             return Task.FromResult(Available);
         }
 

@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Login.Sessions;
+using WeCan.Application.Features.Login.SignIn;
 
 namespace WeCan.Application.Tests;
 
@@ -6,6 +7,10 @@ internal static class DeviceSessionFakes
 {
     public static readonly Guid SessionId = Guid.Parse("6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a01");
     public const string AuthorizationId = "7a2b3c4d-5e6f-4a70-8b9c-0d1e2f3a4b02";
+
+    /// <summary>A device admission over the given fakes, with a confirmed address and an accepting mailer.</summary>
+    public static DeviceAdmission Admission(IDeviceSessions sessions, ILoginEvents events, TimeProvider clock,
+        Mail? mail = null) => new(sessions, events, new Emails(), mail ?? new Mail(), clock);
 
     /// <summary>Records admissions and answers with a configured outcome.</summary>
     public sealed class Sessions : IDeviceSessions
@@ -19,6 +24,9 @@ internal static class DeviceSessionFakes
         public DateTimeOffset? RenewedUntil { get; set; }
         public bool Live { get; set; }
         public List<(Guid Session, Guid User, DateTimeOffset Now)> Checked { get; } = [];
+        public IReadOnlyList<ActiveSession>? Listed { get; set; } = [];
+        public int? SignedOutCount { get; set; } = 1;
+        public List<(Guid User, SignOutScope Scope)> SignOuts { get; } = [];
 
         public Task<SessionAdmission> AdmitAsync(NewSession session, CancellationToken cancellationToken)
         {
@@ -44,6 +52,36 @@ internal static class DeviceSessionFakes
         {
             Checked.Add((sessionId, userId, now));
             return Task.FromResult(Live);
+        }
+
+        public Task<IReadOnlyList<ActiveSession>?> ListAsync(Guid userId, DateTimeOffset now,
+            CancellationToken cancellationToken) => Task.FromResult(Listed);
+
+        public Task<int?> SignOutAsync(Guid userId, SignOutScope scope, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            SignOuts.Add((userId, scope));
+            return Task.FromResult(SignedOutCount);
+        }
+    }
+
+    /// <summary>Answers every account with the same confirmed address.</summary>
+    public sealed class Emails(string? address = "person@example.invalid") : IAccountEmails
+    {
+        public Task<string?> FindConfirmedAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult(address);
+    }
+
+    /// <summary>Records new-device notices and answers with a configured delivery result.</summary>
+    public sealed class Mail(bool accepted = true) : INewDeviceEmailSender
+    {
+        public List<(string Email, string Device, DateTimeOffset At)> Sent { get; } = [];
+
+        public Task<bool> SendNewDeviceAsync(string email, string deviceLabel, DateTimeOffset signedInAt,
+            CancellationToken cancellationToken)
+        {
+            Sent.Add((email, deviceLabel, signedInAt));
+            return Task.FromResult(accepted);
         }
     }
 }

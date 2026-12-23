@@ -86,6 +86,19 @@ internal sealed partial class SignInApi : IAsyncDisposable
         return JsonNode.Parse(await redeemed.Content.ReadAsStringAsync())!.AsObject();
     }
 
+    /// <summary>
+    /// Signs in as the app does when it also manages devices, with the <c>sessions:manage</c> scope, and returns the
+    /// token response.
+    /// </summary>
+    public static async Task<JsonObject> ManagerTokensAsync(HttpClient browser, string email)
+    {
+        var hidden = await OpenAsync(browser, ("scope", "profile:read sessions:manage offline_access"));
+        using var response = await SubmitAsync(browser, hidden, email, StrongPassword);
+        using var redeemed = await RedeemAsync(browser, ReturnParameters(response)["code"]);
+        Assert.Equal(HttpStatusCode.OK, redeemed.StatusCode);
+        return JsonNode.Parse(await redeemed.Content.ReadAsStringAsync())!.AsObject();
+    }
+
     /// <summary>Opens the page and signs in, returning the response to the post.</summary>
     public static async Task<HttpResponseMessage> SignInAsync(HttpClient browser, string email,
         string password = StrongPassword) => await SubmitAsync(browser, await OpenAsync(browser), email, password);

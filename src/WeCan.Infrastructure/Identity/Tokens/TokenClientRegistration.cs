@@ -35,7 +35,11 @@ internal sealed partial class TokenClientRegistration(IServiceScopeFactory scope
         var store = scope.ServiceProvider.GetRequiredService<TokenStore>();
         await using var transaction = await store.Database.BeginTransactionAsync(cancellationToken);
         await store.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({RegistrationLock})", cancellationToken);
-        await RegisterScopeAsync(scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>(), cancellationToken);
+        var scopeManager = scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>();
+        await RegisterScopeAsync(scopeManager, TokenServerSettings.ProfileReadScope, "Read your WeCan profile",
+            cancellationToken);
+        await RegisterScopeAsync(scopeManager, TokenServerSettings.ManageSessionsScope,
+            "See and sign out the devices signed in to your WeCan account", cancellationToken);
         await RegisterClientAsync(scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -45,15 +49,17 @@ internal sealed partial class TokenClientRegistration(IServiceScopeFactory scope
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    private async Task RegisterScopeAsync(IOpenIddictScopeManager manager, CancellationToken cancellationToken)
+    // Each scope grants access to the WeCan API audience only.
+    private async Task RegisterScopeAsync(IOpenIddictScopeManager manager, string name, string displayName,
+        CancellationToken cancellationToken)
     {
         var descriptor = new OpenIddictScopeDescriptor
         {
-            Name = TokenServerSettings.ProfileReadScope,
-            DisplayName = "Read your WeCan profile",
+            Name = name,
+            DisplayName = displayName,
             Resources = { settings.Audience }
         };
-        if (await manager.FindByNameAsync(TokenServerSettings.ProfileReadScope, cancellationToken) is { } existing)
+        if (await manager.FindByNameAsync(name, cancellationToken) is { } existing)
         {
             await manager.UpdateAsync(existing, descriptor, cancellationToken);
         }
@@ -79,7 +85,8 @@ internal sealed partial class TokenClientRegistration(IServiceScopeFactory scope
                 Permissions.GrantTypes.AuthorizationCode,
                 Permissions.GrantTypes.RefreshToken,
                 Permissions.ResponseTypes.Code,
-                Permissions.Prefixes.Scope + TokenServerSettings.ProfileReadScope
+                Permissions.Prefixes.Scope + TokenServerSettings.ProfileReadScope,
+                Permissions.Prefixes.Scope + TokenServerSettings.ManageSessionsScope
             },
             Requirements = { Requirements.Features.ProofKeyForCodeExchange }
         };
