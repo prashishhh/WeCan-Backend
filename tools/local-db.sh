@@ -12,6 +12,7 @@ root="$PWD/.local/postgres"
 data="$root/data"
 database="wecan_dev"
 blocklist="$PWD/.local/password-blocklist.txt"
+keys="$PWD/.local/token-keys"
 
 require_tools() {
     if ! command -v pg_config >/dev/null 2>&1; then
@@ -86,14 +87,23 @@ SQL
     sql -d "$database" -f tools/sql/accounts-role.sql
     sql -d "$database" -f tools/sql/cleanup-role.sql
     sql -d "$database" -f tools/sql/limits-role.sql
+    sql -d "$database" -f tools/sql/tokens-role.sql
     seed_documents
     write_blocklist
+    write_token_keys
     ensure_env ConnectionStrings__WeCan "Host=$root;Port=5432;Database=$database;Username=wecan_reader"
     ensure_env ConnectionStrings__WeCanRegistration "Host=$root;Port=5432;Database=$database;Username=wecan_registration"
     ensure_env ConnectionStrings__WeCanAccounts "Host=$root;Port=5432;Database=$database;Username=wecan_accounts"
     ensure_env ConnectionStrings__WeCanCleanup "Host=$root;Port=5432;Database=$database;Username=wecan_cleanup"
     ensure_env ConnectionStrings__WeCanLimits "Host=$root;Port=5432;Database=$database;Username=wecan_limits"
+    ensure_env ConnectionStrings__WeCanTokens "Host=$root;Port=5432;Database=$database;Username=wecan_tokens"
+    ensure_env ConnectionStrings__WeCanTokenClients "Host=$root;Port=5432;Database=$database;Username=wecan_token_clients"
     ensure_env Identity__PasswordBlocklistPath "$blocklist"
+    ensure_env TokenServer__Enabled "true"
+    ensure_env TokenServer__Issuer "http://127.0.0.1:5080/"
+    ensure_env TokenServer__RedirectUris "com.wecan.app:/oauth/callback"
+    ensure_env TokenServer__SigningKeyPath "$keys/signing.pem"
+    ensure_env TokenServer__EncryptionKeyPath "$keys/encryption.pem"
     ensure_env Authentication__Authority "https://identity.example.invalid"
     ensure_env Authentication__Audience "wecan-local"
     if ! grep -q "^Registration__VerificationKey=." .env; then
@@ -126,6 +136,20 @@ write_blocklist() {
         printf '%s' "$value" | openssl dgst -sha256 -r | cut -d' ' -f1 >> "$blocklist"
     done
     echo "Wrote the development password blocklist."
+}
+
+# Creates the development signing and encryption keys for the token server, once. They are private to this machine,
+# never committed, and never used outside Development. Production keys come from a managed key store.
+write_token_keys() {
+    mkdir -p "$keys"
+    chmod 700 "$keys"
+    local name
+    for name in signing encryption; do
+        if [[ ! -f "$keys/$name.pem" ]]; then
+            (umask 077 && openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$keys/$name.pem" 2>/dev/null)
+        fi
+    done
+    echo "Development token keys are in $keys."
 }
 
 # Removes an empty KEY= line from .env without touching any other line.

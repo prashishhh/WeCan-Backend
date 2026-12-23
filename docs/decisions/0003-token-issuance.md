@@ -61,3 +61,12 @@ Recorded 2026-12-23. The owner asked for the recommended option on each question
 1. **Device binding.** Start with an opaque bearer registration credential plus the rate limits in the [registration design](../features/registration/REGISTRATION_DESIGN.md#5-operational-defaults). Binding to an app installation key with proof of possession is required before production launch and is tracked as a release blocker.
 2. **Hosting and key store.** Not decided. Required before any production deployment. OpenIddict endpoints stay disabled by configuration until a managed key store is configured, per rollout step 2.
 3. **Issuer domain.** Use a dedicated auth subdomain, for example `https://auth.wecan.<domain>`, separate from the API origin. The exact domain is set when hosting is chosen.
+
+## Implementation notes
+
+Recorded 2026-12-23 with step 2A ([TOKEN_SERVER.md](../features/login/TOKEN_SERVER.md)).
+
+1. **Version.** OpenIddict 7.10.1, the latest stable 7.x release on that date. Apache-2.0 licence. No known vulnerabilities in the resolved packages at restore time.
+2. **Storage.** The OpenIddict stores use their own context, `TokenStore`, in the same database and `wecan` schema, rather than the Identity context. Each context then runs as its own least-privilege role: `wecan_tokens` for requests, and `wecan_token_clients` only to register the app client at startup. The tables are still created by a reviewed numbered migration (011).
+3. **PKCE.** OpenIddict also offers the `plain` method by default. WeCan removes it and refuses requests that omit the method, so only S256 is possible.
+4. **Logging.** OpenIddict logs the PKCE code verifier in clear at Information. Its categories are held at Warning.

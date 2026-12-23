@@ -229,3 +229,44 @@ BEGIN
     END;
 END $$;
 ROLLBACK;
+
+-- Token server roles: the serving role cannot change clients or scopes and cannot reach accounts or sign-up data;
+-- the client registration role can only write clients and scopes, and neither can delete a client.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF has_table_privilege('wecan_tokens', 'wecan.openiddict_applications', 'INSERT')
+       OR has_table_privilege('wecan_tokens', 'wecan.openiddict_applications', 'UPDATE')
+       OR has_table_privilege('wecan_tokens', 'wecan.openiddict_applications', 'DELETE')
+       OR has_table_privilege('wecan_tokens', 'wecan.openiddict_scopes', 'INSERT')
+       OR has_table_privilege('wecan_tokens', 'wecan.openiddict_scopes', 'UPDATE')
+       OR NOT has_table_privilege('wecan_tokens', 'wecan.openiddict_tokens', 'INSERT')
+       OR NOT has_table_privilege('wecan_tokens', 'wecan.openiddict_authorizations', 'UPDATE') THEN
+        RAISE EXCEPTION 'wecan_tokens has the wrong privileges on the token tables';
+    END IF;
+    IF has_table_privilege('wecan_token_clients', 'wecan.openiddict_applications', 'DELETE')
+       OR has_table_privilege('wecan_token_clients', 'wecan.openiddict_tokens', 'SELECT')
+       OR has_table_privilege('wecan_token_clients', 'wecan.openiddict_authorizations', 'SELECT') THEN
+        RAISE EXCEPTION 'wecan_token_clients can reach more than clients and scopes';
+    END IF;
+    -- Neither role may touch any table outside the token server's own four.
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v') AND c.relname NOT LIKE 'openiddict\_%'
+      AND (has_table_privilege('wecan_tokens', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_table_privilege('wecan_token_clients', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_tokens', c.oid, 'SELECT, INSERT, UPDATE')
+           OR has_any_column_privilege('wecan_token_clients', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'A token role can reach %', other;
+    END IF;
+    BEGIN
+        INSERT INTO wecan.openiddict_applications (id, client_id, client_type, client_secret)
+        VALUES (gen_random_uuid(), 'confidential-client', 'confidential', 'secret');
+        RAISE EXCEPTION 'A confidential client with a secret was accepted';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+END $$;
+ROLLBACK;

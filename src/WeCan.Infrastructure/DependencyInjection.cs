@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using OpenIddict.Abstractions;
 using WeCan.Application.Failures;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.Cleanup;
@@ -25,6 +27,7 @@ using WeCan.Infrastructure.Features.Registration.StartRegistration;
 using WeCan.Infrastructure.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Infrastructure.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Identity;
+using WeCan.Infrastructure.Identity.Tokens;
 
 namespace WeCan.Infrastructure;
 
@@ -158,6 +161,96 @@ public static class DependencyInjection
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(LimitsDatabase, (_, _) => NpgsqlDataSource.Create(options));
         return services.AddScoped<ISharedRateLimits, PostgresSharedRateLimits>();
+    }
+
+    /// <summary>
+    /// Registers the OpenIddict authorization server (decision 0003) when <c>TokenServer:Enabled</c> is true.
+    /// </summary>
+    /// <remarks>
+    /// The server offers only authorization code with PKCE S256 and refresh tokens, to the one public app client.
+    /// Access tokens are signed JWTs (type at+jwt) valid for 15 minutes; refresh tokens rotate on every use and
+    /// expire after 30 days without use. Authorization codes and refresh tokens are encrypted and recorded, so they
+    /// can be revoked and a reused refresh token is detected. Every setting is validated here, so a missing key,
+    /// issuer or redirect address stops startup.
+    /// </remarks>
+    /// <param name="services">The service collection.</param>
+    /// <param name="section">The <c>TokenServer</c> configuration section.</param>
+    /// <param name="audience">The API audience written into access tokens.</param>
+    /// <param name="tokensConnectionString">Connection string for the serving role <c>wecan_tokens</c>.</param>
+    /// <param name="clientsConnectionString">
+    /// Connection string for <c>wecan_token_clients</c>, used only to register the app client at startup.
+    /// </param>
+    /// <param name="development">Whether the host runs in Development, which allows a plain-HTTP loopback issuer.</param>
+    public static IServiceCollection AddTokenServer(this IServiceCollection services, IConfigurationSection section,
+        string? audience, string? tokensConnectionString, string? clientsConnectionString, bool development)
+    {
+        var settings = TokenServerSettings.Read(section, audience, development);
+        if (string.IsNullOrWhiteSpace(tokensConnectionString))
+        {
+            throw new InvalidOperationException("Configure ConnectionStrings:WeCanTokens.");
+        }
+
+        if (string.IsNullOrWhiteSpace(clientsConnectionString))
+        {
+            throw new InvalidOperationException("Configure ConnectionStrings:WeCanTokenClients.");
+        }
+
+        var serving = NpgsqlDataSource.Create(SecureConnectionString(tokensConnectionString));
+        // Used once per start, so one connection is enough.
+        var clients = new NpgsqlConnectionStringBuilder(SecureConnectionString(clientsConnectionString))
+        {
+            MaxPoolSize = 1
+        };
+        var registration = NpgsqlDataSource.Create(clients.ConnectionString);
+        services.AddSingleton(settings);
+        services.AddSingleton(new TokenDataSources(serving, registration));
+        services.AddScoped<TokenDatabase>();
+        services.AddDbContext<TokenStore>((provider, builder) => builder
+            .UseNpgsql(provider.GetRequiredService<TokenDatabase>().Current)
+            .UseOpenIddict<Guid>()
+            .ConfigureWarnings(warnings => warnings.Log(
+                (RelationalEventId.CommandError, LogLevel.Debug),
+                (RelationalEventId.ConnectionError, LogLevel.Debug),
+                (RelationalEventId.TransactionError, LogLevel.Debug),
+                (CoreEventId.SaveChangesFailed, LogLevel.Debug),
+                (CoreEventId.QueryIterationFailed, LogLevel.Debug),
+                (CoreEventId.OptimisticConcurrencyException, LogLevel.Debug))));
+        services.AddHostedService<TokenClientRegistration>();
+
+        services.AddOpenIddict()
+            .AddCore(core => core.UseEntityFrameworkCore().UseDbContext<TokenStore>().ReplaceDefaultEntities<Guid>())
+            .AddServer(server =>
+            {
+                server.SetIssuer(settings.Issuer)
+                    .SetAuthorizationEndpointUris("connect/authorize")
+                    .SetTokenEndpointUris("connect/token")
+                    .AllowAuthorizationCodeFlow()
+                    .AllowRefreshTokenFlow()
+                    .RequireProofKeyForCodeExchange()
+                    // OpenIddict also offers the plain method by default, where the challenge is the secret itself.
+                    .Configure(options =>
+                    {
+                        options.CodeChallengeMethods.Clear();
+                        options.CodeChallengeMethods.Add(OpenIddictConstants.CodeChallengeMethods.Sha256);
+                    })
+                    .RegisterScopes(OpenIddictConstants.Scopes.OfflineAccess, TokenServerSettings.ProfileReadScope)
+                    .SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
+                    .SetRefreshTokenLifetime(TimeSpan.FromDays(30))
+                    .SetAuthorizationCodeLifetime(TimeSpan.FromMinutes(2))
+                    // Access tokens are read by the API itself, so they are signed but not encrypted (decision 0003).
+                    .DisableAccessTokenEncryption()
+                    .AddSigningKey(settings.SigningKey)
+                    .AddEncryptionKey(settings.EncryptionKey)
+                    .AddEventHandler(RequireS256CodeChallenge.Descriptor)
+                    .AddEventHandler(SignInNotAvailable.Descriptor);
+
+                var aspNetCore = server.UseAspNetCore();
+                if (development && settings.Issuer.Scheme == Uri.UriSchemeHttp)
+                {
+                    aspNetCore.DisableTransportSecurityRequirement();
+                }
+            });
+        return services;
     }
 
     private static string SecureConnectionString(string connectionString)

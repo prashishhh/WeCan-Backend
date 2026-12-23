@@ -6,14 +6,14 @@ export PATH="$(pg_config --bindir):$PATH"
 cluster=$(mktemp -d /tmp/wecan-pg.XXXXXXXX)
 cleanup() {
     if [[ -f "$cluster/data/postmaster.pid" ]]; then
-        # Many test hosts run in parallel, each with one small pool per database role.
-pg_ctl -D "$cluster/data" -m immediate -w stop || return 1
+        pg_ctl -D "$cluster/data" -m immediate -w stop || return 1
     fi
     rm -rf "$cluster"
 }
 trap cleanup EXIT
 unset PGHOSTADDR PGSERVICE PGSERVICEFILE PGOPTIONS
 initdb -U wecan_owner --auth-local=trust --auth-host=reject --no-locale -E UTF8 -D "$cluster/data" >/dev/null
+# Many test hosts run in parallel, each with one small pool per database role.
 pg_ctl -D "$cluster/data" -l "$cluster/log" -o "-k $cluster -h '' -p 5432 -c max_connections=400" -w start
 sql=(psql -X -v ON_ERROR_STOP=1 -h "$cluster" -p 5432 -U wecan_owner -d postgres)
 for migration in src/WeCan.Infrastructure/Migrations/*.sql; do
@@ -27,6 +27,7 @@ done
 "${sql[@]}" -f tools/sql/accounts-role.sql
 "${sql[@]}" -f tools/sql/cleanup-role.sql
 "${sql[@]}" -f tools/sql/limits-role.sql
+"${sql[@]}" -f tools/sql/tokens-role.sql
 "${sql[@]}" -f tests/WeCan.Api.IntegrationTests/registration_checks.sql
 export WECAN_TEST_BLOCKLIST="$cluster/synthetic-blocklist"
 echo "b8aa17dd522d30482899e1e3e808762d18a125fb69fbf5b84c196ada883344c9" > "$WECAN_TEST_BLOCKLIST"
@@ -34,6 +35,8 @@ export WECAN_TEST_WRITER="Host=$cluster;Port=5432;Database=postgres;Username=wec
 export WECAN_TEST_REGISTRATION="Host=$cluster;Port=5432;Database=postgres;Username=wecan_registration"
 export WECAN_TEST_LIMITS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_limits"
 export WECAN_TEST_CLEANUP="Host=$cluster;Port=5432;Database=postgres;Username=wecan_cleanup"
+export WECAN_TEST_TOKENS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_tokens"
+export WECAN_TEST_TOKEN_CLIENTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_token_clients"
 export WECAN_TEST_ACCOUNTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_accounts"
 # Owner access lets tests publish a new document version. Use it only to arrange data, never as the app.
 export WECAN_TEST_OWNER="Host=$cluster;Port=5432;Database=postgres;Username=wecan_owner"
