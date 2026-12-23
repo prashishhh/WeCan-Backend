@@ -24,6 +24,15 @@ public static class AccountEvents
     /// <summary>A deletion notice was accepted by the email provider. Records no address.</summary>
     public const string DeletionNotified = "account.deletion_notified";
 
+    /// <summary>The holder deactivated the account. Every device was signed out at the same time.</summary>
+    public const string Deactivated = "account.deactivated";
+
+    /// <summary>The holder signed in and chose to reactivate the account.</summary>
+    public const string Reactivated = "account.reactivated";
+
+    /// <summary>A deactivation or reactivation notice was accepted by the email provider. Records no address.</summary>
+    public const string DeactivationNotified = "account.deactivation_notified";
+
     /// <summary>
     /// Apple reported that the person stopped using Sign in with Apple for WeCan. Every device was signed out; the
     /// link stays, so signing in with Apple again asks for consent again.

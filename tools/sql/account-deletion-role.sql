@@ -1,4 +1,5 @@
--- Least-privilege role for deleting an account at its holder's request (step 5A). Its connection string is
+-- Least-privilege role for deleting an account at its holder's request (step 5A), and for every other change of an
+-- account's state by its holder or by Apple's notifications: deactivating and reactivating (step 5B). Its connection string is
 -- ConnectionStrings:WeCanAccountDeletion. Shared by the test cluster and the local database. Production grants must
 -- match. Review every change here as a security change.
 --
@@ -52,6 +53,15 @@ GRANT SELECT (provider_key, token_ciphertext), DELETE ON wecan.apple_refresh_tok
 -- The username of a deleted account stays unavailable for 90 days after completion.
 GRANT SELECT (username, release_at), INSERT (username, release_at), UPDATE (release_at)
     ON wecan.username_holds TO wecan_account_deletion;
+
+-- Deactivation (step 5B): the account is marked deactivated and reactivated in place, with nothing removed. The
+-- choice to reactivate is made after a correct sign-in, used once, and removed with the account.
+GRANT UPDATE (deactivated_at) ON wecan.users TO wecan_account_deletion;
+GRANT SELECT (id, user_id, token_hash, credential_stamp, expires_at, used_at),
+      INSERT (id, user_id, token_hash, credential_stamp, created_at, expires_at),
+      UPDATE (used_at),
+      DELETE
+    ON wecan.reactivation_choices TO wecan_account_deletion;
 
 -- Security events. The role cannot read, change or delete events.
 GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events TO wecan_account_deletion;

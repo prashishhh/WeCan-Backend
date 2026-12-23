@@ -88,13 +88,14 @@ internal sealed class PostgresAppleIdentityChanges(
                 await RegistrationSql.RecordEventAsync(connection, transaction, AccountEvents.AppleIdDeleted, at,
                     cancellationToken, userId);
             }
-            else if (account.Status == AccountStatus.Active)
+            else if (account.Status is AccountStatus.Active or AccountStatus.Deactivated)
             {
                 // Without the Apple ID the account cannot be signed in to; it is deleted unless its holder resets the
                 // password through its address and keeps it within the 30 days. The link stays until completion.
                 var dueAt = AccountDeletionRules.DueAt(at);
                 await using (var schedule = new NpgsqlCommand("""
-                    UPDATE wecan.users SET status = 4, deletion_requested_at = @now, deletion_due_at = @due
+                    UPDATE wecan.users
+                    SET status = 4, deactivated_at = NULL, deletion_requested_at = @now, deletion_due_at = @due
                     WHERE id = @user;
                     UPDATE wecan.password_reset_tokens SET revoked_at = greatest(@now, issued_at)
                     WHERE user_id = @user AND revoked_at IS NULL;

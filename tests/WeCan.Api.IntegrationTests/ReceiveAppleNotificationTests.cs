@@ -141,6 +141,27 @@ public sealed class ReceiveAppleNotificationTests
     }
 
     [Fact]
+    public async Task ADeletedAppleIdOfADeactivatedAccountSchedulesDeletionAsync()
+    {
+        await using var api = new AppleSignInApi();
+        var person = AppleSignInApi.NewPerson();
+        var userId = await api.SignUpAsync(person);
+        await api.Registration.ExecuteAsync(
+            "UPDATE wecan.users SET status = 3, deactivated_at = now() WHERE id = $1", userId);
+        var now = api.Registration.Clock.GetUtcNow();
+
+        using var response = await PostAsync(api, api.Apple.Notification("account-delete", person.Subject));
+
+        // Deactivation only hides the account; Apple's deletion still starts the 30 days, and the deactivation ends.
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(1, await api.Registration.CountAsync("""
+            SELECT count(*) FROM wecan.users
+            WHERE id = $1 AND status = 4 AND deactivated_at IS NULL AND deletion_due_at = $2
+            """, userId, AccountDeletionRules.DueAt(now)));
+        Assert.Equal(1, await EventsAsync(api, userId, AccountEvents.DeletionRequested));
+    }
+
+    [Fact]
     public async Task TheAppsBundleIdentifierIsAcceptedWhenConfiguredAsync()
     {
         await using var api = new AppleSignInApi(("Apple:AppBundleId", "com.wecan.app"));

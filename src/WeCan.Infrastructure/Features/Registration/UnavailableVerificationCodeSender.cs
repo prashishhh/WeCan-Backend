@@ -2,6 +2,7 @@ using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 
 namespace WeCan.Infrastructure.Features.Registration;
@@ -9,9 +10,13 @@ namespace WeCan.Infrastructure.Features.Registration;
 /// <summary>Default until an email provider adapter is configured. Sends nothing.</summary>
 internal sealed class UnavailableVerificationCodeSender
     : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
-        ISignInMethodEmailSender, IAccountDeletionEmailSender
+        ISignInMethodEmailSender, IAccountDeletionEmailSender,
+        IAccountDeactivationEmailSender
 {
     public Task<bool> SendDeletionNoticeAsync(string email, DeletionNotice notice, DateTimeOffset deletesAt,
+        CancellationToken cancellationToken) => Task.FromResult(false);
+
+    public Task<bool> SendDeactivationNoticeAsync(string email, DeactivationNotice notice, DateTimeOffset changedAt,
         CancellationToken cancellationToken) => Task.FromResult(false);
 
     public Task<bool> SendSignInMethodChangedAsync(string email, string providerName, bool linked,

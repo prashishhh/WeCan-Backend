@@ -10,9 +10,10 @@ internal static class DeviceSessionFakes
 
     /// <summary>A device admission over the given fakes, with a confirmed address and an accepting mailer.</summary>
     public static DeviceAdmission Admission(IDeviceSessions sessions, ILoginEvents events, TimeProvider clock,
-        Mail? mail = null, AccountDeletionFakes.Deletions? deletions = null) =>
+        Mail? mail = null, AccountDeletionFakes.Deletions? deletions = null,
+        AccountDeletionFakes.Deactivations? deactivations = null) =>
         new(sessions, events, new Emails(), mail ?? new Mail(), deletions ?? new AccountDeletionFakes.Deletions(),
-            clock);
+            deactivations ?? new AccountDeletionFakes.Deactivations(), clock);
 
     /// <summary>Records admissions and answers with a configured outcome.</summary>
     public sealed class Sessions : IDeviceSessions

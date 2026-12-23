@@ -25,7 +25,7 @@ Only an account with a verified email address, a password and status Active. The
 1. **Network limit.** 20 attempts per client address in 15 minutes.
 2. **Email limit.** 10 attempts per email address in 15 minutes, counting right and wrong passwords alike. The 11th waits for the window to end, even with the right password.
 3. **Password.** Checked with ASP.NET Core Identity's hasher.
-4. **Account state.** Suspended, deactivated, deleted, banned and pending-deletion accounts are refused.
+4. **Account state.** Suspended, deleted and banned accounts are refused. After the right password, an account pending deletion is offered "Keep my account" ([ACCOUNT_DELETION.md](../users/ACCOUNT_DELETION.md)) and a deactivated one "Reactivate my account" ([ACCOUNT_DEACTIVATION.md](../users/ACCOUNT_DEACTIVATION.md)) instead of a session.
 
 Both limits are counted in the database, so every server shares them, and both start their window with the first attempt. A refused attempt costs no password hashing.
 

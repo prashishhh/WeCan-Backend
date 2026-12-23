@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
+using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Infrastructure.Features.Registration;
 using Xunit;
@@ -88,6 +89,23 @@ public sealed class ResendVerificationCodeSenderTests
         {
             Assert.Contains("31 January 2027", json["text"]!.GetValue<string>(), StringComparison.Ordinal);
         }
+    }
+
+    [Theory]
+    [InlineData(DeactivationNotice.Deactivated, "is deactivated", "Nothing was deleted")]
+    [InlineData(DeactivationNotice.Reactivated, "is active again", "reactivated your WeCan account")]
+    public async Task EachDeactivationNoticeSaysWhatHappenedAsync(DeactivationNotice notice, string subject,
+        string text)
+    {
+        var (sender, handler, _) = Create((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
+
+        Assert.True(await sender.SendDeactivationNoticeAsync(Email, notice,
+            new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero), CancellationToken.None));
+
+        var json = JsonNode.Parse(Assert.Single(handler.Received).Body)!;
+        Assert.Contains(subject, json["subject"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Contains(text, json["text"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Contains(text, json["html"]!.GetValue<string>(), StringComparison.Ordinal);
     }
 
     [Theory]

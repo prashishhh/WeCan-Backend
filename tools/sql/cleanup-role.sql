@@ -34,5 +34,8 @@ GRANT SELECT (id, expires_at), DELETE ON wecan.provider_link_offers TO wecan_cle
 -- Account deletion (step 5A): cancel choices once expired, and Apple tokens of identities that never became linked
 -- to an account. The role cannot read the tokens themselves.
 GRANT SELECT (id, expires_at), DELETE ON wecan.deletion_cancellations TO wecan_cleanup;
+
+-- Account deactivation (step 5B): reactivation choices once expired.
+GRANT SELECT (id, expires_at), DELETE ON wecan.reactivation_choices TO wecan_cleanup;
 GRANT SELECT (provider_key, updated_at), DELETE ON wecan.apple_refresh_tokens TO wecan_cleanup;
 GRANT SELECT (login_provider, provider_key) ON wecan.user_logins TO wecan_cleanup;

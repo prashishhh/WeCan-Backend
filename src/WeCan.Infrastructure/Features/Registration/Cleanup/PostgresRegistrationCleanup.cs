@@ -42,6 +42,7 @@ internal sealed class PostgresRegistrationCleanup(
         Batch("registration_handoffs", "id", "expires_at < statement_timestamp() - @grace"),
         Batch("provider_link_offers", "id", "expires_at < statement_timestamp() - @grace"),
         Batch("deletion_cancellations", "id", "expires_at < statement_timestamp() - @grace"),
+        Batch("reactivation_choices", "id", "expires_at < statement_timestamp() - @grace"),
         // An Apple token waits for its identity's sign-up for as long as a draft lives; then only linked ones stay.
         Batch("apple_refresh_tokens", "provider_key", """
             updated_at < statement_timestamp() - @unlinked AND NOT EXISTS (
@@ -79,7 +80,7 @@ internal sealed class PostgresRegistrationCleanup(
 
     private static CleanupReport Report(int[] removed) =>
         new(removed[0], removed[1], removed[2], removed[3], removed[4], removed[5], removed[6], removed[7],
-            removed[8], removed[9], removed[10], removed[11]);
+            removed[8], removed[9], removed[10], removed[12], removed[11]);
 
     private static string Batch(string table, string key, string expired) => $"""
         DELETE FROM wecan.{table} WHERE {key} IN (

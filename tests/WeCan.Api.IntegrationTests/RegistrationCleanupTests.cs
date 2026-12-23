@@ -129,7 +129,7 @@ public sealed class RegistrationCleanupTests
     }
 
     [Fact]
-    public async Task UsedDeletionChoicesAndUnlinkedAppleTokensGoAsync()
+    public async Task EndedAccountChoicesAndUnlinkedAppleTokensGoAsync()
     {
         await using var api = new SignInApi();
         var (_, userId) = await api.RegisterAsync();
@@ -139,6 +139,12 @@ public sealed class RegistrationCleanupTests
             VALUES ($1, $3, $4, now() - interval '3 hours', now() - interval '3 hours' + interval '5 minutes'),
                    ($2, $3, $5, now() - interval '1 minute', now() + interval '4 minutes')
             """, choices[0], choices[1], userId, NewKey(), NewKey());
+        var reactivations = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        await ExecuteAsync(Writer, """
+            INSERT INTO wecan.reactivation_choices (id, user_id, token_hash, created_at, expires_at)
+            VALUES ($1, $3, $4, now() - interval '3 hours', now() - interval '3 hours' + interval '5 minutes'),
+                   ($2, $3, $5, now() - interval '1 minute', now() + interval '4 minutes')
+            """, reactivations[0], reactivations[1], userId, NewKey(), NewKey());
         var unlinked = "cleanup-" + Guid.NewGuid().ToString("N");
         var recent = "cleanup-" + Guid.NewGuid().ToString("N");
         var linked = "cleanup-" + Guid.NewGuid().ToString("N");
@@ -159,6 +165,8 @@ public sealed class RegistrationCleanupTests
         // An ended choice goes; a live one stays until it ends.
         Assert.False(await ExistsAsync("deletion_cancellations", "id", choices[0]));
         Assert.True(await ExistsAsync("deletion_cancellations", "id", choices[1]));
+        Assert.False(await ExistsAsync("reactivation_choices", "id", reactivations[0]));
+        Assert.True(await ExistsAsync("reactivation_choices", "id", reactivations[1]));
 
         // A token whose identity never signed up goes once a draft could no longer finish; a linked one stays.
         Assert.False(await ExistsAsync("apple_refresh_tokens", "provider_key", unlinked));

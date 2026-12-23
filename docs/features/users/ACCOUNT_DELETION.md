@@ -103,4 +103,4 @@ After pulling, run `bash tools/local-db.sh reset`: it applies migration 017, cre
 
 ## Later
 
-- Deactivate and reactivate (5B), and suspension, bans and appeals with the admin dashboard (5E, see [ROADMAP.md](../../ROADMAP.md)).
+- Deactivate and reactivate is [ACCOUNT_DEACTIVATION.md](ACCOUNT_DEACTIVATION.md) (5B). Suspension, bans and appeals with the admin dashboard (5E, see [ROADMAP.md](../../ROADMAP.md)).

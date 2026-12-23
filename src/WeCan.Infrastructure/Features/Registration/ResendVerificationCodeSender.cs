@@ -7,6 +7,7 @@ using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 
 namespace WeCan.Infrastructure.Features.Registration;
@@ -26,7 +27,8 @@ internal sealed partial class ResendVerificationCodeSender(
     ILogger<ResendVerificationCodeSender> logger,
     TimeSpan? timeout = null)
     : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
-        ISignInMethodEmailSender, IAccountDeletionEmailSender
+        ISignInMethodEmailSender, IAccountDeletionEmailSender,
+        IAccountDeactivationEmailSender
 {
     internal static readonly Uri Endpoint = new("https://api.resend.com/emails");
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
@@ -201,6 +203,36 @@ internal sealed partial class ResendVerificationCodeSender(
                     + "signed out.</p><p>To keep your account, open the WeCan app before then, choose <strong>Forgot "
                     + "password</strong> with this email address, set a password, sign in and choose <strong>Keep my "
                     + "account</strong>.</p>"),
+            _ => throw new ArgumentOutOfRangeException(nameof(notice))
+        };
+        return SendAsync(message, cancellationToken);
+    }
+
+    public Task<bool> SendDeactivationNoticeAsync(string email, DeactivationNotice notice, DateTimeOffset changedAt,
+        CancellationToken cancellationToken)
+    {
+        var message = notice switch
+        {
+            DeactivationNotice.Deactivated => new ResendMessage(
+                options.From,
+                [email],
+                "Your WeCan account is deactivated",
+                "You deactivated your WeCan account. It is hidden and every device was signed out. Nothing was "
+                    + "deleted: your username, details and sign-in methods are kept.\n\nTo use your account again, "
+                    + "sign in to the WeCan app and choose Reactivate my account.\n\nIf this was not you, sign in, "
+                    + "reactivate your account, change your password and contact WeCan support.",
+                "<p>You deactivated your WeCan account. It is hidden and every device was signed out. Nothing was "
+                    + "deleted: your username, details and sign-in methods are kept.</p><p>To use your account again, "
+                    + "sign in to the WeCan app and choose <strong>Reactivate my account</strong>.</p><p>If this was "
+                    + "not you, sign in, reactivate your account, change your password and contact WeCan support.</p>"),
+            DeactivationNotice.Reactivated => new ResendMessage(
+                options.From,
+                [email],
+                "Your WeCan account is active again",
+                "You signed in and reactivated your WeCan account.\n\nIf this was not you, change your password "
+                    + "from the WeCan app straight away and contact WeCan support.",
+                "<p>You signed in and reactivated your WeCan account.</p><p>If this was not you, change your "
+                    + "password from the WeCan app straight away and contact WeCan support.</p>"),
             _ => throw new ArgumentOutOfRangeException(nameof(notice))
         };
         return SendAsync(message, cancellationToken);

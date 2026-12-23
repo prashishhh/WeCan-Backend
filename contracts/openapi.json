@@ -5,6 +5,69 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/account/deactivation": {
+      "post": {
+        "tags": [
+          "AccountDeactivation"
+        ],
+        "summary": "Deactivate your account. Requires account:deactivate.",
+        "description": "Hides the caller\u0027s account and signs out every device, this one included, at once. Nothing is removed: the username, contacts, sign-in methods and profile stay. The device making the request must have signed in within the last 10 minutes, or the answer is 403 recent_sign_in_required and the app signs in again first. To use the account again the person signs in and chooses Reactivate my account on the sign-in page; signing in alone does not reactivate it. The account\u0027s email gets a notice. An inactive account gets 403.",
+        "operationId": "DeactivateAccount",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/deletion": {
       "post": {
         "tags": [
@@ -2125,6 +2188,9 @@
                   "deletion": {
                     "type": "string"
                   },
+                  "reactivation": {
+                    "type": "string"
+                  },
                   "session": {
                     "type": "string",
                     "format": "uuid"
@@ -3133,6 +3199,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "AccountDeactivation"
+    },
     {
       "name": "AccountDeletion"
     },
