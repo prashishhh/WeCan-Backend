@@ -6,6 +6,7 @@ using WeCan.Domain.Features.Registration;
 
 namespace WeCan.Infrastructure.Features.Registration.StartRegistration;
 
+/// <summary>Stores drafts, challenges and sends in one transaction, serialized per destination.</summary>
 internal sealed class PostgresRegistrationDrafts(
     [FromKeyedServices(DependencyInjection.RegistrationDatabase)] NpgsqlDataSource dataSource) : IRegistrationDrafts
 {

@@ -2,12 +2,20 @@ using WeCan.Domain.Features.Registration;
 
 namespace WeCan.Application.Features.Registration.StartRegistration;
 
+/// <summary>
+/// Starts an email registration: validates the address, stores a draft with a hashed code, then sends the code.
+/// </summary>
+/// <remarks>
+/// The same steps run whether or not the address already belongs to an account, so the response reveals nothing
+/// about account existence.
+/// </remarks>
 public sealed class StartRegistrationHandler(
     IRegistrationDrafts drafts,
     IVerificationHasher hasher,
     IVerificationCodeSender sender,
     TimeProvider clock)
 {
+    /// <summary>Runs the operation. Cancellation before storage leaves no trace.</summary>
     public async Task<StartRegistrationResult> HandleAsync(StartRegistrationCommand command,
         CancellationToken cancellationToken)
     {
@@ -29,7 +37,6 @@ public sealed class StartRegistrationHandler(
             return new StartRegistrationResult.Invalid();
         }
 
-        // The same steps run for new, registered and in-progress addresses so responses reveal nothing.
         var code = OneTimeCode.Generate();
         var challengeId = Guid.NewGuid();
         var registration = new NewRegistration(Guid.NewGuid(), challengeId, RegistrationMethod.Email, email.Address,

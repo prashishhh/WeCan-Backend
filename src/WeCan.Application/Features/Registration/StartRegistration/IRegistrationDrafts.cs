@@ -1,5 +1,6 @@
 namespace WeCan.Application.Features.Registration.StartRegistration;
 
+/// <summary>Persists new registration drafts while enforcing per-destination send limits.</summary>
 public interface IRegistrationDrafts
 {
     /// <summary>

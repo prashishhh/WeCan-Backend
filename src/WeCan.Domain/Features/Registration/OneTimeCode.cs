@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 
 namespace WeCan.Domain.Features.Registration;
 
+/// <summary>Rules for the six-digit verification codes sent by email or WhatsApp.</summary>
 public static class OneTimeCode
 {
     public const int Length = 6;

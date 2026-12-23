@@ -25,6 +25,13 @@ public sealed class EmailDestination
     /// <summary>Hides most of the mailbox name while keeping the domain, for example a***@example.com.</summary>
     public string Masked => $"{LocalPart[0]}***@{Domain}";
 
+    /// <summary>
+    /// Validates and normalizes an address. Returns null for anything unusable, without saying why.
+    /// </summary>
+    /// <remarks>
+    /// Outer whitespace is trimmed and the domain is lowercased. The mailbox name keeps its spelling, including
+    /// plus tags and dots. Only ASCII addresses are accepted at present.
+    /// </remarks>
     public static EmailDestination? TryCreate(string? input)
     {
         if (input is null)

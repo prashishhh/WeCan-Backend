@@ -4,6 +4,7 @@ using WeCan.Application.Features.Registration.StartRegistration;
 
 namespace WeCan.Infrastructure.Features.Registration.StartRegistration;
 
+/// <summary>HMAC-SHA256 verifiers with a separate prefix for each purpose, so values never collide.</summary>
 internal sealed class HmacVerificationHasher(VerificationKey key) : IVerificationHasher
 {
     public byte[] DestinationKey(string lookupKey) => Hash($"destination:{lookupKey}");

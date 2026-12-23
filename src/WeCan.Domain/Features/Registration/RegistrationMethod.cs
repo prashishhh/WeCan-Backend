@@ -1,6 +1,6 @@
 namespace WeCan.Domain.Features.Registration;
 
-// Values match pending_registrations.method in migration 003.
+/// <summary>How a person registers. Values match <c>pending_registrations.method</c> in migration 003.</summary>
 public enum RegistrationMethod : short
 {
     Email = 1,

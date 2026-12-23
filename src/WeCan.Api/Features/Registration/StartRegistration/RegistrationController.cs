@@ -6,11 +6,15 @@ using WeCan.Application.Features.Registration.StartRegistration;
 
 namespace WeCan.Api.Features.Registration.StartRegistration;
 
+/// <summary>HTTP entry points for registration.</summary>
 [ApiController]
 [Route("api/v1/registration")]
 public sealed class RegistrationController(StartRegistrationHandler handler) : ControllerBase
 {
-    // Reviewed anonymous entry point (decision 0003). Limited per client address and per destination.
+    /// <summary>
+    /// Starts email registration. A reviewed anonymous endpoint under decision 0003, limited per client address and
+    /// per destination.
+    /// </summary>
     [HttpPost("start", Name = "StartRegistration")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimits.RegistrationStart)]
