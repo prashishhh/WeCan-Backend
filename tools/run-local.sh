@@ -9,6 +9,7 @@ fi
 bash tools/local-db.sh start
 # Reads KEY=value lines literally. The file is never executed, so values may contain ';' and spaces.
 while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
     [[ -z "$line" || "$line" == \#* ]] && continue
     key="${line%%=*}"
     value="${line#*=}"

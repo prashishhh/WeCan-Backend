@@ -50,6 +50,10 @@ ensure_env() {
     local key="$1" value="$2"
     touch .env
     chmod 600 .env
+    # Editors often omit the final newline. Without one the new line would join the last value.
+    if [[ -s .env && -n "$(tail -c 1 .env)" ]]; then
+        printf '\n' >> .env
+    fi
     if ! grep -q "^${key}=" .env; then
         printf '%s=%s\n' "$key" "$value" >> .env
         echo "Added $key to .env."
