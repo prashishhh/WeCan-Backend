@@ -1,28 +1,78 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.OpenApi;
 using WeCan.Api;
 using WeCan.Api.Features.Users.GetCurrentUser;
+using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllers();
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+    // Report malformed input without echoing field values or parser messages.
+    options.InvalidModelStateResponseFactory = context => new ObjectResult(context.HttpContext.RequestServices
+        .GetRequiredService<ProblemDetailsFactory>().CreateProblemDetails(context.HttpContext, StatusCodes.Status400BadRequest))
+    {
+        StatusCode = StatusCodes.Status400BadRequest,
+        ContentTypes = { "application/problem+json" }
+    });
 builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("WeCan")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCan."),
     builder.Configuration["Identity:PasswordBlocklistPath"]);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentCaller, HttpCurrentCaller>();
 builder.Services.AddScoped<GetCurrentUserHandler>();
+builder.Services.AddSingleton(TimeProvider.System);
+var resendApiKey = builder.Configuration["Resend:ApiKey"];
+if (builder.Environment.IsProduction() && !string.IsNullOrWhiteSpace(resendApiKey))
+{
+    throw new InvalidOperationException("Resend is for development only. Production email uses Amazon SES.");
+}
+
+builder.Services.AddRegistration(builder.Configuration.GetConnectionString("WeCanRegistration")
+    ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanRegistration."),
+    builder.Configuration["Registration:VerificationKey"], resendApiKey, builder.Configuration["Resend:From"]);
+builder.Services.AddScoped<StartRegistrationHandler>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Per client address. Configure trusted forwarded headers before running behind a proxy.
+    options.AddPolicy(RateLimits.RegistrationStart, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = RateLimits.RegistrationStartPerHour,
+            Window = TimeSpan.FromHours(1),
+            QueueLimit = 0
+        }));
+    options.OnRejected = async (context, _) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            context.HttpContext.Response.Headers.RetryAfter =
+                Math.Ceiling(retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+        }
+
+        await context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>()
+            .WriteAsync(new ProblemDetailsContext { HttpContext = context.HttpContext });
+    };
+});
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
 {
     var problem = context.ProblemDetails;
     problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
     problem.Extensions["code"] = problem.Status switch
     {
+        400 => "invalid_input",
         401 => "unauthenticated",
         403 => "forbidden",
         404 => "not_found",
+        429 => "rate_limited",
+        503 => "delivery_unavailable",
         >= 500 => "server_error",
         _ => "request_error"
     };
@@ -35,6 +85,14 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
         ["Bearer"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT" }
     };
     document.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] }];
+    return Task.CompletedTask;
+}).AddOperationTransformer((operation, context, _) =>
+{
+    if (context.Description.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())
+    {
+        operation.Security = [];
+    }
+
     return Task.CompletedTask;
 }));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -63,6 +121,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 app.Run();
 

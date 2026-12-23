@@ -1,0 +1,86 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Extensions.Logging;
+using WeCan.Application.Features.Registration.StartRegistration;
+
+namespace WeCan.Infrastructure.Features.Registration.StartRegistration;
+
+/// <summary>
+/// Sends verification codes through the Resend email API. Intended for development only.
+/// </summary>
+/// <remarks>
+/// Each send is a single attempt with a short timeout. A failed attempt reports the code as undelivered instead of
+/// retrying, so a slow provider can never cause duplicate emails. Logs record only the HTTP status, never the
+/// address, the code or the message body.
+/// </remarks>
+internal sealed partial class ResendVerificationCodeSender(
+    HttpClient client,
+    ResendOptions options,
+    ILogger<ResendVerificationCodeSender> logger,
+    TimeSpan? timeout = null) : IVerificationCodeSender
+{
+    internal static readonly Uri Endpoint = new("https://api.resend.com/emails");
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+
+    public async Task<bool> SendRegistrationCodeAsync(string email, string code, TimeSpan expiresIn,
+        CancellationToken cancellationToken)
+    {
+        var minutes = (int)expiresIn.TotalMinutes;
+        var message = new ResendMessage(
+            options.From,
+            [email],
+            "Your WeCan verification code",
+            $"Your WeCan verification code is {code}. It expires in {minutes} minutes.\n\n"
+                + "If you did not try to create a WeCan account, ignore this email. Never share this code.",
+            $"<p>Your WeCan verification code is</p><p style=\"font-size:24px;font-weight:bold;letter-spacing:4px\">{code}</p>"
+                + $"<p>It expires in {minutes} minutes.</p>"
+                + "<p>If you did not try to create a WeCan account, ignore this email. Never share this code.</p>");
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint)
+        {
+            Content = JsonContent.Create(message)
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
+
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(timeout ?? DefaultTimeout);
+        try
+        {
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+            if (response.IsSuccessStatusCode)
+            {
+                return true;
+            }
+
+            LogRejected(logger, (int)response.StatusCode);
+            return false;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            LogTimedOut(logger);
+            return false;
+        }
+        catch (HttpRequestException)
+        {
+            LogUnreachable(logger);
+            return false;
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Resend rejected a verification email with status {Status}.")]
+    private static partial void LogRejected(ILogger logger, int status);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Resend did not answer a verification email in time.")]
+    private static partial void LogTimedOut(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Resend could not be reached for a verification email.")]
+    private static partial void LogUnreachable(ILogger logger);
+
+    private sealed record ResendMessage(
+        [property: JsonPropertyName("from")] string From,
+        [property: JsonPropertyName("to")] string[] To,
+        [property: JsonPropertyName("subject")] string Subject,
+        [property: JsonPropertyName("text")] string Text,
+        [property: JsonPropertyName("html")] string Html);
+}

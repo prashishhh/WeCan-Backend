@@ -1,4 +1,5 @@
 /.artifacts/
+/.local/
 bin/
 obj/
 TestResults/
