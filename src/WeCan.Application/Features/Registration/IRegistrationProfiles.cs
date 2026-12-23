@@ -9,7 +9,7 @@ public interface IRegistrationProfiles
     Task<ProfileResult> SaveDetailsAsync(RegistrationAccess access, PersonalDetails details,
         CancellationToken cancellationToken);
 
-    /// <summary>Ends the current attempt without persisting the submitted birth date.</summary>
+    /// <summary>Removes the verified draft and its credentials without storing the submitted date or clearing quotas.</summary>
     Task<ProfileResult> EndIneligibleAttemptAsync(RegistrationAccess access, CancellationToken cancellationToken);
 
     /// <summary>Returns only the name needed for suggestions. Null indicates lost access.</summary>

@@ -9,6 +9,7 @@ namespace WeCan.Api.IntegrationTests;
 /// <summary>Exercises the production token scheme through real start and verify requests, with synthetic email.</summary>
 internal static class RegistrationProfileApi
 {
+    public const string Progress = "/api/v1/registration/progress";
     public const string Details = "/api/v1/registration/personal-details";
     public const string Selection = "/api/v1/registration/username";
     public const string Availability = "/api/v1/registration/username-availability?username=";
@@ -41,6 +42,9 @@ internal static class RegistrationProfileApi
 
     public static Task<HttpResponseMessage> CheckAsync(HttpClient client, string name) =>
         client.GetAsync(new Uri(Availability + Uri.EscapeDataString(name), UriKind.Relative));
+
+    public static Task<HttpResponseMessage> ProgressAsync(HttpClient client) =>
+        client.GetAsync(new Uri(Progress, UriKind.Relative));
 
     public static Task<HttpResponseMessage> SuggestAsync(HttpClient client) =>
         client.PostAsync(new Uri(Suggestions, UriKind.Relative), null);

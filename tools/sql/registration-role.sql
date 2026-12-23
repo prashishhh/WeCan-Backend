@@ -12,6 +12,10 @@ GRANT SELECT (full_name, display_name, date_of_birth, username),
       UPDATE (full_name, display_name, date_of_birth, username)
     ON wecan.pending_registrations TO wecan_registration;
 
+-- Read only current registration policies. Closure cannot delete arbitrary drafts or send history.
+GRANT SELECT ON wecan.current_registration_documents TO wecan_registration;
+GRANT EXECUTE ON FUNCTION wecan.close_ineligible_registration(uuid, uuid, timestamptz) TO wecan_registration;
+
 -- Codes: added by start and resend, checked and ended by verify.
 GRANT INSERT ON wecan.verification_challenges TO wecan_registration;
 GRANT SELECT (id, pending_registration_id, purpose, destination_key, code_verifier, created_at, expires_at,

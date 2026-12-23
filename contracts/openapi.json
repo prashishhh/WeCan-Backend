@@ -325,13 +325,80 @@
         "security": []
       }
     },
+    "/api/v1/registration/progress": {
+      "get": {
+        "tags": [
+          "RegistrationProfile"
+        ],
+        "summary": "Resume the verified draft at its first unfinished step.",
+        "description": "No body or query. Returns personalDetails, username or consents, the original UTC deadline, saved fields and current documents. Unset fields are null. A missing or stale credential returns verification_required.",
+        "operationId": "GetRegistrationProgress",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetRegistrationProgressResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Registration": []
+          }
+        ]
+      }
+    },
     "/api/v1/registration/personal-details": {
       "put": {
         "tags": [
           "RegistrationProfile"
         ],
         "summary": "Save the private full name, chosen display name and birth date on the verified draft.",
-        "description": "Full name 1\u2013150 and display name 1\u201350 graphemes. Use YYYY-MM-DD. Age 18 on the UTC date is required. An underage declaration ends this attempt (age_ineligible).",
+        "description": "Full name 1\u2013150 and display name 1\u201350 graphemes. Use YYYY-MM-DD. Age 18 on the UTC date is required. An underage declaration permanently closes the draft and removes its saved details (age_ineligible).",
         "operationId": "SavePersonalDetails",
         "requestBody": {
           "content": {
@@ -738,6 +805,58 @@
           }
         }
       },
+      "GetRegistrationProgressResponse": {
+        "required": [
+          "nextStep",
+          "draftExpiresAt",
+          "fullName",
+          "displayName",
+          "dateOfBirth",
+          "username",
+          "documents"
+        ],
+        "type": "object",
+        "properties": {
+          "nextStep": {
+            "type": "string"
+          },
+          "draftExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fullName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dateOfBirth": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegistrationDocumentResponse"
+            }
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -769,6 +888,38 @@
             ]
           },
           "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RegistrationDocumentResponse": {
+        "required": [
+          "documentId",
+          "documentType",
+          "version",
+          "documentUrl",
+          "requiredAction"
+        ],
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "documentUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "requiredAction": {
             "type": [
               "null",
               "string"

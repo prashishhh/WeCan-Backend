@@ -62,7 +62,7 @@ BEGIN
         RAISE EXCEPTION 'Event linked to another account session';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;
-    SELECT id INTO STRICT document FROM wecan.consent_documents WHERE document_type = 'marketing';
+    SELECT id INTO STRICT document FROM wecan.consent_documents WHERE document_type = 'marketing' AND version = '1';
     INSERT INTO wecan.user_consents VALUES (gen_random_uuid(), alice, document, 1, now()),
         (gen_random_uuid(), alice, document, 4, now());
     INSERT INTO wecan.user_security_events VALUES (gen_random_uuid(), alice, device, 'test', now());
@@ -92,17 +92,46 @@ BEGIN
     EXCEPTION WHEN check_violation THEN NULL;
     END;
 END $$;
+-- A superseded policy, a scheduled version and policies outside registration must stay hidden.
+RESET ROLE;
+INSERT INTO wecan.consent_documents VALUES
+    (gen_random_uuid(), 'marketing', 'old', 'https://example.invalid/old', now() - interval '1 day', false);
+
+-- The closure function must reject an unrelated credential even when both drafts are live.
+INSERT INTO wecan.pending_registrations (id, method, destination, created_at, expires_at, verified_at)
+SELECT id, 1, 'synthetic@example.invalid', now(), now() + interval '24 hours', now()
+FROM (VALUES ('00000000-0000-0000-0000-000000000010'::uuid),
+             ('00000000-0000-0000-0000-000000000011'::uuid)) AS drafts(id);
+INSERT INTO wecan.registration_tokens (id, pending_registration_id, token_verifier, issued_at, expires_at)
+VALUES ('00000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000010',
+        decode(repeat('ab', 32), 'hex'), now(), now() + interval '30 minutes');
+
 -- Registration may edit draft fields only. Test the same grants used by the local API.
 SET LOCAL ROLE wecan_registration;
 DO $$
 BEGIN
+    IF wecan.close_ineligible_registration('00000000-0000-0000-0000-000000000011',
+                                          '00000000-0000-0000-0000-000000000012', now())
+       OR wecan.close_ineligible_registration('00000000-0000-0000-0000-000000000010',
+                                             '00000000-0000-0000-0000-000000000012', now() + interval '30 minutes') THEN
+        RAISE EXCEPTION 'Closure accepted a mismatched or expired credential';
+    END IF;
     IF has_column_privilege('wecan.users', 'password_hash', 'SELECT')
        OR has_column_privilege('wecan.users', 'username', 'UPDATE')
        OR has_column_privilege('wecan.pending_registrations', 'expires_at', 'UPDATE')
        OR has_column_privilege('wecan.registration_tokens', 'expires_at', 'UPDATE')
        OR has_table_privilege('wecan.username_holds', 'INSERT')
-       OR has_table_privilege('wecan.pending_registrations', 'DELETE') THEN
+       OR has_table_privilege('wecan.pending_registrations', 'DELETE')
+       OR has_table_privilege('wecan.consent_documents', 'SELECT')
+       OR has_table_privilege('wecan.current_registration_documents', 'UPDATE')
+       OR has_function_privilege('wecan_reader',
+            'wecan.close_ineligible_registration(uuid,uuid,timestamptz)', 'EXECUTE') THEN
         RAISE EXCEPTION 'Registration role has excessive privileges';
+    END IF;
+    IF (SELECT count(*) FROM wecan.current_registration_documents) <> 3
+       OR NOT EXISTS (SELECT FROM wecan.current_registration_documents
+                      WHERE document_type = 'marketing' AND version = '1') THEN
+        RAISE EXCEPTION 'Registration document publication filter failed';
     END IF;
 END $$;
 ROLLBACK;

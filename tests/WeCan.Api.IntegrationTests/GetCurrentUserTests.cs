@@ -67,7 +67,8 @@ public sealed class GetCurrentUserTests : IAsyncDisposable
         using var suggestions = await RegistrationProfileApi.SuggestAsync(client);
         using var selection = await RegistrationProfileApi.PutAsync(client, RegistrationProfileApi.Selection,
             """{"username":"sample"}""");
-        foreach (var response in new[] { details, availability, suggestions, selection })
+        using var progress = await RegistrationProfileApi.ProgressAsync(client);
+        foreach (var response in new[] { details, availability, suggestions, selection, progress })
         {
             await RegistrationProfileApi.AssertChallengeAsync(response);
         }

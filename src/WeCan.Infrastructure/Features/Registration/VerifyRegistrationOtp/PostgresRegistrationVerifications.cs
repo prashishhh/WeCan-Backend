@@ -163,13 +163,15 @@ internal sealed class PostgresRegistrationVerifications(
         NpgsqlConnection connection, NpgsqlTransaction transaction, byte[] destinationKey, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
+        // Lock the draft before replacing its credential. If an ineligible attempt closes it while
+        // verification waits, PostgreSQL skips the deleted row and verification starts a fresh draft.
         await using var command = new NpgsqlCommand("""
             SELECT p.id, p.expires_at FROM wecan.pending_registrations p
             WHERE p.verified_at IS NOT NULL AND p.expires_at > @now
               AND EXISTS (SELECT FROM wecan.verification_challenges c
                           WHERE c.pending_registration_id = p.id AND c.destination_key = @key)
             ORDER BY p.verified_at DESC
-            LIMIT 1
+            LIMIT 1 FOR UPDATE OF p
             """, connection, transaction);
         command.Add("now", NpgsqlDbType.TimestampTz, now);
         command.Add("key", NpgsqlDbType.Bytea, destinationKey);

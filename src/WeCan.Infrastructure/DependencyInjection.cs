@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.GetRegistrationProgress;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
@@ -79,6 +80,7 @@ public static class DependencyInjection
 
         services.AddScoped<IRegistrationTokens, PostgresRegistrationTokens>();
         services.AddScoped<IRegistrationProfiles, PostgresRegistrationProfiles>();
+        services.AddScoped<IRegistrationProgressReader, PostgresRegistrationProfiles>();
         services.AddScoped<IRegistrationIdempotency, PostgresRegistrationIdempotency>();
         services.AddScoped<IRegistrationResends, PostgresRegistrationResends>();
         services.AddScoped<IRegistrationVerifications, PostgresRegistrationVerifications>();

@@ -4,11 +4,13 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using WeCan.Api.Features.Registration.CheckUsernameAvailability;
+using WeCan.Api.Features.Registration.GetRegistrationProgress;
 using WeCan.Api.Features.Registration.SavePersonalDetails;
 using WeCan.Api.Features.Registration.SaveUsername;
 using WeCan.Api.Features.Registration.SuggestUsernames;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.CheckUsernameAvailability;
+using WeCan.Application.Features.Registration.GetRegistrationProgress;
 using WeCan.Application.Features.Registration.SavePersonalDetails;
 using WeCan.Application.Features.Registration.SaveUsername;
 using WeCan.Application.Features.Registration.SuggestUsernames;
@@ -26,15 +28,39 @@ namespace WeCan.Api.Features.Registration;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public sealed class RegistrationProfileController(SavePersonalDetailsHandler details,
-    CheckUsernameAvailabilityHandler availability, SuggestUsernamesHandler suggestions, SaveUsernameHandler username)
-    : ControllerBase
+    CheckUsernameAvailabilityHandler availability, SuggestUsernamesHandler suggestions, SaveUsernameHandler username,
+    GetRegistrationProgressHandler progress) : ControllerBase
 {
+    /// <summary>Restores saved fields for the verified draft without changing its expiry or selecting a consent.</summary>
+    [HttpGet("progress", Name = "GetRegistrationProgress")]
+    [RequestSizeLimit(0)]
+    [EndpointSummary("Resume the verified draft at its first unfinished step.")]
+    [EndpointDescription("No body or query. Returns personalDetails, username or consents, the original UTC deadline, saved fields and current documents. Unset fields are null. A missing or stale credential returns verification_required.")]
+    [ProducesResponseType<GetRegistrationProgressResponse>(StatusCodes.Status200OK, "application/json")]
+    public async Task<IActionResult> GetRegistrationProgressAsync(CancellationToken cancellationToken)
+    {
+        if (HttpContext.Features.Get<IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true || Request.Query.Count != 0)
+        {
+            return BadRequest();
+        }
+
+        if (await progress.HandleAsync(cancellationToken) is not { } draft)
+        {
+            return Challenge(RegistrationAuthentication.SchemeName);
+        }
+
+        var documents = draft.Documents.Select(document => new RegistrationDocumentResponse(document.DocumentId,
+            document.DocumentType, document.Version, document.DocumentUrl, document.RequiredAction)).ToArray();
+        return Ok(new GetRegistrationProgressResponse(draft.NextStep, draft.DraftExpiresAt.UtcDateTime,
+            draft.FullName, draft.DisplayName, draft.DateOfBirth, draft.Username, documents));
+    }
+
     /// <summary>Stores an eligible applicant's private details and chosen display name together.</summary>
     [HttpPut("personal-details", Name = "SavePersonalDetails")]
     [Consumes("application/json")]
     [RequestSizeLimit(16384)]
     [EndpointSummary("Save the private full name, chosen display name and birth date on the verified draft.")]
-    [EndpointDescription("Full name 1–150 and display name 1–50 graphemes. Use YYYY-MM-DD. Age 18 on the UTC date is required. An underage declaration ends this attempt (age_ineligible).")]
+    [EndpointDescription("Full name 1–150 and display name 1–50 graphemes. Use YYYY-MM-DD. Age 18 on the UTC date is required. An underage declaration permanently closes the draft and removes its saved details (age_ineligible).")]
     [ProducesResponseType<SavePersonalDetailsResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> SavePersonalDetailsAsync(SavePersonalDetailsRequest request,
         CancellationToken cancellationToken)

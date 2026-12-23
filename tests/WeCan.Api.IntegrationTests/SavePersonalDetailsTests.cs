@@ -85,10 +85,103 @@ public sealed class SavePersonalDetailsTests
         await AssertProblemAsync(rejected, HttpStatusCode.BadRequest, "age_ineligible");
         using var retry = await PutAsync(client, Details, ValidDetails);
         await AssertChallengeAsync(retry);
-        Assert.Equal(1, await api.CountAsync("""
-            SELECT count(*) FROM wecan.pending_registrations WHERE id = $1 AND date_of_birth IS NULL
-              AND full_name IS NULL AND display_name IS NULL
-            """, id));
+        Assert.Equal(0, await api.CountAsync("SELECT count(*) FROM wecan.pending_registrations WHERE id = $1", id));
+        Assert.Equal(0, await api.CountAsync(
+            "SELECT count(*) FROM wecan.registration_tokens WHERE pending_registration_id = $1", id));
+        Assert.Equal(0, await api.CountAsync(
+            "SELECT count(*) FROM wecan.verification_challenges WHERE pending_registration_id = $1", id));
+    }
+
+    [Fact]
+    public async Task ClosingASavedDraftPreservesLimitsAndForcesAFreshStartAsync()
+    {
+        await using var api = new RegistrationApi();
+        using var client = api.Host.CreateClient();
+        var email = NewAddress();
+        var id = await AuthenticateAsync(api, client, email);
+        using var details = await PutAsync(client, Details, ValidDetails);
+        Assert.Equal(HttpStatusCode.OK, details.StatusCode);
+        using var selected = await PutAsync(client, Selection, """{"username":"old.candidate"}""");
+        Assert.Equal(HttpStatusCode.OK, selected.StatusCode);
+
+        using var rejected = await PutAsync(client, Details,
+            """{"fullName":"Private","displayName":"Public","dateOfBirth":"2010-01-01"}""");
+        await AssertProblemAsync(rejected, HttpStatusCode.BadRequest, "age_ineligible");
+        using var stale = await ProgressAsync(client);
+        await AssertChallengeAsync(stale);
+        Assert.Equal(0, await api.CountAsync("SELECT count(*) FROM wecan.pending_registrations WHERE id = $1", id));
+        using var fresh = api.Host.CreateClient();
+        using var cooling = await StartAsync(fresh, email);
+        await AssertProblemAsync(cooling, HttpStatusCode.TooManyRequests, "rate_limited");
+        api.Clock.Advance(TimeSpan.FromMinutes(1));
+        var (attempt, code) = await api.StartedAsync(fresh, email);
+        Assert.NotEqual(id, attempt);
+        using var verified = await VerifyAsync(fresh, attempt, code);
+        var result = await ReadObjectAsync(verified);
+        Assert.Equal("verified", result["status"]!.GetValue<string>());
+        Assert.Equal("personalDetails", result["nextStep"]!.GetValue<string>());
+        fresh.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            result["registrationToken"]!.GetValue<string>());
+        using var progress = await ProgressAsync(fresh);
+        var draft = await ReadObjectAsync(progress);
+        Assert.Null(draft["fullName"]);
+        Assert.Null(draft["dateOfBirth"]);
+        Assert.Null(draft["username"]);
+    }
+
+    [Fact]
+    public async Task ReverificationWaitingForClosureCannotReopenTheDeletedDraftAsync()
+    {
+        await using var api = new RegistrationApi();
+        using var client = api.Host.CreateClient();
+        using var returning = api.Host.CreateClient();
+        var email = NewAddress();
+        var id = await AuthenticateAsync(api, client, email);
+        api.Clock.Advance(TimeSpan.FromMinutes(1));
+        var (attempt, code) = await api.StartedAsync(returning, email);
+
+        await using var owner = new NpgsqlConnection(Environment.GetEnvironmentVariable("WECAN_TEST_WRITER"));
+        await owner.OpenAsync();
+        await using var transaction = await owner.BeginTransactionAsync();
+        await using var hold = new NpgsqlCommand(
+            "SELECT id FROM wecan.pending_registrations WHERE id = $1 FOR UPDATE", owner, transaction);
+        hold.Parameters.AddWithValue(id);
+        Assert.Equal(id, await hold.ExecuteScalarAsync());
+
+        // Queue the close first, then re-verification behind it. A stale unlocked lookup would
+        // try to issue a token for the removed row and fail its foreign key constraint.
+        var close = PutAsync(client, Details,
+            """{"fullName":"Private","displayName":"Public","dateOfBirth":"2010-01-01"}""");
+        var closingPid = await WaitForBlockedRequestAsync(api, owner.ProcessID);
+        var verify = VerifyAsync(returning, attempt, code);
+        await WaitForBlockedRequestAsync(api, closingPid);
+        await transaction.CommitAsync();
+
+        using var closed = await close;
+        await AssertProblemAsync(closed, HttpStatusCode.BadRequest, "age_ineligible");
+        using var verified = await verify;
+        Assert.Equal(HttpStatusCode.OK, verified.StatusCode);
+        Assert.Equal("verified", (await ReadObjectAsync(verified))["status"]!.GetValue<string>());
+        Assert.Equal(0, await api.CountAsync("SELECT count(*) FROM wecan.pending_registrations WHERE id = $1", id));
+        Assert.Equal(1, await api.CountAsync(
+            "SELECT count(*) FROM wecan.registration_tokens WHERE pending_registration_id = $1", attempt));
+    }
+
+    private static async Task<int> WaitForBlockedRequestAsync(RegistrationApi api, int blocker)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (true)
+        {
+            var pid = await api.CountAsync(
+                "SELECT coalesce(min(pid), 0)::bigint FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))",
+                blocker);
+            if (pid != 0)
+            {
+                return checked((int)pid);
+            }
+
+            await Task.Delay(10, timeout.Token);
+        }
     }
 
     [Fact]
@@ -107,12 +200,7 @@ public sealed class SavePersonalDetailsTests
 
         var pending = PutAsync(client, Details, ValidDetails);
         // Observe the actual blocked transaction rather than assuming the request arrived after a delay.
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        while (await api.CountAsync(
-            "SELECT count(*) FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))", owner.ProcessID) == 0)
-        {
-            await Task.Delay(10, timeout.Token);
-        }
+        await WaitForBlockedRequestAsync(api, owner.ProcessID);
 
         api.Clock.Advance(TimeSpan.FromMinutes(30));
         await transaction.CommitAsync();

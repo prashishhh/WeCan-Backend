@@ -10,8 +10,8 @@ internal sealed class PostgresRegistrationTokens(
     [FromKeyedServices(DependencyInjection.RegistrationDatabase)] NpgsqlDataSource dataSource) : IRegistrationTokens
 {
     internal const string LiveCredential = """
-        FROM wecan.registration_tokens t
-        JOIN wecan.pending_registrations p ON p.id = t.pending_registration_id
+        FROM wecan.pending_registrations p
+        JOIN wecan.registration_tokens t ON p.id = t.pending_registration_id
         WHERE t.revoked_at IS NULL AND t.issued_at <= @now AND t.expires_at > @now
           AND p.verified_at <= t.issued_at AND p.expires_at > @now
         """;
