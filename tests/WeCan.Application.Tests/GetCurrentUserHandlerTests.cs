@@ -30,7 +30,7 @@ public sealed class GetCurrentUserHandlerTests
     public async Task OnlyVerifiedCallerIsQueriedAsync()
     {
         using var source = new CancellationTokenSource();
-        var user = new User(Guid.NewGuid(), "Alice", false);
+        var user = new User(Guid.NewGuid(), "Alice", AccountStatus.Active);
         var reader = new Reader(user);
         var result = await new GetCurrentUserHandler(new Caller(true), reader).HandleAsync(source.Token);
         Assert.Equal(new GetCurrentUserResult.Found(user.Id, user.DisplayName), result);
@@ -54,7 +54,7 @@ public sealed class GetCurrentUserHandlerTests
     {
         var caller = new Caller(true);
         var missing = new GetCurrentUserHandler(caller, new Reader(null));
-        var suspended = new GetCurrentUserHandler(caller, new Reader(new User(Guid.NewGuid(), "Alice", true)));
+        var suspended = new GetCurrentUserHandler(caller, new Reader(new User(Guid.NewGuid(), "Alice", AccountStatus.Suspended)));
         Assert.IsType<GetCurrentUserResult.NotFound>(await missing.HandleAsync(CancellationToken.None));
         Assert.IsType<GetCurrentUserResult.Forbidden>(await suspended.HandleAsync(CancellationToken.None));
     }

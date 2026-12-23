@@ -1,6 +1,6 @@
 # WeCan registration requirements
 
-**Status — Product decisions recorded. Database and API design pending review.**
+**Status — Product decisions recorded. Design defaults confirmed by the owner on 2026-12-21. Token issuance is recorded in [decision 0003](../../decisions/0003-token-issuance.md).**
 
 This document covers registration and the account behavior that affects it. It does not authorize implementation. Review the database design with the product owner before writing migrations or feature code. Agree on API contracts before implementation. See [Registration design](REGISTRATION_DESIGN.md) for recommended defaults and section 14 for review priorities.
 

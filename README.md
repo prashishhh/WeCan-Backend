@@ -2,6 +2,8 @@
 
 The solution contains four production projects, architecture tests and API integration tests. Start with the [GetCurrentUser reference](docs/get-current-user.md) and [PostgreSQL rollout decision](docs/decisions/0001-profile-storage.md). For local hosting, configure Authentication__Authority with your HTTPS identity provider and Authentication__Audience with the API audience. The host rejects missing configuration. Tests use synthetic identity metadata in memory.
 
+For registration, read the [requirements](docs/features/registration/REGISTRATION_REQUIREMENTS.md) and [Identity migration decision](docs/decisions/0002-identity-storage.md) before applying migrations. The new credential columns require narrower database grants. Registration endpoints are still planned. Password creation and changes require the [offline blocklist](docs/decisions/0002-identity-storage.md#password-screening).
+
 ## Starting a feature
 
 Use the [feature template](docs/FEATURE_TEMPLATE.md) and [coding standard](docs/CODING_STANDARD.md). A short agent prompt is enough to start.

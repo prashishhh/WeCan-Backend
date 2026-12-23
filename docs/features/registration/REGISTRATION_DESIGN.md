@@ -4,6 +4,8 @@
 
 ## Review first
 
+**Confirmed by the owner on 2026-12-21.** The five defaults below are accepted. See [token issuance decision](../../decisions/0003-token-issuance.md).
+
 | Topic | Recommendation | Reason |
 | --- | --- | --- |
 | Start the draft clock | 24 hours from the first accepted start, or successful social authentication. Never extend on resume. | Predictable expiry, even after resends. |

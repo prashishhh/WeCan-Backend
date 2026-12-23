@@ -1,0 +1,63 @@
+# 0003 — Issue WeCan tokens with OpenIddict in the API
+
+Proposed for owner review · 2026-12-21 · Owner — backend maintainers
+
+## Context
+
+The [registration requirements](../features/registration/REGISTRATION_REQUIREMENTS.md#1-scope-and-architecture) select ASP.NET Core Identity for accounts and OpenIddict for OAuth and OpenID Connect. The [coding standard](../CODING_STANDARD.md#identity-provider-boundary) keeps token issuance and recovery with an identity provider unless a reviewed decision assigns them to the backend. This record is that decision. Today the API only validates access tokens from an external issuer configured through Authentication__Authority and maps issuer and subject to `wecan.users` ([0001](0001-profile-storage.md)). [0002](0002-identity-storage.md) stores accounts with Identity but issues no tokens.
+
+The [registration design](../features/registration/REGISTRATION_DESIGN.md#review-first) defaults were confirmed by the owner on 2026-12-21: sign-in after completion, 15-minute access tokens, 30 days idle, 90 days absolute, a 24-hour draft clock from the first accepted start that never extends, and age on the server's UTC date.
+
+## Decision
+
+Host an OpenIddict 7.x authorization server inside the WeCan API deployment. Pin the latest stable 7.x release (7.9.0 at the time of writing) after license and vulnerability review. Do not adopt 8.0 previews. The backend becomes the token issuer and owns password sign-in, Google and Apple sign-in, refresh, revocation and password recovery.
+
+| Area | Decision |
+| --- | --- |
+| Client | The Flutter app is a public client. Use authorization code with PKCE S256 through the system browser per [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html). Register exact redirect URIs. No client secret in the app. |
+| Sign-in pages | Serve minimal server-rendered sign-in, Google and Apple, recovery and sixth-device selection pages from the API. Use secure, HTTP-only, SameSite cookies scoped to the sign-in flow and anti-forgery tokens. Registration itself stays a JSON API. |
+| Grants | Enable authorization code and refresh token only. Disable the password grant, implicit flow and client credentials for user tokens, following [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html). |
+| Access tokens | Signed JWT with type at+jwt, issuer = the WeCan public HTTPS origin, audience = the WeCan API, lifetime 15 minutes. Subject = `wecan.users.id`. Keep existing scopes such as profile:read and grant them only to user sessions. |
+| Refresh tokens | Rolling refresh tokens with reuse detection. A reused token revokes its whole authorization. 30-day idle lifetime renewed on use. Enforce the 90-day absolute limit from the session's creation time and refuse refresh after it. |
+| Sessions | One `user_sessions` row per signed-in device, linked to its OpenIddict authorization by identifier only. Never copy token material. Admit sessions under a per-account lock to enforce five devices. Revoking a session revokes its authorization. |
+| Validation | Use OpenIddict validation with the local server and authorization entry validation so a revoked session stops working on the next request. Continue to check account status on protected requests. Accept one database lookup per request for this. |
+| Upstream providers | Use the OpenIddict client for Google and Apple. Keep provider secrets server-side. Link identities through `wecan.user_logins` only. Never link by email. |
+| Storage | OpenIddict applications, authorizations, scopes and tokens use the Entity Framework Core stores in the existing Identity context, in the `wecan` schema, created by a reviewed numbered SQL migration. Infrastructure owns registration. The API references no EF Core types. |
+| Keys | Asymmetric signing and encryption keys from a managed key store outside source control. Development certificates only in development. Publish keys through discovery and rotate with overlap. Document purpose, access, rotation and revocation. |
+
+### Registration credential
+
+The 30-minute registration token is not an OpenIddict token. Issue an opaque random value after a successful OTP or provider verification. Store only a keyed hash with the draft ID, issue time and an expiry of the earlier of 30 minutes or the draft deadline. Validate it with a dedicated authentication scheme accepted only by the seven protected registration routes. Normal API policies reject it. Revoke all credentials for a draft on re-verification, completion and expiry. Binding to an app installation key with proof of possession is added before launch, as recorded under owner answers.
+
+### Existing tokens and GetCurrentUser
+
+Keep the external-issuer path until a separate decision retires it. When a token comes from the WeCan issuer, resolve the account by `id` from the subject. Otherwise keep the existing issuer and subject lookup. Both paths keep the same response, status and suspension rules, and both need regression tests before release.
+
+### Anonymous endpoints
+
+The fallback policy stays authenticated. Allow anonymous access only to an explicit list: OpenID Connect discovery and keys, authorize, token, end-session, the sign-in pages, and registration start, verify-otp and resend-otp. Extend the route policy tests to name each one and prove every other route still returns 401. Rate-limit each anonymous endpoint.
+
+## Alternatives
+
+- **External provider (Auth0, Entra External ID, Cognito, Keycloak).** Less security code to own, but recurring cost, user data outside WeCan's control and limited support for WhatsApp OTP and the agreed registration flow. Rejected for launch against the requirement for control and low cost. Revisit if operating the server proves too costly.
+- **Native password fields with the password grant.** Smoother sign-in screen, but the grant is deprecated by RFC 9700 and exposes passwords to the client. Rejected.
+- **Hand-written JWT issuance.** Avoids a dependency but reimplements refresh rotation, revocation, discovery and key rollover. Rejected.
+
+## Tradeoffs
+
+The backend now owns credential security, key management, recovery and incident response, which raises the bar for review. Sign-in shows a system browser sheet instead of native fields. The sign-in pages add cookies and HTML to an otherwise JSON API. Per-request authorization checks add database load. In return, WeCan keeps user data in one PostgreSQL database with one stable user ID.
+
+## Rollout and rollback
+
+1. Add packages through Directory.Packages.props and review lock files. Add the OpenIddict, registration credential, OTP rate-limit and idempotency tables in a new numbered migration. Never edit 002 to 004.
+2. Keep OpenIddict endpoints disabled by configuration until signing keys, redirect URIs and provider credentials are configured for the environment. Startup fails if enabled without them.
+3. Ship the smallest flow first: email registration, sign-in, refresh and `GET /api/v1/users/me` with a WeCan token. Add WhatsApp, Google and Apple later on the same path.
+4. Rollback disables the endpoints and keeps the tables. Revoke all issued authorizations if keys or tokens may be exposed.
+
+## Owner answers
+
+Recorded 2026-12-23. The owner asked for the recommended option on each question.
+
+1. **Device binding.** Start with an opaque bearer registration credential plus the rate limits in the [registration design](../features/registration/REGISTRATION_DESIGN.md#5-operational-defaults). Binding to an app installation key with proof of possession is required before production launch and is tracked as a release blocker.
+2. **Hosting and key store.** Not decided. Required before any production deployment. OpenIddict endpoints stay disabled by configuration until a managed key store is configured, per rollout step 2.
+3. **Issuer domain.** Use a dedicated auth subdomain, for example `https://auth.wecan.<domain>`, separate from the API origin. The exact domain is set when hosting is chosen.

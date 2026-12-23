@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="WeCan.Api.IntegrationTests" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Npgsql" />
     <ProjectReference Include="../WeCan.Application/WeCan.Application.csproj" />
     <ProjectReference Include="../WeCan.Domain/WeCan.Domain.csproj" />
