@@ -21,6 +21,9 @@ public interface IVerificationHasher
     /// <summary>Returns the verifier stored in place of a provider sign-up handoff code.</summary>
     byte[] HandoffVerifier(string code);
 
+    /// <summary>Returns the verifier stored in place of an offer to link a provider identity to an account.</summary>
+    byte[] LinkOfferVerifier(string offer);
+
     /// <summary>Returns the verifier stored in place of an idempotency key, bound to its operation.</summary>
     byte[] IdempotencyKey(string operation, string key);
 

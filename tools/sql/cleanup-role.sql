@@ -29,3 +29,4 @@ GRANT SELECT (id, expires_at), DELETE ON wecan.password_reset_tokens TO wecan_cl
 -- address or draft they belonged to.
 GRANT SELECT (id, expires_at), DELETE ON wecan.external_sign_in_tickets TO wecan_cleanup;
 GRANT SELECT (id, expires_at), DELETE ON wecan.registration_handoffs TO wecan_cleanup;
+GRANT SELECT (id, expires_at), DELETE ON wecan.provider_link_offers TO wecan_cleanup;

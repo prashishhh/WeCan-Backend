@@ -8,4 +8,7 @@ internal static class Policies
 
     /// <summary>A WeCan access token may list and sign out the devices of its own account.</summary>
     public const string ManageOwnSessions = "sessions:manage";
+
+    /// <summary>A WeCan access token may list and remove the Google and Apple sign-ins of its own account.</summary>
+    public const string ManageOwnSignInMethods = "sign-in-methods:manage";
 }

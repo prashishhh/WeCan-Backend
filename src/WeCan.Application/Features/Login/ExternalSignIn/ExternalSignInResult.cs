@@ -23,11 +23,18 @@ public abstract record ExternalSignInResult
     }
 
     /// <summary>
-    /// Another account has the provider's verified address. The person signs in to it first; nothing is linked by
-    /// email.
+    /// Another account has the provider's verified address. Nothing is linked by email: the person is offered to link
+    /// the identity by signing in to that account with its password, within <see cref="OfferExpiresAt"/>.
     /// </summary>
     /// <param name="ProviderName">The provider's name as shown to the person, such as Google or Apple.</param>
-    public sealed record AddressInUse(string ProviderName) : ExternalSignInResult;
+    /// <param name="Offer">The single-use link offer for the browser.</param>
+    /// <param name="OfferExpiresAt">When the offer stops working.</param>
+    public sealed record AddressInUse(string ProviderName, string Offer, DateTimeOffset OfferExpiresAt)
+        : ExternalSignInResult
+    {
+        /// <summary>Keeps the offer out of any log line that formats the result.</summary>
+        public override string ToString() => nameof(AddressInUse);
+    }
 
     /// <summary>The ticket is missing, used, expired or for another request. The sign-in page is shown again.</summary>
     public sealed record TicketRejected : ExternalSignInResult;

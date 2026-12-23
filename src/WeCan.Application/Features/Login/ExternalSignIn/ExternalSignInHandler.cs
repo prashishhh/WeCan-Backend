@@ -1,7 +1,9 @@
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignIn;
+using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration;
 using WeCan.Domain.Features.Login;
+using WeCan.Domain.Features.Registration;
 
 namespace WeCan.Application.Features.Login.ExternalSignIn;
 
@@ -17,13 +19,15 @@ namespace WeCan.Application.Features.Login.ExternalSignIn;
 /// </para>
 /// <para>
 /// A provider identity is never linked to an account by email. When the verified provider address already belongs
-/// to an account, the person is asked to sign in to that account first. Otherwise a verified sign-up draft is started,
+/// to an account, the person is offered to link the identity by signing in to that account with its password: a
+/// single-use offer, valid five minutes and bound to this authorization request, waits for that password. Otherwise a verified sign-up draft is started,
 /// or the identity's live draft resumed, and the app gets a one-time code bound to its PKCE challenge.
 /// </para>
 /// </remarks>
 public sealed class ExternalSignInHandler(
     IExternalSignInTickets tickets,
     IExternalAccounts accounts,
+    IProviderLinkOffers offers,
     IVerificationHasher hasher,
     ILoginEvents events,
     DeviceAdmission admission,
@@ -36,6 +40,7 @@ public sealed class ExternalSignInHandler(
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(command.RequestBinding);
         ArgumentNullException.ThrowIfNull(command.Device);
+        ArgumentNullException.ThrowIfNull(command.OfferBinding);
         cancellationToken.ThrowIfCancellationRequested();
 
         // The token server accepts only S256 challenges, so a well-formed one is always present here.
@@ -64,11 +69,26 @@ public sealed class ExternalSignInHandler(
                     replacing: null, credentialStamp: null, cancellationToken));
             case ExternalResolution.AddressInUse:
                 await events.RecordAsync(LoginEvents.ExternalAddressInUse, null, now, cancellationToken);
-                return new ExternalSignInResult.AddressInUse(ExternalSignInRules.StoredName(identity.Provider));
+                return await OfferLinkAsync(identity, command.OfferBinding, now, cancellationToken);
             case ExternalResolution.SignUpStarted:
                 return new ExternalSignInResult.SignUp(code);
             default:
                 throw new InvalidOperationException("Unexpected provider resolution.");
         }
+    }
+
+    // Stores the offer to link the identity after the password of the account that has its address. Only the keyed
+    // verifier and the normalized address are stored; the address is never shown on the page.
+    private async Task<ExternalSignInResult> OfferLinkAsync(ExternalIdentity identity, byte[] binding,
+        DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var lookup = EmailDestination.TryCreate(identity.VerifiedEmail)?.LookupKey
+            ?? throw new InvalidOperationException("An address in use must be a usable verified address.");
+        var offer = ExternalSignInRules.GenerateSecret();
+        var expiresAt = now + SignInMethodRules.LinkOfferLifetime;
+        await offers.CreateAsync(new NewLinkOffer(Guid.NewGuid(), hasher.LinkOfferVerifier(offer), binding,
+            identity.Provider, identity.Subject, lookup, now, expiresAt), cancellationToken);
+        return new ExternalSignInResult.AddressInUse(ExternalSignInRules.StoredName(identity.Provider), offer,
+            expiresAt);
     }
 }

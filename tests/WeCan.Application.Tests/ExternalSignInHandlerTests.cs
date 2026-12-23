@@ -3,6 +3,7 @@ using WeCan.Application.Features.Login.CompleteAppleSignIn;
 using WeCan.Application.Features.Login.CompleteGoogleSignIn;
 using WeCan.Application.Features.Login.ExternalSignIn;
 using WeCan.Application.Features.Login.SignIn;
+using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration.RedeemRegistrationHandoff;
 using WeCan.Domain.Features.Login;
 using Xunit;
@@ -73,16 +74,18 @@ public sealed class ExternalSignInHandlerTests
         }
     }
 
+    private static readonly byte[] OfferBinding = [.. Enumerable.Repeat((byte)7, 32)];
+
     private static ExternalSignInHandler Handler(Tickets tickets, Accounts accounts, Events events,
-        DeviceSessionFakes.Sessions? sessions = null)
+        DeviceSessionFakes.Sessions? sessions = null, SignInMethodFakes.Offers? offers = null)
     {
         var clock = new RegistrationFakes.Clock();
-        return new ExternalSignInHandler(tickets, accounts, new Hasher(), events,
-            DeviceSessionFakes.Admission(sessions ?? new DeviceSessionFakes.Sessions(), events, clock), clock);
+        return new ExternalSignInHandler(tickets, accounts, offers ?? new SignInMethodFakes.Offers(), new Hasher(),
+            events, DeviceSessionFakes.Admission(sessions ?? new DeviceSessionFakes.Sessions(), events, clock), clock);
     }
 
     private static ExternalSignInCommand Command(string? ticket = null, string? challenge = Challenge) =>
-        new(ticket ?? ExternalSignInRules.GenerateSecret(), Binding, challenge, Device);
+        new(ticket ?? ExternalSignInRules.GenerateSecret(), Binding, challenge, Device, OfferBinding);
 
     [Fact]
     public async Task ALinkedIdentityGoesThroughDeviceAdmissionAsync()
@@ -120,14 +123,27 @@ public sealed class ExternalSignInHandlerTests
     }
 
     [Fact]
-    public async Task AnAddressInUseIsRecordedWithoutAnAccountAsync()
+    public async Task AnAddressInUseIsRecordedWithoutAnAccountAndOffersALinkAsync()
     {
         var events = new Events();
-        var result = await Handler(new Tickets(Identity), new Accounts(new ExternalResolution.AddressInUse()), events)
-            .HandleAsync(Command(), CancellationToken.None);
+        var offers = new SignInMethodFakes.Offers();
+        var result = await Handler(new Tickets(Identity), new Accounts(new ExternalResolution.AddressInUse()), events,
+            offers: offers).HandleAsync(Command(), CancellationToken.None);
 
-        Assert.Equal(new ExternalSignInResult.AddressInUse("Google"), result);
+        var inUse = Assert.IsType<ExternalSignInResult.AddressInUse>(result);
+        Assert.Equal("Google", inUse.ProviderName);
+        Assert.True(ExternalSignInRules.IsWellFormedSecret(inUse.Offer));
+        Assert.Equal(RegistrationFakes.Now + SignInMethodRules.LinkOfferLifetime, inUse.OfferExpiresAt);
+        Assert.DoesNotContain(inUse.Offer, inUse.ToString(), StringComparison.Ordinal);
         Assert.Equal([(LoginEvents.ExternalAddressInUse, (Guid?)null)], events.Recorded);
+
+        // Only the keyed verifier and the normalized address are stored, bound to the request's parameters.
+        var offer = Assert.Single(offers.Created);
+        Assert.Equal(Encoding.UTF8.GetBytes("link-offer:" + inUse.Offer), offer.OfferVerifier);
+        Assert.Equal(OfferBinding, offer.RequestBinding);
+        Assert.Equal((ExternalProvider.Google, "google-subject", "A@EXAMPLE.INVALID"),
+            (offer.Provider, offer.Subject, offer.EmailLookup));
+        Assert.Equal(inUse.OfferExpiresAt, offer.ExpiresAt);
     }
 
     [Theory]
@@ -140,7 +156,7 @@ public sealed class ExternalSignInHandlerTests
         var tickets = new Tickets(Identity);
         var accounts = new Accounts(new ExternalResolution.SignUpStarted(false));
         var command = new ExternalSignInCommand(ticket == "valid" ? ExternalSignInRules.GenerateSecret() : ticket,
-            Binding, challenge, Device);
+            Binding, challenge, Device, OfferBinding);
 
         var result = await Handler(tickets, accounts, new Events()).HandleAsync(command, CancellationToken.None);
 
@@ -215,7 +231,7 @@ public sealed class ExternalSignInHandlerTests
         var result = await Handler(new Tickets(apple), new Accounts(new ExternalResolution.AddressInUse()), new Events())
             .HandleAsync(Command(), CancellationToken.None);
 
-        Assert.Equal(new ExternalSignInResult.AddressInUse("Apple"), result);
+        Assert.Equal("Apple", Assert.IsType<ExternalSignInResult.AddressInUse>(result).ProviderName);
     }
 
     private static ExternalTicketIssuer Issuer(Tickets tickets) =>

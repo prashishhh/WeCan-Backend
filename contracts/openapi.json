@@ -1868,7 +1868,7 @@
           "SignIn"
         ],
         "summary": "Show the WeCan sign-in page for a valid authorization request.",
-        "description": "Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google or Apple with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app\u0027s return address with registration_code and state instead of a code, and a provider address that another account already uses shows the page with a request to sign in with the password.",
+        "description": "Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google or Apple with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app\u0027s return address with registration_code and state instead of a code, and a provider address that another account already uses shows the page with an offer to link the provider by signing in to that account with its password, kept for 5 minutes in an HTTP-only cookie.",
         "operationId": "GetSignInPage",
         "responses": {
           "200": {
@@ -1940,7 +1940,7 @@
           "SignIn"
         ],
         "summary": "Sign in with an email address or phone number and a password from the sign-in page.",
-        "description": "Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google or provider=apple instead, when that provider is configured, redirects the browser to it; nothing typed is sent. On success a device session starts and the browser is redirected to the app\u0027s registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403.",
+        "description": "Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google or provider=apple instead, when that provider is configured, redirects the browser to it; nothing typed is sent. On success a device session starts and the browser is redirected to the app\u0027s registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403. When the browser holds an offer to link Google or Apple from this request, a correct password for the active account that has the provider\u0027s address links the provider to it before the sign-in continues, and the account\u0027s email gets a notice; the offer works once.",
         "operationId": "SignIn",
         "requestBody": {
           "content": {
@@ -2047,6 +2047,170 @@
           }
         },
         "security": []
+      }
+    },
+    "/api/v1/account/sign-in-methods": {
+      "get": {
+        "tags": [
+          "SignInMethods"
+        ],
+        "summary": "List how your account signs in. Requires sign-in-methods:manage.",
+        "description": "Returns whether the caller\u0027s account has a password and which providers are linked to it, google and apple, in that order. Provider identifiers and addresses are never returned. Requires a WeCan access token; an external provider\u0027s token or an inactive account gets 403.",
+        "operationId": "ListSignInMethods",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethodsResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/sign-in-methods/{provider}": {
+      "delete": {
+        "tags": [
+          "SignInMethods"
+        ],
+        "summary": "Remove Google or Apple from your account. Requires sign-in-methods:manage.",
+        "description": "Removes the link to provider (google or apple) from the caller\u0027s account. The device making the request must have signed in within the last 10 minutes, or the answer is 403 recent_sign_in_required and the app signs in again first. The account\u0027s last way to sign in is never removed: 409 last_sign_in_method. A provider that is not linked, or any other name, returns 404. Devices stay signed in, and the account\u0027s email gets a notice.",
+        "operationId": "UnlinkSignInMethod",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maxLength": 16,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -2595,6 +2759,24 @@
           }
         }
       },
+      "SignInMethodsResponse": {
+        "required": [
+          "password",
+          "providers"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "boolean"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "StartPasswordResetRequest": {
         "required": [
           "login"
@@ -2782,6 +2964,9 @@
     },
     {
       "name": "SignIn"
+    },
+    {
+      "name": "SignInMethods"
     }
   ]
 }

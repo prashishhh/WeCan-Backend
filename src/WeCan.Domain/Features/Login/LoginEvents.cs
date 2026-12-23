@@ -64,4 +64,16 @@ public static class LoginEvents
     /// was linked: the person signs in to that account first. Records no address.
     /// </summary>
     public const string ExternalAddressInUse = "login.external_address_in_use";
+
+    /// <summary>
+    /// A Google or Apple identity was linked to the account after its password was entered. Records no provider
+    /// identifier or address.
+    /// </summary>
+    public const string ProviderLinked = "login.provider_linked";
+
+    /// <summary>The account holder removed a Google or Apple link from the app. Records no provider identifier.</summary>
+    public const string ProviderUnlinked = "login.provider_unlinked";
+
+    /// <summary>A link or unlink notice was accepted by the email provider. Records no address.</summary>
+    public const string SignInMethodNotified = "login.sign_in_method_notified";
 }

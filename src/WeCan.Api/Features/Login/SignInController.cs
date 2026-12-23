@@ -16,6 +16,7 @@ using WeCan.Application.Features.Login.ExternalSignIn;
 using WeCan.Application.Features.Login.GetSignInPage;
 using WeCan.Application.Features.Login.ReplaceDevice;
 using WeCan.Application.Features.Login.SignIn;
+using WeCan.Application.Features.Login.SignInMethods;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 using SignInResult = WeCan.Application.Features.Login.SignIn.SignInResult;
 
@@ -42,7 +43,9 @@ namespace WeCan.Api.Features.Login;
 /// client, and the callback returns it here with a one-time ticket bound to this exact request. A linked account is
 /// then admitted like a password sign-in. A new person is sent back to the app with a one-time
 /// <c>registration_code</c> instead of an authorization code, which the app redeems with its PKCE verifier to
-/// continue sign-up. An identity is never linked to an account by email address.
+/// continue sign-up. An identity is never linked to an account by email address: when its verified address already
+/// belongs to an account, the page offers to link it once that account's password is entered, through a single-use
+/// offer in a five-minute cookie bound to this request.
 /// </para>
 /// </remarks>
 [Route("connect/authorize")]
@@ -78,7 +81,7 @@ public sealed class SignInController(
     /// <summary>Shows the sign-in form for a valid authorization request.</summary>
     [HttpGet(Name = "GetSignInPage")]
     [EndpointSummary("Show the WeCan sign-in page for a valid authorization request.")]
-    [EndpointDescription("Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google or Apple with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app's return address with registration_code and state instead of a code, and a provider address that another account already uses shows the page with a request to sign in with the password.")]
+    [EndpointDescription("Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google or Apple with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app's return address with registration_code and state instead of a code, and a provider address that another account already uses shows the page with an offer to link the provider by signing in to that account with its password, kept for 5 minutes in an HTTP-only cookie.")]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/html")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(typeof(string), StatusCodes.Status403Forbidden, "text/html")]
@@ -99,7 +102,7 @@ public sealed class SignInController(
         {
             var outcome = await externalSignInHandler.HandleAsync(new ExternalSignInCommand(ticket,
                 ExternalSignInCookie.Binding(ExternalSignInCookie.PathAndQuery(Request)), request.CodeChallenge,
-                Device(request)), cancellationToken);
+                Device(request), LinkOfferCookie.Binding(request)), cancellationToken);
             switch (outcome)
             {
                 case ExternalSignInResult.Account account:
@@ -108,8 +111,9 @@ public sealed class SignInController(
                 case ExternalSignInResult.SignUp signUp:
                     return HandOff(request, signUp.HandoffCode);
                 case ExternalSignInResult.AddressInUse inUse:
+                    LinkOfferCookie.Set(Response, inUse.Offer, inUse.OfferExpiresAt);
                     return Page(antiforgery, request, StatusCodes.Status200OK, login: null,
-                        $"A WeCan account already uses this {inUse.ProviderName} account's email. Sign in to it with its email or phone number and password.");
+                        $"A WeCan account already uses this {inUse.ProviderName} account's email. To link {inUse.ProviderName} to it, sign in to it now with its email or phone number and password.");
                 case ExternalSignInResult.TicketRejected:
                     // An old, used or foreign ticket: the page is shown as if the browser had none.
                     break;
@@ -132,7 +136,7 @@ public sealed class SignInController(
     [RequestSizeLimit(16 * 1024)]
     [RequestFormLimits(ValueCountLimit = 32, KeyLengthLimit = 64, ValueLengthLimit = 4096)]
     [EndpointSummary("Sign in with an email address or phone number and a password from the sign-in page.")]
-    [EndpointDescription("Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google or provider=apple instead, when that provider is configured, redirects the browser to it; nothing typed is sent. On success a device session starts and the browser is redirected to the app's registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403.")]
+    [EndpointDescription("Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google or provider=apple instead, when that provider is configured, redirects the browser to it; nothing typed is sent. On success a device session starts and the browser is redirected to the app's registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403. When the browser holds an offer to link Google or Apple from this request, a correct password for the active account that has the provider's address links the provider to it before the sign-in continues, and the account's email gets a notice; the offer works once.")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/html")]
     [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest, "text/html")]
@@ -187,8 +191,17 @@ public sealed class SignInController(
         }
         else
         {
+            var offer = LinkOfferCookie.Read(Request);
             result = await signInHandler.HandleAsync(new SignInCommand(form.Login, form.Password,
-                HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown", device), cancellationToken);
+                HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown", device,
+                offer is null ? null : new LinkOffer(offer, LinkOfferCookie.Binding(request))), cancellationToken);
+
+            // A wrong password or a limited attempt keeps the offer for another try while it lives; any other answer
+            // means the password was right, and the offer has been used or refused.
+            if (offer is not null && result is not (SignInResult.InvalidCredentials or SignInResult.Limited))
+            {
+                LinkOfferCookie.Delete(HttpContext);
+            }
         }
 
         return await AdmittedAsync(result, antiforgery, request, scopes, login, cancellationToken);

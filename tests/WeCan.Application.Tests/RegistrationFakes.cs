@@ -24,6 +24,8 @@ internal static class RegistrationFakes
         public byte[] PasswordResetTokenVerifier(string token) => Encoding.UTF8.GetBytes("reset-token:" + token);
         public byte[] ExternalTicketVerifier(string ticket) => Encoding.UTF8.GetBytes("ticket:" + ticket);
         public byte[] HandoffVerifier(string code) => Encoding.UTF8.GetBytes("handoff:" + code);
+
+        public byte[] LinkOfferVerifier(string offer) => Encoding.UTF8.GetBytes("link-offer:" + offer);
         public byte[] IdempotencyKey(string operation, string key) => Encoding.UTF8.GetBytes($"idem:{operation}:{key}");
         public byte[] RequestFingerprint(string operation, string request) =>
             Encoding.UTF8.GetBytes($"request:{operation}:{request}");

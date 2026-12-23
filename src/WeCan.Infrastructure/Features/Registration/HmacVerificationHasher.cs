@@ -19,6 +19,8 @@ internal sealed class HmacVerificationHasher(VerificationKey key) : IVerificatio
 
     public byte[] HandoffVerifier(string code) => Hash($"registration-handoff:{code}");
 
+    public byte[] LinkOfferVerifier(string offer) => Hash($"provider-link-offer:{offer}");
+
     public byte[] IdempotencyKey(string operation, string key) => Hash($"idempotency:{operation}:{key}");
 
     public byte[] RequestFingerprint(string operation, string request) => Hash($"request:{operation}:{request}");

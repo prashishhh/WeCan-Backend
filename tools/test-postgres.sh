@@ -13,8 +13,9 @@ cleanup() {
 trap cleanup EXIT
 unset PGHOSTADDR PGSERVICE PGSERVICEFILE PGOPTIONS
 initdb -U wecan_owner --auth-local=trust --auth-host=reject --no-locale -E UTF8 -D "$cluster/data" >/dev/null
-# Many test hosts run in parallel, each with one small pool per database role.
-pg_ctl -D "$cluster/data" -l "$cluster/log" -o "-k $cluster -h '' -p 5432 -c max_connections=400" -w start
+# Many test hosts run in parallel, each with one small pool per database role, so the connection count grows with
+# every new role. 400 ran out (53300) once the provider links role was added; 800 leaves room for more roles.
+pg_ctl -D "$cluster/data" -l "$cluster/log" -o "-k $cluster -h '' -p 5432 -c max_connections=800" -w start
 sql=(psql -X -v ON_ERROR_STOP=1 -h "$cluster" -p 5432 -U wecan_owner -d postgres)
 for migration in src/WeCan.Infrastructure/Migrations/*.sql; do
     "${sql[@]}" -f "$migration"
@@ -32,6 +33,7 @@ done
 "${sql[@]}" -f tools/sql/sessions-role.sql
 "${sql[@]}" -f tools/sql/password-reset-role.sql
 "${sql[@]}" -f tools/sql/external-signin-role.sql
+"${sql[@]}" -f tools/sql/provider-links-role.sql
 "${sql[@]}" -f tests/WeCan.Api.IntegrationTests/registration_checks.sql
 export WECAN_TEST_BLOCKLIST="$cluster/synthetic-blocklist"
 echo "b8aa17dd522d30482899e1e3e808762d18a125fb69fbf5b84c196ada883344c9" > "$WECAN_TEST_BLOCKLIST"
@@ -44,6 +46,7 @@ export WECAN_TEST_SESSIONS="Host=$cluster;Port=5432;Database=postgres;Username=w
 export WECAN_TEST_SIGNIN="Host=$cluster;Port=5432;Database=postgres;Username=wecan_signin"
 export WECAN_TEST_PASSWORD_RESET="Host=$cluster;Port=5432;Database=postgres;Username=wecan_password_reset"
 export WECAN_TEST_EXTERNAL_SIGNIN="Host=$cluster;Port=5432;Database=postgres;Username=wecan_external_signin"
+export WECAN_TEST_PROVIDER_LINKS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_provider_links"
 export WECAN_TEST_TOKEN_CLIENTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_token_clients"
 export WECAN_TEST_ACCOUNTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_accounts"
 # Owner access lets tests publish a new document version. Use it only to arrange data, never as the app.

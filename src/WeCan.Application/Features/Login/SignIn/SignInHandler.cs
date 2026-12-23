@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Login.Sessions;
+using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.RateLimiting;
 using WeCan.Domain.Features.Login;
@@ -25,6 +26,12 @@ namespace WeCan.Application.Features.Login.SignIn;
 /// With five devices already signed in, no session starts. The person gets a single-use token to choose a device to
 /// sign out, handled by <c>ReplaceDeviceHandler</c>.
 /// </para>
+/// <para>
+/// When the browser brought an offer to link a Google or Apple identity, the offer is accepted after a correct
+/// password for an active account and before device admission, so the link holds whatever admission decides. The
+/// account must still have the address the provider confirmed. A wrong password leaves the offer for another try
+/// until it expires.
+/// </para>
 /// </remarks>
 public sealed class SignInHandler(
     ISharedRateLimits limits,
@@ -32,6 +39,9 @@ public sealed class SignInHandler(
     IPhoneNumberParser phoneNumbers,
     ILoginEvents events,
     DeviceAdmission admission,
+    IProviderLinks links,
+    IVerificationHasher hasher,
+    SignInMethodNotices notices,
     TimeProvider clock)
 {
     /// <summary>Attempts per client network address, shared by every server.</summary>
@@ -78,6 +88,11 @@ public sealed class SignInHandler(
         switch (check)
         {
             case PasswordCheck.Matched { Status: AccountStatus.Active } matched:
+                if (command.Link is { } link)
+                {
+                    await AcceptLinkAsync(matched.UserId, link, cancellationToken);
+                }
+
                 return await admission.AdmitAsync(matched.UserId, command.Device, replacing: null,
                     matched.CredentialStamp, cancellationToken);
             case PasswordCheck.Matched matched:
@@ -91,6 +106,24 @@ public sealed class SignInHandler(
                 return new SignInResult.InvalidCredentials();
             default:
                 throw new InvalidOperationException("Unexpected password check.");
+        }
+    }
+
+    // Links the offered identity to the account whose password was just entered. A malformed, foreign, used or expired
+    // offer, or an account that no longer qualifies, links nothing and never stops the sign-in.
+    private async Task AcceptLinkAsync(Guid userId, LinkOffer link, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(link.RequestBinding);
+        if (!ExternalSignInRules.IsWellFormedSecret(link.Token))
+        {
+            return;
+        }
+
+        var now = clock.GetUtcNow();
+        if (await links.AcceptOfferAsync(userId, hasher.LinkOfferVerifier(link.Token!), link.RequestBinding, now,
+                cancellationToken) is LinkOfferOutcome.Linked linked)
+        {
+            await notices.SendAsync(userId, linked.Email, linked.Provider, linked: true, now);
         }
     }
 
