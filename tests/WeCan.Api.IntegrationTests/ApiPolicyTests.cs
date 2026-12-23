@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -21,11 +22,17 @@ namespace WeCan.Api.IntegrationTests;
 
 public sealed class ApiPolicyTests
 {
+    // Each entry needs review under decision 0003, a rate limit and negative tests.
+    private static readonly string[] ReviewedAnonymousOperations = ["StartRegistration"];
+
     internal static WebApplicationFactory<Program> CreateHost() =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
             .UseEnvironment("Production")
             .UseSetting("ConnectionStrings:WeCan", Environment.GetEnvironmentVariable("WECAN_TEST_DATABASE")
                 ?? throw new InvalidOperationException("Run bash tools/check.sh to create an isolated database."))
+            .UseSetting("ConnectionStrings:WeCanRegistration", Environment.GetEnvironmentVariable("WECAN_TEST_REGISTRATION")
+                ?? throw new InvalidOperationException("Run bash tools/check.sh to create an isolated database."))
+            .UseSetting("Registration:VerificationKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)))
             .UseSetting("Authentication:Authority", "https://identity.example.invalid")
             .UseSetting("Authentication:Audience", "wecan-tests"));
 
@@ -36,6 +43,18 @@ public sealed class ApiPolicyTests
         await using var invalid = host.WithWebHostBuilder(builder =>
             builder.UseSetting("Authentication:Audience", string.Empty));
         Assert.Throws<OptionsValidationException>(() => invalid.Services);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("c2hvcnQ=")]
+    [InlineData("not base64")]
+    public async Task WeakVerificationKeyStopsStartupAsync(string key)
+    {
+        await using var host = CreateHost();
+        await using var invalid = host.WithWebHostBuilder(builder =>
+            builder.UseSetting("Registration:VerificationKey", key));
+        Assert.Throws<InvalidOperationException>(() => invalid.Services);
     }
 
     [Theory]
@@ -84,8 +103,16 @@ public sealed class ApiPolicyTests
     public async Task NoUnreviewedAnonymousRoutesAsync()
     {
         await using var host = CreateHost();
-        var endpoints = host.Services.GetRequiredService<EndpointDataSource>().Endpoints;
-        Assert.DoesNotContain(endpoints, endpoint => endpoint.Metadata.GetMetadata<IAllowAnonymous>() != null);
+        var anonymous = host.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .Where(endpoint => endpoint.Metadata.GetMetadata<IAllowAnonymous>() != null).ToArray();
+        Assert.Equal(ReviewedAnonymousOperations.Order(StringComparer.Ordinal), anonymous
+            .Select(endpoint => endpoint.Metadata.GetMetadata<ControllerActionDescriptor>()?.AttributeRouteInfo?.Name)
+            .Order(StringComparer.Ordinal));
+        Assert.All(anonymous, endpoint =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName));
+            Assert.Empty(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>());
+        });
     }
 
     [Fact]
@@ -103,10 +130,19 @@ public sealed class ApiPolicyTests
             var operation = action.AttributeRouteInfo?.Name;
             Assert.False(string.IsNullOrWhiteSpace(operation));
             Assert.True(operations.Add(operation), $"Duplicate operation {operation}");
-            var policy = route.Metadata.GetOrderedMetadata<IAuthorizeData>()
-                .Select(item => item.Policy).FirstOrDefault(name => !string.IsNullOrWhiteSpace(name));
-            Assert.NotNull(policy);
-            Assert.NotNull(await policies.GetPolicyAsync(policy));
+            if (route.Metadata.GetMetadata<IAllowAnonymous>() != null)
+            {
+                // Checked by NoUnreviewedAnonymousRoutesAsync: reviewed and rate limited instead.
+                Assert.Contains(operation, ReviewedAnonymousOperations);
+            }
+            else
+            {
+                var policy = route.Metadata.GetOrderedMetadata<IAuthorizeData>()
+                    .Select(item => item.Policy).FirstOrDefault(name => !string.IsNullOrWhiteSpace(name));
+                Assert.NotNull(policy);
+                Assert.NotNull(await policies.GetPolicyAsync(policy));
+            }
+
             var parameters = Assert.Single(action.ControllerTypeInfo.GetConstructors()).GetParameters();
             Assert.Contains(parameters, p => p.ParameterType.Assembly.GetName().Name == "WeCan.Application"
                 && p.ParameterType.Name == operation + "Handler");
