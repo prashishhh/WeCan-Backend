@@ -1,0 +1,65 @@
+# Roadmap and deferred work
+
+This page lists the work that is planned but not built yet, so that nothing agreed is lost between phases. Each item names the reason it waits. Phase numbers follow the registration phase plan. Remove an item when the pull request that delivers it merges.
+
+## Phase 5: account lifecycle
+
+| Step | Scope | State |
+| --- | --- | --- |
+| 5A | Delete account: 30-day cancel window, sessions revoked, contacts released and username held 90 days at completion, Apple token revocation and Apple server notifications | In progress |
+| 5B | Deactivate and reactivate | Planned |
+| 5C | Display name change every 14 days, username change every 30 days with a 30-day hold on the old name | Planned |
+| 5D | Set a password on an account made with Google or Apple, so that its provider can be removed | Planned |
+| 5E | Suspend, ban, appeals and support recovery | **Deferred** to the admin work below |
+
+## Admin dashboard and 5E (deferred, built last)
+
+Agreed direction, to be planned in detail when the work starts:
+
+- **Website, not the mobile app.** A separate web app in its own repository (for example Next.js), using this backend. Admin code never ships inside the public app, and the dashboard changes without App Store review.
+- **Separate staff accounts.** Staff accounts are kept apart from app users. There is no public registration: staff are invited by email and set a password from the invite. The first admin is created with a one-time server command.
+- **Admin sign-in.** Its own sign-in page and client on the token server; an authenticator code (or passkey) is always required; short sessions; roles such as support and admin with the least access each needs. Access can be limited to an office network or VPN before launch.
+- **Audit.** Every admin action records who, when and a required reason.
+- **5E operations.** Search and view an account; suspend for a period, ban permanently and lift either; human-reviewed appeals; support-assisted recovery with identity checks. Restrictions survive deletion and re-registration; a recycled phone number alone never applies an old ban (REGISTRATION_REQUIREMENTS.md section 7).
+- **Statistics.** Users, sign-ups per day or week, sign-up methods and active devices, as totals without personal data; sales and revenue once payments exist. Refreshed every few minutes or pushed live (for example SignalR).
+
+The account status check that blocks suspended and banned accounts at sign-in and on every request is already in place.
+
+## Waiting on the Flutter app
+
+- Linking Google or Apple from the app's settings screen without a sign-in ([PROVIDER_LINKING.md](features/login/PROVIDER_LINKING.md)).
+- Push notifications (FCM) for "new device" and "password changed" alerts to phone accounts, which have no email. Push tokens belong to the device installation, not the session, so that they survive sign-out.
+- The real app redirect address (placeholder `com.wecan.app:/oauth/callback`).
+- Installation binding for the registration token and for new-device detection, and a minimum app version before the installation header becomes required.
+
+## Waiting on accounts and services
+
+- **Google:** client ID and secret in `.env` for real testing ([GOOGLE_SIGN_IN.md](features/login/GOOGLE_SIGN_IN.md)).
+- **Apple:** Apple Developer Program for the company (needs a D-U-N-S number and can take weeks, so enroll a few weeks before submission); real Apple testing needs HTTPS on a real domain; register the sending domain for Apple's private email relay ([APPLE_SIGN_IN.md](features/login/APPLE_SIGN_IN.md)).
+- **WhatsApp:** Meta test number for real delivery testing, then the production number and business verification ([WHATSAPP.md](features/registration/WHATSAPP.md)).
+
+## Left over from earlier phases
+
+Items the earlier steps named as "before launch" or "later", collected here from their pages.
+
+| From | Item | Source |
+| --- | --- | --- |
+| 1A–1E | An approved production password blocklist (development uses a small local list) | [COMPLETION.md](features/registration/COMPLETION.md) |
+| 1E | A procedure to publish new terms and privacy versions, with its lock, and the real documents (development uses placeholders) | [COMPLETION.md](features/registration/COMPLETION.md) |
+| 1D | Moderation and impersonation review of usernames and display names | [PROFILE_STEPS.md](features/registration/PROFILE_STEPS.md) |
+| 1D, 1F | Before launch, verify: cleanup of expired drafts, trusted proxy configuration, capacity limits across replicas and telemetry redaction | [PROFILE_STEPS.md](features/registration/PROFILE_STEPS.md), [SHARED_LIMITS.md](features/registration/SHARED_LIMITS.md) |
+| 1F | Make the `X-Installation-Id` header required, after a minimum supported app version exists (breaking change for older builds) | [SHARED_LIMITS.md](features/registration/SHARED_LIMITS.md) |
+| 1F, 2A | Set `Maximum Pool Size` per connection string so that all servers together stay under the database's `max_connections` | [SHARED_LIMITS.md](features/registration/SHARED_LIMITS.md) |
+| 2E | Every sign-in counts as a new device until installation binding exists, so the new-device email is sent on each sign-in | [MANAGE_DEVICES.md](features/login/MANAGE_DEVICES.md) |
+| 3A | WhatsApp: the budget alerts at 50%, 80% and 100% are log entries (event ids 4101, 4102); route them to monitoring that notifies someone, and check the real Nepal rate before launch | [WHATSAPP.md](features/registration/WHATSAPP.md), [decision 0004](decisions/0004-whatsapp-delivery.md) |
+| 4A | Google: production redirect address on the final auth domain, app published "In production", the official Google "G" mark on the button, and a WeCan page when Google is unreachable (OpenIddict shows its own short error today) | [GOOGLE_SIGN_IN.md](features/login/GOOGLE_SIGN_IN.md) |
+| 4B | Apple: production Return URL on the final auth domain, the key in the production secret store, and the Apple logo on the button | [APPLE_SIGN_IN.md](features/login/APPLE_SIGN_IN.md) |
+| Housekeeping | Delete old local branches on the Mac (`feature/registration-identity`, `feature/start-registration` and merged feature branches) | — |
+
+## Before launch (Phase 6)
+
+- Amazon SES for production email, with spending limits.
+- Hosting, a managed key store for signing keys, and the `auth.` subdomain.
+- Age assurance method, launch countries, published terms and privacy documents.
+- Retention: security events 180 days, raw IP addresses removed within 7 days.
+- Release scorecard ([release-scorecard.md](architecture/release-scorecard.md)), OWASP ASVS Level 2 check, independent security review, and restore, rollback and token revocation drills.
