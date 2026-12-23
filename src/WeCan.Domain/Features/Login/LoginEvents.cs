@@ -26,4 +26,10 @@ public static class LoginEvents
 
     /// <summary>A session was signed out to make room for a new device.</summary>
     public const string SessionReplaced = "session.replaced";
+
+    /// <summary>The account holder signed a device out from the app.</summary>
+    public const string SessionSignedOut = "session.signed_out";
+
+    /// <summary>A new-device email was accepted by the email provider. Records no address or device.</summary>
+    public const string NewDeviceNotified = "session.new_device_notified";
 }

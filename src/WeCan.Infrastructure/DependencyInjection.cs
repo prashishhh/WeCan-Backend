@@ -109,6 +109,8 @@ public static class DependencyInjection
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
             services.AddSingleton<IWelcomeEmailSender>(provider =>
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<INewDeviceEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
         }
         else
         {
@@ -125,6 +127,8 @@ public static class DependencyInjection
             services.AddSingleton<IVerificationCodeSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
             services.AddSingleton<IWelcomeEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<INewDeviceEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
         }
 
@@ -196,8 +200,9 @@ public static class DependencyInjection
     /// <summary>
     /// Registers device sessions with their own database role, which admits devices under the five-device limit,
     /// ends and renews sessions, and reads only the status of accounts and token server authorizations. Also
-    /// registers session cleanup on the cleanup role. Requires <see cref="AddTokenServer"/> and
-    /// <see cref="AddRegistrationCleanup"/>.
+    /// registers session cleanup on the cleanup role and the new-device notice, whose address is read through the
+    /// accounts role. Requires <see cref="AddTokenServer"/>, <see cref="AddRegistrationCleanup"/>,
+    /// <see cref="AddAccountCreation"/> and <see cref="AddRegistration"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="connectionString">Connection string for the sessions database role.</param>
@@ -206,6 +211,8 @@ public static class DependencyInjection
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(SessionsDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDeviceSessions, PostgresDeviceSessions>();
+        // New-device notices read the confirmed address through the accounts role, which already holds it.
+        services.AddScoped<IAccountEmails, PostgresAccountEmails>();
         return services.AddScoped<ISessionCleanup, PostgresSessionCleanup>();
     }
 
@@ -281,7 +288,8 @@ public static class DependencyInjection
                         options.CodeChallengeMethods.Clear();
                         options.CodeChallengeMethods.Add(OpenIddictConstants.CodeChallengeMethods.Sha256);
                     })
-                    .RegisterScopes(OpenIddictConstants.Scopes.OfflineAccess, TokenServerSettings.ProfileReadScope)
+                    .RegisterScopes(OpenIddictConstants.Scopes.OfflineAccess, TokenServerSettings.ProfileReadScope,
+                        TokenServerSettings.ManageSessionsScope)
                     .SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
                     .SetRefreshTokenLifetime(TimeSpan.FromDays(30))
                     // A used refresh token still works for 30 seconds, so a response lost on a mobile network does

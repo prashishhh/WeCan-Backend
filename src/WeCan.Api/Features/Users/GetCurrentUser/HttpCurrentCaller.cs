@@ -22,10 +22,14 @@ internal sealed class HttpCurrentCaller(IHttpContextAccessor accessor, AccountTo
             return null;
         }
 
-        // WeCan tokens are validated only by the token server's own scheme, and their subject is the account id.
+        // WeCan tokens are validated only by the token server's own scheme, which also checked that the session is
+        // live. Their subject is the account id.
         if (accountTokens.IsWeCanIssuer(issuer))
         {
-            return Guid.TryParseExact(subject, "D", out var userId) ? new CallerIdentity.Account(userId) : null;
+            return Guid.TryParseExact(subject, "D", out var userId)
+                && Guid.TryParseExact(SingleValue(identity, "sid"), "D", out var sessionId)
+                    ? new CallerIdentity.Account(userId, sessionId)
+                    : null;
         }
 
         return new CallerIdentity.External(issuer, subject);

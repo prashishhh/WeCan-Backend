@@ -1,6 +1,6 @@
 # Login 2C — device sessions
 
-Step 2C gives every sign-in its own device session, as decided in [ADR 0003](../../decisions/0003-token-issuance.md). It builds on the [sign-in page](SIGN_IN.md) from step 2B. A person can be signed in on at most five devices; a session ends after 30 days without use or 90 days in total, whichever comes first. The API checks the session on every request since [step 2D](ACCOUNT_TOKENS.md), and the session list with sign-out and the new-device email come in step 2E.
+Step 2C gives every sign-in its own device session, as decided in [ADR 0003](../../decisions/0003-token-issuance.md). It builds on the [sign-in page](SIGN_IN.md) from step 2B. A person can be signed in on at most five devices; a session ends after 30 days without use or 90 days in total, whichever comes first. The API checks the session on every request since [step 2D](ACCOUNT_TOKENS.md), and the session list with sign-out and the new-device email were added in [step 2E](MANAGE_DEVICES.md).
 
 ## What a session is
 

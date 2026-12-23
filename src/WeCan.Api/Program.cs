@@ -17,10 +17,14 @@ using WeCan.Api.Features.Users.GetCurrentUser;
 using WeCan.Api.Features.Login;
 using WeCan.Application.Features.Login.CheckSession;
 using WeCan.Application.Features.Login.GetSignInPage;
+using WeCan.Application.Features.Login.ListSessions;
 using WeCan.Application.Features.Login.RenewSession;
 using WeCan.Application.Features.Login.ReplaceDevice;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignIn;
+using WeCan.Application.Features.Login.SignOutCurrentSession;
+using WeCan.Application.Features.Login.SignOutOtherSessions;
+using WeCan.Application.Features.Login.SignOutSession;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.CheckUsernameAvailability;
 using WeCan.Application.Features.Registration.CompleteRegistration;
@@ -113,6 +117,11 @@ if (tokenServer)
     builder.Services.AddScoped<RenewSessionHandler>();
     // Every request with a WeCan access token is checked against its device session.
     builder.Services.AddScoped<CheckSessionHandler>();
+    // The account holder's own device list and sign-outs.
+    builder.Services.AddScoped<ListSessionsHandler>();
+    builder.Services.AddScoped<SignOutSessionHandler>();
+    builder.Services.AddScoped<SignOutCurrentSessionHandler>();
+    builder.Services.AddScoped<SignOutOtherSessionsHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();
@@ -310,8 +319,9 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAuthenticatedUser()
         .RequireAssertion(context => RegistrationAuthentication.Access(context.User) is not null))
     .AddPolicy(Policies.ReadOwnProfile, policy => policy.RequireAuthenticatedUser()
-        .RequireAssertion(context => context.User.FindAll("scope")
-            .Any(claim => claim.Value.Split(' ').Contains(Policies.ReadOwnProfile, StringComparer.Ordinal))))
+        .RequireAssertion(context => HasScope(context.User, Policies.ReadOwnProfile)))
+    .AddPolicy(Policies.ManageOwnSessions, policy => policy.RequireAuthenticatedUser()
+        .RequireAssertion(context => HasScope(context.User, Policies.ManageOwnSessions)))
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 var app = builder.Build();
@@ -374,6 +384,10 @@ app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
 app.Run();
+
+// A scope claim holds space-separated scopes; each is compared exactly.
+static bool HasScope(System.Security.Claims.ClaimsPrincipal user, string scope) => user.FindAll("scope")
+    .Any(claim => claim.Value.Split(' ').Contains(scope, StringComparer.Ordinal));
 
 static void SetRetryAfter(HttpResponse response, RateLimitLease lease)
 {

@@ -1,13 +1,17 @@
+using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Registration;
 
 namespace WeCan.Infrastructure.Features.Registration;
 
 /// <summary>Default until an email provider adapter is configured. Sends nothing.</summary>
-internal sealed class UnavailableVerificationCodeSender : IVerificationCodeSender, IWelcomeEmailSender
+internal sealed class UnavailableVerificationCodeSender : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender
 {
     public Task<bool> SendRegistrationCodeAsync(string email, string code, TimeSpan expiresIn,
         CancellationToken cancellationToken) => Task.FromResult(false);
 
     public Task<bool> SendWelcomeAsync(string email, string username, CancellationToken cancellationToken) =>
         Task.FromResult(false);
+
+    public Task<bool> SendNewDeviceAsync(string email, string deviceLabel, DateTimeOffset signedInAt,
+        CancellationToken cancellationToken) => Task.FromResult(false);
 }

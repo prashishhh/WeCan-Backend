@@ -22,6 +22,12 @@ internal sealed class TokenServerSettings
     /// </summary>
     public const string ProfileReadScope = "profile:read";
 
+    /// <summary>
+    /// Scope allowing the caller to list and sign out the devices of their own account. Matches the API policy name
+    /// <c>Policies.ManageOwnSessions</c>, which a test keeps in step.
+    /// </summary>
+    public const string ManageSessionsScope = "sessions:manage";
+
     // RSA keys shorter than this are refused. 3072 bits gives security beyond 2030 per NIST SP 800-57.
     private const int MinimumKeyBits = 3072;
 

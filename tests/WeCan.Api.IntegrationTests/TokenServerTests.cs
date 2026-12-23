@@ -102,7 +102,8 @@ public sealed class TokenServerTests
         Assert.Null(client.Secret);
         Assert.Equal([Redirect], Strings(JsonNode.Parse(client.RedirectUris)));
         Assert.Equal(["ept:authorization", "ept:token", "gt:authorization_code", "gt:refresh_token", "rst:code",
-            "scp:profile:read"], Strings(JsonNode.Parse(client.Permissions)).Order(StringComparer.Ordinal));
+            "scp:profile:read", "scp:sessions:manage"],
+            Strings(JsonNode.Parse(client.Permissions)).Order(StringComparer.Ordinal));
         Assert.Equal(["ft:pkce"], Strings(JsonNode.Parse(client.Requirements)));
     }
 
@@ -243,8 +244,11 @@ public sealed class TokenServerTests
     }
 
     [Fact]
-    public void TokenScopeMatchesTheApiPolicy() =>
+    public void TokenScopesMatchTheApiPolicies()
+    {
         Assert.Equal(Policies.ReadOwnProfile, TokenServerSettings.ProfileReadScope);
+        Assert.Equal(Policies.ManageOwnSessions, TokenServerSettings.ManageSessionsScope);
+    }
 
     [Theory]
     [InlineData("TokenServer:Issuer", "")]

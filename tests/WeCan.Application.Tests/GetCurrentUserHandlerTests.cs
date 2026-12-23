@@ -11,7 +11,7 @@ public sealed class GetCurrentUserHandlerTests
     private sealed class Caller(bool authenticated, bool wecan = false) : ICurrentCaller
     {
         public CallerIdentity? GetIdentity() => !authenticated ? null
-            : wecan ? new CallerIdentity.Account(AccountId) : new CallerIdentity.External("issuer", "subject");
+            : wecan ? new CallerIdentity.Account(AccountId, Guid.Parse("4c5d6e7f-8091-4ab2-8c3d-4e5f6a7b8c04")) : new CallerIdentity.External("issuer", "subject");
     }
 
     private sealed class Reader(User? user) : IUserReader

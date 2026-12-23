@@ -125,6 +125,89 @@ internal sealed class PostgresDeviceSessions(
         return await command.ExecuteScalarAsync(cancellationToken) is true;
     }
 
+    public async Task<IReadOnlyList<ActiveSession>?> ListAsync(Guid userId, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        if (!await IsActiveAsync(connection, null, userId, cancellationToken))
+        {
+            return null;
+        }
+
+        var live = await LiveAsync(connection, null, userId, now, cancellationToken);
+        live.Reverse();
+        return live;
+    }
+
+    public async Task<int?> SignOutAsync(Guid userId, SignOutScope scope, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        var ended = new List<Guid>();
+        await using (var connection = await dataSource.OpenConnectionAsync(cancellationToken))
+        {
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+            if (!await IsActiveAsync(connection, transaction, userId, cancellationToken))
+            {
+                return null;
+            }
+
+            // Only live sessions of this account: an ended one, or one of another account, is simply not matched.
+            // The row lock taken by UPDATE lets only one of two concurrent sign-outs of a session succeed.
+            await using (var command = new NpgsqlCommand("""
+                UPDATE wecan.user_sessions AS s SET revoked_at = @now
+                FROM wecan.openiddict_authorizations AS a
+                WHERE a.id = s.authorization_id AND s.user_id = @user AND s.revoked_at IS NULL
+                  AND s.expires_at > @now AND s.last_seen_at > @now - @idle AND a.status = 'valid'
+                  AND (CASE WHEN @keep THEN s.id <> @session ELSE s.id = @session END)
+                RETURNING s.authorization_id
+                """, connection, transaction))
+            {
+                var (sessionId, keep) = scope switch
+                {
+                    SignOutScope.One one => (one.SessionId, false),
+                    SignOutScope.AllExcept others => (others.KeptSessionId, true),
+                    _ => throw new InvalidOperationException("Unexpected sign-out scope.")
+                };
+                Add(command, "user", NpgsqlDbType.Uuid, userId);
+                Add(command, "session", NpgsqlDbType.Uuid, sessionId);
+                Add(command, "keep", NpgsqlDbType.Boolean, keep);
+                Add(command, "now", NpgsqlDbType.TimestampTz, now.UtcDateTime);
+                Add(command, "idle", NpgsqlDbType.Interval, DeviceSessions.IdleLifetime);
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    ended.Add(reader.GetGuid(0));
+                }
+            }
+
+            foreach (var _ in ended)
+            {
+                await RecordAsync(connection, transaction, LoginEvents.SessionSignedOut, userId, now,
+                    cancellationToken);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        // The rows are committed, so the sessions already fail every request; revoking the tokens completes it.
+        foreach (var authorizationId in ended)
+        {
+            await RevokeAuthorizationAsync(authorizationId, CancellationToken.None);
+        }
+
+        return ended.Count;
+    }
+
+    private static async Task<bool> IsActiveAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction,
+        Guid userId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("SELECT status FROM wecan.users WHERE id = @user", connection,
+            transaction);
+        Add(command, "user", NpgsqlDbType.Uuid, userId);
+        return await command.ExecuteScalarAsync(cancellationToken) is short status && status == 1;
+    }
+
     private async Task<object> CreateAuthorizationAsync(NewSession session, CancellationToken cancellationToken)
     {
         var application = await applications.FindByClientIdAsync(session.ClientId, cancellationToken)
@@ -154,14 +237,9 @@ internal sealed class PostgresDeviceSessions(
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        await using (var command = new NpgsqlCommand("SELECT status FROM wecan.users WHERE id = @user", connection,
-                         transaction))
+        if (!await IsActiveAsync(connection, transaction, session.UserId, cancellationToken))
         {
-            Add(command, "user", NpgsqlDbType.Uuid, session.UserId);
-            if (await command.ExecuteScalarAsync(cancellationToken) is not short status || status != 1)
-            {
-                return (new SessionAdmission.AccountUnavailable(), null);
-            }
+            return (new SessionAdmission.AccountUnavailable(), null);
         }
 
         Guid? replacedAuthorization = null;
@@ -180,11 +258,12 @@ internal sealed class PostgresDeviceSessions(
             {
                 replacedAuthorization = await reader.IsDBNullAsync(0, cancellationToken) ? null : reader.GetGuid(0);
                 await reader.CloseAsync();
-                await RecordAsync(connection, transaction, LoginEvents.SessionReplaced, session, cancellationToken);
+                await RecordAsync(connection, transaction, LoginEvents.SessionReplaced, session.UserId, session.Now,
+                    cancellationToken);
             }
         }
 
-        var live = await LiveAsync(connection, transaction, session, cancellationToken);
+        var live = await LiveAsync(connection, transaction, session.UserId, session.Now, cancellationToken);
         if (live.Count >= DeviceSessions.MaxActive)
         {
             // Nothing is kept, including a sign-out chosen when another device took the free slot meanwhile.
@@ -209,14 +288,15 @@ internal sealed class PostgresDeviceSessions(
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        await RecordAsync(connection, transaction, LoginEvents.SessionStarted, session, cancellationToken);
+        await RecordAsync(connection, transaction, LoginEvents.SessionStarted, session.UserId, session.Now,
+            cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return (new SessionAdmission.Admitted(sessionId, authorizationId.ToString("D"), expiresAt),
             replacedAuthorization);
     }
 
     private static async Task<List<ActiveSession>> LiveAsync(NpgsqlConnection connection,
-        NpgsqlTransaction transaction, NewSession session, CancellationToken cancellationToken)
+        NpgsqlTransaction? transaction, Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand("""
             SELECT s.id, s.device_label, s.created_at, s.last_seen_at
@@ -226,8 +306,8 @@ internal sealed class PostgresDeviceSessions(
               AND s.last_seen_at > @now - @idle AND a.status = 'valid'
             ORDER BY s.last_seen_at, s.id
             """, connection, transaction);
-        Add(command, "user", NpgsqlDbType.Uuid, session.UserId);
-        Add(command, "now", NpgsqlDbType.TimestampTz, session.Now.UtcDateTime);
+        Add(command, "user", NpgsqlDbType.Uuid, userId);
+        Add(command, "now", NpgsqlDbType.TimestampTz, now.UtcDateTime);
         Add(command, "idle", NpgsqlDbType.Interval, DeviceSessions.IdleLifetime);
         var live = new List<ActiveSession>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -254,16 +334,16 @@ internal sealed class PostgresDeviceSessions(
     }
 
     private static async Task RecordAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
-        string eventType, NewSession session, CancellationToken cancellationToken)
+        string eventType, Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand("""
             INSERT INTO wecan.user_security_events (id, user_id, event_type, created_at)
             VALUES (@id, @user, @type, @now)
             """, connection, transaction);
         Add(command, "id", NpgsqlDbType.Uuid, Guid.CreateVersion7());
-        Add(command, "user", NpgsqlDbType.Uuid, session.UserId);
+        Add(command, "user", NpgsqlDbType.Uuid, userId);
         Add(command, "type", NpgsqlDbType.Text, eventType);
-        Add(command, "now", NpgsqlDbType.TimestampTz, session.Now.UtcDateTime);
+        Add(command, "now", NpgsqlDbType.TimestampTz, now.UtcDateTime);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
