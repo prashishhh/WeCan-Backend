@@ -6,6 +6,8 @@
     <PackageReference Include="Npgsql" />
     <PackageReference Include="OpenIddict.EntityFrameworkCore" />
     <PackageReference Include="OpenIddict.Server.AspNetCore" />
+    <PackageReference Include="OpenIddict.Validation.AspNetCore" />
+    <PackageReference Include="OpenIddict.Validation.ServerIntegration" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../WeCan.Application/WeCan.Application.csproj" />
     <ProjectReference Include="../WeCan.Domain/WeCan.Domain.csproj" />

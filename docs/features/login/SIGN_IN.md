@@ -1,6 +1,6 @@
 # Login 2B — sign-in page
 
-Step 2B lets a registered person sign in to the app with their email address and password, as decided in [ADR 0003](../../decisions/0003-token-issuance.md). It builds on the [token server](TOKEN_SERVER.md) from step 2A. Devices, the five-device limit and the 90-day limit are added by [step 2C](SESSIONS.md). The API starts accepting WeCan tokens in step 2D, so until then the tokens issued here are not yet usable on `/api/v1/users/me`.
+Step 2B lets a registered person sign in to the app with their email address and password, as decided in [ADR 0003](../../decisions/0003-token-issuance.md). It builds on the [token server](TOKEN_SERVER.md) from step 2A. Devices, the five-device limit and the 90-day limit are added by [step 2C](SESSIONS.md). Since [step 2D](ACCOUNT_TOKENS.md) the access tokens issued here work on `/api/v1/users/me`.
 
 ## How the app signs in
 

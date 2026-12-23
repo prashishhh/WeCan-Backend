@@ -1,11 +1,14 @@
 using System.Security.Claims;
+using WeCan.Api.Features.Login;
 using WeCan.Application.Features.Users.GetCurrentUser;
 
 namespace WeCan.Api.Features.Users.GetCurrentUser;
 
-internal sealed class HttpCurrentCaller(IHttpContextAccessor accessor) : ICurrentCaller
+/// <summary>Reads the caller's identity from the authenticated principal only, never from request values.</summary>
+internal sealed class HttpCurrentCaller(IHttpContextAccessor accessor, AccountTokens accountTokens) : ICurrentCaller
 {
-    public (string Issuer, string Subject)? GetIdentity()
+    /// <inheritdoc />
+    public CallerIdentity? GetIdentity()
     {
         if (accessor.HttpContext?.User.Identity is not ClaimsIdentity { IsAuthenticated: true } identity)
         {
@@ -14,7 +17,18 @@ internal sealed class HttpCurrentCaller(IHttpContextAccessor accessor) : ICurren
 
         var issuer = SingleValue(identity, "iss");
         var subject = SingleValue(identity, "sub");
-        return issuer is null || subject is null ? null : (issuer, subject);
+        if (issuer is null || subject is null)
+        {
+            return null;
+        }
+
+        // WeCan tokens are validated only by the token server's own scheme, and their subject is the account id.
+        if (accountTokens.IsWeCanIssuer(issuer))
+        {
+            return Guid.TryParseExact(subject, "D", out var userId) ? new CallerIdentity.Account(userId) : null;
+        }
+
+        return new CallerIdentity.External(issuer, subject);
     }
 
     private static string? SingleValue(ClaimsIdentity identity, string type)

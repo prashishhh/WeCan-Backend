@@ -15,6 +15,7 @@ using WeCan.Api;
 using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Users.GetCurrentUser;
 using WeCan.Api.Features.Login;
+using WeCan.Application.Features.Login.CheckSession;
 using WeCan.Application.Features.Login.GetSignInPage;
 using WeCan.Application.Features.Login.RenewSession;
 using WeCan.Application.Features.Login.ReplaceDevice;
@@ -110,6 +111,8 @@ if (tokenServer)
     builder.Services.AddScoped<DeviceAdmission>();
     builder.Services.AddScoped<ReplaceDeviceHandler>();
     builder.Services.AddScoped<RenewSessionHandler>();
+    // Every request with a WeCan access token is checked against its device session.
+    builder.Services.AddScoped<CheckSessionHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();
@@ -196,7 +199,14 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
             BearerFormat = "Opaque",
             Description = "Registration token from verify-otp. Valid for one draft for up to 30 minutes."
         },
-        ["Bearer"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT" }
+        ["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "Access token (at+jwt) from WeCan's token server, or from the configured external provider. "
+                + "A WeCan token stops working as soon as its device is signed out."
+        }
     };
     document.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] }];
     return Task.CompletedTask;
@@ -260,13 +270,18 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
 
     return Task.CompletedTask;
 }));
+// AddTokenServer has already refused an unsafe issuer, so the value is a valid HTTPS origin here.
+var accountTokens = new AccountTokens(tokenServer ? new Uri(builder.Configuration["TokenServer:Issuer"]!) : null);
+builder.Services.AddSingleton(accountTokens);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddScheme<AuthenticationSchemeOptions, RegistrationAuthentication>(RegistrationAuthentication.SchemeName, _ => { })
     .AddJwtBearer(options =>
     {
-        // Keep registration credentials out of the account token validator and its diagnostics.
+        // Keep registration credentials out of the account token validator and its diagnostics. Tokens claiming the
+        // WeCan issuer go to the token server's own validation; any other token stays with the external provider.
         options.ForwardDefaultSelector = context => RegistrationAuthentication.IsDraftRoute(context)
-            ? RegistrationAuthentication.SchemeName : null;
+            ? RegistrationAuthentication.SchemeName
+            : accountTokens.ClaimsWeCanIssuer(context) ? DependencyInjection.AccountTokenScheme : null;
         options.Events.OnMessageReceived = context =>
         {
             if (context.Request.Headers.Authorization is { Count: 1 } headers

@@ -28,6 +28,12 @@ public interface IDeviceSessions
     /// </summary>
     Task<DateTimeOffset?> RenewAsync(Guid sessionId, Guid userId, DateTimeOffset now,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Checks, without changing anything, that a session of the account is live: not signed out or replaced, used
+    /// within 30 days, under 90 days old, and with a valid token server authorization.
+    /// </summary>
+    Task<bool> IsLiveAsync(Guid sessionId, Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 /// <summary>A device to admit.</summary>
