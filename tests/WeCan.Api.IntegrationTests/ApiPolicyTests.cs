@@ -5,12 +5,14 @@ using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -26,8 +28,19 @@ public sealed class ApiPolicyTests
     private static readonly string[] ReviewedAnonymousOperations =
         ["ResendRegistrationOtp", "StartRegistration", "VerifyRegistrationOtp"];
 
-    internal static WebApplicationFactory<Program> CreateHost() =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
+    // One key per test run, like one key shared by every production server, so limits counted through the
+    // database match across test hosts.
+    private static readonly string VerificationKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
+    /// <summary>
+    /// The production configuration on the disposable database. The test server reports no client address, so each
+    /// host gets its own (or the one given), which keeps the limits shared through the database apart between tests.
+    /// </summary>
+    internal static WebApplicationFactory<Program> CreateHost(IPAddress? clientAddress = null)
+    {
+        var address = clientAddress ?? new IPAddress(RandomNumberGenerator.GetBytes(16));
+        return new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
+            .ConfigureTestServices(services => services.AddSingleton<IStartupFilter>(new ClientAddress(address)))
             .UseEnvironment("Production")
             .UseSetting("ConnectionStrings:WeCan", Environment.GetEnvironmentVariable("WECAN_TEST_DATABASE")
                 ?? throw new InvalidOperationException("Run bash tools/check.sh to create an isolated database."))
@@ -37,12 +50,29 @@ public sealed class ApiPolicyTests
                 ?? throw new InvalidOperationException("Run bash tools/check.sh to create an isolated database."))
             .UseSetting("ConnectionStrings:WeCanCleanup", Environment.GetEnvironmentVariable("WECAN_TEST_CLEANUP")
                 ?? throw new InvalidOperationException("Run bash tools/check.sh to create an isolated database."))
+            .UseSetting("ConnectionStrings:WeCanLimits", Environment.GetEnvironmentVariable("WECAN_TEST_LIMITS")
+                ?? throw new InvalidOperationException("Run bash tools/check.sh to create an isolated database."))
             .UseSetting("RegistrationCleanup:Enabled", "false")
             .UseSetting("Identity:PasswordBlocklistPath", Environment.GetEnvironmentVariable("WECAN_TEST_BLOCKLIST")
                 ?? throw new InvalidOperationException("Run bash tools/check.sh to create an isolated database."))
-            .UseSetting("Registration:VerificationKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)))
+            .UseSetting("Registration:VerificationKey", VerificationKey)
             .UseSetting("Authentication:Authority", "https://identity.example.invalid")
             .UseSetting("Authentication:Audience", "wecan-tests"));
+    }
+
+    /// <summary>Gives requests without a connection address a fixed one, as a real server always has.</summary>
+    private sealed class ClientAddress(IPAddress address) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, nextMiddleware) =>
+            {
+                context.Connection.RemoteIpAddress ??= address;
+                return nextMiddleware(context);
+            });
+            next(app);
+        };
+    }
 
     [Fact]
     public async Task MissingAudienceStopsStartupAsync()
@@ -51,6 +81,19 @@ public sealed class ApiPolicyTests
         await using var invalid = host.WithWebHostBuilder(builder =>
             builder.UseSetting("Authentication:Audience", string.Empty));
         Assert.Throws<OptionsValidationException>(() => invalid.Services);
+    }
+
+    [Theory]
+    [InlineData("ForwardedHeaders:KnownProxies", "not-an-address")]
+    [InlineData("ForwardedHeaders:KnownNetworks", "10.0.0.0/99")]
+    [InlineData("ForwardedHeaders:ForwardLimit", "0")]
+    [InlineData("ForwardedHeaders:ForwardLimit", "6")]
+    public async Task InvalidProxyTrustStopsStartupAsync(string key, string value)
+    {
+        await using var host = CreateHost();
+        await using var invalid = host.WithWebHostBuilder(builder => builder
+            .UseSetting("ForwardedHeaders:KnownProxies", "192.0.2.1").UseSetting(key, value));
+        Assert.ThrowsAny<InvalidOperationException>(() => invalid.CreateClient());
     }
 
     [Theory]

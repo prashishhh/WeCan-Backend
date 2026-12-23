@@ -37,7 +37,7 @@ internal sealed partial class RegistrationCleanupService(IServiceScopeFactory sc
             else
             {
                 LogCompleted(logger, report.Drafts, report.Tokens, report.Challenges, report.Sends,
-                    report.IdempotencyRecords, report.SecurityEvents);
+                    report.IdempotencyRecords, report.SecurityEvents, report.RateLimitWindows);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -55,9 +55,9 @@ internal sealed partial class RegistrationCleanupService(IServiceScopeFactory sc
     [LoggerMessage(Level = LogLevel.Debug, Message = "Registration cleanup skipped: another server is running it.")]
     private static partial void LogSkipped(ILogger logger);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Registration cleanup removed {Drafts} drafts, {Tokens} tokens, {Challenges} codes, {Sends} send records, {IdempotencyRecords} idempotency records and {SecurityEvents} security events.")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Registration cleanup removed {Drafts} drafts, {Tokens} tokens, {Challenges} codes, {Sends} send records, {IdempotencyRecords} idempotency records, {SecurityEvents} security events and {RateLimitWindows} rate-limit windows.")]
     private static partial void LogCompleted(ILogger logger, int drafts, int tokens, int challenges, int sends,
-        int idempotencyRecords, int securityEvents);
+        int idempotencyRecords, int securityEvents, int rateLimitWindows);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Registration cleanup failed with {ExceptionType}. It runs again at the next interval.")]
     private static partial void LogFailed(ILogger logger, string exceptionType);

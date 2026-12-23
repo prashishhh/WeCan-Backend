@@ -36,7 +36,8 @@ internal sealed class PostgresRegistrationCleanup(
             "pending_registration_id IS NULL AND expires_at < statement_timestamp() - @grace"),
         Batch("verification_sends", "id", "sent_at < statement_timestamp() - @sends"),
         Batch("registration_idempotency", "key_verifier", "expires_at < statement_timestamp() - @grace"),
-        Batch("user_security_events", "id", "created_at < statement_timestamp() - @events")
+        Batch("user_security_events", "id", "created_at < statement_timestamp() - @events"),
+        Batch("rate_limit_counters", "key_verifier", "window_end < statement_timestamp() - @grace")
     ];
 
     public async Task<CleanupReport?> PurgeAsync(CancellationToken cancellationToken)
@@ -67,7 +68,7 @@ internal sealed class PostgresRegistrationCleanup(
     }
 
     private static CleanupReport Report(int[] removed) =>
-        new(removed[0], removed[1], removed[2], removed[3], removed[4], removed[5]);
+        new(removed[0], removed[1], removed[2], removed[3], removed[4], removed[5], removed[6]);
 
     private static string Batch(string table, string key, string expired) => $"""
         DELETE FROM wecan.{table} WHERE {key} IN (

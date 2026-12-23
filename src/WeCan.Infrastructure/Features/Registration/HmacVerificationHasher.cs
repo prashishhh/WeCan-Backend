@@ -17,5 +17,7 @@ internal sealed class HmacVerificationHasher(VerificationKey key) : IVerificatio
 
     public byte[] RequestFingerprint(string operation, string request) => Hash($"request:{operation}:{request}");
 
+    public byte[] RateLimitKey(string limit, string partition) => Hash($"rate-limit:{limit}:{partition}");
+
     private byte[] Hash(string value) => HMACSHA256.HashData(key.Value.Span, Encoding.UTF8.GetBytes(value));
 }

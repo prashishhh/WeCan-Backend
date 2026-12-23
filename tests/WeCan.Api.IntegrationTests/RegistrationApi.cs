@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,8 +24,14 @@ internal sealed class RegistrationApi : IAsyncDisposable
     private readonly NpgsqlDataSource database = NpgsqlDataSource.Create(
         Environment.GetEnvironmentVariable("WECAN_TEST_WRITER")!);
 
-    public RegistrationApi()
+    public RegistrationApi(System.Net.IPAddress? clientAddress = null, params (string Key, string Value)[] settings)
     {
+        Root = ApiPolicyTests.CreateHost(clientAddress);
+        foreach (var (key, value) in settings)
+        {
+            Root = Root.WithWebHostBuilder(builder => builder.UseSetting(key, value));
+        }
+
         Host = Root.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IVerificationCodeSender>(Sender);
@@ -37,7 +44,7 @@ internal sealed class RegistrationApi : IAsyncDisposable
     public ManualClock Clock { get; } = new(new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero));
 
     /// <summary>The host as configured for production, with the default sender that never delivers.</summary>
-    public WebApplicationFactory<Program> Root { get; } = ApiPolicyTests.CreateHost();
+    public WebApplicationFactory<Program> Root { get; }
 
     public WebApplicationFactory<Program> Host { get; }
 
