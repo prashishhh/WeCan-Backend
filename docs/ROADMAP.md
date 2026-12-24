@@ -6,14 +6,39 @@ This page lists the work that is planned but not built yet, so that nothing agre
 
 | Step | Scope | State |
 | --- | --- | --- |
-| 5A | Delete account: 30-day cancel window, sessions revoked, contacts released and username held 90 days at completion, Apple token revocation ([ACCOUNT_DELETION.md](features/users/ACCOUNT_DELETION.md)) | Built, in review |
-| 5A | Apple server-to-server notifications (consent revoked, Apple ID deleted) | Built, in review |
-| 5B | Deactivate and reactivate: every device signed out, nothing deleted, explicit reactivation at sign-in ([ACCOUNT_DEACTIVATION.md](features/users/ACCOUNT_DEACTIVATION.md)) | Built, in review |
-| 5C | Display name change every 14 days, username change every 30 days with a 30-day hold on the old name ([NAME_CHANGES.md](features/users/NAME_CHANGES.md)) | Built, in review |
-| 5D | Set a password on an account made with Google or Apple, so that its provider can be removed ([ADD_PASSWORD.md](features/login/ADD_PASSWORD.md)) | Built, in review |
+| 5A | Delete account: 30-day cancel window, sessions revoked, contacts released and username held 90 days at completion, Apple token revocation ([ACCOUNT_DELETION.md](features/users/ACCOUNT_DELETION.md)) | Built and merged |
+| 5A | Apple server-to-server notifications (consent revoked, Apple ID deleted) | Built and merged |
+| 5B | Deactivate and reactivate: every device signed out, nothing deleted, explicit reactivation at sign-in ([ACCOUNT_DEACTIVATION.md](features/users/ACCOUNT_DEACTIVATION.md)) | Built and merged |
+| 5C | Display name change every 14 days, username change every 30 days with a 30-day hold on the old name ([NAME_CHANGES.md](features/users/NAME_CHANGES.md)) | Built and merged |
+| 5D | Set a password on an account made with Google or Apple, so that its provider can be removed ([ADD_PASSWORD.md](features/login/ADD_PASSWORD.md)) | Built and merged |
 | 5E | Suspend, ban, appeals and support recovery | **Deferred** to the admin work below |
 
+## Module 2: Discovery
+
+Requirements and design approved by the owner on 2026-12-24. Phase 1 comes next. The owner decided on 2026-12-24 that all seven features launch together in the first public release: People, WE CAN NOW, Activities, Events, Communities, Places and Opportunities. The client's phases 1A, 1B and 1C order the internal work only.
+
+| Page | State |
+| --- | --- |
+| [Requirements](features/discovery/DISCOVERY_REQUIREMENTS.md) | Approved. The owner's decisions are in [section 2](features/discovery/DISCOVERY_REQUIREMENTS.md#2-confirmed-decisions). |
+| [User journeys](features/discovery/DISCOVERY_JOURNEYS.md) | Approved |
+| [Design and build order](features/discovery/DISCOVERY_DESIGN.md#7-build-order), steps D1 to D16 | Approved |
+
+The work is built in six phases. None of them is a public release on its own.
+
+| Phase | Delivers | Steps |
+| --- | --- | --- |
+| 1 Foundation | Discovery profile, block and report, feature switches and saved items | D1, D2, D5 |
+| 2 Contact | Connection requests, notifications and chat | D3, D4 |
+| 3 Staff and photos | Staff sign-in and checks, then photos | D10, D6 |
+| 4 Meeting people | People, WE CAN NOW and Activities | D7, D8, D9 |
+| 5 Groups, places and opportunities | Communities, Events, Places and Opportunities | D11, D12, D13, D14 |
+| 6 Finish and launch | Home, search, My Discovery, phone notifications and launch checks | D15, D16 |
+
+Public launch waits for all seven. It also needs staff checks and report review, so the admin dashboard below must be ready before launch (owner, 2026-12-24). Its staff checks are built first, in step D10.
+
 ## Admin dashboard and 5E (deferred, built last)
+
+"Last" means the last large part before launch, not after it. The staff checks that Discovery needs come first, and statistics follow.
 
 Agreed direction, to be planned in detail when the work starts:
 
