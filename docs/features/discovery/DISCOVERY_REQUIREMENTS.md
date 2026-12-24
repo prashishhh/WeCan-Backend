@@ -60,6 +60,7 @@ Only the owner's own decisions are listed here, with their date.
 | C22 | Staff handle checks and reports within 24 hours, every day, weekends included (T12). | 2026-12-24 |
 | C23 | Bios, posts and listings are filtered automatically against a list of banned words in English and Nepali, which staff can edit. Chats are not scanned and rely on reports and blocking (T12). | 2026-12-24 |
 | C24 | At launch, phone notifications cover important things only: messages, requests, invitations, answers to them, changes or cancellations, and one reminder before a plan starts. Each type can be switched off. Everything else stays in the list inside the app (T13). | 2026-12-24 |
+| C25 | When a host deletes or deactivates their account, their coming activities and events are cancelled at once and everyone is told. They stay cancelled if the host returns (T14). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -389,6 +390,8 @@ Unblocking restores nothing.
 | Safety | Someone saves a bio with a banned word, in capitals or with extra spaces | Refused, and nothing is saved |
 | Safety | The same word is sent in a chat | Delivered, and it can be reported |
 | Safety | Staff act on a report | The action and its reason are recorded, and only staff can read them |
+| Account | A host with two coming activities asks to delete their account | Both are cancelled at once, and every member is told |
+| Account | That host cancels the deletion a week later | The account is back, and the activities stay cancelled |
 | Account | A deletion completes | Discovery data is removed under the T14 rules |
 
 ## 17. Gaps, conflicts and outside dependencies
@@ -400,7 +403,7 @@ Unblocking restores nothing.
 | 1 | The guide recommends launching People, NOW and Activities first. C2 replaces this. Launch now waits for all seven, so it comes later, and more has to be reviewed by staff from day one. | Settled by C2 |
 | 2 | The [roadmap](../../ROADMAP.md) puts the admin dashboard last. Staff must review reports, first events (C17), communities (C18), opportunities (C20) and place entries (C19) from the first day. C21 settles this: the dashboard is finished before launch, and its staff checks are built first. | Settled by C21 |
 | 3 | A community owner must hand over before leaving, but Module 1 lets anyone delete their account at any time. | T14 |
-| 4 | Deleting and deactivating an account can both be undone. Cancelling a host's plans cannot. | T14 |
+| 4 | Deleting and deactivating an account can both be undone. Cancelling a host's plans cannot. The owner accepts this (C25), and the app says so before the person confirms *(suggested)*. | Settled by C25 |
 | 5 | A photo is required (C6), so photo storage and the automatic check must work before anyone can use People, NOW or join anything. No service is chosen. | T2 |
 | 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. C17 limits this to each organizer's first event. Who checks, and how fast, is still open. | T12 |
 | 7 | [Apple's guideline 1.2](https://developer.apple.com/app-store/review/guidelines/) says that apps with user content must filter objectionable material before it is posted, and offer reporting with timely responses, blocking and contact details. [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) asks for effective moderation, reporting and blocking. C7 covers photos. C23 covers bios, posts and listings. Chats are not scanned, so Apple may ask how they are handled. The answer is reports, blocking and a 24-hour response (C22). | Settled by C7, C22 and C23 |
@@ -413,7 +416,7 @@ Unblocking restores nothing.
 - Whether a chat survives the end of a connection, a session or a listing. Settled for NOW by C11.
 - Repeating activities and events, such as a weekly run.
 - How long messages, reports and old plans are kept.
-- What happens to hosted plans and communities when an account ends.
+- What happens to hosted plans and communities when an account ends. Settled for plans by C25.
 - Which languages the lists and app texts use.
 
 ### Places sources compared (checked 2026-12-24)
@@ -458,6 +461,6 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T11 Opportunities | Checked before publishing? | Decided: C20. Applying again and the closing time moved to T16. |
 | T12 Safety and staff | Which staff tool? Decided: C21. How fast? Decided: C22. How are texts filtered? | Decided: C23 |
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Decided: C24 |
-| T14 Data and account endings | Hosted plans of a closed account, then its communities, its messages and posts, and keeping times | **Asking now** |
+| T14 Data and account endings | Hosted plans of a closed account? Decided: C25. Its communities? Its messages and posts? Keeping times? | **Asking now** |
 | T15 Launch | Who are the reviewers, and who covers weekends? Which cities first? What must be there on day one so the app does not look empty? | Open |
 | T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage and photo check services after a price comparison | Open |

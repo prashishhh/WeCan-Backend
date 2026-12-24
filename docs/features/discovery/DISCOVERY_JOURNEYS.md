@@ -145,7 +145,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 - Two people are approved for the last seat: one gets it, and Bikash sees "full" for the other.
 - Bikash lowers the group size below the current members: refused.
 - Someone asks to join after the start: refused.
-- Bikash's account is closed before Saturday (T14).
+- Bikash deletes or deactivates their account before Saturday. The activity is cancelled at once and the members are told (decision C25).
 
 ## 6. Events
 
@@ -296,6 +296,6 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 | Action | What others see | Can it be undone? |
 | --- | --- | --- |
 | Hide the profile | Not in People or NOW. Still in own chats and groups. | Yes, at any time |
-| Deactivate the account | Gone from everywhere | Yes, by signing in |
-| Ask to delete the account | Gone from everywhere | Within 30 days |
+| Deactivate the account | Gone from everywhere. Coming plans are cancelled. | Yes, by signing in. The plans stay cancelled. |
+| Ask to delete the account | Gone from everywhere. Coming plans are cancelled. | Within 30 days. The plans stay cancelled. |
 | Deletion completes | Data removed under the T14 rules | No |

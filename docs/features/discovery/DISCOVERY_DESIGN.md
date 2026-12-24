@@ -189,7 +189,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Consent.** Becoming visible is recorded in the consent history with a new document type, `discovery`. Hiding is recorded as a withdrawal.
 
-**Deletion.** Each step that adds personal data also extends the existing deletion job, its grants and its tests in the same pull request. What happens to shared records is open (T14).
+**Deletion.** Each step that adds personal data also extends the existing deletion job, its grants and its tests in the same pull request. A request to delete or deactivate an account writes an outbox event in the same transaction, and Activities and Events then cancel that person's coming plans (C25). Until that runs, a host who is not active already blocks joining. What happens to communities, posts and messages is open (T14).
 
 **Logs.** Bios, messages, posts, applications, report text and search words never appear in logs. The live connection's token is kept out of logged addresses.
 
