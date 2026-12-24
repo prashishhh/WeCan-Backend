@@ -18,8 +18,12 @@ internal static class DiscoveryProfileApi
     /// The API as it will be once staff approve photos (step D6), so that appearing can be tested against the real
     /// database before then.
     /// </summary>
-    public static SignInApi WithApprovedPhotos() =>
-        new(services: services => services.AddSingleton<IApprovedPhotos, ApprovedPhotos>());
+    /// <param name="more">Further stand-ins of a test.</param>
+    public static SignInApi WithApprovedPhotos(Action<IServiceCollection>? more = null) => new(services: services =>
+    {
+        services.AddSingleton<IApprovedPhotos, ApprovedPhotos>();
+        more?.Invoke(services);
+    });
 
     private sealed class ApprovedPhotos : IApprovedPhotos
     {

@@ -7,5 +7,8 @@ namespace WeCan.Domain.Features.Safety;
 public enum ReportTarget
 {
     /// <summary>A person's Discovery profile, named by the account.</summary>
-    Profile = 1
+    Profile = 1,
+
+    /// <summary>A connection request, by the person who received it.</summary>
+    ConnectionRequest = 2
 }

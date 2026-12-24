@@ -12,7 +12,7 @@ public static class ReportRules
     /// <summary>Whether something of this kind can be reported for this reason.</summary>
     public static bool Fits(ReportTarget target, ReportReason reason) => target switch
     {
-        ReportTarget.Profile => reason is not ReportReason.IncorrectPlaceData,
+        ReportTarget.Profile or ReportTarget.ConnectionRequest => reason is not ReportReason.IncorrectPlaceData,
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown report target.")
     };
 }

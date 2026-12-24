@@ -23,7 +23,7 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 - An unknown or deleted account gives 404 `not_found`. The caller's own account gives 400 `invalid_input`.
 - The list shows only the caller's own blocks. A person who was suspended or left stays on it unchanged, so the list does not tell what happened to an account.
 
-Requests, connections and chats between the two people do not exist yet. The steps that add them end them in the same transaction as the block.
+A block also ends the connection and any waiting request between the two people, in the same transaction, see [CONNECTIONS.md](CONNECTIONS.md#blocking).
 
 ## The shared rules
 
@@ -40,8 +40,8 @@ They answer only yes or no. A role that may call them cannot read a block, a bir
 
 | Member | Rule | Refused with |
 | --- | --- | --- |
-| `targetType` | `profile` for now. Each feature adds its own type. | 400 `invalid_target` |
-| `targetId` | The person's user identifier, not the caller's own | 400 `invalid_target`, 404 `not_found` |
+| `targetType` | `profile`, or `connection_request` for its [introduction](CONNECTIONS.md#reporting-an-introduction). Each feature adds its own type. | 400 `invalid_target` |
+| `targetId` | The person's user identifier, not the caller's own, or the identifier of the request | 400 `invalid_target`, 404 `not_found` |
 | `reason` | `harassment`, `impersonation`, `scam`, `unsafe_activity`, `objectionable_content`. `incorrect_place_data` will fit places only. | 400 `invalid_reason` |
 | `note` | Optional, up to 500 characters. Not checked for banned words, because it may quote what was said. | 400 `invalid_note` |
 
@@ -99,6 +99,6 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migrations 022 and
 
 ## Later
 
-- Step D3 cancels requests and connections in the block's transaction, step D4 closes the chat, and the feature steps do the same for invitations and applications.
+- Step D4 closes the chat in the block's transaction, and the feature steps end invitations and applications the same way.
 - Step D10 lets staff read, group and close reports, act on accounts and edit the word list. It also tells the person that their report was reviewed.
 - To be decided by the owner: whether display names and usernames are checked for banned words too. C23 names bios, posts and listings.

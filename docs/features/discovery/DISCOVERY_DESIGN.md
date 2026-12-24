@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -170,7 +170,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Expiry.** Every read and action compares times with the database clock. Background jobs only tidy up and send notices.
 
-**Outbox.** An action and its event are saved in one transaction. A background service then creates the notification and the live update. Repeating an event is safe, because each event creates at most one notification per person. A cancelled event with many registrations is handled in batches.
+**Outbox.** An action and its event are saved in one transaction. A background service then creates the notification and the live update. Repeating an event is safe, because each event is for one person and creates at most one notification. A cancelled event with many registrations is handled in batches.
 
 **Live updates.** SignalR only delivers. PostgreSQL holds the truth, and the app reads what it missed after a reconnect.
 
@@ -221,7 +221,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | --- | --- | --- | --- | --- |
 | D1 | [Discovery profile](DISCOVERY_PROFILE.md), onboarding, area and choice lists. Skills and categories come with the first feature that uses them. | F0-02 | — | T1, T2, T3 |
 | D2 | [Block and report](SAFETY.md), the banned word filter and the shared visibility rules | F0-03 | D1 | T14 |
-| D3 | Connections, notifications and the outbox | F0-04 | D2 | T4, T13 |
+| D3 | [Connections, notifications and the outbox](CONNECTIONS.md) | F0-04 | D2 | T4, T13 |
 | D4 | Text chat with live updates | F0-04 | D3, decision record for SignalR | T4, T14 |
 | D5 | [Feature switches and saved items](SHARED_PARTS.md) | F0-05 | D2 | — |
 | D6 | Photos and cover images, with the staff photo check (C7). Built early, because setup requires an approved photo (C6). | F0-02 | D1, D10, a storage service | T16 |
@@ -233,7 +233,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | D12 | Events, with community events | 1B-02 | D10, D11 | T8 |
 | D13 | Places, linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |
 | D14 | Opportunities | 1C-01 | D4, D6, D10 | T11 |
-| D15 | Home, shared search and My Discovery across all seven, and phone notifications (C24) | 1A-04, 1B-04 | D7 to D14 | T1 |
+| D15 | Home, shared search and My Discovery across all seven, and phone notifications with their settings (C24) | 1A-04, 1B-04 | D7 to D14 | T1 |
 | D16 | Launch checks: load, privacy, deletion, security review, all switches on | 1C-02 | D15, the finished admin dashboard | T15 |
 
 **What could run side by side, if time gets short:** D5 and D10 after D2. D6 after D10, next to D3 and D4. D14 after D4 and D10.

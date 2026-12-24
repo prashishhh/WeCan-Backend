@@ -1,0 +1,61 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using WeCan.Api.Common;
+using WeCan.Api.Features.Login;
+using WeCan.Api.Features.Notifications.ListNotifications;
+using WeCan.Application.Features.Notifications.ListNotifications;
+using WeCan.Application.Features.Notifications.MarkNotificationRead;
+
+namespace WeCan.Api.Features.Notifications;
+
+/// <summary>The caller's own notifications inside the app.</summary>
+[ApiController]
+[Route("api/v1/notifications")]
+[RequiresTokenServer]
+[Authorize(Policy = Policies.UseDiscovery)]
+[EnableRateLimiting(RateLimits.Discovery)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
+public sealed class NotificationsController(ListNotificationsHandler listNotificationsHandler,
+    MarkNotificationReadHandler markNotificationReadHandler) : ControllerBase
+{
+    /// <summary>Lists the notifications.</summary>
+    [HttpGet(Name = "ListNotifications")]
+    [EndpointSummary("List your notifications. Requires discovery:use.")]
+    [EndpointDescription("The newest first, for 90 days. Each names a record to open and never holds its text. type: connection_requested or connection_accepted; later features add more, so ignore an unknown one. unreadCount covers the whole list and stops at 100. limit: 1–50, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown cursor or limit returns 400 invalid_input.")]
+    [ProducesResponseType<NotificationListResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<IActionResult> ListNotificationsAsync([FromQuery] string? cursor, [FromQuery] int? limit,
+        CancellationToken cancellationToken) =>
+        await listNotificationsHandler.HandleAsync(cursor, limit, cancellationToken) switch
+        {
+            ListNotificationsResult.Found found => Ok(NotificationListResponse.From(found)),
+            ListNotificationsResult.Invalid =>
+                DiscoveryProblems.Coded(this, StatusCodes.Status400BadRequest, "invalid_input"),
+            ListNotificationsResult.NotEligible => DiscoveryProblems.NotAvailable(this),
+            ListNotificationsResult.Forbidden => Forbid(),
+            _ => throw new InvalidOperationException("Unexpected notification list outcome.")
+        };
+
+    /// <summary>Marks a notification as read.</summary>
+    [HttpPut("{notificationId:guid}/read", Name = "MarkNotificationRead")]
+    [EndpointSummary("Mark a notification as read. Requires discovery:use.")]
+    [EndpointDescription("Marking it again changes nothing. Returns 404 not_found for a notification that is not the caller's.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> MarkNotificationReadAsync(Guid notificationId,
+        CancellationToken cancellationToken) =>
+        await markNotificationReadHandler.HandleAsync(notificationId, cancellationToken) switch
+        {
+            MarkNotificationReadResult.Marked => NoContent(),
+            MarkNotificationReadResult.NotFound =>
+                DiscoveryProblems.Coded(this, StatusCodes.Status404NotFound, "not_found"),
+            MarkNotificationReadResult.NotEligible => DiscoveryProblems.NotAvailable(this),
+            MarkNotificationReadResult.Forbidden => Forbid(),
+            _ => throw new InvalidOperationException("Unexpected read outcome.")
+        };
+}

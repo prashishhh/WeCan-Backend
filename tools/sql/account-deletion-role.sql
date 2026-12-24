@@ -76,3 +76,8 @@ GRANT SELECT (blocker_id, blocked_id), DELETE ON wecan.blocks TO wecan_account_d
 
 -- Saved items are removed when a deletion completes (step D5).
 GRANT SELECT (user_id), DELETE ON wecan.saved_items TO wecan_account_deletion;
+
+-- Requests, connections and notifications of a person are removed when a deletion completes (step D3).
+GRANT SELECT (low_id, high_id), DELETE ON wecan.connections TO wecan_account_deletion;
+GRANT SELECT (recipient_id, actor_id), DELETE ON wecan.outbox_events TO wecan_account_deletion;
+GRANT SELECT (user_id, actor_id), DELETE ON wecan.notifications TO wecan_account_deletion;

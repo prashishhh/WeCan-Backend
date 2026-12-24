@@ -1,0 +1,15 @@
+-- Least-privilege role for the notification list and the service that fills it from the outbox (step D3). Its connection
+-- string is ConnectionStrings:WeCanNotifications. Shared by the test cluster and the local database. Production grants
+-- must match. Review every change here as a security change.
+--
+-- It turns events into notifications, lists them and marks them as read. It cannot add an event, so it cannot invent
+-- something that never happened, and it reads no record a notification refers to.
+CREATE ROLE wecan_notifications LOGIN;
+GRANT USAGE ON SCHEMA wecan TO wecan_notifications;
+
+GRANT EXECUTE ON FUNCTION wecan.can_use_discovery(uuid) TO wecan_notifications;
+GRANT EXECUTE ON FUNCTION wecan.may_interact(uuid, uuid) TO wecan_notifications;
+
+GRANT SELECT, DELETE ON wecan.outbox_events TO wecan_notifications;
+GRANT SELECT, INSERT, DELETE, UPDATE (read_at) ON wecan.notifications TO wecan_notifications;
+GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_notifications;

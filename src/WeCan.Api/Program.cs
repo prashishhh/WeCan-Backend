@@ -14,13 +14,22 @@ using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
 using WeCan.Api.Common;
 using WeCan.Api;
+using WeCan.Api.Features.Discovery.CleanUpDiscovery;
 using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Login.Cleanup;
 using WeCan.Api.Features.Login.PasswordReset;
+using WeCan.Api.Features.Notifications.DispatchEvents;
 using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Registration.Cleanup;
 using WeCan.Api.Features.Users.CompleteAccountDeletions;
 using WeCan.Api.Features.Users.GetCurrentUser;
+using WeCan.Application.Features.Connections.AcceptConnectionRequest;
+using WeCan.Application.Features.Connections.CancelConnectionRequest;
+using WeCan.Application.Features.Connections.DeclineConnectionRequest;
+using WeCan.Application.Features.Connections.ListConnectionRequests;
+using WeCan.Application.Features.Connections.ListConnections;
+using WeCan.Application.Features.Connections.RemoveConnection;
+using WeCan.Application.Features.Connections.SendConnectionRequest;
 using WeCan.Application.Features.Discovery.ListDiscoveryFeatures;
 using WeCan.Application.Features.Discovery.ListSavedItems;
 using WeCan.Application.Features.Discovery.RemoveSavedItem;
@@ -46,6 +55,9 @@ using WeCan.Application.Features.Login.SignOutSession;
 using WeCan.Application.Features.Login.StartPasswordReset;
 using WeCan.Application.Features.Login.UnlinkSignInMethod;
 using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
+using WeCan.Application.Features.Notifications.DispatchEvents;
+using WeCan.Application.Features.Notifications.ListNotifications;
+using WeCan.Application.Features.Notifications.MarkNotificationRead;
 using WeCan.Application.Features.Profiles.ChangeDiscoveryVisibility;
 using WeCan.Application.Features.Profiles.GetDiscoveryProfile;
 using WeCan.Application.Features.Profiles.ListInterests;
@@ -264,10 +276,29 @@ if (tokenServer)
     builder.Services.AddScoped<ListSavedItemsHandler>();
     builder.Services.AddScoped<SaveItemHandler>();
     builder.Services.AddScoped<RemoveSavedItemHandler>();
+    // Connection requests, and the notifications that every feature leaves events for, run on a role each.
+    builder.Services.AddConnections(builder.Configuration.GetConnectionString("WeCanConnections") is { Length: > 0 } connections
+        ? connections
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanConnections."));
+    builder.Services.AddScoped<ListConnectionRequestsHandler>();
+    builder.Services.AddScoped<SendConnectionRequestHandler>();
+    builder.Services.AddScoped<AcceptConnectionRequestHandler>();
+    builder.Services.AddScoped<DeclineConnectionRequestHandler>();
+    builder.Services.AddScoped<CancelConnectionRequestHandler>();
+    builder.Services.AddScoped<ListConnectionsHandler>();
+    builder.Services.AddScoped<RemoveConnectionHandler>();
+    builder.Services.AddNotifications(builder.Configuration.GetConnectionString("WeCanNotifications") is { Length: > 0 } notifications
+        ? notifications
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanNotifications."));
+    builder.Services.AddScoped<ListNotificationsHandler>();
+    builder.Services.AddScoped<MarkNotificationReadHandler>();
+    builder.Services.AddScoped<DispatchEventsHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();
         builder.Services.AddHostedService<AccountDeletionService>();
+        builder.Services.AddHostedService<DiscoveryCleanupService>();
+        builder.Services.AddHostedService<NotificationDispatchService>();
     }
 }
 

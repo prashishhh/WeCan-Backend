@@ -1,0 +1,19 @@
+namespace WeCan.Domain.Features.Notifications;
+
+/// <summary>Codes and times of notifications.</summary>
+public static class NotificationRules
+{
+    /// <summary>The unread count stops here. The app shows "99+".</summary>
+    public const int UnreadShown = 100;
+
+    /// <summary>How long a notification stays in the list.</summary>
+    public static readonly TimeSpan KeptFor = TimeSpan.FromDays(90);
+
+    /// <summary>The stable code of a kind.</summary>
+    public static string Code(NotificationKind kind) => kind switch
+    {
+        NotificationKind.ConnectionRequested => "connection_requested",
+        NotificationKind.ConnectionAccepted => "connection_accepted",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notification kind.")
+    };
+}

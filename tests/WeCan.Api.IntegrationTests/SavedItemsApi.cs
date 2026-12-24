@@ -23,7 +23,7 @@ internal sealed class SavedItemsApi : IAsyncDisposable
 
     public SignInApi Api { get; }
 
-    public Switchboard Switches { get; } = new();
+    public Switchboard Switches { get; } = new(DiscoveryFeature.Places, DiscoveryFeature.Events);
 
     public Shelf Places { get; } = new(SavedItemType.Place);
 
@@ -43,15 +43,6 @@ internal sealed class SavedItemsApi : IAsyncDisposable
     /// <summary>How many items an account saved.</summary>
     public Task<long> CountAsync(Guid userId) =>
         Api.Registration.CountAsync("SELECT count(*) FROM wecan.saved_items WHERE user_id = $1", userId);
-
-    /// <summary>Switches a test turns on and off. Places and events start on.</summary>
-    internal sealed class Switchboard : IFeatureSwitches
-    {
-        public HashSet<DiscoveryFeature> On { get; } = [DiscoveryFeature.Places, DiscoveryFeature.Events];
-
-        public Task<IReadOnlySet<DiscoveryFeature>> OnAsync(CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlySet<DiscoveryFeature>>(On);
-    }
 
     /// <summary>The visible items of one type.</summary>
     internal sealed class Shelf(SavedItemType type) : ISavableItems

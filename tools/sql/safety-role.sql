@@ -19,6 +19,6 @@ GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_safety;
 GRANT SELECT (id, reporter_id, target_type, target_id, status, created_at),
       INSERT (id, reporter_id, target_type, target_id, subject_id, reason, note, content_copy, created_at)
     ON wecan.reports TO wecan_safety;
-GRANT EXECUTE ON FUNCTION wecan.profile_report_copy(uuid) TO wecan_safety;
+GRANT EXECUTE ON FUNCTION wecan.report_target(uuid, smallint, uuid) TO wecan_safety;
 
 GRANT SELECT (word, is_active) ON wecan.banned_words TO wecan_safety;

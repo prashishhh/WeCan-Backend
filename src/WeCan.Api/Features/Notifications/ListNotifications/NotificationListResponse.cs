@@ -1,0 +1,33 @@
+using WeCan.Application.Features.Notifications.ListNotifications;
+
+namespace WeCan.Api.Features.Notifications.ListNotifications;
+
+/// <summary>One page of the caller's notifications.</summary>
+/// <param name="Items">The newest first.</param>
+/// <param name="UnreadCount">How many of the whole list are unread. The count stops at 100.</param>
+/// <param name="NextCursor">Sent back as <c>cursor</c> for the next page, or null when nothing follows.</param>
+public sealed record NotificationListResponse(IReadOnlyList<NotificationResponse> Items, int UnreadCount,
+    string? NextCursor)
+{
+    /// <summary>Maps the application's page to the contract.</summary>
+    internal static NotificationListResponse From(ListNotificationsResult.Found found) => new(
+        [.. found.Page.Items.Select(item => new NotificationResponse(item.Id, item.Code,
+            item.Actor is { } actor ? new NotificationActorResponse(actor.UserId, actor.DisplayName) : null,
+            item.SubjectId, item.At, item.IsRead))],
+        found.Unread, found.Page.Next?.Encode());
+}
+
+/// <summary>One notification. It never holds the text of a message or request.</summary>
+/// <param name="NotificationId">Its identifier.</param>
+/// <param name="Type">What happened: connection_requested or connection_accepted. The app ignores a type it does not know.</param>
+/// <param name="Actor">Who caused it, or null when nobody did.</param>
+/// <param name="SubjectId">The request or connection it is about.</param>
+/// <param name="CreatedAt">When it happened, in UTC.</param>
+/// <param name="Read">Whether the caller has read it.</param>
+public sealed record NotificationResponse(Guid NotificationId, string Type, NotificationActorResponse? Actor,
+    Guid SubjectId, DateTimeOffset CreatedAt, bool Read);
+
+/// <summary>The person who caused a notification.</summary>
+/// <param name="UserId">Their user identifier.</param>
+/// <param name="DisplayName">Their display name.</param>
+public sealed record NotificationActorResponse(Guid UserId, string DisplayName);

@@ -48,8 +48,8 @@ internal sealed class PostgresReports(
         await using var command = new NpgsqlCommand("""
             INSERT INTO wecan.reports (id, reporter_id, target_type, target_id, subject_id, reason, note, content_copy,
                                        created_at)
-            SELECT @id, @user, @type, @target, @target, @reason, @note, copy, @now
-            FROM wecan.profile_report_copy(@target) copy WHERE copy IS NOT NULL
+            SELECT @id, @user, @type, @target, t.subject_id, @reason, @note, t.content_copy, @now
+            FROM wecan.report_target(@user, @type, @target) t
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, id);
         command.Add("user", NpgsqlDbType.Uuid, report.ReporterId);

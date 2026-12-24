@@ -127,6 +127,31 @@ public sealed class ReportContentTests
     }
 
     [Fact]
+    public async Task OnlyTheRecipientOfARequestCanReportItsIntroductionAsync()
+    {
+        await using var people = new ConnectionsApi();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        var request = await ConnectionsApi.SentAsync(asha.Client, bikash.Id, "Send me money first");
+        // Declining and blocking do not prevent the report.
+        await ConnectionsApi.ClosedAsync(bikash.Client, request, "decline");
+        await DoneAsync(BlockAsync(bikash.Client, asha.Id));
+        using var reported = await ReportAsync(bikash.Client, request, "scam", targetType: "connection_request");
+        var id = await ReportIdAsync(reported);
+        Assert.Equal(1, await people.Api.Registration.CountAsync("""
+            SELECT count(*) FROM wecan.reports
+            WHERE id = $1 AND subject_id = $2 AND content_copy ->> 'introduction' = 'Send me money first'
+            """, id, asha.Id));
+
+        using var stranger = await people.HiddenAsync();
+        foreach (var client in new[] { asha.Client, stranger.Client })
+        {
+            using var refused = await ReportAsync(client, request, targetType: "connection_request");
+            await AssertProblemAsync(refused, HttpStatusCode.NotFound, "not_found");
+        }
+    }
+
+    [Fact]
     public async Task DeniedAsync()
     {
         await using var api = new SignInApi();

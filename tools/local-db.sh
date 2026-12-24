@@ -98,6 +98,8 @@ SQL
     sql -d "$database" -f tools/sql/discovery-profile-role.sql
     sql -d "$database" -f tools/sql/safety-role.sql
     sql -d "$database" -f tools/sql/discovery-role.sql
+    sql -d "$database" -f tools/sql/connections-role.sql
+    sql -d "$database" -f tools/sql/notifications-role.sql
     seed_documents
     write_blocklist
     write_token_keys
@@ -118,6 +120,8 @@ SQL
     ensure_env ConnectionStrings__WeCanDiscoveryProfile "Host=$root;Port=5432;Database=$database;Username=wecan_discovery_profile"
     ensure_env ConnectionStrings__WeCanSafety "Host=$root;Port=5432;Database=$database;Username=wecan_safety"
     ensure_env ConnectionStrings__WeCanDiscovery "Host=$root;Port=5432;Database=$database;Username=wecan_discovery"
+    ensure_env ConnectionStrings__WeCanConnections "Host=$root;Port=5432;Database=$database;Username=wecan_connections"
+    ensure_env ConnectionStrings__WeCanNotifications "Host=$root;Port=5432;Database=$database;Username=wecan_notifications"
     ensure_env Identity__PasswordBlocklistPath "$blocklist"
     ensure_env TokenServer__Enabled "true"
     ensure_env TokenServer__Issuer "http://127.0.0.1:5080/"

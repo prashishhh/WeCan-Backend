@@ -19,6 +19,7 @@ public static class ReportCodes
     public static ReportTarget? ParseTarget(string? code) => code switch
     {
         "profile" => ReportTarget.Profile,
+        "connection_request" => ReportTarget.ConnectionRequest,
         _ => null
     };
 }
