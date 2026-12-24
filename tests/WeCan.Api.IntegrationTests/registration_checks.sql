@@ -592,6 +592,8 @@ BEGIN
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.discovery_profiles', 'INSERT')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.blocks', 'INSERT, UPDATE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.saved_items', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.account_notices', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.account_notices', 'rule', 'SELECT')
        OR has_column_privilege('wecan_account_deletion', 'wecan.saved_items', 'item_id', 'SELECT')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.connections', 'INSERT, UPDATE')
        OR has_column_privilege('wecan_account_deletion', 'wecan.connections', 'introduction', 'SELECT')
@@ -621,7 +623,7 @@ BEGIN
                             'user_tokens', 'user_logins', 'apple_refresh_tokens', 'username_holds',
                             'reactivation_choices', 'user_security_events', 'discovery_profiles', 'blocks',
                             'saved_items', 'connections', 'outbox_events', 'notifications', 'messages',
-                            'conversation_members', 'conversations')
+                            'conversation_members', 'conversations', 'account_notices')
       AND (has_table_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -758,6 +760,7 @@ BEGIN
     WHERE n.nspname = 'wecan' AND c.relname IN ('blocks', 'reports', 'banned_words')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_safety', 'wecan_writer', 'wecan_migrator')
       AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname = 'blocks')
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname <> 'blocks')
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -840,6 +843,7 @@ BEGIN
     END IF;
     IF has_any_column_privilege('wecan_notifications', 'wecan.outbox_events', 'INSERT, UPDATE')
        OR has_column_privilege('wecan_notifications', 'wecan.notifications', 'user_id', 'UPDATE')
+       OR has_any_column_privilege('wecan_notifications', 'wecan.account_notices', 'INSERT, UPDATE')
        OR has_column_privilege('wecan_notifications', 'wecan.user_profiles', 'full_name', 'SELECT')
        OR has_column_privilege('wecan_notifications', 'wecan.user_profiles', 'date_of_birth', 'SELECT')
        OR has_any_column_privilege('wecan_notifications', 'wecan.user_profiles', 'INSERT, UPDATE') THEN
@@ -848,7 +852,8 @@ BEGIN
     SELECT string_agg(r.role || ' ' || c.relname, ', ') INTO other
     FROM (VALUES ('wecan_connections', ARRAY['connections', 'outbox_events', 'users', 'user_profiles',
                                              'discovery_profiles', 'conversation_links']),
-                 ('wecan_notifications', ARRAY['notifications', 'outbox_events', 'user_profiles'])) r(role, tables)
+                 ('wecan_notifications', ARRAY['notifications', 'outbox_events', 'user_profiles',
+                                               'account_notices'])) r(role, tables)
     CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v') AND c.relname <> ALL (r.tables)
       AND (has_table_privilege(r.role, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
@@ -975,7 +980,7 @@ END $$;
 ROLLBACK;
 
 -- Staff role (step D10): invites, signs in and closes staff, and adds to the record of staff actions without reading or
--- changing it. Nothing else reaches the staff tables, so no app role can read a staff password or authenticator secret.
+-- changing it. No app role reaches the staff tables. The moderation role reads the record, names and roles only.
 BEGIN;
 DO $$
 DECLARE
@@ -1009,6 +1014,7 @@ BEGIN
     WHERE n.nspname = 'wecan' AND c.relkind = 'r' AND c.relname LIKE 'staff\_%'
       AND r.rolname LIKE 'wecan\_%'
       AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_staff')
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname IN ('staff_accounts', 'staff_actions'))
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1045,6 +1051,90 @@ BEGIN
         INSERT INTO wecan.staff_actions (id, kind, subject_staff_id, reason, created_at)
         VALUES (gen_random_uuid(), 3, staff, 'Nobody', now());
         RAISE EXCEPTION 'A staff account was closed by nobody';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+END $$;
+ROLLBACK;
+
+-- Moderation role (step D10, part 2): decides about reports and accounts. It reads the reported copies and no chat,
+-- cannot change a contact, name, password or bio, and cannot change the record of what staff did.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF NOT has_column_privilege('wecan_moderation', 'wecan.reports', 'content_copy', 'SELECT')
+       OR has_column_privilege('wecan_moderation', 'wecan.reports', 'reporter_id', 'UPDATE')
+       OR has_column_privilege('wecan_moderation', 'wecan.reports', 'reason', 'UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.reports', 'INSERT')
+       OR has_table_privilege('wecan_moderation', 'wecan.reports', 'DELETE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.report_cases', 'INSERT')
+       OR has_table_privilege('wecan_moderation', 'wecan.report_cases', 'DELETE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.staff_actions', 'UPDATE')
+       OR has_table_privilege('wecan_moderation', 'wecan.staff_actions', 'DELETE, TRUNCATE')
+       OR has_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'password_hash', 'SELECT')
+       OR has_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'authenticator_secret', 'SELECT')
+       OR has_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'email', 'SELECT')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_moderation', 'wecan.users', 'password_hash', 'SELECT')
+       OR has_column_privilege('wecan_moderation', 'wecan.users', 'security_stamp', 'SELECT')
+       OR has_column_privilege('wecan_moderation', 'wecan.users', 'email', 'UPDATE')
+       OR has_column_privilege('wecan_moderation', 'wecan.users', 'username', 'UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.users', 'INSERT')
+       OR has_table_privilege('wecan_moderation', 'wecan.users', 'DELETE')
+       OR has_column_privilege('wecan_moderation', 'wecan.user_profiles', 'full_name', 'SELECT')
+       OR has_column_privilege('wecan_moderation', 'wecan.user_profiles', 'date_of_birth', 'SELECT')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.user_profiles', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_moderation', 'wecan.discovery_profiles', 'bio', 'UPDATE')
+       OR has_table_privilege('wecan_moderation', 'wecan.discovery_profiles', 'DELETE')
+       OR has_column_privilege('wecan_moderation', 'wecan.account_restrictions', 'ends_at', 'UPDATE')
+       OR has_table_privilege('wecan_moderation', 'wecan.account_restrictions', 'DELETE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.outbox_events', 'SELECT, UPDATE')
+       OR has_table_privilege('wecan_moderation', 'wecan.user_sessions', 'DELETE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.user_sessions', 'INSERT')
+       OR has_table_privilege('wecan_moderation', 'wecan.banned_words', 'DELETE') THEN
+        RAISE EXCEPTION 'wecan_moderation has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v', 'p', 'm')
+      AND c.relname NOT IN ('staff_queue', 'report_cases', 'reports', 'staff_accounts', 'staff_actions', 'users',
+                            'user_profiles', 'discovery_profiles', 'account_restrictions', 'account_notices',
+                            'outbox_events', 'user_sessions', 'password_reset_tokens', 'user_security_events',
+                            'banned_words')
+      AND (has_table_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_moderation can reach %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan'
+      AND c.relname IN ('staff_queue', 'report_cases', 'account_restrictions', 'account_notices')
+      AND r.rolname LIKE 'wecan\_%'
+      AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_moderation')
+      AND NOT (r.rolname IN ('wecan_notifications', 'wecan_account_deletion') AND c.relname = 'account_notices')
+      AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to the work of staff: %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
+    WHERE n.nspname = 'wecan' AND f.proname IN ('staff_may_handle', 'remove_reported_content', 'join_report_case',
+                                                'apply_account_restriction')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
+      AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('staff_may_handle', 'remove_reported_content'))
+      AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected moderation function access: %', other;
+    END IF;
+
+    -- A decision about a person needs the person, a member of the team and a reason.
+    BEGIN
+        INSERT INTO wecan.staff_actions (id, kind, reason, created_at, rule)
+        VALUES (gen_random_uuid(), 10, 'Nobody', now(), 1);
+        RAISE EXCEPTION 'A ban of nobody by nobody was recorded';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
 END $$;

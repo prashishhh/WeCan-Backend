@@ -8,6 +8,18 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
+using WeCan.Application.Features.Moderation.Accounts;
+using WeCan.Application.Features.Moderation.ActionRecord;
+using WeCan.Application.Features.Moderation.BannedWords;
+using WeCan.Application.Features.Moderation.Notices;
+using WeCan.Application.Features.Moderation.ReportCases;
+using WeCan.Application.Features.Moderation.WaitingList;
+using WeCan.Infrastructure.Features.Moderation.Accounts;
+using WeCan.Infrastructure.Features.Moderation.ActionRecord;
+using WeCan.Infrastructure.Features.Moderation.BannedWords;
+using WeCan.Infrastructure.Features.Moderation.Notices;
+using WeCan.Infrastructure.Features.Moderation.ReportCases;
+using WeCan.Infrastructure.Features.Moderation.WaitingList;
 using WeCan.Application.Failures;
 using WeCan.Application.Features.Chat.Conversations;
 using WeCan.Application.Features.Connections.Connections;
@@ -119,6 +131,7 @@ public static class DependencyInjection
     internal const string NotificationsDatabase = "notifications";
     internal const string ChatDatabase = "chat";
     internal const string StaffDatabase = "staff";
+    internal const string ModerationDatabase = "moderation";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -200,6 +213,8 @@ public static class DependencyInjection
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
             services.AddSingleton<IStaffInvitationEmailSender>(provider =>
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<IModerationEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
         }
         else
         {
@@ -228,6 +243,8 @@ public static class DependencyInjection
             services.AddSingleton<IAccountDeactivationEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
             services.AddSingleton<IStaffInvitationEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<IModerationEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
         }
 
@@ -524,6 +541,27 @@ public static class DependencyInjection
         services.AddScoped<IStaffInvitations, PostgresStaffInvitations>();
         services.AddScoped<IStaffSessions, PostgresStaffSessions>();
         return services.AddScoped<IDiscoveryCleanup, PostgresStaffCleanup>();
+    }
+
+    /// <summary>
+    /// Registers the work of staff with its own database role, which reads reported copies and never a chat. Requires
+    /// <see cref="AddRegistration"/>, <see cref="AddNotifications"/> and the token server.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the moderation database role.</param>
+    public static IServiceCollection AddModeration(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(ModerationDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IWaitingList, PostgresWaitingList>();
+        services.AddScoped<IReportCases, PostgresReportCases>();
+        services.AddScoped<IAccountReviews, PostgresAccountReviews>();
+        services.AddScoped<IAccountRestrictions, PostgresAccountRestrictions>();
+        services.AddScoped<IStaffActionRecord, PostgresStaffActionRecord>();
+        services.AddScoped<IBannedWordEditor, PostgresBannedWordEditor>();
+        services.AddScoped<IAccountNotices, PostgresAccountNotices>();
+        services.AddScoped<IDiscoveryCleanup, RestrictionCleanup>();
+        return services.AddScoped<IDiscoveryCleanup, ReportCopyCleanup>();
     }
 
     /// <summary>

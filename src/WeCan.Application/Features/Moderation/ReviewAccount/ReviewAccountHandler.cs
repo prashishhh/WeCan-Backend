@@ -1,0 +1,26 @@
+using WeCan.Application.Features.Moderation.Accounts;
+using WeCan.Application.Features.Staff.Sessions;
+
+namespace WeCan.Application.Features.Moderation.ReviewAccount;
+
+/// <summary>Shows an account with its past cases and decisions, without contacts or birth date.</summary>
+public sealed class ReviewAccountHandler(ICurrentStaff caller, IAccountReviews accounts)
+{
+    /// <summary>Runs the operation.</summary>
+    public async Task<ReviewAccountResult> HandleAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (caller.GetAccess() is not { } access)
+        {
+            return new ReviewAccountResult.Forbidden();
+        }
+
+        return await accounts.FindAsync(access.StaffId, userId, cancellationToken) switch
+        {
+            AccountReviewOutcome.Found found => new ReviewAccountResult.Found(found.Account),
+            AccountReviewOutcome.NotFound => new ReviewAccountResult.NotFound(),
+            AccountReviewOutcome.ConflictOfInterest => new ReviewAccountResult.ConflictOfInterest(),
+            _ => throw new InvalidOperationException("Unexpected account review outcome.")
+        };
+    }
+}

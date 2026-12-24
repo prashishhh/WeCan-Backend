@@ -120,4 +120,3 @@ After pulling, run `bash tools/local-db.sh reset`: it applies migrations 020 and
 - The owner reviews the interests, the languages and their Nepali names.
 - The app shows the data credit above.
 - The photo check is read before the profile is locked. Step D6 must read it inside the same transaction, so a photo removed at that moment cannot leave a profile visible.
-- Suspending an account (step D10) must hide the profile in the same way as deactivation. Until then a suspended account is refused by the eligibility check.

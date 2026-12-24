@@ -92,6 +92,21 @@ using WeCan.Application.Features.Safety.BlockUser;
 using WeCan.Application.Features.Safety.ListBlocks;
 using WeCan.Application.Features.Safety.ReportContent;
 using WeCan.Application.Features.Safety.UnblockUser;
+using WeCan.Application.Features.Moderation.AddBannedWord;
+using WeCan.Application.Features.Moderation.BanAccount;
+using WeCan.Application.Features.Moderation.DismissReportCase;
+using WeCan.Application.Features.Moderation.FindAccount;
+using WeCan.Application.Features.Moderation.GetAccountNotice;
+using WeCan.Application.Features.Moderation.GetReportCase;
+using WeCan.Application.Features.Moderation.LiftAccountRestriction;
+using WeCan.Application.Features.Moderation.ListBannedWords;
+using WeCan.Application.Features.Moderation.ListReviewQueue;
+using WeCan.Application.Features.Moderation.ListStaffActions;
+using WeCan.Application.Features.Moderation.RemoveBannedWord;
+using WeCan.Application.Features.Moderation.RemoveReportedContent;
+using WeCan.Application.Features.Moderation.ReviewAccount;
+using WeCan.Application.Features.Moderation.SuspendAccount;
+using WeCan.Application.Features.Moderation.WarnAccount;
 using WeCan.Application.Features.Staff.AcceptStaffInvitation;
 using WeCan.Application.Features.Staff.AuthenticateStaff;
 using WeCan.Application.Features.Staff.CloseStaffAccount;
@@ -349,6 +364,27 @@ if (tokenServer)
     builder.Services.AddScoped<ResetStaffSignInHandler>();
     builder.Services.AddScoped<CloseStaffAccountHandler>();
     builder.Services.AddScoped<CreateManagerHandler>();
+
+    // The work of staff, on a role that reads reported copies and never a chat.
+    builder.Services.AddModeration(
+        builder.Configuration.GetConnectionString("WeCanModeration") is { Length: > 0 } moderation
+            ? moderation
+            : throw new InvalidOperationException("Configure ConnectionStrings:WeCanModeration."));
+    builder.Services.AddScoped<ListReviewQueueHandler>();
+    builder.Services.AddScoped<GetReportCaseHandler>();
+    builder.Services.AddScoped<DismissReportCaseHandler>();
+    builder.Services.AddScoped<RemoveReportedContentHandler>();
+    builder.Services.AddScoped<FindAccountHandler>();
+    builder.Services.AddScoped<ReviewAccountHandler>();
+    builder.Services.AddScoped<WarnAccountHandler>();
+    builder.Services.AddScoped<SuspendAccountHandler>();
+    builder.Services.AddScoped<BanAccountHandler>();
+    builder.Services.AddScoped<LiftAccountRestrictionHandler>();
+    builder.Services.AddScoped<ListStaffActionsHandler>();
+    builder.Services.AddScoped<ListBannedWordsHandler>();
+    builder.Services.AddScoped<AddBannedWordHandler>();
+    builder.Services.AddScoped<RemoveBannedWordHandler>();
+    builder.Services.AddScoped<GetAccountNoticeHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();

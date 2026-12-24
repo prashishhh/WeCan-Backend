@@ -1,0 +1,53 @@
+using WeCan.Application.Features.Moderation.ReportCases;
+
+namespace WeCan.Api.Features.Moderation.GetReportCase;
+
+/// <summary>All reports about one record.</summary>
+/// <param name="CaseId">The case.</param>
+/// <param name="TargetType">The kind of record: profile, connection_request or message.</param>
+/// <param name="TargetId">The record.</param>
+/// <param name="Person">The person responsible for it.</param>
+/// <param name="Urgent">Whether it comes first.</param>
+/// <param name="OpenedAt">When the first report arrived, in UTC.</param>
+/// <param name="DueAt">24 hours later.</param>
+/// <param name="ClosedAt">When it was decided, or null while it is open.</param>
+/// <param name="Outcome">no_action, content_removed or account_action, or null while it is open.</param>
+/// <param name="ReportCount">How many reports it has. Sent back when the case is dismissed.</param>
+/// <param name="Reports">The newest 50 reports.</param>
+public sealed record ReportCaseResponse(Guid CaseId, string TargetType, Guid TargetId, ReviewedPersonResponse Person,
+    bool Urgent, DateTimeOffset OpenedAt, DateTimeOffset DueAt, DateTimeOffset? ClosedAt, string? Outcome,
+    int ReportCount, IReadOnlyList<ReviewedReportResponse> Reports)
+{
+    /// <summary>Maps the application's case to the contract.</summary>
+    internal static ReportCaseResponse From(ReportCase found) => new(found.Id, found.TargetCode, found.TargetId,
+        ReviewedPersonResponse.From(found.Subject), found.IsUrgent, found.OpenedAt, found.DueAt, found.ClosedAt,
+        found.OutcomeCode, found.ReportCount,
+        [.. found.Reports.Select(report => new ReviewedReportResponse(report.Id, report.ReporterId,
+            report.ReporterUsername, report.ReasonCode, report.Note,
+            report.Copy is { } copy
+                ? new ReportedCopyResponse(copy.DisplayName, copy.Username, copy.Bio, copy.Introduction, copy.Text,
+                    copy.SentAt)
+                : null,
+            report.At))]);
+}
+
+/// <summary>One report.</summary>
+/// <param name="ReportId">The report.</param>
+/// <param name="ReporterId">Who sent it. The reported person never learns this.</param>
+/// <param name="ReporterUsername">Their username, or null once their account is deleted.</param>
+/// <param name="Reason">harassment, impersonation, scam, unsafe_activity or objectionable_content.</param>
+/// <param name="Note">What they added, or null. It is removed 12 months after the decision.</param>
+/// <param name="Copy">What the record said when it was reported. It is removed 12 months after the decision.</param>
+/// <param name="CreatedAt">When, in UTC.</param>
+public sealed record ReviewedReportResponse(Guid ReportId, Guid ReporterId, string? ReporterUsername, string Reason,
+    string? Note, ReportedCopyResponse? Copy, DateTimeOffset CreatedAt);
+
+/// <summary>The copied text. Which members are set depends on the kind of record.</summary>
+/// <param name="DisplayName">The person's display name.</param>
+/// <param name="Username">Their username.</param>
+/// <param name="Bio">The bio of a profile.</param>
+/// <param name="Introduction">The introduction of a connection request.</param>
+/// <param name="Text">The text of a message.</param>
+/// <param name="SentAt">When the message was sent, in UTC.</param>
+public sealed record ReportedCopyResponse(string? DisplayName, string? Username, string? Bio, string? Introduction,
+    string? Text, DateTimeOffset? SentAt);

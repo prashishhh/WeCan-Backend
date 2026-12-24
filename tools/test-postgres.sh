@@ -43,6 +43,7 @@ done
 "${sql[@]}" -f tools/sql/chat-role.sql
 "${sql[@]}" -f tools/sql/notifications-role.sql
 "${sql[@]}" -f tools/sql/staff-role.sql
+"${sql[@]}" -f tools/sql/moderation-role.sql
 "${sql[@]}" -f tests/WeCan.Api.IntegrationTests/registration_checks.sql
 # A copy without any staff account, because the first manager can only be created while there is no other one.
 "${sql[@]}" -c "CREATE DATABASE first_manager TEMPLATE postgres"
@@ -67,6 +68,7 @@ export WECAN_TEST_DISCOVERY="Host=$cluster;Port=5432;Database=postgres;Username=
 export WECAN_TEST_CHAT="Host=$cluster;Port=5432;Database=postgres;Username=wecan_chat"
 export WECAN_TEST_CONNECTIONS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_connections"
 export WECAN_TEST_NOTIFICATIONS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_notifications"
+export WECAN_TEST_MODERATION="Host=$cluster;Port=5432;Database=postgres;Username=wecan_moderation"
 export WECAN_TEST_STAFF="Host=$cluster;Port=5432;Database=postgres;Username=wecan_staff"
 export WECAN_TEST_TOKEN_CLIENTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_token_clients"
 export WECAN_TEST_ACCOUNTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_accounts"

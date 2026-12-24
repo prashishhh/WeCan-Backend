@@ -16,3 +16,6 @@ GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_notificatio
 
 -- Tells the phones that are connected to read their new notifications (step D4).
 GRANT EXECUTE ON FUNCTION wecan.signal_live(text, uuid, uuid[]) TO wecan_notifications;
+
+-- What staff decided about a person, for that person to read (step D10).
+GRANT SELECT ON wecan.account_notices TO wecan_notifications;

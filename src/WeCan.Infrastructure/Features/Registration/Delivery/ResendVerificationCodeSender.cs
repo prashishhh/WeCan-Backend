@@ -6,10 +6,12 @@ using System.Globalization;
 using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignInMethods;
+using WeCan.Application.Features.Moderation.Accounts;
 using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Application.Features.Staff.Invitations;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
+using WeCan.Domain.Features.Safety;
 
 namespace WeCan.Infrastructure.Features.Registration.Delivery;
 
@@ -29,7 +31,7 @@ internal sealed partial class ResendVerificationCodeSender(
     TimeSpan? timeout = null)
     : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
         ISignInMethodEmailSender, IAccountDeletionEmailSender, IAccountDeactivationEmailSender,
-        IStaffInvitationEmailSender
+        IStaffInvitationEmailSender, IModerationEmailSender
 {
     internal static readonly Uri Endpoint = new("https://api.resend.com/emails");
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
@@ -277,6 +279,47 @@ internal sealed partial class ResendVerificationCodeSender(
     }
 
     // One attempt with a deadline. Provider failures are reported, never retried. Caller cancellation propagates.
+    public Task<bool> SendModerationNoticeAsync(string email, ModerationNotice notice,
+        CancellationToken cancellationToken)
+    {
+        const string appeal = "If you think this is a mistake, contact WeCan support. A person will look at it again.";
+        const string rules = "Please keep to the WeCan community rules. Breaking them again can lead to a suspension.";
+        var message = notice switch
+        {
+            ModerationNotice.Warned warned => Plain("A warning about your WeCan account",
+                $"Our team reviewed something on your WeCan account and found that it broke our rule on "
+                    + $"{RuleText(warned.Rule)}.", rules, appeal),
+            // Stated in UTC because the server does not know the reader's time zone.
+            ModerationNotice.Suspended suspended => Plain("Your WeCan account is suspended",
+                $"Your WeCan account is suspended until {suspended.EndsAt.UtcDateTime.ToString(
+                    "d MMMM yyyy 'at' HH:mm 'UTC'", CultureInfo.InvariantCulture)}, because it broke our rule on "
+                    + $"{RuleText(suspended.Rule)}.",
+                "Until then your profile is hidden and you cannot sign in. Nothing was deleted.", appeal),
+            ModerationNotice.Banned banned => Plain("Your WeCan account is banned",
+                "Your WeCan account is permanently banned, because it broke our rule on "
+                    + $"{RuleText(banned.Rule)}.", "Your profile is hidden and you cannot sign in.", appeal),
+            ModerationNotice.RestrictionEnded => Plain("You can use your WeCan account again",
+                "The restriction of your WeCan account has ended. You can sign in again.",
+                "Your profile stays hidden from others until you show it again in the app."),
+            _ => throw new ArgumentOutOfRangeException(nameof(notice))
+        };
+        return SendAsync(message, cancellationToken);
+
+        // Every sentence is fixed text, a date or a rule from the list below, so nothing needs HTML escaping.
+        ResendMessage Plain(string subject, params string[] paragraphs) => new(options.From, [email], subject,
+            string.Join("\n\n", paragraphs), string.Concat(paragraphs.Select(text => $"<p>{text}</p>")));
+    }
+
+    private static string RuleText(ReportReason rule) => rule switch
+    {
+        ReportReason.Harassment => "harassment",
+        ReportReason.Impersonation => "pretending to be somebody else",
+        ReportReason.Scam => "scams and asking for money",
+        ReportReason.UnsafeActivity => "putting people in danger",
+        ReportReason.ObjectionableContent => "objectionable content",
+        _ => throw new ArgumentOutOfRangeException(nameof(rule))
+    };
+
     private async Task<bool> SendAsync(ResendMessage message, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint)

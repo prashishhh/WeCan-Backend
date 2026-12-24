@@ -1,0 +1,30 @@
+namespace WeCan.Application.Features.Moderation.Decisions;
+
+/// <summary>What became of a decision in the database.</summary>
+public abstract record DecisionOutcome
+{
+    private DecisionOutcome() { }
+
+    /// <summary>The decision is saved and recorded.</summary>
+    /// <param name="Email">The confirmed address of the person it is about, when they have one.</param>
+    /// <param name="SignedOut">How many devices were signed out.</param>
+    public sealed record Done(string? Email = null, int SignedOut = 0) : DecisionOutcome;
+
+    /// <summary>There is no such open case, or no such account.</summary>
+    public sealed record NotFound : DecisionOutcome;
+
+    /// <summary>The person is the decider, a connection of theirs or on the team.</summary>
+    public sealed record ConflictOfInterest : DecisionOutcome;
+
+    /// <summary>More reports arrived than the decider has seen.</summary>
+    public sealed record CaseChanged : DecisionOutcome;
+
+    /// <summary>The account is suspended or banned already.</summary>
+    public sealed record AlreadyRestricted : DecisionOutcome;
+
+    /// <summary>The account is neither suspended nor banned.</summary>
+    public sealed record NotRestricted : DecisionOutcome;
+
+    /// <summary>Only a manager with a recent code takes a ban back.</summary>
+    public sealed record BanStays : DecisionOutcome;
+}

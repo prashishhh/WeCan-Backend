@@ -67,6 +67,25 @@ public static class StaffRules
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown staff status.")
     };
 
+    /// <summary>The stable code of a recorded action.</summary>
+    public static string Code(StaffActionKind kind) => kind switch
+    {
+        StaffActionKind.Invited => "staff_invited",
+        StaffActionKind.SignInReset => "staff_sign_in_reset",
+        StaffActionKind.Closed => "staff_account_closed",
+        StaffActionKind.SetUp => "staff_set_up",
+        StaffActionKind.SignedIn => "staff_signed_in",
+        StaffActionKind.ReportDismissed => "report_dismissed",
+        StaffActionKind.ContentRemoved => "content_removed",
+        StaffActionKind.Warned => "account_warned",
+        StaffActionKind.Suspended => "account_suspended",
+        StaffActionKind.Banned => "account_banned",
+        StaffActionKind.RestrictionLifted => "restriction_lifted",
+        StaffActionKind.BannedWordAdded => "banned_word_added",
+        StaffActionKind.BannedWordRemoved => "banned_word_removed",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown staff action.")
+    };
+
     /// <summary>A new random bearer or invitation secret, in the format of a registration token.</summary>
     public static string GenerateToken() => RegistrationToken.Generate();
 

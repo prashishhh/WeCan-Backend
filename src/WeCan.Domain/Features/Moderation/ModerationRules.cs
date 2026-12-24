@@ -1,0 +1,80 @@
+using WeCan.Domain.Features.Safety;
+using WeCan.Domain.Features.Users;
+
+namespace WeCan.Domain.Features.Moderation;
+
+/// <summary>Times, limits and codes of the work of staff.</summary>
+public static class ModerationRules
+{
+    /// <summary>Checks and reports are handled within this time, every day (decision C22).</summary>
+    public static readonly TimeSpan HandledWithin = TimeSpan.FromHours(24);
+
+    /// <summary>The longest suspension, in days. Anything longer is a ban, which only a manager decides (C37).</summary>
+    public const int MaxSuspensionDays = 90;
+
+    /// <summary>The most items of the waiting list that one request returns.</summary>
+    public const int QueueShown = 50;
+
+    /// <summary>The most reports of one case that staff see. The count tells how many there are.</summary>
+    public const int ReportsShown = 50;
+
+    /// <summary>The most past actions and cases that the view of an account shows.</summary>
+    public const int HistoryShown = 50;
+
+    /// <summary>
+    /// How many months the note and the copied text of a report are kept after its case is closed (requirements
+    /// section 19).
+    /// </summary>
+    public const int CopyKeptForMonths = 12;
+
+    /// <summary>
+    /// The broken rule with this code, or null. The rules a person can break are the reasons for reports, except wrong
+    /// details of a place, which break no rule.
+    /// </summary>
+    public static ReportReason? Rule(string? code) =>
+        ReportCodes.ParseReason(code) is { } reason and not ReportReason.IncorrectPlaceData ? reason : null;
+
+    /// <summary>The stable code of a case outcome.</summary>
+    public static string Code(ReportCaseOutcome outcome) => outcome switch
+    {
+        ReportCaseOutcome.NoAction => "no_action",
+        ReportCaseOutcome.ContentRemoved => "content_removed",
+        ReportCaseOutcome.AccountAction => "account_action",
+        _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unknown case outcome.")
+    };
+
+    /// <summary>The stable code of a restriction.</summary>
+    public static string Code(RestrictionKind kind) => kind switch
+    {
+        RestrictionKind.Suspension => "suspension",
+        RestrictionKind.Ban => "ban",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown restriction.")
+    };
+
+    /// <summary>The stable code of a notice.</summary>
+    public static string Code(AccountNoticeKind kind) => kind switch
+    {
+        AccountNoticeKind.Warning => "warning",
+        AccountNoticeKind.ContentRemoved => "content_removed",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notice.")
+    };
+
+    /// <summary>The stable code of something that waits.</summary>
+    public static string Code(QueueItemKind kind) => kind switch
+    {
+        QueueItemKind.ReportCase => "report_case",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown queue item.")
+    };
+
+    /// <summary>The stable code of an account's state, for staff only.</summary>
+    public static string Code(AccountStatus status) => status switch
+    {
+        AccountStatus.Active => "active",
+        AccountStatus.Suspended => "suspended",
+        AccountStatus.Deactivated => "deactivated",
+        AccountStatus.PendingDeletion => "pending_deletion",
+        AccountStatus.Deleted => "deleted",
+        AccountStatus.Banned => "banned",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown account status.")
+    };
+}

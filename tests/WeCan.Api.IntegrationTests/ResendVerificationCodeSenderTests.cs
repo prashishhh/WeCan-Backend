@@ -2,8 +2,10 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
+using WeCan.Application.Features.Moderation.Accounts;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
+using WeCan.Domain.Features.Safety;
 using WeCan.Infrastructure.Features.Registration.Delivery;
 using Xunit;
 
@@ -137,6 +139,36 @@ public sealed class ResendVerificationCodeSenderTests
         Assert.Contains(subject, json["subject"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Contains(text, json["text"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Contains(text, json["html"]!.GetValue<string>(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EachModerationNoticeNamesTheRuleAndTheWayToSupportAsync()
+    {
+        (ModerationNotice Notice, string Subject, string Text, bool Appeal)[] notices =
+        [
+            (new ModerationNotice.Warned(ReportReason.Scam), "warning", "scams and asking for money", true),
+            (new ModerationNotice.Suspended(ReportReason.Harassment,
+                new DateTimeOffset(2027, 1, 8, 10, 0, 0, TimeSpan.Zero)), "is suspended",
+                "until 8 January 2027 at 10:00 UTC, because it broke our rule on harassment", true),
+            (new ModerationNotice.Banned(ReportReason.Impersonation), "is banned",
+                "pretending to be somebody else", true),
+            (new ModerationNotice.RestrictionEnded(), "again", "You can sign in again", false)
+        ];
+        foreach (var (notice, subject, text, appeal) in notices)
+        {
+            var (sender, handler, _) = Create((_, _) =>
+                Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
+
+            Assert.True(await sender.SendModerationNoticeAsync(Email, notice, CancellationToken.None));
+
+            var json = JsonNode.Parse(Assert.Single(handler.Received).Body)!;
+            Assert.Contains(subject, json["subject"]!.GetValue<string>(), StringComparison.Ordinal);
+            foreach (var body in new[] { json["text"]!.GetValue<string>(), json["html"]!.GetValue<string>() })
+            {
+                Assert.Contains(text, body, StringComparison.Ordinal);
+                Assert.Equal(appeal, body.Contains("contact WeCan support", StringComparison.Ordinal));
+            }
+        }
     }
 
     [Theory]

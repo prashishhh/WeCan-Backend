@@ -16,5 +16,29 @@ public enum StaffActionKind : short
     SetUp = 4,
 
     /// <summary>A member of the team signed in.</summary>
-    SignedIn = 5
+    SignedIn = 5,
+
+    /// <summary>The reports about a record were closed without an action.</summary>
+    ReportDismissed = 6,
+
+    /// <summary>The reported content was removed.</summary>
+    ContentRemoved = 7,
+
+    /// <summary>A person was warned.</summary>
+    Warned = 8,
+
+    /// <summary>An account was suspended until a date.</summary>
+    Suspended = 9,
+
+    /// <summary>A manager banned an account.</summary>
+    Banned = 10,
+
+    /// <summary>A suspension ended early, or a ban was taken back.</summary>
+    RestrictionLifted = 11,
+
+    /// <summary>A word was added to the banned word list.</summary>
+    BannedWordAdded = 12,
+
+    /// <summary>A word was taken off the banned word list.</summary>
+    BannedWordRemoved = 13
 }

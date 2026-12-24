@@ -13,5 +13,14 @@ public enum NotificationKind
     ConnectionAccepted = 2,
 
     /// <summary>Someone wrote in a chat. The subject is the chat, which has one notification until it is read.</summary>
-    MessageReceived = 3
+    MessageReceived = 3,
+
+    /// <summary>Staff finished the review of the recipient's report. The subject is the report.</summary>
+    ReportReviewed = 4,
+
+    /// <summary>Staff warned the recipient. The subject is the account notice.</summary>
+    WarningReceived = 5,
+
+    /// <summary>Staff removed something of the recipient. The subject is the account notice.</summary>
+    ContentRemoved = 6
 }

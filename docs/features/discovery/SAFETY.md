@@ -2,7 +2,7 @@
 
 Step D2 adds the safety rules that every Discovery feature builds on: people can block each other and report to WeCan's staff, public texts are checked for banned words, and one shared rule in the database decides who may see and contact whom. It follows section 14 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C22, C23 and C27.
 
-Staff read and answer reports in step D10. Until then reports are kept and nobody can open them, which is safe because nobody can appear in Discovery yet either.
+Staff read and answer reports as described in [report review](REPORT_REVIEW.md) (step D10).
 
 ## Operations
 
@@ -61,7 +61,7 @@ The filter checks each public text before it is saved (C23). A refused text retu
 - The list is read from the database and kept in memory for one minute. When it cannot be read, nothing is saved.
 - The answer does not say which word was refused, and the text is never logged.
 
-Migration `023_banned_words.sql` holds a first list in English and Nepali for the owner to review. Staff edit it in step D10.
+Migration `023_banned_words.sql` holds a first list in English and Nepali for the owner to review. Staff [edit it](REPORT_REVIEW.md#banned-words).
 
 ## Lists in pages
 
@@ -74,7 +74,7 @@ Migration `022_safety.sql` adds `blocks`, `reports`, `banned_words` and the func
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
 | Block: the two accounts and the time | Keeping two people apart | The person who blocked | Unblocked, or the deletion of either account completes |
-| Report: both accounts, reason, note, copied text | Letting staff judge what happened | Staff only (step D10) | The note and the copy are deleted 12 months after the case is closed (C33). Step D10 closes cases and adds that job. |
+| Report: both accounts, reason, note, copied text | Letting staff judge what happened | [Staff only](REPORT_REVIEW.md) | The note and the copy are deleted 12 months after the case is closed (C33) |
 
 A report outlives both accounts. After a completed deletion, its references lead to an emptied account row, and only the copied text and the note remain.
 
@@ -89,7 +89,7 @@ Apple's [guideline 1.2](https://developer.apple.com/app-store/review/guidelines/
 | Asked for | Here |
 | --- | --- |
 | A method for filtering objectionable material from being posted | The banned word filter, and the staff check of photos in step D6 |
-| A way to report offensive content, with timely responses | `POST /api/v1/reports`, answered within 24 hours (C22) through step D10 |
+| A way to report offensive content, with timely responses | `POST /api/v1/reports`, answered within 24 hours (C22) through the [waiting list](REPORT_REVIEW.md#the-waiting-list) |
 | The ability to block abusive users | `PUT /api/v1/blocks/{userId}` |
 | Published contact information | The app shows WeCan's support address. The owner provides it before launch. |
 
@@ -100,5 +100,4 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migrations 022 and
 ## Later
 
 - The feature steps end invitations and applications in the block's transaction.
-- Step D10 lets staff read, group and close reports, act on accounts and edit the word list. It also tells the person that their report was reviewed.
 - To be decided by the owner: whether display names and usernames are checked for banned words too. C23 names bios, posts and listings.

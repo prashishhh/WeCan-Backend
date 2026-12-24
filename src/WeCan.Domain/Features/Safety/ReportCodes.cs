@@ -23,4 +23,25 @@ public static class ReportCodes
         "message" => ReportTarget.Message,
         _ => null
     };
+
+    /// <summary>The stable code of a reason.</summary>
+    public static string Code(ReportReason reason) => reason switch
+    {
+        ReportReason.Harassment => "harassment",
+        ReportReason.Impersonation => "impersonation",
+        ReportReason.Scam => "scam",
+        ReportReason.UnsafeActivity => "unsafe_activity",
+        ReportReason.ObjectionableContent => "objectionable_content",
+        ReportReason.IncorrectPlaceData => "incorrect_place_data",
+        _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown report reason.")
+    };
+
+    /// <summary>The stable code of a kind of target.</summary>
+    public static string Code(ReportTarget target) => target switch
+    {
+        ReportTarget.Profile => "profile",
+        ReportTarget.ConnectionRequest => "connection_request",
+        ReportTarget.Message => "message",
+        _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown report target.")
+    };
 }

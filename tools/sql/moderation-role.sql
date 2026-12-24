@@ -1,0 +1,41 @@
+-- Least-privilege role for the work of staff: the waiting list, reports, actions on accounts and the banned words (step
+-- D10, part 2). Its connection string is ConnectionStrings:WeCanModeration. Shared by the test cluster and the local
+-- database. Production grants must match. Review every change here as a security change.
+--
+-- It reads the reported copies, never a chat or any other private record. It can find an account by its address, phone
+-- number or username, change its status and sign it out, but not change its contacts, names or password, or read a
+-- password hash or birth date. It adds to the record of staff actions and reads it, but cannot change it.
+CREATE ROLE wecan_moderation LOGIN;
+GRANT USAGE ON SCHEMA wecan TO wecan_moderation;
+
+GRANT EXECUTE ON FUNCTION wecan.staff_may_handle(uuid, uuid) TO wecan_moderation;
+GRANT EXECUTE ON FUNCTION wecan.remove_reported_content(smallint, uuid, timestamptz) TO wecan_moderation;
+
+-- Reports and their cases. The note and the copy are emptied 12 months after the case is closed.
+GRANT SELECT ON wecan.staff_queue TO wecan_moderation;
+GRANT SELECT, UPDATE (closed_at, outcome) ON wecan.report_cases TO wecan_moderation;
+GRANT SELECT, UPDATE (status, closed_at, note, content_copy) ON wecan.reports TO wecan_moderation;
+
+-- Who acts, and the record of it.
+GRANT SELECT (id, name, role, status, app_user_id) ON wecan.staff_accounts TO wecan_moderation;
+GRANT SELECT, INSERT ON wecan.staff_actions TO wecan_moderation;
+
+-- The person a decision is about. The email address is read to tell them.
+GRANT SELECT (id, status, username, normalized_username, email, normalized_email, email_confirmed, phone_number,
+              phone_number_confirmed),
+      UPDATE (status)
+    ON wecan.users TO wecan_moderation;
+GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_moderation;
+GRANT SELECT (user_id, bio, visible_since), UPDATE (visible_since, consent_document_id)
+    ON wecan.discovery_profiles TO wecan_moderation;
+GRANT SELECT, INSERT, UPDATE (ended_at) ON wecan.account_restrictions TO wecan_moderation;
+GRANT INSERT ON wecan.account_notices TO wecan_moderation;
+GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at)
+    ON wecan.outbox_events TO wecan_moderation;
+
+-- A suspension or ban signs out every device and ends an open password reset.
+GRANT SELECT (id, user_id, authorization_id, revoked_at), UPDATE (revoked_at) ON wecan.user_sessions TO wecan_moderation;
+GRANT SELECT (user_id, revoked_at, issued_at), UPDATE (revoked_at) ON wecan.password_reset_tokens TO wecan_moderation;
+GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events TO wecan_moderation;
+
+GRANT SELECT, INSERT, UPDATE (is_active) ON wecan.banned_words TO wecan_moderation;

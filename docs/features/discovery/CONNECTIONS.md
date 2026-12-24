@@ -66,6 +66,8 @@ A block, a request and an answer between the same two people take the same lock,
 | `connection_requested` | The person who was asked | The request | It is answered, cancelled or expires |
 | `connection_accepted` | The sender | The connection | — |
 | `message_received` | The other person in a [chat](CHAT.md#notifications) | The chat | The chat is read to its end |
+| `report_reviewed` | A person whose [report](REPORT_REVIEW.md) was answered | The report | — |
+| `warning_received`, `content_removed` | The person a decision of staff is about | The [notice](REPORT_REVIEW.md#operations) | — |
 
 - A notification names a record and never holds its text. The name in `actor` is the current one.
 - One about a blocked, suspended or deleted person is not listed or counted.
