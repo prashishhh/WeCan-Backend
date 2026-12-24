@@ -35,7 +35,7 @@ Each feature owns its tables. Another feature uses them only through a published
 | Feature | Owns |
 | --- | --- |
 | Profiles | Discovery profile, interests, intents, languages, skills, areas |
-| Media | Profile photos and cover images |
+| Media | Profile photos and cover images, with the automatic check |
 | Safety | Blocks, reports, staff actions, and the shared rule for who may see whom |
 | Connections | Requests and connections |
 | Notifications | Notification list, settings and the outbox |
@@ -110,7 +110,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Profiles | `interests`, `languages`, `skills`, `categories` | Unique code, labels, active flag |
 | Profiles | `discovery_profiles` | One per user, area, bio, show-age flag, `visible_since` (empty means hidden) |
 | Profiles | `user_interests`, `user_intents`, `user_languages` | Unique per user and value |
-| Media | `media_files` | Owner, purpose, random storage key, size, type, removed by staff |
+| Media | `media_files` | Owner, purpose, random storage key, size, type, check state |
 | Safety | `blocks` | Unique pair, no blocking oneself |
 | Safety | `reports` | Target type and id, reason, copied text, state |
 | Safety | `staff_actions` | Actor, target, action, reason, time. Rows cannot be changed. |
@@ -178,7 +178,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Places source.** An interface hides the source, so a provider, open data or a list made by the team can fill it. The provider's terms decide which fields may be stored and for how long. Calls have a time limit and a daily budget, like WhatsApp in [decision 0004](../../decisions/0004-whatsapp-delivery.md).
 
-**Images.** The server checks the real type and size, re-encodes the image, removes location data, and stores it under a random name. These are technical checks only. Nobody checks what a photo shows before it appears (C7), but staff can remove it after a report. Storage sits behind an interface.
+**Images.** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after an automatic content check passes (C7). Staff can remove it later after a report. The checking service gets the image only, without a name or account. It has a time limit and a daily budget. Storage and the check each sit behind an interface.
 
 **Consent.** Becoming visible is recorded in the consent history with a new document type, `discovery`. Hiding is recorded as a withdrawal.
 

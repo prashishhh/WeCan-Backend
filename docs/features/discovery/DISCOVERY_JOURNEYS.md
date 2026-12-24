@@ -6,7 +6,7 @@ Each journey has a first time, a returning visit, other paths and edge cases. "S
 
 ## 1. First-time Discovery onboarding
 
-The order is confirmed: look around first, set up when needed (decision C5). The required fields are confirmed too (decision C6). The photo is shown without a check (decision C7).
+The order is confirmed: look around first, set up when needed (decision C5). The required fields are confirmed too (decision C6). The photo is checked automatically (decision C7).
 
 **Asha has just signed up and signed in.**
 
@@ -16,13 +16,16 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 4. Asha taps People, or tries to join, register, apply or create something. Setup opens and says why it is needed.
 5. Asha chooses what they are looking for and their interests, writes a short bio and adds a photo. All four are required. Languages and showing their age are optional.
 6. A preview shows exactly what others will see.
-7. Asha chooses to appear in People, or to stay hidden. Nothing is chosen in advance. The choice is recorded as consent.
-8. The app returns to what Asha was doing.
+7. The photo is checked automatically, usually within seconds. Asha can look around meanwhile.
+8. Asha chooses to appear in People, or to stay hidden. Nothing is chosen in advance. The choice is recorded as consent.
+9. The app returns to what Asha was doing.
 
 **Other paths**
 
 - Asha skips setup. Browsing still works, and the app does not ask again until an action needs it.
 - Asha finishes setup but stays hidden. They can still join activities, events and communities, where members see their display name.
+- The check refuses the photo. The app says so and asks for another one.
+- The checking service is down. The photo waits and is checked later, and Asha can look around but not take part *(suggested)*.
 - The file is not an image or is too large. The app says why and asks for another one.
 - Someone reports the photo later. Staff can remove it, and Asha has to add another before taking part again *(suggested)*.
 - Asha's city is not in the list. They pick the nearest one.

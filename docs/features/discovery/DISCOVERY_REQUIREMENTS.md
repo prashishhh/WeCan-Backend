@@ -42,7 +42,7 @@ Only the owner's own decisions are listed here, with their date.
 | C4 | Requirements and design are written and approved before any code, migration or API contract change. | 2026-12-24 |
 | C5 | Discovery setup happens when a person first needs it (T1). Before that they can look around Places, Events, Communities, Opportunities and public Activities. People and WE CAN NOW always need setup, and nobody appears to others until they choose to. | 2026-12-24 |
 | C6 | Setup requires a goal, interests, an area, a photo and a bio (T1). Languages and showing the age are optional. | 2026-12-24 |
-| C7 | Profile photos are not checked before they are shown (T2). A photo appears at once and can be reported afterwards. | 2026-12-24 |
+| C7 | An automatic check looks at each profile photo before it is shown and blocks clearly bad ones (T2). Staff do not check photos by hand first. The owner chooses the service after a price comparison. This replaces an earlier answer of the same day, to show photos without a check. | 2026-12-24 |
 | C8 | A person's area is a city or municipality, chosen from a list (T2). Others see its name. | 2026-12-24 |
 | C9 | Dating is not part of the first release (T3). The other goals stay. | 2026-12-24 |
 
@@ -98,14 +98,14 @@ Nobody signs up as staff through the app. Someone without a WeCan account sees n
 | Bio | Required (C6). 20 to 300 characters *(suggested)*. | Yes |
 | Languages | Optional *(guide)*, up to 5 *(suggested)* | Yes |
 | Age | Shown only if the person allows it *(guide)* | A number of years |
-| Photo | Required (C6). Shown without a content check (C7). | Yes |
+| Photo | Required (C6). Checked automatically first (C7). | After the check |
 | Birth date, full name, email, phone | Never shown | Never |
 
 **Intents:** friendship, socializing, activities, study, fitness, exploration and professional networking. The guide also lists dating, which is left out at launch (C9). No gender or partner preference is collected.
 
 "Fitness" is only an interest in exercising with others. No fitness or health data is collected.
 
-Setup opens the first time a person taps People or NOW, or tries to join, register, apply or create (C5). A person can take part, or become visible, only when the required fields are filled (C6).
+Setup opens the first time a person taps People or NOW, or tries to join, register, apply or create (C5). A person can take part, or become visible, only when the required fields are filled and the photo has passed its automatic check (C6, C7).
 
 ## 5. People
 
@@ -174,7 +174,7 @@ An event is organized for a wider audience and has registrations instead of host
 | Start, end, time zone, area | Required |
 | Venue | A place, or an online link shown only to registered people *(guide)* |
 | Capacity and registration deadline | Capacity required. The deadline is optional and not after the start *(suggested)*. |
-| Cover image | Optional. Shown without a check, like profile photos *(suggested)*. |
+| Cover image | Optional. Checked automatically, like profile photos *(suggested)*. |
 | Price | Always free |
 
 **Event states:** draft, published, completed, cancelled. **Registration states:** confirmed, cancelled. A review step before publishing is open (T8).
@@ -193,7 +193,7 @@ An event is organized for a wider audience and has registrations instead of host
 | Scope | Local, regional or global *(guide)*. A local one needs an area. |
 | Visibility | Public, private (listed, content for members only) or invite-only (never listed) |
 | Joining | Open, or by approval |
-| Cover image | Optional. Shown without a check, like profile photos *(suggested)*. |
+| Cover image | Optional. Checked automatically, like profile photos *(suggested)*. |
 
 | Role | Can do |
 | --- | --- |
@@ -363,9 +363,9 @@ Unblocking restores nothing.
 | 2 | The [roadmap](../../ROADMAP.md) puts the admin dashboard last. Staff review, organizer checks and place entries are needed before launch. | T12 |
 | 3 | A community owner must hand over before leaving, but Module 1 lets anyone delete their account at any time. | T14 |
 | 4 | Deleting and deactivating an account can both be undone. Cancelling a host's plans cannot. | T14 |
-| 5 | A photo is required (C6), so photo storage must work before anyone can use People, NOW or join anything. No service is chosen. | T2 |
+| 5 | A photo is required (C6), so photo storage and the automatic check must work before anyone can use People, NOW or join anything. No service is chosen. | T2 |
 | 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. | T8, T12 |
-| 7 | The guide lists media scanning as a launch control. C7 replaces it for profile photos. [Apple's guideline 1.2](https://developer.apple.com/app-store/review/guidelines/) says that apps with user content must filter objectionable material before it is posted, as well as offer reporting and blocking. Without a filter, Apple may reject the app. [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) asks for effective moderation, reporting and blocking. The [coding standard](../../CODING_STANDARD.md#6-data-ownership-and-privacy) also says to screen uploads before serving them, so the photo step records an exception there: each image is re-encoded, but what it shows is not checked. | Settled by C7, watch at T12 and T15 |
+| 7 | [Apple's guideline 1.2](https://developer.apple.com/app-store/review/guidelines/) says that apps with user content must filter objectionable material before it is posted, and offer reporting with timely responses, blocking and contact details. [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) asks for effective moderation, reporting and blocking. C7 covers photos. Texts such as bios, posts and messages have no filter yet. | T12 |
 
 ### Missing from the guide
 
@@ -384,7 +384,7 @@ Unblocking restores nothing.
 | --- | --- | --- |
 | Flutter app screens for all seven features | Launch | Not started |
 | Places data source, its terms and cost | Places | Not chosen (T10) |
-| Image storage | Photos and covers | Not chosen (T2) |
+| Image storage and an automatic photo check | Photos and covers | Not chosen (T2) |
 | Push service and store accounts | Push | Waits for the app (T13) |
 | Official list of Nepal's areas with Nepali names | Area choice | To be sourced and checked |
 | Named people to review reports | Launch | Not named (T12) |
@@ -398,7 +398,7 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | Topic | Questions | State |
 | --- | --- | --- |
 | T1 Overall journey and onboarding | When does Discovery setup happen, and what can a person see before it? Which fields are required? | Decided: C5, C6 |
-| T2 Profile and privacy | How are photos checked, and how exact is an area? | Decided: C7, C8. The owner is reconsidering C7 because of Apple's rule (section 17). The rest moved to T16. |
+| T2 Profile and privacy | How are photos checked, and how exact is an area? | Decided: C7, C8. The rest moved to T16. |
 | T3 Dating | Does dating launch? | Decided: C9 |
 | T4 Connections and chat | One chat per pair or per context? Asking again after a decline? What closes a chat? | **Asking now** |
 | T5 People | Who sees whom, filters, daily limits | Open |
@@ -408,8 +408,8 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T9 Communities | Who can create one? Which roles at launch? Posts only? | Open |
 | T10 Places | Paid provider, open data or a list made by the team? Can people suggest places? | Open |
 | T11 Opportunities | Applying again, closing time, who can publish | Open |
-| T12 Safety and staff | Who reviews, how fast, with which tool? What moves forward from the admin dashboard? | Open |
+| T12 Safety and staff | Who reviews, how fast, with which tool? How are texts such as bios and posts filtered? What moves forward from the admin dashboard? | Open |
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Open |
 | T14 Data and account endings | Keeping times, deleted authors, hosted plans and communities of a closed account | Open |
 | T15 Launch | Which cities first? What must be there on day one so the app does not look empty? | Open |
-| T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage service after a price comparison | Open |
+| T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage and photo check services after a price comparison | Open |
