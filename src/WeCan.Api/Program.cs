@@ -52,6 +52,7 @@ using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Application.Features.Users.CancelAccountDeletion;
 using WeCan.Application.Features.Users.CompleteAccountDeletions;
 using WeCan.Application.Features.Users.GetCurrentUser;
+using WeCan.Application.Features.Users.ReceiveAppleNotification;
 using WeCan.Application.Features.Users.RequestAccountDeletion;
 using WeCan.Infrastructure;
 
@@ -184,6 +185,8 @@ if (tokenServer)
     builder.Services.AddScoped<RequestAccountDeletionHandler>();
     builder.Services.AddScoped<CancelAccountDeletionHandler>();
     builder.Services.AddScoped<CompleteAccountDeletionsHandler>();
+    // Apple's notifications about Apple IDs run on the same role and read Apple's keys through the Apple client.
+    builder.Services.AddScoped<ReceiveAppleNotificationHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();
@@ -222,6 +225,8 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(RateLimits.SignIn, context => PerClientAddress(context, RateLimits.SignInPerAddressPerHour));
     options.AddPolicy(RateLimits.PasswordReset, context => PerClientAddress(context,
         RateLimits.PasswordResetPerAddressPerHour));
+    options.AddPolicy(RateLimits.AppleNotifications, context => PerClientAddress(context,
+        RateLimits.AppleNotificationsPerAddressPerHour));
     options.AddPolicy(RateLimits.RegistrationProfile, context => RateLimitPartition.GetFixedWindowLimiter(
         RegistrationAuthentication.Access(context.User)?.DraftId.ToString("D") ?? "unverified",
         _ => new FixedWindowRateLimiterOptions

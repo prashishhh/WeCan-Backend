@@ -119,6 +119,13 @@ public sealed class AppleAccountTests
             // The settings never print the key.
             var settings = AppleSignInSettings.Read(Section(apple.Settings))!;
             Assert.Equal(nameof(AppleSignInSettings), settings.ToString());
+            Assert.Equal([FakeApple.ClientId], settings.NotificationAudiences);
+
+            // The optional bundle identifier is a second notification audience, and must look like one.
+            Assert.Equal([FakeApple.ClientId, "com.wecan.app"], AppleSignInSettings.Read(Section(
+                [.. apple.Settings, ("Apple:AppBundleId", "com.wecan.app")]))!.NotificationAudiences);
+            Assert.Throws<InvalidOperationException>(() => AppleSignInSettings.Read(Section(
+                [.. apple.Settings, ("Apple:AppBundleId", "com.wecan.app/../x")])));
         }
         finally
         {

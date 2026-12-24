@@ -11,7 +11,12 @@ namespace WeCan.Infrastructure.Features.Login.ExternalSignIn;
 /// <param name="ClientId">The services identifier registered for web sign-in.</param>
 /// <param name="TeamId">The Apple developer team identifier.</param>
 /// <param name="SigningKey">The Sign in with Apple private key, with its key identifier.</param>
-internal sealed record AppleSignInSettings(string ClientId, string TeamId, ECDsaSecurityKey SigningKey)
+/// <param name="NotificationAudiences">
+/// The identifiers Apple may address its server-to-server notifications to: the services identifier and, when set
+/// with <c>Apple:AppBundleId</c>, the bundle identifier of the app whose group the services identifier belongs to.
+/// </param>
+internal sealed record AppleSignInSettings(string ClientId, string TeamId, ECDsaSecurityKey SigningKey,
+    IReadOnlyList<string> NotificationAudiences)
 {
     private static readonly string[] Names = ["ClientId", "TeamId", "KeyId", "KeyPath"];
 
@@ -55,8 +60,17 @@ internal sealed record AppleSignInSettings(string ClientId, string TeamId, ECDsa
             throw new InvalidOperationException("Apple:KeyPath must hold a P-256 private key.");
         }
 
-        return new AppleSignInSettings(section["ClientId"]!.Trim(), section["TeamId"]!.Trim(),
-            new ECDsaSecurityKey(key) { KeyId = section["KeyId"]!.Trim() });
+        var clientId = section["ClientId"]!.Trim();
+        var bundleId = section["AppBundleId"]?.Trim();
+        if (!string.IsNullOrEmpty(bundleId) && !bundleId.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-'))
+        {
+            key.Dispose();
+            throw new InvalidOperationException("Apple:AppBundleId must be a bundle identifier, such as com.wecan.app.");
+        }
+
+        return new AppleSignInSettings(clientId, section["TeamId"]!.Trim(),
+            new ECDsaSecurityKey(key) { KeyId = section["KeyId"]!.Trim() },
+            string.IsNullOrEmpty(bundleId) ? [clientId] : [clientId, bundleId]);
     }
 
     /// <summary>Keeps the key out of any log line that formats the settings.</summary>

@@ -41,6 +41,13 @@ internal static class RateLimits
     public const string PasswordReset = "password-reset";
     public const int PasswordResetPerAddressPerHour = 60;
 
+    /// <summary>
+    /// Notifications per client address to the Apple notification route. Apple sends one per change of a person's
+    /// Apple ID, from a few addresses; the budget bounds the signature checks anyone else can cause.
+    /// </summary>
+    public const string AppleNotifications = "apple-notifications";
+    public const int AppleNotificationsPerAddressPerHour = 600;
+
     /// <summary>Forgot-password codes one client address may request per hour, across all servers.</summary>
     public const int PasswordResetSendsPerHour = 10;
 

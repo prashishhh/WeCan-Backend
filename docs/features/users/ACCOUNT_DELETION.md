@@ -58,7 +58,19 @@ Apple asks apps that use Sign in with Apple to revoke the person's tokens when t
 - At the deletion request the server revokes the token at Apple with its ES256 client assertion, then deletes it. If Apple cannot be reached, or no token was kept, the deletion goes ahead and the app shows the manual steps.
 - Cleanup removes tokens of Apple IDs that never became linked to an account, 25 hours after they were kept.
 
-Apple's server-to-server notifications (consent revoked, Apple ID deleted) come in the next pull request of this step.
+## Apple's notifications
+
+Apple requires every Services ID to register a server-to-server notification endpoint, and calls it when a person stops using Sign in with Apple for WeCan or deletes their Apple ID. The endpoint is `POST /api/v1/apple/notifications` (operation `ReceiveAppleNotification`), an anonymous route rate limited to 600 requests per client address per hour, which answers 404 while Apple sign-in is off.
+
+Apple posts `{"payload": "<token>"}`. The token is accepted only when it is signed with RS256 by one of the keys Apple publishes (the same keys the OpenIddict client fetches for sign-in), issued by `https://appleid.apple.com`, addressed to the Services ID or to `Apple__AppBundleId` when set, and issued within the last day and not in the future. Anything else gets 400 and changes nothing; the reason is logged without the token or the Apple identifier. The event may come as an object or as a string holding one; both are read.
+
+| Event | What changes |
+| --- | --- |
+| `consent-revoked` | Apple's stored token is removed and every device of the linked account is signed out. The link stays, so signing in with Apple again asks for consent again. |
+| `account-delete` (also `account-deleted`, as seen in deliveries) | Apple's stored token is removed and every device signed out. When the account has a password or another provider, the Apple link is removed and the account's email gets the "sign-in method removed" notice. When Apple was its only way in, an active account's deletion is scheduled in 30 days, as if its holder had asked, and the account's email gets a notice that explains why; its holder can still keep it by resetting the password through its address and choosing "Keep my account". |
+| `email-enabled`, `email-disabled`, any other type | Nothing. Mail to a relay address that no longer forwards is simply not delivered. |
+
+Every valid notification gets 200, also when no account is linked to the Apple ID. Apple may repeat or drop notifications, so every change is safe to repeat. Each takes the account's admission and sign-in methods locks and checks the link again under them. Events: `account.apple_consent_revoked`, `account.apple_id_deleted`, and `account.deletion_requested` when a deletion is scheduled. The account deletion role applies them, with one new grant: EXECUTE on `wecan.user_has_password(uuid)`, to know whether a password remains without reading the hash.
 
 ## Data
 
@@ -82,6 +94,7 @@ GRANT SELECT (provider_key), INSERT (provider_key, token_ciphertext, updated_at)
 GRANT SELECT (id, expires_at), DELETE ON wecan.deletion_cancellations TO wecan_cleanup;
 GRANT SELECT (provider_key, updated_at), DELETE ON wecan.apple_refresh_tokens TO wecan_cleanup;
 GRANT SELECT (login_provider, provider_key) ON wecan.user_logins TO wecan_cleanup;
+GRANT EXECUTE ON FUNCTION wecan.user_has_password(uuid) TO wecan_account_deletion;
 ```
 
 ## Local testing
@@ -90,5 +103,4 @@ After pulling, run `bash tools/local-db.sh reset`: it applies migration 017, cre
 
 ## Later
 
-- Apple server-to-server notifications (next pull request).
 - Deactivate and reactivate (5B), and suspension, bans and appeals with the admin dashboard (5E, see [ROADMAP.md](../../ROADMAP.md)).

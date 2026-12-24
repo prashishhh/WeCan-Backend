@@ -586,7 +586,7 @@ BEGIN
        OR has_table_privilege('wecan_account_deletion', 'wecan.user_sessions', 'DELETE')
        OR has_column_privilege('wecan_account_deletion', 'wecan.username_holds', 'username', 'UPDATE')
        OR has_table_privilege('wecan_account_deletion', 'wecan.username_holds', 'DELETE')
-       OR has_function_privilege('wecan_account_deletion', 'wecan.user_has_password(uuid)', 'EXECUTE')
+       OR NOT has_function_privilege('wecan_account_deletion', 'wecan.user_has_password(uuid)', 'EXECUTE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_security_events', 'SELECT, UPDATE')
        OR has_column_privilege('wecan_account_deletion', 'wecan.user_security_events', 'session_id', 'INSERT')
        OR has_table_privilege('wecan_account_deletion', 'wecan.user_security_events', 'DELETE') THEN

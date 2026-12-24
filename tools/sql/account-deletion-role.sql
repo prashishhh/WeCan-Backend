@@ -42,6 +42,10 @@ GRANT SELECT (user_id), DELETE ON wecan.user_claims TO wecan_account_deletion;
 GRANT SELECT (user_id), DELETE ON wecan.user_tokens TO wecan_account_deletion;
 GRANT SELECT (login_provider, provider_key, user_id), DELETE ON wecan.user_logins TO wecan_account_deletion;
 
+-- Apple's server-to-server notifications (step 5A): when an Apple ID is deleted, the Apple link is removed only if the
+-- account keeps another way to sign in. The function answers whether a password is set without exposing the hash.
+GRANT EXECUTE ON FUNCTION wecan.user_has_password(uuid) TO wecan_account_deletion;
+
 -- Apple's refresh token is read to revoke WeCan's access at the request, then removed.
 GRANT SELECT (provider_key, token_ciphertext), DELETE ON wecan.apple_refresh_tokens TO wecan_account_deletion;
 
