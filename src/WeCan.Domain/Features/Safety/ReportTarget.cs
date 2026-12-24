@@ -28,5 +28,11 @@ public enum ReportTarget
     Activity = 7,
 
     /// <summary>A community that was open, by anyone but its owner.</summary>
-    Community = 8
+    Community = 8,
+
+    /// <summary>A post in a community, by anyone who can read it but its author.</summary>
+    CommunityPost = 9,
+
+    /// <summary>A reply to a post in a community, by anyone who can read it but its author.</summary>
+    CommunityReply = 10
 }

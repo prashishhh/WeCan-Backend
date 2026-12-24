@@ -5,7 +5,8 @@ namespace WeCan.Application.Features.Activities.BrowseActivities;
 /// <param name="AreaCode">The code of one city or municipality.</param>
 /// <param name="From">The earliest start.</param>
 /// <param name="To">The moment before which an activity starts.</param>
+/// <param name="CommunityId">The community the activities belong to.</param>
 /// <param name="Cursor">The cursor of the page before.</param>
 /// <param name="Limit">The wanted page size.</param>
 public sealed record BrowseActivitiesCommand(IReadOnlyList<string>? Categories, string? AreaCode, DateTimeOffset? From,
-    DateTimeOffset? To, string? Cursor, int? Limit);
+    DateTimeOffset? To, Guid? CommunityId, string? Cursor, int? Limit);

@@ -18,9 +18,10 @@ GRANT EXECUTE ON FUNCTION wecan.profile_setup(uuid) TO wecan_activities;
 -- An activity is completed or cancelled only through the function, which also closes what belongs to it.
 GRANT SELECT, DELETE,
       INSERT (id, host_id, title, description, category_code, area_code, starts_at, ends_at, time_zone, meeting_place,
-              place_for_everyone, capacity, joining, visibility, cost_note, created_at, updated_at),
+              place_for_everyone, capacity, joining, visibility, community_id, cost_note, created_at, updated_at),
       UPDATE (state, title, description, category_code, area_code, starts_at, ends_at, time_zone, meeting_place,
-              place_for_everyone, capacity, joining, visibility, cost_note, updated_at, published_at, reminder_at)
+              place_for_everyone, capacity, joining, visibility, community_id, cost_note, updated_at, published_at,
+              reminder_at)
     ON wecan.activities TO wecan_activities;
 GRANT SELECT, DELETE,
       INSERT (activity_id, user_id, state, asked_count, created_at, invited_at, joined_at),
@@ -32,6 +33,10 @@ GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_a
 
 -- A host invites their connections.
 GRANT SELECT (low_id, high_id, status) ON wecan.connections TO wecan_activities;
+
+-- An activity can belong to a community. The role learns the name of one that a viewer may see, and nothing else of it.
+GRANT EXECUTE ON FUNCTION wecan.may_link_community(uuid, uuid) TO wecan_activities;
+GRANT EXECUTE ON FUNCTION wecan.community_link(uuid, uuid, uuid) TO wecan_activities;
 
 -- What a card shows.
 GRANT SELECT (id, username) ON wecan.users TO wecan_activities;

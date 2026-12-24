@@ -68,6 +68,12 @@ public sealed class ActivityPlanCheck(PublicTextCheck texts, TimeProvider clock)
             return Invalid("visibility");
         }
 
+        if (visibility is ActivityVisibility.Community ? command.CommunityId is null
+            : visibility is ActivityVisibility.InviteOnly && command.CommunityId is not null)
+        {
+            return Invalid("communityId");
+        }
+
         if (!TryOptional(command.CostNote, ActivityRules.CostNoteMaxLength, out var cost))
         {
             return Invalid("costNote");
@@ -77,7 +83,7 @@ public sealed class ActivityPlanCheck(PublicTextCheck texts, TimeProvider clock)
             ("costNote", cost)], cancellationToken) is { } refusal
             ? new Outcome<ActivityPlan>.Refused(refusal)
             : new Outcome<ActivityPlan>.Done(new ActivityPlan(title, description, category, area, time, place,
-                placeForEveryone, command.Capacity, joining, visibility, cost));
+                placeForEveryone, command.Capacity, joining, visibility, command.CommunityId, cost));
     }
 
     // An empty text is none, not a wrong one.

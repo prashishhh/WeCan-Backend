@@ -3689,7 +3689,7 @@
           "Reports"
         ],
         "summary": "Report a person or something they published. Requires discovery:use.",
-        "description": "Keeps a copy of the reported text for staff, who answer within 24 hours. The reported person never learns who reported them. targetType: profile, with the person\u0027s user id as targetId, connection_request, with the id of a request the caller received, message, with the id of a message from the other member of a chat, photo, with the id of one photo of a profile, now_session, with the id of a WE CAN NOW session, now_invitation, with the id of an invitation the caller received, activity, with the id of an activity, or community, with the id of a community that was open. reason: harassment, impersonation, scam, unsafe_activity or objectionable_content. note: optional, up to 500 characters. Reporting the same thing again while the first report is open returns that report. Returns 400 invalid_target, invalid_reason or invalid_note, 404 not_found for something the caller cannot report, and 429 rate_limited with Retry-After after 10 reports in 24 hours.",
+        "description": "Keeps a copy of the reported text for staff, who answer within 24 hours. The reported person never learns who reported them. targetType: profile, with the person\u0027s user id as targetId, connection_request, with the id of a request the caller received, message, with the id of a message from the other member of a chat, photo, with the id of one photo of a profile, now_session, with the id of a WE CAN NOW session, now_invitation, with the id of an invitation the caller received, activity, with the id of an activity, community, with the id of a community that was open, community_post, with the id of a post the caller can read, or community_reply, with the id of a reply the caller can read. reason: harassment, impersonation, scam, unsafe_activity or objectionable_content. note: optional, up to 500 characters. Reporting the same thing again while the first report is open returns that report. Returns 400 invalid_target, invalid_reason or invalid_note, 404 not_found for something the caller cannot report, and 429 rate_limited with Retry-After after 10 reports in 24 hours.",
         "operationId": "ReportContent",
         "requestBody": {
           "content": {
@@ -4207,7 +4207,7 @@
           "Notifications"
         ],
         "summary": "List your notifications. Requires discovery:use.",
-        "description": "The newest first, for 90 days. Each names a record to open and never holds its text. type: connection_requested, connection_accepted, message_received, report_reviewed, warning_received, content_removed, photo_approved, photo_refused, now_invitation_received, now_invitation_accepted, now_ending, activity_requested, activity_accepted, activity_declined, activity_changed, activity_cancelled, activity_reminder, activity_invited, community_approved, community_refused, community_requested, community_accepted, community_invited or community_role_changed; later features add more, so ignore an unknown one. unreadCount covers the whole list and stops at 100. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown cursor or limit returns 400 invalid_input.",
+        "description": "The newest first, for 90 days. Each names a record to open and never holds its text. type: connection_requested, connection_accepted, message_received, report_reviewed, warning_received, content_removed, photo_approved, photo_refused, now_invitation_received, now_invitation_accepted, now_ending, activity_requested, activity_accepted, activity_declined, activity_changed, activity_cancelled, activity_reminder, activity_invited, community_approved, community_refused, community_requested, community_accepted, community_invited, community_role_changed or community_replied; later features add more, so ignore an unknown one. unreadCount covers the whole list and stops at 100. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown cursor or limit returns 400 invalid_input.",
         "operationId": "ListNotifications",
         "parameters": [
           {
@@ -11259,7 +11259,7 @@
           "Activities"
         ],
         "summary": "List coming public activities, the soonest first. Requires discovery:use.",
-        "description": "category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code. from and to narrow the start. An activity that has started is left out; a full one stays, with going equal to capacity. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Activities is switched off.",
+        "description": "category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code. from and to narrow the start. community lists the activities of one community instead, with those for its members when the caller is one, and nothing when the caller may not see it. An activity that has started is left out; a full one stays, with going equal to capacity. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Activities is switched off.",
         "operationId": "BrowseActivities",
         "parameters": [
           {
@@ -11293,6 +11293,14 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "community",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -11411,7 +11419,7 @@
           "Activities"
         ],
         "summary": "Save a new activity as a draft. Requires discovery:use.",
-        "description": "Only the host sees a draft. A wrong value returns 400 invalid_input with field, where time stands for startsAt, endsAt and timeZone; 400 contact_details_not_allowed or text_not_allowed with field; 409 profile_incomplete with missing while the setup is not finished, where a photo that waits for staff is no obstacle yet; and 429 rate_limited with Retry-After after 5 new activities in 24 hours.",
+        "description": "Only the host sees a draft. communityId puts it on the page of a community the caller is a member of, and visibility community, which needs one, shows it to the members only; an invite_only activity names none. A wrong value returns 400 invalid_input with field, where time stands for startsAt, endsAt and timeZone; 400 contact_details_not_allowed or text_not_allowed with field; 409 profile_incomplete with missing while the setup is not finished, where a photo that waits for staff is no obstacle yet; and 429 rate_limited with Retry-After after 5 new activities in 24 hours.",
         "operationId": "CreateActivity",
         "requestBody": {
           "content": {
@@ -11764,7 +11772,7 @@
           "Activities"
         ],
         "summary": "Publish your draft. Requires discovery:use.",
-        "description": "Others can find it from now on, and its group chat opens. Publishing again gives the same answer. Returns 409 profile_incomplete with missing until the setup is finished and staff approved a photo; 409 already_started when the start has passed; 409 activity_closed for a cancelled one; and 404 not_found for an activity the caller does not host.",
+        "description": "Others can find it from now on, and its group chat opens. Publishing again gives the same answer. Returns 409 profile_incomplete with missing until the setup is finished and staff approved a photo; 409 not_in_community when the host left the community it names or that one is not active; 409 already_started when the start has passed; 409 activity_closed for a cancelled one; and 404 not_found for an activity the caller does not host.",
         "operationId": "PublishActivity",
         "parameters": [
           {
@@ -15122,6 +15130,940 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/communities/{communityId}/posts": {
+      "get": {
+        "tags": [
+          "CommunityPosts"
+        ],
+        "summary": "List the posts of a community, the newest first. Requires discovery:use.",
+        "description": "Everyone reads the posts of a public community, and only members those of a private or invite-only one. A deleted post stays with author and text null while replies to it are left. After a block, neither person gets the other\u0027s posts. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. A wrong value returns 400 invalid_input. Returns 403 role_required for a caller who sees the community and may not read its posts, and 404 not_found otherwise.",
+        "operationId": "ListCommunityPosts",
+        "parameters": [
+          {
+            "name": "communityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityPostListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "CommunityPosts"
+        ],
+        "summary": "Write a post as a member. Requires discovery:use.",
+        "description": "clientPostId: a random UUID created once per post. Sending again with the same one saves nothing new and returns the first post, so repeat it after a lost answer. text: up to 2,000 characters. Returns 400 invalid_input or text_not_allowed with field; 409 profile_incomplete with missing when no approved photo is left; 409 not_open before staff opened the community, read_only while it has no owner or community_closed; 403 role_required for a caller who sees the community and is no member; 404 not_found otherwise; and 429 rate_limited with Retry-After after 20 posts in 24 hours.",
+        "operationId": "CreateCommunityPost",
+        "parameters": [
+          {
+            "name": "communityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommunityPostRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommunityPostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateCommunityPostResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/communities/posts/{postId}": {
+      "get": {
+        "tags": [
+          "CommunityPosts"
+        ],
+        "summary": "Open one post, for example from a notification. Requires discovery:use.",
+        "description": "Returns 404 not_found for a post the caller may not read, whatever the reason, and for a deleted one without replies.",
+        "operationId": "GetCommunityPost",
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityPostResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "CommunityPosts"
+        ],
+        "summary": "Delete your own post, or any as a moderator, admin or the owner. Requires discovery:use.",
+        "description": "The text is gone for good and the replies of others stay. An author can do this also after leaving. Deleting again gives the same answer. Returns 403 role_required for another member\u0027s post without the role, and 404 not_found for a post the caller may not read.",
+        "operationId": "DeleteCommunityPost",
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/communities/posts/{postId}/replies": {
+      "get": {
+        "tags": [
+          "CommunityPosts"
+        ],
+        "summary": "List the replies to a post, the oldest first. Requires discovery:use.",
+        "description": "A deleted reply stays with author and text null. After a block, neither person gets the other\u0027s replies. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. A wrong value returns 400 invalid_input. Returns 404 not_found for a post the caller may not read.",
+        "operationId": "ListCommunityReplies",
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityReplyListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "CommunityPosts"
+        ],
+        "summary": "Reply to a post as a member. Requires discovery:use.",
+        "description": "The author of the post is told. clientReplyId: a random UUID created once per reply; sending again with the same one returns the first reply. text: up to 1,000 characters. Returns 400 invalid_input or text_not_allowed with field; 409 post_deleted; 409 profile_incomplete with missing when no approved photo is left; 409 read_only while the community has no owner or community_closed; 403 role_required for a caller who reads the post and is no member; 404 not_found for a post the caller may not read; and 429 rate_limited with Retry-After after 100 replies in 24 hours.",
+        "operationId": "CreateCommunityReply",
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommunityReplyRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommunityReplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateCommunityReplyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/communities/replies/{replyId}": {
+      "delete": {
+        "tags": [
+          "CommunityPosts"
+        ],
+        "summary": "Delete your own reply, or any as a moderator, admin or the owner. Requires discovery:use.",
+        "description": "The text is gone for good and its place stays. An author can do this also after leaving. Deleting again gives the same answer. Returns 403 role_required for another member\u0027s reply without the role, and 404 not_found for a reply the caller may not read.",
+        "operationId": "DeleteCommunityReply",
+        "parameters": [
+          {
+            "name": "replyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/communities/{communityId}/read": {
+      "put": {
+        "tags": [
+          "CommunityPosts"
+        ],
+        "summary": "Mark the posts of a community as seen, up to one of them. Requires discovery:use.",
+        "description": "newPosts of the community counts only what came after it. An older post than before changes nothing. Nobody else learns what a member has read. Returns 403 role_required for a caller who sees the community and is no member, and 404 not_found otherwise, also for a post of another community.",
+        "operationId": "MarkCommunityRead",
+        "parameters": [
+          {
+            "name": "communityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkCommunityReadRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkCommunityReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -18881,7 +19823,8 @@
           "joining",
           "visibility",
           "status",
-          "mine"
+          "mine",
+          "community"
         ],
         "type": "object",
         "properties": {
@@ -18941,6 +19884,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "community": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlanCommunityResponse"
+              }
             ]
           }
         }
@@ -19076,6 +20029,13 @@
               "null",
               "string"
             ]
+          },
+          "communityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -19299,7 +20259,8 @@
           "members",
           "mine",
           "role",
-          "openedAt"
+          "openedAt",
+          "newPosts"
         ],
         "type": "object",
         "properties": {
@@ -19361,6 +20322,15 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "newPosts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -19720,6 +20690,227 @@
           }
         },
         "additionalProperties": false
+      },
+      "CommunityPostListResponse": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommunityPostResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CommunityPostResponse": {
+        "required": [
+          "postId",
+          "communityId",
+          "author",
+          "text",
+          "writtenAt",
+          "replies",
+          "canDelete"
+        ],
+        "type": "object",
+        "properties": {
+          "postId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "communityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GroupPersonResponse"
+              }
+            ]
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "writtenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "replies": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "canDelete": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CommunityReplyListResponse": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommunityReplyResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CommunityReplyResponse": {
+        "required": [
+          "replyId",
+          "author",
+          "text",
+          "writtenAt",
+          "canDelete"
+        ],
+        "type": "object",
+        "properties": {
+          "replyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GroupPersonResponse"
+              }
+            ]
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "writtenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canDelete": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateCommunityPostRequest": {
+        "required": [
+          "clientPostId",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "clientPostId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateCommunityPostResponse": {
+        "required": [
+          "postId"
+        ],
+        "type": "object",
+        "properties": {
+          "postId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "CreateCommunityReplyRequest": {
+        "required": [
+          "clientReplyId",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "clientReplyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateCommunityReplyResponse": {
+        "required": [
+          "replyId"
+        ],
+        "type": "object",
+        "properties": {
+          "replyId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "MarkCommunityReadRequest": {
+        "required": [
+          "postId"
+        ],
+        "type": "object",
+        "properties": {
+          "postId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlanCommunityResponse": {
+        "required": [
+          "communityId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "communityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -19874,6 +21065,9 @@
     },
     {
       "name": "CommunityMembers"
+    },
+    {
+      "name": "CommunityPosts"
     },
     {
       "name": "Conversations"

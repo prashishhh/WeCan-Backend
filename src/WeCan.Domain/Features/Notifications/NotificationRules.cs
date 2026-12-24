@@ -36,6 +36,7 @@ public static class NotificationRules
         NotificationKind.CommunityAccepted => "community_accepted",
         NotificationKind.CommunityInvited => "community_invited",
         NotificationKind.CommunityRoleChanged => "community_role_changed",
+        NotificationKind.CommunityReplied => "community_replied",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notification kind.")
     };
 }

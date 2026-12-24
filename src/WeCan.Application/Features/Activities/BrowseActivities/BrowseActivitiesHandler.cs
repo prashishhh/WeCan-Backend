@@ -22,7 +22,8 @@ public sealed class BrowseActivitiesHandler(FeatureGate gate, IActivities activi
             return new Outcome<Page<ActivityCard>>.Refused(refusal);
         }
 
-        if (ActivityFilter.TryCreate(command.Categories, command.AreaCode, command.From, command.To) is not { } filter
+        if (ActivityFilter.TryCreate(command.Categories, command.AreaCode, command.From, command.To, command.CommunityId)
+                is not { } filter
             || PageRequest.TryCreate(command.Cursor, command.Limit) is not { } page)
         {
             return new Outcome<Page<ActivityCard>>.Refused(new Refusal.Invalid());

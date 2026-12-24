@@ -16,6 +16,7 @@ using WeCan.Application.Features.Activities.Members;
 using WeCan.Application.Features.Chat.Conversations;
 using WeCan.Application.Features.Communities.Communities;
 using WeCan.Application.Features.Communities.Members;
+using WeCan.Application.Features.Communities.Posts;
 using WeCan.Application.Features.Connections.Connections;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
 using WeCan.Application.Features.Discovery.SavedItems;
@@ -79,6 +80,7 @@ using WeCan.Infrastructure.Features.Activities.Members;
 using WeCan.Infrastructure.Features.Chat.Conversations;
 using WeCan.Infrastructure.Features.Communities.Communities;
 using WeCan.Infrastructure.Features.Communities.Members;
+using WeCan.Infrastructure.Features.Communities.Posts;
 using WeCan.Infrastructure.Features.Connections.Connections;
 using WeCan.Infrastructure.Features.Discovery.SavedItems;
 using WeCan.Infrastructure.Features.Discovery.Switches;
@@ -563,6 +565,8 @@ public static class DependencyInjection
         services.AddScoped<IDiscoveryCleanup, CommunityCleanup>();
         services.AddScoped<ISavableItems, SavableCommunities>();
         services.AddScoped<ICommunityMembers, PostgresCommunityMembers>();
+        services.AddScoped<ICommunityPosts, PostgresCommunityPosts>();
+        services.AddScoped<IDiscoveryCleanup, CommunityPostCleanup>();
         return services.AddScoped<ICommunities, PostgresCommunities>();
     }
 

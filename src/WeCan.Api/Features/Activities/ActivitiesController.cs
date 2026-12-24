@@ -38,7 +38,7 @@ public sealed class ActivitiesController(BrowseActivitiesHandler browseActivitie
     /// <summary>Lists activities.</summary>
     [HttpGet(Name = "BrowseActivities")]
     [EndpointSummary("List coming public activities, the soonest first. Requires discovery:use.")]
-    [EndpointDescription("category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code. from and to narrow the start. An activity that has started is left out; a full one stays, with going equal to capacity. limit: 1–50, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Activities is switched off.")]
+    [EndpointDescription("category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code. from and to narrow the start. community lists the activities of one community instead, with those for its members when the caller is one, and nothing when the caller may not see it. An activity that has started is left out; a full one stays, with going equal to capacity. limit: 1–50, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Activities is switched off.")]
     [ProducesResponseType<ActivityListResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> BrowseActivitiesAsync([FromQuery] BrowseActivitiesQuery query,
@@ -54,7 +54,7 @@ public sealed class ActivitiesController(BrowseActivitiesHandler browseActivitie
     [Consumes("application/json")]
     [RequestSizeLimit(16 * 1024)]
     [EndpointSummary("Save a new activity as a draft. Requires discovery:use.")]
-    [EndpointDescription("Only the host sees a draft. A wrong value returns 400 invalid_input with field, where time stands for startsAt, endsAt and timeZone; 400 contact_details_not_allowed or text_not_allowed with field; 409 profile_incomplete with missing while the setup is not finished, where a photo that waits for staff is no obstacle yet; and 429 rate_limited with Retry-After after 5 new activities in 24 hours.")]
+    [EndpointDescription("Only the host sees a draft. communityId puts it on the page of a community the caller is a member of, and visibility community, which needs one, shows it to the members only; an invite_only activity names none. A wrong value returns 400 invalid_input with field, where time stands for startsAt, endsAt and timeZone; 400 contact_details_not_allowed or text_not_allowed with field; 409 profile_incomplete with missing while the setup is not finished, where a photo that waits for staff is no obstacle yet; and 429 rate_limited with Retry-After after 5 new activities in 24 hours.")]
     [ProducesResponseType<CreateActivityResponse>(StatusCodes.Status201Created, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -94,7 +94,7 @@ public sealed class ActivitiesController(BrowseActivitiesHandler browseActivitie
     /// <summary>Shows a draft to others.</summary>
     [HttpPost("{activityId:guid}/publish", Name = "PublishActivity")]
     [EndpointSummary("Publish your draft. Requires discovery:use.")]
-    [EndpointDescription("Others can find it from now on, and its group chat opens. Publishing again gives the same answer. Returns 409 profile_incomplete with missing until the setup is finished and staff approved a photo; 409 already_started when the start has passed; 409 activity_closed for a cancelled one; and 404 not_found for an activity the caller does not host.")]
+    [EndpointDescription("Others can find it from now on, and its group chat opens. Publishing again gives the same answer. Returns 409 profile_incomplete with missing until the setup is finished and staff approved a photo; 409 not_in_community when the host left the community it names or that one is not active; 409 already_started when the start has passed; 409 activity_closed for a cancelled one; and 404 not_found for an activity the caller does not host.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> PublishActivityAsync(Guid activityId, CancellationToken cancellationToken) =>

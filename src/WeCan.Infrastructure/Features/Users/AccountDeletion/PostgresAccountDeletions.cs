@@ -283,6 +283,12 @@ internal sealed class PostgresAccountDeletions(
             WHERE m.community_id = c.id AND m.user_id = @user AND m.role = 4 AND c.opened_at IS NULL;
             UPDATE wecan.community_members SET invited_by = NULL WHERE invited_by = @user;
             DELETE FROM wecan.community_members WHERE user_id = @user;
+            UPDATE wecan.community_posts
+            SET author_id = NULL, text = NULL, deleted_at = coalesce(deleted_at, greatest(@now, created_at))
+            WHERE author_id = @user;
+            UPDATE wecan.community_replies
+            SET author_id = NULL, text = NULL, deleted_at = coalesce(deleted_at, greatest(@now, created_at))
+            WHERE author_id = @user;
             DELETE FROM wecan.outbox_events WHERE recipient_id = @user OR actor_id = @user;
             DELETE FROM wecan.notifications WHERE user_id = @user OR actor_id = @user;
             UPDATE wecan.messages SET sender_id = NULL, text = NULL, client_message_id = NULL WHERE sender_id = @user;

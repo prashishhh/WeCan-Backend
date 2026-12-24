@@ -26,6 +26,8 @@ public static class ReportCodes
         "now_invitation" => ReportTarget.NowInvitation,
         "activity" => ReportTarget.Activity,
         "community" => ReportTarget.Community,
+        "community_post" => ReportTarget.CommunityPost,
+        "community_reply" => ReportTarget.CommunityReply,
         _ => null
     };
 
@@ -52,6 +54,8 @@ public static class ReportCodes
         ReportTarget.NowInvitation => "now_invitation",
         ReportTarget.Activity => "activity",
         ReportTarget.Community => "community",
+        ReportTarget.CommunityPost => "community_post",
+        ReportTarget.CommunityReply => "community_reply",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown report target.")
     };
 }

@@ -76,5 +76,8 @@ public enum NotificationKind
     CommunityInvited = 23,
 
     /// <summary>The recipient has another role, or became the owner.</summary>
-    CommunityRoleChanged = 24
+    CommunityRoleChanged = 24,
+
+    /// <summary>Somebody replied to a post of the recipient. The subject is the post.</summary>
+    CommunityReplied = 25
 }

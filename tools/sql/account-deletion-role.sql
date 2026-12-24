@@ -96,6 +96,9 @@ GRANT SELECT (id, opened_at), DELETE ON wecan.communities TO wecan_account_delet
 GRANT SELECT (community_id, user_id, role, invited_by), UPDATE (invited_by), DELETE
     ON wecan.community_members TO wecan_account_deletion;
 GRANT SELECT (owner_id), DELETE ON wecan.content_checks TO wecan_account_deletion;
+-- What the person wrote in communities is emptied, and its place stays (decision C27).
+GRANT SELECT (author_id, created_at, deleted_at), UPDATE (author_id, text, deleted_at)
+    ON wecan.community_posts, wecan.community_replies TO wecan_account_deletion;
 
 -- Sessions and invitations of WE CAN NOW are removed when a deletion completes (step D8).
 GRANT SELECT (user_id), DELETE ON wecan.now_sessions TO wecan_account_deletion;

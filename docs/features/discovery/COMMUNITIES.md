@@ -1,6 +1,6 @@
 # Discovery D11 — communities
 
-Step D11 lets a person open a group around a topic, with members, roles and a check by staff before others see it. It follows section 9 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C18, C25, C26, C27 and C33. This is part 1: communities, their members and their roles. Posts, replies and activities of a community follow with part 2, and a cover image with step D12.
+Step D11 lets a person open a group around a topic, with members, roles and a check by staff before others see it. It follows section 9 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C18, C25, C26, C27 and C33. Members write posts and replies, and make [activities](ACTIVITIES.md#activities-of-a-community) for the community. Events of a community and a cover image come with step D12.
 
 ## Operations
 
@@ -21,6 +21,14 @@ Step D11 lets a person open a group around a topic, with members, roles and a ch
 | DeclineCommunityMember | `POST /api/v1/communities/{communityId}/members/{userId}/decline` | 204 |
 | RemoveCommunityMember | `POST /api/v1/communities/{communityId}/members/{userId}/remove` `{"ban"}` | 204 |
 | ChangeCommunityRole | `PUT /api/v1/communities/{communityId}/members/{userId}/role` `{"role"}` | 204 |
+| ListCommunityPosts | `GET /api/v1/communities/{communityId}/posts?cursor=&limit=` | 200 `{"items": [post], "nextCursor"}`, the newest first |
+| CreateCommunityPost | `POST /api/v1/communities/{communityId}/posts` `{"clientPostId", "text"}` | 201 `{"postId"}` |
+| GetCommunityPost | `GET /api/v1/communities/posts/{postId}` | 200 `{"postId", "communityId", "author", "text", "writtenAt", "replies", "canDelete"}` |
+| DeleteCommunityPost | `DELETE /api/v1/communities/posts/{postId}` | 204 |
+| ListCommunityReplies | `GET /api/v1/communities/posts/{postId}/replies?cursor=&limit=` | 200 `{"items": [reply], "nextCursor"}`, the oldest first |
+| CreateCommunityReply | `POST /api/v1/communities/posts/{postId}/replies` `{"clientReplyId", "text"}` | 201 `{"replyId"}` |
+| DeleteCommunityReply | `DELETE /api/v1/communities/replies/{replyId}` | 204 |
+| MarkCommunityRead | `PUT /api/v1/communities/{communityId}/read` `{"postId"}` | 204 |
 
 All need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. While Communities is [switched off](SHARED_PARTS.md#feature-switches), every route answers 404. Lists have [pages](SAFETY.md#lists-in-pages).
 
@@ -66,7 +74,7 @@ any → closed                              by its owner, after 30 days without 
 | Members | Also who is in it | Also who is in it | Also who is in it |
 | Banned people | Nothing | Nothing | Nothing |
 
-- What members write will be open to everyone in a `public` community, and to members in the other two (part 2).
+- What members write is open to everyone in a `public` community, and to its members in the other two.
 - Looking around needs no finished setup (C5).
 - The owner and members are named by their display name. The username and the photo are there only while the person [appears in People](PEOPLE.md) for the reader, so a hidden person stays hidden.
 - A block does not hide a community, because it belongs to many people. The two people do not see each other's profile in it.
@@ -77,8 +85,8 @@ any → closed                              by its owner, after 30 days without 
 
 | Permission | Member | Moderator | Admin | Owner |
 | --- | --- | --- | --- | --- |
-| See who is in it, leave | ✓ | ✓ | ✓ | ✓ |
-| Remove posts and replies (part 2) | | ✓ | ✓ | ✓ |
+| See who is in it, write, make activities for it, leave | ✓ | ✓ | ✓ | ✓ |
+| Delete the posts and replies of others | | ✓ | ✓ | ✓ |
 | Edit it, invite, answer requests, remove members and moderators | | | ✓ | ✓ |
 | Remove admins, change roles, hand it over, close it | | | | ✓ |
 
@@ -102,6 +110,18 @@ pending, accepted, invited → left     by the person
 - A banned person does not find the community any more. Only an invitation lifts a ban.
 - Owners and admins invite their own [connections](CONNECTIONS.md). An invited person is in as soon as they join. A refused invitation can be repeated after 30 days (409 `already_invited` until then).
 - A block between the two people takes an open invitation back.
+
+## Posts and replies
+
+- Text only: a post up to 2,000 characters and a reply up to 1,000. There are no likes, and a text is not edited but deleted and written again.
+- [Banned words](SAFETY.md#banned-words) are refused with 400 `text_not_allowed`. Links and phone numbers are allowed, because members write to each other.
+- Writing needs membership (403 `role_required`), an approved photo (409 `profile_incomplete`) and an active community: 409 `not_open` before staff opened it, `read_only` without an owner, `community_closed` at the end.
+- The app gives each text a random identifier. Sending again with the same one saves nothing new and returns the first one, so a lost answer never leads to two posts.
+- A person writes 20 posts and 100 replies in 24 hours, in all communities together. A deleted one still counts. The next one answers 429 `rate_limited` with `Retry-After`.
+- An author deletes their own texts at any time, also after leaving. Moderators, admins and the owner delete those of others. The text is gone for good.
+- A deleted post stays as an empty place while replies to it are left, so the words of others keep their sense. Nobody replies to it any more (409 `post_deleted`). A deleted reply leaves an empty place too.
+- After a block, neither person reads the other's posts and replies. Everyone else reads both.
+- `newPosts` on a card tells a member how many posts of others came since the last one they marked as read, or since they joined. It stops at 100. Nobody learns what another person has read.
 
 ## The check by staff
 
@@ -138,22 +158,26 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 | `community_accepted` | The person | — |
 | `community_invited` | The invited person | It is answered or taken back |
 | `community_role_changed` | The person with a new role, also a new owner | — |
+| `community_replied` | The author of a post, about the newest reply only | The post is deleted |
 
-`subjectId` is always the community. A person who is declined or removed gets no notification. They see it when they open the community.
+`subjectId` is the community, and for `community_replied` the post. An author who cannot read the community or the other person any more is not told. A person who is declined or removed gets no notification. They see it when they open the community.
 
 ## Reports and saved items
 
 - The [report](SAFETY.md#reports) target `community` is for everyone but its owner. It copies the owner's public profile with the name, description and rules. "Hide content" by [staff](REPORT_REVIEW.md) closes the community and shows it to nobody, its members included.
+- The targets `community_post` and `community_reply` are for everyone who can read the text but its author. The report copies the text, its time and the name of the community. "Hide content" deletes the text.
 - A community can be [saved](SHARED_PARTS.md#saved-items). The list shows its name and area while the person may see it.
 
 ## Data
 
-Migration `033_communities.sql` adds the tables below, functions and a trigger, and widens notifications, reports, the waiting list and the record of actions. An older API version keeps working beside it.
+Migration `033_communities.sql` adds the tables below, functions and a trigger, and widens notifications, reports, the waiting list and the record of actions. Migration `034_community_posts.sql` adds posts, replies and the link from an activity. An older API version keeps working beside both.
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
 | Community: texts, area, choices, state, founder | The group itself | See [above](#who-sees-a-community) | For good once it was open. A draft goes with its owner's account, or 30 days after it was closed. |
 | Member: role, state and times | Who is in it, and requests | Members for members, admins for the rest | The person's account is deleted. The row of a person who left or was declined goes after 30 days. A removal or ban stays, so it keeps its effect. |
+| Post and reply: text, author, times | What members write | See [above](#who-sees-a-community) | The text until it is deleted, or its author's account is (C27). An empty post without replies goes 30 days later. |
+| Read marker: a time | `newPosts` | The member | They leave the community |
 | Check: a copy of what was sent, the decision | Judging new content | Staff | 12 months after the decision, or until the owner's account is deleted |
 
 The founder and former owner are identifiers only, and name nobody after the account is deleted. Logs never contain a text or a person.
@@ -165,13 +189,14 @@ The new role `wecan_communities` in [tools/sql/communities-role.sql](../../../to
 | Part | Use |
 | --- | --- |
 | `wecan.content_checks` with `send_check`, `withdraw_check` and `decide_check` | The check of a first event (D12) and of every opportunity (D14). Each adds its target type and what opens it. |
+| `wecan.may_link_community`, `wecan.community_link` and `PlanCommunity` | Who may make a plan for a community, and which viewer reads its name. Events use the same (D12). |
 | `GroupPerson` with `GroupPersonSql` | How a person is named in a group, with the photo and username only when the reader may see them |
 
 ## App review
 
-- Every community and person can be reported, and every person blocked. Staff check a community before others see it and act on reports within 24 hours (Apple guideline 1.2).
+- Every community, post, reply and person can be reported, and every person blocked. Staff check a community before others see it and act on reports within 24 hours (Apple guideline 1.2).
 - The rules of each community are shown before a person joins.
 
 ## Local testing
 
-After pulling, run `bash tools/local-db.sh reset`. It applies migration 033, creates the role and adds ConnectionStrings__WeCanCommunities to `.env` without changing other values. Switch Communities on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). An owner with an approved [photo](PHOTOS.md#local-testing), a connected second person and a [staff account](STAFF_ACCOUNTS.md#local-testing) are needed. Then use the Postman folder "22. Communities".
+After pulling, run `bash tools/local-db.sh reset`. It applies migrations 033 and 034, creates the role and adds ConnectionStrings__WeCanCommunities to `.env` without changing other values. Switch Communities on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). An owner with an approved [photo](PHOTOS.md#local-testing), a connected second person and a [staff account](STAFF_ACCOUNTS.md#local-testing) are needed. Then use the Postman folder "22. Communities".

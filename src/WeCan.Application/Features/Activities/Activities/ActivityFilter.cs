@@ -22,12 +22,15 @@ public sealed record ActivityFilter
     /// <summary>Activities that start before this moment.</summary>
     public DateTimeOffset? To { get; private init; }
 
+    /// <summary>Activities of this community, also those for its members when the caller is one.</summary>
+    public Guid? CommunityId { get; private init; }
+
     /// <summary>
     /// Checks what the app sent. Returns null for a text that cannot be a code, too many categories, or a range that
     /// ends before it starts. A repeated value counts once.
     /// </summary>
     public static ActivityFilter? TryCreate(IEnumerable<string>? categories = null, string? areaCode = null,
-        DateTimeOffset? from = null, DateTimeOffset? to = null)
+        DateTimeOffset? from = null, DateTimeOffset? to = null, Guid? communityId = null)
     {
         string[] wanted = [.. (categories ?? []).Distinct(StringComparer.Ordinal)];
         return wanted.Length <= CategoriesMax && wanted.All(DiscoveryProfileRules.IsChoiceCode)
@@ -37,7 +40,8 @@ public sealed record ActivityFilter
                     Categories = wanted,
                     AreaCode = areaCode,
                     From = from?.ToUniversalTime(),
-                    To = to?.ToUniversalTime()
+                    To = to?.ToUniversalTime(),
+                    CommunityId = communityId
                 }
                 : null;
     }

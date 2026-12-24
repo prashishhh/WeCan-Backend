@@ -22,6 +22,7 @@ public static class ActivityCodes
     {
         "public" => ActivityVisibility.Public,
         "invite_only" => ActivityVisibility.InviteOnly,
+        "community" => ActivityVisibility.Community,
         _ => null
     };
 
@@ -55,6 +56,7 @@ public static class ActivityCodes
     {
         ActivityVisibility.Public => "public",
         ActivityVisibility.InviteOnly => "invite_only",
+        ActivityVisibility.Community => "community",
         _ => throw new ArgumentOutOfRangeException(nameof(visibility), visibility, "Unknown visibility.")
     };
 

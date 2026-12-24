@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Profiles.GroupPeople;
 using WeCan.Domain.Features.Activities;
@@ -20,9 +21,11 @@ namespace WeCan.Application.Features.Activities.Activities;
 /// <param name="State">Its stored state. Whether it is full or in progress follows from the numbers and the time.</param>
 /// <param name="Mine">How the viewer stands to it, or null when they never had to do with it.</param>
 /// <param name="IsHost">Whether the viewer hosts it.</param>
+/// <param name="Community">The community it belongs to, when the viewer sees that one, or null.</param>
 public sealed record ActivityCard(Guid Id, string Title, Choice Category, AreaChoice Area, DateTimeOffset StartsAt,
     DateTimeOffset EndsAt, string TimeZone, GroupPerson Host, int Capacity, int Going, ActivityJoining Joining,
-    ActivityVisibility Visibility, ActivityState State, ActivityMemberState? Mine, bool IsHost)
+    ActivityVisibility Visibility, ActivityState State, ActivityMemberState? Mine, bool IsHost,
+    PlanCommunity? Community)
 {
     /// <summary>The stable code of the way of joining.</summary>
     public string JoiningCode => ActivityCodes.Code(Joining);

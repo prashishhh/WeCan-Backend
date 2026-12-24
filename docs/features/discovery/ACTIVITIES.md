@@ -1,12 +1,12 @@
 # Discovery D9 — activities with a group chat
 
-Step D9 lets a person plan something for a small group, find the plans of others and talk with the group. It follows section 7 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C5, C16, C23, C25, C27 and C33. Activities of a community come with part 2 of step D11, and a meeting place from the list of places with step D13.
+Step D9 lets a person plan something for a small group, find the plans of others and talk with the group. It follows section 7 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C5, C16, C23, C25, C27 and C33. A meeting place from the list of places comes with step D13.
 
 ## Operations
 
 | Operation | Route | Answer |
 | --- | --- | --- |
-| BrowseActivities | `GET /api/v1/activities?category=&area=&from=&to=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}`, the soonest first |
+| BrowseActivities | `GET /api/v1/activities?category=&area=&from=&to=&community=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}`, the soonest first |
 | CreateActivity | `POST /api/v1/activities` | 201 `{"activityId"}`, a draft |
 | GetActivity | `GET /api/v1/activities/{activityId}` | 200 `{"card", "description", "costNote", "hasMeetingPlace", "meetingPlace", "placeShownTo", "conversationId"}` |
 | UpdateActivity | `PUT /api/v1/activities/{activityId}` | 204 |
@@ -34,7 +34,8 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 | `timeZone` | A name from the IANA list, such as `Asia/Kathmandu` |
 | `capacity` | 2 to 50, with the host (C33) |
 | `joining` | `open`, or `approval` when the host answers each person |
-| `visibility` | `public`, or `invite_only` |
+| `visibility` | `public`, `invite_only`, or `community` for the members of one community |
+| `communityId` | Optional, a [community](#activities-of-a-community) of the host. Required for `community`, refused for `invite_only`. |
 | `meetingPlace` | Optional, up to 200 characters. The app asks for a public place, never a private home. |
 | `placeShownTo` | `members`, which is the default, or `everyone` (C16) |
 | `costNote` | Optional, up to 140 characters. Information only: the app takes no money. |
@@ -64,6 +65,7 @@ draft or published → cancelled    by its host, with the host's account, or by 
 | A person who asked or was invited | The activity until it ends, without a hidden meeting place |
 | Everyone else | A public activity until it ends, without a hidden meeting place |
 
+- An activity for a community exists only for its members, the host and the people in it.
 - The list shows public activities that have not started. A full one stays in it.
 - Looking around needs no finished setup (C5).
 - When the meeting place is hidden, `hasMeetingPlace` is true and `meetingPlace` is null, so the app can say that members see it.
@@ -91,6 +93,15 @@ pending, accepted, invited → withdrawn     by the person
 - A person leaves at any time before the end, without a reason, also after a block. The host cannot leave (409 `host_cannot_leave`) and cancels instead.
 - Capacity cannot go below the number of people in the group: 409 `capacity_below_members`.
 - A block and a join at the same moment: the block wins (tested).
+
+## Activities of a community
+
+- A member of an active [community](COMMUNITIES.md) puts an activity on its page with `communityId`. With `visibility` `public` everyone finds it, also in the general list. With `community` only members do, and only on that page.
+- `GET /api/v1/activities?community=` is that page. It is empty for a person who may not see the community.
+- The card names the community only to people who may see it. An activity never tells anyone that an invite-only community exists.
+- The activity is on the page while its host is a member. When the host leaves or is removed, it goes on for the people in it and a public one stays in the general list, both without the community's name.
+- A draft of a host who left cannot be published for that community: 409 `not_in_community`. The host takes the community out of it first.
+- A person who leaves the community keeps a seat they have. The host can remove them.
 
 ## The group chat
 
@@ -127,7 +138,7 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 
 ## Data
 
-Migration `032_activities.sql` adds the tables below, functions and a trigger, and widens conversations, notifications and reports. An older API version keeps working beside it, but does not know group chats, so all servers are updated together.
+Migration `032_activities.sql` adds the tables below, functions and a trigger, and widens conversations, notifications and reports. An older API version keeps working beside it, but does not know group chats, so all servers are updated together. Migration `034_community_posts.sql` adds `community_id`.
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |

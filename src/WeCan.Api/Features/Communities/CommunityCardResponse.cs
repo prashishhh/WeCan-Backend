@@ -19,13 +19,14 @@ namespace WeCan.Api.Features.Communities;
 /// </param>
 /// <param name="Role">The caller's role: member, moderator, admin or owner. Null while they are no member.</param>
 /// <param name="OpenedAt">When staff opened it, in UTC, or null before that.</param>
+/// <param name="NewPosts">How many posts of others the caller has not seen, at most 100. Null while they are no member.</param>
 public sealed record CommunityCardResponse(Guid CommunityId, string Name, ChoiceResponse Category, string Scope,
     AreaResponse? Area, string Visibility, string Joining, string Status, int Members, string? Mine, string? Role,
-    DateTimeOffset? OpenedAt)
+    DateTimeOffset? OpenedAt, int? NewPosts)
 {
     /// <summary>Maps the application's card to the contract.</summary>
     internal static CommunityCardResponse From(CommunityCard card) => new(card.Id, card.Name,
         new ChoiceResponse(card.Category.Code, card.Category.Name, card.Category.NameNe), card.ScopeCode,
         card.Area is { } area ? AreaResponse.From(area) : null, card.VisibilityCode, card.JoiningCode, card.StateCode,
-        card.Members, card.MineCode, card.RoleCode, card.OpenedAt);
+        card.Members, card.MineCode, card.RoleCode, card.OpenedAt, card.NewPosts);
 }
