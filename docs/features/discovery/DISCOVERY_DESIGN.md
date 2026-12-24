@@ -48,7 +48,7 @@ Each feature owns its tables. Another feature uses them only through a published
 | Places | Places and the provider adapter |
 | Opportunities | Listings and applications |
 
-**One visibility rule.** One database function owned by Safety, for example `wecan.can_discover(viewer, target)`, answers whether both people are eligible, the target is visible, and neither blocked the other. A second, `wecan.may_interact(viewer, target)`, leaves out the People visibility, for shared plans and groups. Other roles may execute them without reading blocks, birth dates or account rows. This follows the existing `user_has_password` function. Lists apply them inside the query, before ranking and paging, so page sizes never hint at hidden records. Their query plans are checked against representative data.
+**One visibility rule.** One database function owned by Safety, for example `wecan.can_discover(viewer, target)`, answers whether both people are eligible, the target is visible (the viewer may be hidden, C13), and neither blocked the other. A second, `wecan.may_interact(viewer, target)`, leaves out the People visibility, for shared plans and groups. Other roles may execute them without reading blocks, birth dates or account rows. This follows the existing `user_has_password` function. Lists apply them inside the query, before ranking and paging, so page sizes never hint at hidden records. Their query plans are checked against representative data.
 
 **Links between features.** An activity stores the identifier of its place or community. The owning feature answers "may this person use it?" and "may this viewer see it?". A place page asks Activities and Events for public plans and never reads their tables.
 
@@ -94,7 +94,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | 400 | `invalid_input`, `contact_details_not_allowed` |
 | 403 | `discovery_not_available`, `role_required` |
 | 404 | `not_found` for missing, hidden and blocked alike, and for a feature that is switched off |
-| 409 | `profile_incomplete`, `request_already_waiting`, `request_closed`, `now_already_active`, `now_ended`, `activity_full`, `event_full`, `already_started`, `registration_closed`, `owner_must_transfer`, `listing_closed`, `already_applied` |
+| 409 | `profile_incomplete`, `profile_hidden`, `request_already_waiting`, `request_closed`, `now_already_active`, `now_ended`, `activity_full`, `event_full`, `already_started`, `registration_closed`, `owner_must_transfer`, `listing_closed`, `already_applied` |
 | 429 | `rate_limited`, with Retry-After |
 | 503 | `places_unavailable`, `service_unavailable` |
 

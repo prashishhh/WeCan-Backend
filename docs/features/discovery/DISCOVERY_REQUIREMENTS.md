@@ -48,6 +48,7 @@ Only the owner's own decisions are listed here, with their date.
 | C10 | Two people share one private chat, however they met (T4). It stays open while any of their links still allows it. | 2026-12-24 |
 | C11 | A chat opened by WE CAN NOW closes for new messages 24 hours after the session ends, unless the two people connect (T4). Old messages stay readable. | 2026-12-24 |
 | C12 | After a declined connection request, the sender can ask that person once more, after 30 days. A second decline is final for that sender (T4). The person who declined can still send a request. | 2026-12-24 |
+| C13 | A person who finished setup but stays hidden can browse People. They must appear in People before sending a connection request (T5). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -112,6 +113,7 @@ Setup opens the first time a person taps People or NOW, or tries to join, regist
 
 ## 5. People
 
+- Hidden people can browse but not send requests (C13). Answering a request while hidden is allowed, and hiding does not cancel a request that was already sent *(suggested)*.
 - The list shows eligible, visible people with at least one compatible intent. Filters: intent, interests, area, age range and language.
 - An age filter returns only people who show their age, so a filter can never reveal a hidden age.
 - Order: shared interests 35%, compatible intent 30%, area 20%, freshness 15% *(guide)*. The score is never shown.
@@ -330,6 +332,7 @@ Unblocking restores nothing.
 | Onboarding | A person closes the app half-way | Saved answers are kept and they stay hidden |
 | Onboarding | A person turns visibility on with a required field missing | Refused, with the missing fields named |
 | People | A person asks for the dating goal directly through the API | Refused as an unknown goal |
+| People | A hidden person sends a connection request | Refused, and the app offers to turn their profile on |
 | People | Two people send each other a request at the same moment | One pending request, accepted only by an explicit answer |
 | People | A request is declined | No chat, and no notification to the sender |
 | People | Someone declined twice by the same person asks a third time | Refused with the same answer as for a person who cannot be contacted |
@@ -407,8 +410,8 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T2 Profile and privacy | How are photos checked, and how exact is an area? | Decided: C7, C8. The rest moved to T16. |
 | T3 Dating | Does dating launch? | Decided: C9 |
 | T4 Connections and chat | One chat per pair or per context? Decided: C10. When does a NOW chat close? Decided: C11. Asking again after a decline? Decided: C12. | Done. Smaller rules moved to T16. |
-| T5 People | Can hidden people browse? Who sees whom, filters, daily limits | **Asking now** |
-| T6 WE CAN NOW | Who can see a session? How many invitations can be accepted? | Open |
+| T5 People | Can hidden people browse? | Decided: C13. Filters and daily limits moved to T16. |
+| T6 WE CAN NOW | Who can see a session? How many invitations can be accepted? | **Asking now** |
 | T7 Activities | Group size, how far ahead, repeating plans, inviting others | Open |
 | T8 Events | Who can organize? Checked before or after publishing? Organizer updates? | Open |
 | T9 Communities | Who can create one? Which roles at launch? Posts only? | Open |

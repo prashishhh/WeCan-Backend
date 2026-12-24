@@ -23,7 +23,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 **Other paths**
 
 - Asha skips setup. Browsing still works, and the app does not ask again until an action needs it.
-- Asha finishes setup but stays hidden. They can still join activities, events and communities, where members see their display name.
+- Asha finishes setup but stays hidden. They can browse People, and join activities, events and communities, where members see their display name. Before sending a connection request, the app asks Asha to appear in People (decision C13).
 - The check refuses the photo. The app says so and asks for another one.
 - The checking service is down. The photo waits and is checked later, and Asha can look around but not take part *(suggested)*.
 - The file is not an image or is too large. The app says why and asks for another one.
