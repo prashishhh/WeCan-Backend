@@ -22,5 +22,8 @@ public enum ReportTarget
     NowSession = 5,
 
     /// <summary>A WE CAN NOW invitation, by the publisher who received it.</summary>
-    NowInvitation = 6
+    NowInvitation = 6,
+
+    /// <summary>An activity, by anyone but its host.</summary>
+    Activity = 7
 }

@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7), [WE CAN NOW](NOW.md) (D8) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7), [WE CAN NOW](NOW.md) (D8), [Activities](ACTIVITIES.md) (D9) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -77,7 +77,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | Notifications | `GET /notifications` · `PUT /notifications/{notificationId}/read` · `GET` and `PUT /notifications/settings` · `PUT` and `DELETE /notifications/devices/{installationId}` |
 | Chat | `GET /conversations` · `GET /conversations/{conversationId}` · `PUT /conversations/{conversationId}/read` · `GET` and `POST /conversations/{conversationId}/messages` · `POST /conversations/{conversationId}/leave` · live connection at `/live` |
 | [NOW](NOW.md#operations) | `GET` and `POST /now/sessions` · `GET /now/me` · `POST /now/sessions/{sessionId}/pause`, `/resume` (also after a match), `/end`, `/invitations` · `GET /now/invitations` · `POST /now/invitations/{invitationId}/accept`, `/decline`, `/cancel` |
-| Activities | `GET` and `POST /activities` · `GET` and `PUT /activities/{activityId}` · `POST /activities/{activityId}/publish`, `/cancel`, `/join`, `/leave`, `/invitations` · `GET /activities/{activityId}/members` · `POST /activities/{activityId}/members/{userId}/accept`, `/decline`, `/remove` |
+| [Activities](ACTIVITIES.md#operations) | `GET` and `POST /activities` · `GET` and `PUT /activities/{activityId}` · `POST /activities/{activityId}/publish`, `/cancel`, `/join`, `/leave`, `/invitations` · `GET /activities/{activityId}/members` · `POST /activities/{activityId}/members/{userId}/accept`, `/decline`, `/remove` |
 | Events | `GET` and `POST /events` · `GET` and `PUT /events/{eventId}` · `POST /events/{eventId}/publish`, `/cancel`, `/updates` · `PUT` and `DELETE /events/{eventId}/registration` · `GET /events/{eventId}/registrations` |
 | Communities | `GET` and `POST /communities` · `GET` and `PUT /communities/{communityId}` · `POST /communities/{communityId}/join`, `/leave`, `/transfer`, `/close`, `/invitations` · `GET /communities/{communityId}/members` · `POST /communities/{communityId}/members/{userId}/accept`, `/decline`, `/remove` · `PUT /communities/{communityId}/members/{userId}/role` · `GET` and `POST /communities/{communityId}/posts` · `GET` and `POST /communities/{communityId}/posts/{postId}/replies` · `DELETE` for a post and a reply |
 | Places | `GET /places` · `GET /places/{placeId}` · `GET /places/{placeId}/plans` |
@@ -192,7 +192,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Consent.** Becoming visible is recorded in the consent history with a new document type, `discovery`. Hiding is recorded as a withdrawal.
 
-**Deletion.** Each step that adds personal data also extends the existing deletion job, its grants and its tests in the same pull request. A request to delete or deactivate an account writes an outbox event in the same transaction, and Activities and Events then cancel that person's coming plans (C25), and Communities passes ownership on or makes the community read-only (C26). Until that runs, a host who is not active already blocks joining. When the deletion completes, the job erases the text and author of that person's posts, replies and messages. The empty row stays, so order, replies and unread counts keep working (C27). Copies held in a report are kept apart, for staff only.
+**Deletion.** Each step that adds personal data also extends the existing deletion job, its grants and its tests in the same pull request. A request to delete or deactivate an account cancels that person's coming activities and events in the same transaction, through database triggers (C25), and Communities passes ownership on or makes the community read-only (C26). Until that runs, a host who is not active already blocks joining. When the deletion completes, the job erases the text and author of that person's posts, replies and messages. The empty row stays, so order, replies and unread counts keep working (C27). Copies held in a report are kept apart, for staff only.
 
 **Logs.** Bios, messages, posts, applications, report text and search words never appear in logs. The live connection's token is kept out of logged addresses.
 
@@ -227,7 +227,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | D6 | [Photos](PHOTOS.md) with the staff photo check (C7). Cover images join with D11 and D12. Built early, because setup requires an approved photo (C6). | F0-02 | D1, D10, a storage service | T16 |
 | D7 | [People](PEOPLE.md) | 1A-01 | D3 to D6 | T5 |
 | D8 | [WE CAN NOW](NOW.md) | 1A-02 | D7 | T6 |
-| D9 | Activities with group chat | 1A-03 | D4 to D6 | T7 |
+| D9 | [Activities with group chat](ACTIVITIES.md) | 1A-03 | D4 to D6 | T7 |
 | D10 | [Staff accounts and sign-in](STAFF_ACCOUNTS.md) (part 1), then [report review](REPORT_REVIEW.md) (part 2): one waiting list, content and account actions and the banned words, with two roles: staff, and manager for bans (C37) | F0-03 | D2 | T12 |
 | D11 | Communities, with community activities | 1B-01 | D9, D10 | T9 |
 | D12 | Events, with community events | 1B-02 | D10, D11 | T8 |

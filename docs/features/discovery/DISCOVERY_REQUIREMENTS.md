@@ -1,6 +1,6 @@
 # WeCan Discovery requirements
 
-**Status — Approved by the owner on 2026-12-24. Built so far: the [Discovery profile](DISCOVERY_PROFILE.md), [Safety](SAFETY.md), [connections and notifications](CONNECTIONS.md), [chat](CHAT.md), [staff accounts](STAFF_ACCOUNTS.md), [report review](REPORT_REVIEW.md), [photos](PHOTOS.md), [People](PEOPLE.md), [WE CAN NOW](NOW.md), and the [feature switches and saved items](SHARED_PARTS.md).** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
+**Status — Approved by the owner on 2026-12-24. Built so far: the [Discovery profile](DISCOVERY_PROFILE.md), [Safety](SAFETY.md), [connections and notifications](CONNECTIONS.md), [chat](CHAT.md), [staff accounts](STAFF_ACCOUNTS.md), [report review](REPORT_REVIEW.md), [photos](PHOTOS.md), [People](PEOPLE.md), [WE CAN NOW](NOW.md), [Activities](ACTIVITIES.md), and the [feature switches and saved items](SHARED_PARTS.md).** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
 
 Discovery is Module 2. It helps a person find other people and things to do together. Three pages describe it:
 
@@ -187,7 +187,7 @@ Nothing can be invited or accepted after the end time, even when cleanup is late
 | Visibility | Public, invite-only *(guide)*, or members of one community |
 | Cost note | Information only. The app takes no money. |
 
-**Activity states:** draft, published, completed, cancelled. "Full" and "in progress" are worked out from the numbers and the time. **Member states:** pending, accepted, declined, withdrawn, removed.
+**Activity states:** draft, published, completed, cancelled. "Full" and "in progress" are worked out from the numbers and the time. **Member states:** pending, accepted, declined, withdrawn, removed, invited.
 
 - A pending request holds no seat. Two approvals for the last seat give exactly one member.
 - Nobody joins after the start.

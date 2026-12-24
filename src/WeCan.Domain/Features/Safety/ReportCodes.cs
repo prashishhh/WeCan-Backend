@@ -24,6 +24,7 @@ public static class ReportCodes
         "photo" => ReportTarget.Photo,
         "now_session" => ReportTarget.NowSession,
         "now_invitation" => ReportTarget.NowInvitation,
+        "activity" => ReportTarget.Activity,
         _ => null
     };
 
@@ -48,6 +49,7 @@ public static class ReportCodes
         ReportTarget.Photo => "photo",
         ReportTarget.NowSession => "now_session",
         ReportTarget.NowInvitation => "now_invitation",
+        ReportTarget.Activity => "activity",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown report target.")
     };
 }

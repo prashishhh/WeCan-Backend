@@ -18,7 +18,7 @@ public sealed record ReviewQueueResponse(IReadOnlyList<ReviewQueueItemResponse> 
 /// <summary>One thing that waits.</summary>
 /// <param name="Type">What it is: report_case or photo. Later features add communities, events and listings.</param>
 /// <param name="ItemId">The case or the photo.</param>
-/// <param name="TargetType">The kind of record that was reported: profile, connection_request, message, photo, now_session or now_invitation. Null for a check.</param>
+/// <param name="TargetType">The kind of record that was reported: profile, connection_request, message, photo, now_session, now_invitation or activity. Null for a check.</param>
 /// <param name="UserId">The person it is about.</param>
 /// <param name="Username">Their username, or null once the account is deleted.</param>
 /// <param name="Urgent">Whether it comes before everything that is not urgent.</param>

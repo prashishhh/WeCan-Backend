@@ -37,5 +37,26 @@ public enum NotificationKind
     NowInvitationAccepted = 10,
 
     /// <summary>The recipient's own WE CAN NOW session is about to end. The subject is the session.</summary>
-    NowEnding = 11
+    NowEnding = 11,
+
+    /// <summary>People ask to join the recipient's activity. One notification stays until nobody waits.</summary>
+    ActivityRequested = 12,
+
+    /// <summary>The host accepted the recipient's request. The subject is the activity, as for the kinds below.</summary>
+    ActivityAccepted = 13,
+
+    /// <summary>The host refused the recipient's request, or removed them.</summary>
+    ActivityDeclined = 14,
+
+    /// <summary>The time or place of an activity the recipient takes part in changed.</summary>
+    ActivityChanged = 15,
+
+    /// <summary>An activity the recipient takes part in was cancelled.</summary>
+    ActivityCancelled = 16,
+
+    /// <summary>An activity the recipient hosts or takes part in is about to start.</summary>
+    ActivityReminder = 17,
+
+    /// <summary>A host invited the recipient.</summary>
+    ActivityInvited = 18
 }

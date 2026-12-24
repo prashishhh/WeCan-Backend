@@ -106,6 +106,7 @@ SQL
     sql -d "$database" -f tools/sql/photos-role.sql
     sql -d "$database" -f tools/sql/people-role.sql
     sql -d "$database" -f tools/sql/now-role.sql
+    sql -d "$database" -f tools/sql/activities-role.sql
     seed_documents
     write_blocklist
     write_token_keys
@@ -134,6 +135,7 @@ SQL
     ensure_env ConnectionStrings__WeCanPhotos "Host=$root;Port=5432;Database=$database;Username=wecan_photos"
     ensure_env ConnectionStrings__WeCanPeople "Host=$root;Port=5432;Database=$database;Username=wecan_people"
     ensure_env ConnectionStrings__WeCanNow "Host=$root;Port=5432;Database=$database;Username=wecan_now"
+    ensure_env ConnectionStrings__WeCanActivities "Host=$root;Port=5432;Database=$database;Username=wecan_activities"
     ensure_env PhotoStorage__Folder "$PWD/.local/photos"
     ensure_env Staff__DashboardUrl "http://localhost:3000"
     ensure_env Identity__PasswordBlocklistPath "$blocklist"

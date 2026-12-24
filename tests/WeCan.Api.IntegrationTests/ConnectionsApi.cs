@@ -118,6 +118,13 @@ internal sealed class ConnectionsApi : IAsyncDisposable
         return (await AccountNamesApi.OkAsync(response))["items"]!.AsArray();
     }
 
+    /// <summary>Asserts that a call is refused with this status and code.</summary>
+    public static async Task RefusedAsync(Task<HttpResponseMessage> call, HttpStatusCode status, string code)
+    {
+        using var response = await call;
+        await DiscoveryProfileApi.AssertProblemAsync(response, status, code);
+    }
+
     /// <summary>Turns the waiting events into notifications, as the background service does.</summary>
     public async Task DispatchAsync()
     {

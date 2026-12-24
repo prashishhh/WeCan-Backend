@@ -10,35 +10,15 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
-using WeCan.Application.Features.Media.Images;
-using WeCan.Application.Features.Media.ProfilePhotos;
-using WeCan.Application.Features.Media.Storage;
-using WeCan.Application.Features.Moderation.Accounts;
-using WeCan.Application.Features.Moderation.ActionRecord;
-using WeCan.Application.Features.Moderation.BannedWords;
-using WeCan.Application.Features.Moderation.Notices;
-using WeCan.Application.Features.Moderation.Photos;
-using WeCan.Application.Features.Moderation.ReportCases;
-using WeCan.Application.Features.Moderation.WaitingList;
-using WeCan.Infrastructure.Features.Media.Images;
-using WeCan.Infrastructure.Features.Media.ProfilePhotos;
-using WeCan.Infrastructure.Features.Media.Storage;
-using WeCan.Infrastructure.Features.Moderation.Accounts;
-using WeCan.Infrastructure.Features.Moderation.ActionRecord;
-using WeCan.Infrastructure.Features.Moderation.BannedWords;
-using WeCan.Infrastructure.Features.Moderation.Notices;
-using WeCan.Infrastructure.Features.Moderation.Photos;
-using WeCan.Infrastructure.Features.Moderation.ReportCases;
-using WeCan.Infrastructure.Features.Moderation.WaitingList;
 using WeCan.Application.Failures;
+using WeCan.Application.Features.Activities.Activities;
+using WeCan.Application.Features.Activities.Members;
 using WeCan.Application.Features.Chat.Conversations;
 using WeCan.Application.Features.Connections.Connections;
-using WeCan.Application.Features.Now.Invitations;
-using WeCan.Application.Features.Now.Sessions;
-using WeCan.Application.Features.People.VisiblePeople;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
 using WeCan.Application.Features.Discovery.SavedItems;
 using WeCan.Application.Features.Discovery.Switches;
+using WeCan.Application.Features.Live;
 using WeCan.Application.Features.Login.AddPassword;
 using WeCan.Application.Features.Login.Cleanup;
 using WeCan.Application.Features.Login.CompletePasswordReset;
@@ -49,8 +29,21 @@ using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Login.StartPasswordReset;
 using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
-using WeCan.Application.Features.Live;
+using WeCan.Application.Features.Media.Images;
+using WeCan.Application.Features.Media.ProfilePhotos;
+using WeCan.Application.Features.Media.Storage;
+using WeCan.Application.Features.Moderation.Accounts;
+using WeCan.Application.Features.Moderation.ActionRecord;
+using WeCan.Application.Features.Moderation.BannedWords;
+using WeCan.Application.Features.Moderation.Notices;
+using WeCan.Application.Features.Moderation.Photos;
+using WeCan.Application.Features.Moderation.ReportCases;
+using WeCan.Application.Features.Moderation.WaitingList;
 using WeCan.Application.Features.Notifications.NotificationList;
+using WeCan.Application.Features.Now.Invitations;
+using WeCan.Application.Features.Now.Sessions;
+using WeCan.Application.Features.People.VisiblePeople;
+using WeCan.Application.Features.Plans.KeepPlanTime;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Profiles.DiscoveryProfiles;
 using WeCan.Application.Features.Registration;
@@ -77,21 +70,33 @@ using WeCan.Application.Features.Users.AppleNotifications;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure.Failures;
+using WeCan.Infrastructure.Features.Activities.Activities;
+using WeCan.Infrastructure.Features.Activities.Members;
 using WeCan.Infrastructure.Features.Chat.Conversations;
 using WeCan.Infrastructure.Features.Connections.Connections;
-using WeCan.Infrastructure.Features.Now.Invitations;
-using WeCan.Infrastructure.Features.Now.Sessions;
-using WeCan.Infrastructure.Features.People.VisiblePeople;
 using WeCan.Infrastructure.Features.Discovery.SavedItems;
 using WeCan.Infrastructure.Features.Discovery.Switches;
+using WeCan.Infrastructure.Features.Live;
 using WeCan.Infrastructure.Features.Login.AddPassword;
 using WeCan.Infrastructure.Features.Login.ExternalSignIn;
 using WeCan.Infrastructure.Features.Login.PasswordReset;
 using WeCan.Infrastructure.Features.Login.Sessions;
 using WeCan.Infrastructure.Features.Login.SignIn;
 using WeCan.Infrastructure.Features.Login.SignInMethods;
-using WeCan.Infrastructure.Features.Live;
+using WeCan.Infrastructure.Features.Media.Images;
+using WeCan.Infrastructure.Features.Media.ProfilePhotos;
+using WeCan.Infrastructure.Features.Media.Storage;
+using WeCan.Infrastructure.Features.Moderation.Accounts;
+using WeCan.Infrastructure.Features.Moderation.ActionRecord;
+using WeCan.Infrastructure.Features.Moderation.BannedWords;
+using WeCan.Infrastructure.Features.Moderation.Notices;
+using WeCan.Infrastructure.Features.Moderation.Photos;
+using WeCan.Infrastructure.Features.Moderation.ReportCases;
+using WeCan.Infrastructure.Features.Moderation.WaitingList;
 using WeCan.Infrastructure.Features.Notifications.NotificationList;
+using WeCan.Infrastructure.Features.Now.Invitations;
+using WeCan.Infrastructure.Features.Now.Sessions;
+using WeCan.Infrastructure.Features.People.VisiblePeople;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Profiles.DiscoveryProfiles;
 using WeCan.Infrastructure.Features.Registration;
@@ -151,6 +156,7 @@ public static class DependencyInjection
     internal const string PhotoDatabase = "photos";
     internal const string PeopleDatabase = "people";
     internal const string NowDatabase = "now";
+    internal const string ActivitiesDatabase = "activities";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -516,6 +522,23 @@ public static class DependencyInjection
         var people = new NpgsqlConnectionStringBuilder(options) { Options = "-c jit=off" }.ConnectionString;
         services.AddKeyedSingleton(PeopleDatabase, (_, _) => NpgsqlDataSource.Create(people));
         return services.AddScoped<IVisiblePeople, PostgresVisiblePeople>();
+    }
+
+    /// <summary>
+    /// Registers Activities with their own database role, which keeps activities and their members and reads no contact,
+    /// birth date, block or message.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the Activities database role.</param>
+    public static IServiceCollection AddActivities(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(ActivitiesDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryCleanup, ActivityCleanup>();
+        services.AddScoped<ISavableItems, SavableActivities>();
+        services.AddScoped<IPlanTimes, PostgresActivities>();
+        services.AddScoped<IActivityMembers, PostgresActivityMembers>();
+        return services.AddScoped<IActivities, PostgresActivities>();
     }
 
     /// <summary>

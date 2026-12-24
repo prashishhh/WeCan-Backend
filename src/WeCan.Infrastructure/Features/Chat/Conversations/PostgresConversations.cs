@@ -22,12 +22,21 @@ internal sealed class PostgresConversations(
     [FromKeyedServices(DependencyInjection.ChatDatabase)] NpgsqlDataSource dataSource, IPhotoStorage storage)
     : IConversations
 {
+    /// <summary>The kind of a conversation that belongs to an activity.</summary>
+    private const short GroupKind = 2;
+
     // The first row says that the account may use Discovery, so an empty list and a refused account differ. The numbers
-    // of a chat have no gaps, so the unread count is a subtraction.
+    // of a chat have no gaps, so the unread count of a private one is a subtraction. In a group, two people with a block
+    // between them do not read each other's messages (requirements section 14).
     private const string Read = """
-        SELECT c.id, c.last_activity_at, c.last_sequence - me.last_read_sequence, state.is_open,
+        SELECT c.id, c.last_activity_at, CASE c.kind
+                   WHEN 1 THEN c.last_sequence - me.last_read_sequence
+                   ELSE (SELECT count(*) FROM wecan.messages m
+                         WHERE m.conversation_id = c.id AND m.sequence > me.last_read_sequence
+                           AND NOT coalesce(wecan.stops_seeing(@user, m.sender_id), false)) END,
+               state.is_open,
                CASE WHEN state.is_open THEN state.closes_at END, met.kinds, other.user_id, n.display_name, u.username,
-               m.id, m.sequence, m.sender_id, m.text, m.sent_at, s.storage_key
+               m.id, m.sequence, m.sender_id, m.text, m.sent_at, w.display_name, s.storage_key, c.kind, a.id, a.title
         FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
         LEFT JOIN (wecan.conversation_members me JOIN wecan.conversations c ON c.id = me.conversation_id)
           ON me.user_id = @user AND me.left_at IS NULL AND {0}
@@ -37,10 +46,17 @@ internal sealed class PostgresConversations(
             FROM (SELECT kind, min(started_at) AS first_at FROM wecan.conversation_links
                   WHERE conversation_id = c.id GROUP BY kind) l
         ) met ON true
-        LEFT JOIN wecan.conversation_members other ON other.conversation_id = c.id AND other.user_id <> @user
+        LEFT JOIN wecan.conversation_members other ON c.kind = 1 AND other.conversation_id = c.id AND other.user_id <> @user
         LEFT JOIN wecan.users u ON u.id = other.user_id
         LEFT JOIN wecan.user_profiles n ON n.user_id = other.user_id
-        LEFT JOIN wecan.messages m ON m.conversation_id = c.id AND m.sequence = c.last_sequence
+        LEFT JOIN LATERAL (
+            SELECT * FROM wecan.messages x
+            WHERE x.conversation_id = c.id
+              AND (c.kind = 1 OR NOT coalesce(wecan.stops_seeing(@user, x.sender_id), false))
+            ORDER BY x.sequence DESC LIMIT 1
+        ) m ON true
+        LEFT JOIN wecan.user_profiles w ON w.user_id = m.sender_id
+        LEFT JOIN wecan.activities a ON a.id = c.activity_id AND a.removed_at IS NULL
         LEFT JOIN LATERAL (SELECT * FROM wecan.shown_photos p
                            WHERE p.owner_id = other.user_id AND p.is_main OFFSET 0) s ON state.is_open
         """;
@@ -86,17 +102,20 @@ internal sealed class PostgresConversations(
         ArgumentNullException.ThrowIfNull(range);
         // The messages nearest to the asked place come first, whichever way the app reads.
         await using var command = dataSource.CreateCommand($"""
-            SELECT me.user_id IS NOT NULL, f.id, f.sequence, f.sender_id, f.text, f.sent_at
+            SELECT me.user_id IS NOT NULL, f.id, f.sequence, f.sender_id, f.text, f.sent_at, n.display_name
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN wecan.conversation_members me
               ON me.conversation_id = @chat AND me.user_id = @user AND me.left_at IS NULL
+            LEFT JOIN wecan.conversations c ON c.id = me.conversation_id
             LEFT JOIN LATERAL (
                 SELECT * FROM wecan.messages m
                 WHERE m.conversation_id = me.conversation_id AND (@before::bigint IS NULL OR m.sequence < @before)
                   AND (@after::bigint IS NULL OR m.sequence > @after)
+                  AND (c.kind = 1 OR NOT coalesce(wecan.stops_seeing(@user, m.sender_id), false))
                 ORDER BY m.sequence {(range.After is null ? "DESC" : "ASC")}
                 LIMIT @limit
             ) f ON true
+            LEFT JOIN wecan.user_profiles n ON n.user_id = f.sender_id
             ORDER BY f.sequence {(range.After is null ? "DESC" : "ASC")}
             """);
         command.Add("user", NpgsqlDbType.Uuid, userId);
@@ -166,7 +185,7 @@ internal sealed class PostgresConversations(
             return new MessageSending.LimitReached(ends - now);
         }
 
-        var message = new Message(Guid.CreateVersion7(), chat.LastSequence + 1, userId, text.Value, now);
+        var message = new Message(Guid.CreateVersion7(), chat.LastSequence + 1, userId, chat.MemberName, text.Value, now);
         await using (var command = new NpgsqlCommand("""
             INSERT INTO wecan.messages (id, conversation_id, sequence, sender_id, client_message_id, text, sent_at)
             VALUES (@id, @chat, @sequence, @user, @client, @text, @now);
@@ -186,6 +205,7 @@ internal sealed class PostgresConversations(
 
         await SetReadAsync(connection, transaction, userId, conversationId, chat, message.Sequence, now,
             cancellationToken);
+        await PassOverAsync(connection, transaction, userId, conversationId, message.Sequence, cancellationToken);
         await NotifyOthersAsync(connection, transaction, userId, conversationId, chat.LastSequence, now,
             cancellationToken);
         await SignalAsync(connection, transaction, conversationId, onlyFor: null, cancellationToken);
@@ -246,6 +266,12 @@ internal sealed class PostgresConversations(
                 : ConversationChange.NotFound;
         }
 
+        // The members of an activity belong in its chat while it is open. They leave the activity instead.
+        if (chat is { IsGroup: true, IsOpen: true })
+        {
+            return ConversationChange.ActivityOpen;
+        }
+
         // Told before leaving, so the caller's other devices are among them. What was unread no longer waits.
         await SignalAsync(connection, transaction, conversationId, onlyFor: null, cancellationToken);
         await SetReadAsync(connection, transaction, userId, conversationId, chat, chat.LastSequence, now,
@@ -265,7 +291,7 @@ internal sealed class PostgresConversations(
     }
 
     /// <summary>A locked chat, as one of its members finds it.</summary>
-    private sealed record LockedChat(long LastSequence, long LastRead, bool IsOpen);
+    private sealed record LockedChat(long LastSequence, long LastRead, bool IsOpen, bool IsGroup, string MemberName);
 
     // The row is locked first and read afterwards, so everything read is what the change before left behind.
     private static async Task<LockedChat?> LockChatAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
@@ -284,9 +310,10 @@ internal sealed class PostgresConversations(
         }
 
         await using var command = new NpgsqlCommand("""
-            SELECT c.last_sequence, me.last_read_sequence, state.is_open
+            SELECT c.last_sequence, me.last_read_sequence, state.is_open, c.kind, n.display_name
             FROM wecan.conversations c
             JOIN wecan.conversation_members me ON me.conversation_id = c.id AND me.user_id = @user
+            JOIN wecan.user_profiles n ON n.user_id = me.user_id
             CROSS JOIN LATERAL wecan.chat_state(c.id, @now) state
             WHERE c.id = @chat AND me.left_at IS NULL
             """, connection, transaction);
@@ -295,7 +322,8 @@ internal sealed class PostgresConversations(
         command.Add("now", NpgsqlDbType.TimestampTz, now);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? new LockedChat(reader.GetInt64(0), reader.GetInt64(1), reader.GetBoolean(2))
+            ? new LockedChat(reader.GetInt64(0), reader.GetInt64(1), reader.GetBoolean(2),
+                reader.GetInt16(3) == GroupKind, reader.GetString(4))
             : null;
     }
 
@@ -303,8 +331,9 @@ internal sealed class PostgresConversations(
         Guid userId, Guid conversationId, Guid clientMessageId, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand("""
-            SELECT id, sequence, sender_id, text, sent_at FROM wecan.messages
-            WHERE conversation_id = @chat AND sender_id = @user AND client_message_id = @client
+            SELECT m.id, m.sequence, m.sender_id, m.text, m.sent_at, n.display_name
+            FROM wecan.messages m JOIN wecan.user_profiles n ON n.user_id = m.sender_id
+            WHERE m.conversation_id = @chat AND m.sender_id = @user AND m.client_message_id = @client
             """, connection, transaction);
         command.Add("chat", NpgsqlDbType.Uuid, conversationId);
         command.Add("user", NpgsqlDbType.Uuid, userId);
@@ -351,6 +380,24 @@ internal sealed class PostgresConversations(
             await Outbox.WithdrawAsync(connection, transaction, NotificationKind.MessageReceived, userId,
                 conversationId, now, cancellationToken);
         }
+    }
+
+    // A member of a group who does not read this sender counts as having read the message, so the next one from somebody
+    // else is still told to them.
+    private static async Task PassOverAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid senderId, Guid conversationId, long sequence, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand($"""
+            UPDATE wecan.conversation_members m SET last_read_sequence = @sequence
+            FROM wecan.conversations c
+            WHERE c.id = m.conversation_id AND c.kind = {GroupKind} AND m.conversation_id = @chat
+              AND m.user_id <> @sender AND m.left_at IS NULL AND m.last_read_sequence = @sequence - 1
+              AND wecan.stops_seeing(m.user_id, @sender)
+            """, connection, transaction);
+        command.Add("sender", NpgsqlDbType.Uuid, senderId);
+        command.Add("chat", NpgsqlDbType.Uuid, conversationId);
+        command.Add("sequence", NpgsqlDbType.Bigint, sequence);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     // Only a member who had read everything before is told, so a chat has one notification until it is read.
@@ -406,9 +453,16 @@ internal sealed class PostgresConversations(
                     await reader.IsDBNullAsync(6, cancellationToken)
                         ? null
                         : new ChatPerson(reader.GetGuid(6), reader.GetString(7), reader.GetString(8),
-                            ShownPhoto.Read(reader, 14, storage)),
-                    [.. (await reader.GetFieldValueAsync<short[]>(5, cancellationToken))
-                        .Select(kind => (ChatLinkKind)kind)],
+                            ShownPhoto.Read(reader, 15, storage)),
+                    reader.GetInt16(16) == GroupKind
+                        ? new ChatActivity(
+                            await reader.IsDBNullAsync(17, cancellationToken) ? null : reader.GetGuid(17),
+                            await reader.IsDBNullAsync(18, cancellationToken) ? null : reader.GetString(18))
+                        : null,
+                    await reader.IsDBNullAsync(5, cancellationToken)
+                        ? []
+                        : [.. (await reader.GetFieldValueAsync<short[]>(5, cancellationToken))
+                            .Select(kind => (ChatLinkKind)kind)],
                     await ReadMessageAsync(reader, 9, cancellationToken), reader.GetInt64(2), reader.GetBoolean(3),
                     await reader.IsDBNullAsync(4, cancellationToken)
                         ? null
@@ -420,12 +474,13 @@ internal sealed class PostgresConversations(
         return items;
     }
 
-    // Five columns from the given one on: id, sequence, sender, text and time. A row without a message has no id.
+    // Six columns from the given one on: id, sequence, sender, text, time and the sender's name. A row without a message has no id.
     private static async Task<Message?> ReadMessageAsync(NpgsqlDataReader reader, int first,
         CancellationToken cancellationToken) => await reader.IsDBNullAsync(first, cancellationToken)
         ? null
         : new Message(reader.GetGuid(first), reader.GetInt64(first + 1),
             await reader.IsDBNullAsync(first + 2, cancellationToken) ? null : reader.GetGuid(first + 2),
+            await reader.IsDBNullAsync(first + 5, cancellationToken) ? null : reader.GetString(first + 5),
             await reader.IsDBNullAsync(first + 3, cancellationToken) ? null : reader.GetString(first + 3),
             await reader.GetFieldValueAsync<DateTimeOffset>(first + 4, cancellationToken));
 }

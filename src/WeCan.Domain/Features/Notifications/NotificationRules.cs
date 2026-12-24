@@ -23,6 +23,13 @@ public static class NotificationRules
         NotificationKind.NowInvitationReceived => "now_invitation_received",
         NotificationKind.NowInvitationAccepted => "now_invitation_accepted",
         NotificationKind.NowEnding => "now_ending",
+        NotificationKind.ActivityRequested => "activity_requested",
+        NotificationKind.ActivityAccepted => "activity_accepted",
+        NotificationKind.ActivityDeclined => "activity_declined",
+        NotificationKind.ActivityChanged => "activity_changed",
+        NotificationKind.ActivityCancelled => "activity_cancelled",
+        NotificationKind.ActivityReminder => "activity_reminder",
+        NotificationKind.ActivityInvited => "activity_invited",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notification kind.")
     };
 }

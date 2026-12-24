@@ -13,12 +13,12 @@ Step D4 opens a chat when a connection request is accepted, and tells an open ap
 | MarkConversationRead | `PUT /api/v1/conversations/{conversationId}/read` `{"sequence"}` | 204 |
 | LeaveConversation | `POST /api/v1/conversations/{conversationId}/leave` | 204 |
 
-- A **conversation** holds `conversationId`, `person` with their photo, `metThrough`, `lastMessage`, `unreadCount`, `canSend`, `closesAt` and `lastActivityAt`.
-- A **message** holds `messageId`, `sequence`, `senderId`, `text` and `sentAt`.
+- A **conversation** holds `conversationId`, `kind` (`private` or `activity`), `person` with their photo, `activity` for the [group chat of an activity](ACTIVITIES.md#the-group-chat), `metThrough`, `lastMessage`, `unreadCount`, `canSend`, `closesAt` and `lastActivityAt`.
+- A **message** holds `messageId`, `sequence`, `senderId`, `senderName`, `text` and `sentAt`.
 
 All operations need the scope `chat:use` and an account that may [use Discovery](DISCOVERY_PROFILE.md#who-may-use-it), and share a limit of 300 requests a minute. A chat the caller is not in gives the same 404 `not_found` as one that does not exist.
 
-## When a chat is open
+## When a private chat is open
 
 Two people have one private chat, however they met (C10). Each reason to be in contact is a link, and the chat accepts messages while all of this is true:
 
@@ -39,12 +39,12 @@ Two people have one private chat, however they met (C10). Each reason to be in c
 
 ## Leaving
 
-The chat disappears for the person who left, and closes for both. The other person keeps what was written. Leaving does not end a connection: a person who wants both removes the connection too. The chat returns when the two agree to be in contact again.
+The chat disappears for the person who left, and closes for both. The other person keeps what was written. Leaving does not end a connection: a person who wants both removes the connection too. The chat returns when the two agree to be in contact again. An open group chat is left by leaving its activity (409 `leave_activity_first`).
 
 ## Sending once and in order
 
 - The app creates a random `clientMessageId` for each message and repeats it on every attempt. A repeated message is stored once and gives the first answer, also when the chat closed in between.
-- Every message gets the next `sequence` of its chat, without gaps. The chat is locked while a message is added, so two at the same moment cannot share a number (tested with 20 at once).
+- Every message gets the next `sequence` of its chat, without gaps. A member of a group after a block sees a gap where the other person wrote. The chat is locked while a message is added, so two at the same moment cannot share a number (tested with 20 at once).
 - A block, a leaving member and a message take turns on that lock, so a block always wins (tested with both sent at once).
 - One person sends at most 60 messages a minute (C33), counted across all servers. The next one gives 429 `rate_limited` with `Retry-After`.
 - A text has up to 2,000 characters, keeps its line breaks, and holds no control or direction-changing characters. Otherwise it gives 400 `invalid_message`.
@@ -62,7 +62,7 @@ The items are always in the order they were written. MarkConversationRead moves 
 
 ## Notifications
 
-A new message adds one `message_received` notification for the other person, whose `subjectId` is the chat. Later messages add no more until the chat was read to its end, which takes the notification back. It holds no text. Sending it to the phone comes with step D15.
+A new message adds one `message_received` notification for each other person in the chat, whose `subjectId` is the chat. Later messages add no more until the chat was read to its end, which takes the notification back. It holds no text. Sending it to the phone comes with step D15.
 
 ## The live connection
 
@@ -91,8 +91,8 @@ Migration `026_chat.sql` adds the tables and functions, and opens a chat for eve
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
-| Conversation, links and members | Knowing who may write to whom | The two people | Both accounts are deleted |
-| Message: sender, text, time | The chat itself | The two people | The sender's account is deleted |
+| Conversation, links and members | Knowing who may write to whom | The people in it | All their accounts are deleted |
+| Message: sender, text, time | The chat itself | The people in it | The sender's account is deleted |
 
 When an account is deleted for good, its messages lose their text and author and leave empty places, so the other person's own messages stay readable (C27). `person` is then null. With the second account the whole chat goes.
 
@@ -111,5 +111,4 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 026, cre
 ## Later
 
 - Step D14 calls `wecan.open_private_chat` with its own link.
-- Step D9 adds the group chat of an activity, which closes 7 days after its end.
 - Step D10 shows a reported message to staff.

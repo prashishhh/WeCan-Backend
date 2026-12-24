@@ -22,6 +22,7 @@ public sealed class LeaveConversationHandler(ICurrentCaller caller, IConversatio
         {
             ConversationChange.Done => new LeaveConversationResult.Left(),
             ConversationChange.NotFound => new LeaveConversationResult.NotFound(),
+            ConversationChange.ActivityOpen => new LeaveConversationResult.ActivityOpen(),
             ConversationChange.NotEligible => new LeaveConversationResult.NotEligible(),
             _ => throw new InvalidOperationException("Unexpected LeaveConversation outcome.")
         };

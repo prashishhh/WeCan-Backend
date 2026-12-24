@@ -43,19 +43,28 @@ public interface IConversations
 
 /// <summary>A chat as one member sees it.</summary>
 /// <param name="Id">The chat.</param>
-/// <param name="Person">The other person, or null when their account was deleted.</param>
+/// <param name="Person">The other person of a private chat, or null when their account was deleted.</param>
+/// <param name="Activity">The activity of a group chat, or null for a private one.</param>
 /// <param name="Links">Every way the two people met, the first one first. It includes those that ended.</param>
 /// <param name="LastMessage">The newest message, or null while nobody wrote.</param>
 /// <param name="UnreadCount">How many messages the member has not read.</param>
 /// <param name="CanSend">Whether it accepts new messages now. The reason why not is never given.</param>
 /// <param name="ClosesAt">When it stops accepting messages, or null when no end is set or it is closed.</param>
 /// <param name="LastActivityAt">When it was opened or last written to.</param>
-public sealed record Conversation(Guid Id, ChatPerson? Person, IReadOnlyList<ChatLinkKind> Links,
-    Message? LastMessage, long UnreadCount, bool CanSend, DateTimeOffset? ClosesAt, DateTimeOffset LastActivityAt)
+public sealed record Conversation(Guid Id, ChatPerson? Person, ChatActivity? Activity,
+    IReadOnlyList<ChatLinkKind> Links, Message? LastMessage, long UnreadCount, bool CanSend, DateTimeOffset? ClosesAt, DateTimeOffset LastActivityAt)
 {
+    /// <summary>The stable code of what kind of chat it is.</summary>
+    public string KindCode => Activity is null ? "private" : "activity";
+
     /// <summary>The stable codes of <see cref="Links"/>, as the app reads them.</summary>
     public IReadOnlyList<string> MetThrough => [.. Links.Select(ChatRules.Code)];
 }
+
+/// <summary>The activity a group chat belongs to.</summary>
+/// <param name="ActivityId">The activity, or null when it was deleted with its host's account or removed by staff.</param>
+/// <param name="Title">Its title as it is now, or null in the same cases.</param>
+public sealed record ChatActivity(Guid? ActivityId, string? Title);
 
 /// <summary>A person in a chat.</summary>
 /// <param name="UserId">The account.</param>
@@ -68,9 +77,11 @@ public sealed record ChatPerson(Guid UserId, string DisplayName, string Username
 /// <param name="Id">The message.</param>
 /// <param name="Sequence">Its place in the chat, starting at 1 and without gaps.</param>
 /// <param name="SenderId">Who wrote it, or null when that account was deleted.</param>
+/// <param name="SenderName">Their display name as it is now, or null in the same case.</param>
 /// <param name="Text">What was written, or null when the sender's account was deleted.</param>
 /// <param name="SentAt">When the server stored it.</param>
-public sealed record Message(Guid Id, long Sequence, Guid? SenderId, string? Text, DateTimeOffset SentAt);
+public sealed record Message(Guid Id, long Sequence, Guid? SenderId, string? SenderName, string? Text,
+    DateTimeOffset SentAt);
 
 /// <summary>A part of a chat, in the order it was written.</summary>
 /// <param name="Messages">The messages.</param>
@@ -164,5 +175,8 @@ public enum ConversationChange
     NotFound,
 
     /// <summary>The account may not use Discovery.</summary>
-    NotEligible
+    NotEligible,
+
+    /// <summary>The chat belongs to an activity and is still open. Its members leave the activity instead.</summary>
+    ActivityOpen
 }

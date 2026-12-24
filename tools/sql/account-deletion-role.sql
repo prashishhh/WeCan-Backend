@@ -86,6 +86,10 @@ GRANT SELECT (low_id, high_id), DELETE ON wecan.connections TO wecan_account_del
 GRANT SELECT (recipient_id, actor_id), DELETE ON wecan.outbox_events TO wecan_account_deletion;
 GRANT SELECT (user_id, actor_id), DELETE ON wecan.notifications TO wecan_account_deletion;
 
+-- Activities a person hosted, and their part in those of others, are removed when a deletion completes (step D9).
+GRANT SELECT (host_id), DELETE ON wecan.activities TO wecan_account_deletion;
+GRANT SELECT (user_id), DELETE ON wecan.activity_members TO wecan_account_deletion;
+
 -- Sessions and invitations of WE CAN NOW are removed when a deletion completes (step D8).
 GRANT SELECT (user_id), DELETE ON wecan.now_sessions TO wecan_account_deletion;
 GRANT SELECT (inviter_id), DELETE ON wecan.now_invitations TO wecan_account_deletion;
@@ -94,7 +98,7 @@ GRANT SELECT (inviter_id), DELETE ON wecan.now_invitations TO wecan_account_dele
 -- D4). The role cannot read a message.
 GRANT SELECT (sender_id), UPDATE (sender_id, text, client_message_id) ON wecan.messages TO wecan_account_deletion;
 GRANT SELECT (conversation_id, user_id), DELETE ON wecan.conversation_members TO wecan_account_deletion;
-GRANT SELECT (id, low_id, high_id), DELETE ON wecan.conversations TO wecan_account_deletion;
+GRANT SELECT (id, kind, low_id, high_id), DELETE ON wecan.conversations TO wecan_account_deletion;
 
 -- Photos are removed when a deletion completes, and a trigger has their files deleted (step D6).
 GRANT SELECT (owner_id), DELETE ON wecan.media_files TO wecan_account_deletion;

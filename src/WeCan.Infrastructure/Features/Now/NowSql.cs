@@ -60,18 +60,6 @@ internal static class NowSql
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
-    /// <summary>Lets the actions of one person that count towards a limit or a rule take turns.</summary>
-    public static async Task TakeTurnAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string purpose,
-        Guid userId, CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand(
-            "SELECT pg_advisory_xact_lock(hashtextextended(@purpose || ':' || @user::text, 0))", connection,
-            transaction);
-        command.Add("purpose", NpgsqlDbType.Text, purpose);
-        command.Add("user", NpgsqlDbType.Uuid, userId);
-        await command.ExecuteNonQueryAsync(cancellationToken);
-    }
-
     /// <summary>
     /// Whether the person appears to others. Their profile cannot be hidden until the transaction ends.
     /// </summary>
@@ -81,16 +69,5 @@ internal static class NowSql
         await using var command = new NpgsqlCommand("SELECT wecan.lock_visibility(@user)", connection, transaction);
         command.Add("user", NpgsqlDbType.Uuid, userId);
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
-    }
-
-    /// <summary>
-    /// Keeps the account of somebody who will be told something from changing. It comes before the lock on a session.
-    /// </summary>
-    public static async Task HoldAccountAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid userId,
-        CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand("SELECT wecan.hold_account(@user)", connection, transaction);
-        command.Add("user", NpgsqlDbType.Uuid, userId);
-        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 }

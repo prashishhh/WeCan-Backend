@@ -43,7 +43,7 @@ internal sealed class PostgresNowSessions(
         }
 
         // Two phones take turns here, so the second one finds the session of the first. The index is the last defence.
-        await NowSql.TakeTurnAsync(connection, transaction, "now", userId, cancellationToken);
+        await DiscoveryAccountSql.TakeTurnAsync(connection, transaction, "now", userId, cancellationToken);
         if (await ReadOpenAsync(connection, transaction, userId, cancellationToken) is { } open)
         {
             if (open.EndsAt > now)
@@ -297,7 +297,7 @@ internal sealed class PostgresNowSessions(
             foreach (var (id, userId) in due)
             {
                 await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-                await NowSql.HoldAccountAsync(connection, transaction, userId, cancellationToken);
+                await DiscoveryAccountSql.HoldAccountAsync(connection, transaction, userId, cancellationToken);
                 if (await TellEndingAsync(connection, transaction, id, now, cancellationToken))
                 {
                     await Outbox.AddAsync(connection, transaction, NotificationKind.NowEnding, userId, actorId: null,
