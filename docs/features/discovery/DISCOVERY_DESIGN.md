@@ -186,7 +186,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Places source.** A background job imports OpenStreetMap places for all of Nepal (C29) and refreshes them on a schedule (C19). Requests from the app read only WeCan's own tables. Imported values and the team's corrections are stored apart, so a refresh never overwrites a correction, and the licence of each part stays clear. The import sits behind an interface, so another source can be added later. A decision record covers the licence and how the data is downloaded before D13.
 
-**Images.** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after staff approve it (C7). Until then only its owner and staff can open it. Staff can remove it later after a report. Storage is Cloudflare R2 (C34). It sits behind an interface, and so does the check, so an automatic one can be added later.
+**Images.** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after staff approve it (C7). Until then only its owner and staff can open it. Staff can remove it later after a report. Storage is Cloudflare R2 (C34). It sits behind an interface. The check does too: each photo has one check state and a record of who or what decided it, so an automatic check with staff as backup can replace the staff check later without changing the app or the API (C7).
 
 **Text filter.** One Safety contract checks each public text before it is saved, after making letter case, spacing and Unicode forms the same (C23). It runs inside WeCan, matches whole words, and never logs the text. Chat does not call it.
 

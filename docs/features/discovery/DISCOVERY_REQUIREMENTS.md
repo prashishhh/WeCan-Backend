@@ -42,7 +42,7 @@ Only the owner's own decisions are listed here, with their date.
 | C4 | Requirements and design are written and approved before any code, migration or API contract change. | 2026-12-24 |
 | C5 | Discovery setup happens when a person first needs it (T1). Before that they can look around Places, Events, Communities, Opportunities and public Activities. People and WE CAN NOW always need setup, and nobody appears to others until they choose to. | 2026-12-24 |
 | C6 | Setup requires a goal, interests, an area, a photo and a bio (T1). Languages and showing the age are optional. | 2026-12-24 |
-| C7 | Staff check every profile photo before others see it (T2). No outside checking service is used, to avoid its cost. The owner accepts that new people wait for this check, up to 24 hours (C22). This replaces two earlier answers of the same day: no check, then an automatic check. | 2026-12-24 |
+| C7 | Staff check every profile photo before others see it (T2). No outside checking service is used, to avoid its cost. The owner accepts that new people wait for this check, up to 24 hours (C22). This replaces two earlier answers of the same day: no check, then an automatic check. Staff do this for now: if the app grows, the owner plans to switch to an automatic check, with staff as backup. | 2026-12-24 |
 | C8 | A person's area is a city or municipality, chosen from a list (T2). Others see its name. | 2026-12-24 |
 | C9 | Dating is not part of the first release (T3). The other goals stay. | 2026-12-24 |
 | C10 | Two people share one private chat, however they met (T4). It stays open while any of their links still allows it. | 2026-12-24 |
@@ -458,7 +458,7 @@ How well each source covers cities in Nepal has not been tested.
 | [Amazon S3](https://www.vantage.sh/blog/cloudflare-r2-aws-s3-comparison) (storage) | About $0.023 per GB stored a month and $0.09 per GB delivered | United States prices from a 2024 article. To be checked again for the chosen region. |
 | [Cloudflare R2](https://developers.cloudflare.com/r2/pricing) (storage) | $0.0185 per GB stored a month, 10 GB free. Delivery is free. | A second provider to manage |
 
-The owner chose a check by staff instead of a paid or outside check (C7). The check rows stay here in case the number of photos outgrows the team.
+The owner chose a check by staff instead of a paid or outside check (C7). The check rows stay here for the planned switch if the app grows. Prices are compared again then.
 
 ### Outside dependencies
 
