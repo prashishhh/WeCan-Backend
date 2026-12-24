@@ -6,12 +6,19 @@ This page lists the work that is planned but not built yet, so that nothing agre
 
 | Step | Scope | State |
 | --- | --- | --- |
-| 5A | Delete account: 30-day cancel window, sessions revoked, contacts released and username held 90 days at completion, Apple token revocation ([ACCOUNT_DELETION.md](features/users/ACCOUNT_DELETION.md)) | Built, in review |
-| 5A | Apple server-to-server notifications (consent revoked, Apple ID deleted) | Built, in review |
-| 5B | Deactivate and reactivate: every device signed out, nothing deleted, explicit reactivation at sign-in ([ACCOUNT_DEACTIVATION.md](features/users/ACCOUNT_DEACTIVATION.md)) | Built, in review |
-| 5C | Display name change every 14 days, username change every 30 days with a 30-day hold on the old name ([NAME_CHANGES.md](features/users/NAME_CHANGES.md)) | Built, in review |
-| 5D | Set a password on an account made with Google or Apple, so that its provider can be removed ([ADD_PASSWORD.md](features/login/ADD_PASSWORD.md)) | Built, in review |
+| 5A | Delete account: 30-day cancel window, sessions revoked, contacts released and username held 90 days at completion, Apple token revocation ([ACCOUNT_DELETION.md](features/users/ACCOUNT_DELETION.md)) | Built and merged |
+| 5A | Apple server-to-server notifications (consent revoked, Apple ID deleted) | Built and merged |
+| 5B | Deactivate and reactivate: every device signed out, nothing deleted, explicit reactivation at sign-in ([ACCOUNT_DEACTIVATION.md](features/users/ACCOUNT_DEACTIVATION.md)) | Built and merged |
+| 5C | Display name change every 14 days, username change every 30 days with a 30-day hold on the old name ([NAME_CHANGES.md](features/users/NAME_CHANGES.md)) | Built and merged |
+| 5D | Set a password on an account made with Google or Apple, so that its provider can be removed ([ADD_PASSWORD.md](features/login/ADD_PASSWORD.md)) | Built and merged |
 | 5E | Suspend, ban, appeals and support recovery | **Deferred** to the admin work below |
+
+## Module 2: Discovery
+
+Proposed, waiting for the owner's review. People, WE CAN NOW and Activities come first, on a shared foundation. See the [requirements](features/discovery/DISCOVERY_REQUIREMENTS.md) and the [design with the build order](features/discovery/DISCOVERY_DESIGN.md#7-build-order).
+
+- **Report review for staff** must exist before public launch, so a small part of the admin work below moves forward (step D10).
+- **Later, each with its own requirements:** Communities, free Events, Places, then Opportunities.
 
 ## Admin dashboard and 5E (deferred, built last)
 

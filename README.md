@@ -6,6 +6,8 @@ For registration, read the [requirements](docs/features/registration/REGISTRATIO
 
 The [protected registration steps](docs/features/registration/PROFILE_STEPS.md) describe how a verified applicant saves personal details, selects a username and resumes a draft with `GET /api/v1/registration/progress`. Existing 1C installations need migration 007 and the [additional registration grants](docs/features/registration/PROFILE_STEPS.md#rollout-and-rollback) before switching binaries.
 
+Module 2, Discovery, is proposed and not built. Read its [requirements](docs/features/discovery/DISCOVERY_REQUIREMENTS.md) and [design](docs/features/discovery/DISCOVERY_DESIGN.md).
+
 ## Starting a feature
 
 Use the [feature template](docs/FEATURE_TEMPLATE.md) and [coding standard](docs/CODING_STANDARD.md). A short agent prompt is enough to start.
