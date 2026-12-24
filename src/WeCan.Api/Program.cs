@@ -86,6 +86,19 @@ using WeCan.Application.Features.Discovery.ListSavedItems;
 using WeCan.Application.Features.Discovery.RemoveSavedItem;
 using WeCan.Application.Features.Discovery.SaveItem;
 using WeCan.Application.Features.Discovery.Switches;
+using WeCan.Application.Features.Events.BrowseEvents;
+using WeCan.Application.Features.Events.CancelEvent;
+using WeCan.Application.Features.Events.CreateEvent;
+using WeCan.Application.Features.Events.Events;
+using WeCan.Application.Features.Events.GetEvent;
+using WeCan.Application.Features.Events.ListEventRegistrations;
+using WeCan.Application.Features.Events.ListEventUpdates;
+using WeCan.Application.Features.Events.PublishEvent;
+using WeCan.Application.Features.Events.RegisterForEvent;
+using WeCan.Application.Features.Events.RemoveEventRegistration;
+using WeCan.Application.Features.Events.SendEventUpdate;
+using WeCan.Application.Features.Events.UnregisterFromEvent;
+using WeCan.Application.Features.Events.UpdateEvent;
 using WeCan.Application.Features.Login.AddPassword;
 using WeCan.Application.Features.Login.CheckSession;
 using WeCan.Application.Features.Login.CompleteAppleSignIn;
@@ -475,6 +488,23 @@ if (tokenServer)
     builder.Services.AddScoped<SubmitCommunityHandler>();
     builder.Services.AddScoped<TransferCommunityHandler>();
     builder.Services.AddScoped<UpdateCommunityHandler>();
+    // Events, their registrations and updates run on their own role. Staff publish a first event through the moderation role.
+    builder.Services.AddEvents(builder.Configuration.GetConnectionString("WeCanEvents") is { Length: > 0 } events
+        ? events
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanEvents."));
+    builder.Services.AddScoped<EventPlanCheck>();
+    builder.Services.AddScoped<BrowseEventsHandler>();
+    builder.Services.AddScoped<CancelEventHandler>();
+    builder.Services.AddScoped<CreateEventHandler>();
+    builder.Services.AddScoped<GetEventHandler>();
+    builder.Services.AddScoped<ListEventRegistrationsHandler>();
+    builder.Services.AddScoped<ListEventUpdatesHandler>();
+    builder.Services.AddScoped<PublishEventHandler>();
+    builder.Services.AddScoped<RegisterForEventHandler>();
+    builder.Services.AddScoped<RemoveEventRegistrationHandler>();
+    builder.Services.AddScoped<SendEventUpdateHandler>();
+    builder.Services.AddScoped<UnregisterFromEventHandler>();
+    builder.Services.AddScoped<UpdateEventHandler>();
     builder.Services.AddNow(builder.Configuration.GetConnectionString("WeCanNow") is { Length: > 0 } now
         ? now
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanNow."));

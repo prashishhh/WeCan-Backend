@@ -37,6 +37,15 @@ public static class NotificationRules
         NotificationKind.CommunityInvited => "community_invited",
         NotificationKind.CommunityRoleChanged => "community_role_changed",
         NotificationKind.CommunityReplied => "community_replied",
+        NotificationKind.EventApproved => "event_approved",
+        NotificationKind.EventRefused => "event_refused",
+        NotificationKind.EventCheckExpired => "event_check_expired",
+        NotificationKind.EventRegistered => "event_registered",
+        NotificationKind.EventRegistrationRemoved => "event_registration_removed",
+        NotificationKind.EventChanged => "event_changed",
+        NotificationKind.EventUpdated => "event_updated",
+        NotificationKind.EventCancelled => "event_cancelled",
+        NotificationKind.EventReminder => "event_reminder",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notification kind.")
     };
 }

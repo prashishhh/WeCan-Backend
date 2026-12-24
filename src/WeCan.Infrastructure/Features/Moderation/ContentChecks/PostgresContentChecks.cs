@@ -94,6 +94,8 @@ internal sealed class PostgresContentChecks(
     {
         ReportTarget.Community when approve => NotificationKind.CommunityApproved,
         ReportTarget.Community => NotificationKind.CommunityRefused,
+        ReportTarget.Event when approve => NotificationKind.EventApproved,
+        ReportTarget.Event => NotificationKind.EventRefused,
         _ => throw new InvalidOperationException("Unexpected checked content.")
     };
 

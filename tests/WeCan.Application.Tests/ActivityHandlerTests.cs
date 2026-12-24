@@ -14,6 +14,7 @@ using WeCan.Application.Features.Activities.PublishActivity;
 using WeCan.Application.Features.Activities.RemoveActivityMember;
 using WeCan.Application.Features.Activities.UpdateActivity;
 using WeCan.Application.Features.Discovery.Switches;
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Plans.KeepPlanTime;
 using WeCan.Application.Features.Safety.PublicText;
 using WeCan.Application.Features.Users.GetCurrentUser;
@@ -75,7 +76,7 @@ public sealed class ActivityHandlerTests
         public Task<Outcome<ActivityDetails>> GetAsync(Guid userId, Guid activityId, DateTimeOffset now,
             CancellationToken cancellationToken) => DoneAsync<ActivityDetails>("get", null!);
 
-        public Task<Outcome<Page<ActivityCard>>> BrowseAsync(Guid userId, ActivityFilter filter, PageRequest page,
+        public Task<Outcome<Page<ActivityCard>>> BrowseAsync(Guid userId, PlanFilter filter, PageRequest page,
             DateTimeOffset now, CancellationToken cancellationToken) =>
             DoneAsync("browse", new Page<ActivityCard>([], null));
 

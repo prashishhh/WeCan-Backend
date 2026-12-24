@@ -69,6 +69,7 @@ A block, a request and an answer between the same two people take the same lock,
 | `activity_requested`, `activity_accepted`, `activity_declined`, `activity_changed`, `activity_cancelled`, `activity_reminder`, `activity_invited` | See [Activities](ACTIVITIES.md#notifications) | The activity | See there |
 | `community_replied` | See [Communities](COMMUNITIES.md#notifications) | The post | See there |
 | `community_approved`, `community_refused`, `community_requested`, `community_accepted`, `community_invited`, `community_role_changed` | See [Communities](COMMUNITIES.md#notifications) | The community | See there |
+| `event_approved`, `event_refused`, `event_check_expired`, `event_registered`, `event_registration_removed`, `event_changed`, `event_updated`, `event_cancelled`, `event_reminder` | See [Events](EVENTS.md#notifications) | The event | See there |
 | `message_received` | The other person in a [chat](CHAT.md#notifications) | The chat | The chat is read to its end |
 | `report_reviewed` | A person whose [report](REPORT_REVIEW.md) was answered | The report | — |
 | `photo_approved`, `photo_refused` | The person whose [photo](PHOTOS.md#the-check-by-staff) was checked | The photo | — |

@@ -34,5 +34,8 @@ public enum ReportTarget
     CommunityPost = 9,
 
     /// <summary>A reply to a post in a community, by anyone who can read it but its author.</summary>
-    CommunityReply = 10
+    CommunityReply = 10,
+
+    /// <summary>An event that was published, by anyone but its organizer.</summary>
+    Event = 11
 }

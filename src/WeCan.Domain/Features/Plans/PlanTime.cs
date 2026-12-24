@@ -1,6 +1,6 @@
 namespace WeCan.Domain.Features.Plans;
 
-/// <summary>When a plan with a date takes place. Activities use it, and Events will.</summary>
+/// <summary>When a plan with a date takes place. Activities and events share it.</summary>
 public sealed record PlanTime
 {
     /// <summary>How far ahead a plan may start (decision C33).</summary>

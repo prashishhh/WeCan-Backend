@@ -14,7 +14,8 @@ public static class ReportRules
     {
         ReportTarget.Profile or ReportTarget.ConnectionRequest or ReportTarget.Message
             or ReportTarget.Photo or ReportTarget.NowSession or ReportTarget.NowInvitation or ReportTarget.Activity
-            or ReportTarget.Community or ReportTarget.CommunityPost or ReportTarget.CommunityReply =>
+            or ReportTarget.Community or ReportTarget.CommunityPost or ReportTarget.CommunityReply
+            or ReportTarget.Event =>
             reason is not ReportReason.IncorrectPlaceData,
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown report target.")
     };

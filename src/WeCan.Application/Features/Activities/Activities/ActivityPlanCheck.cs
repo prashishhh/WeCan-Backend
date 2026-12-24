@@ -42,7 +42,7 @@ public sealed class ActivityPlanCheck(PublicTextCheck texts, TimeProvider clock)
             return Invalid("time");
         }
 
-        if (!TryOptional(command.MeetingPlace, ActivityRules.MeetingPlaceMaxLength, out var place))
+        if (!PlainText.TryCleanOptional(command.MeetingPlace, ActivityRules.MeetingPlaceMaxLength, out var place))
         {
             return Invalid("meetingPlace");
         }
@@ -74,7 +74,7 @@ public sealed class ActivityPlanCheck(PublicTextCheck texts, TimeProvider clock)
             return Invalid("communityId");
         }
 
-        if (!TryOptional(command.CostNote, ActivityRules.CostNoteMaxLength, out var cost))
+        if (!PlainText.TryCleanOptional(command.CostNote, ActivityRules.CostNoteMaxLength, out var cost))
         {
             return Invalid("costNote");
         }
@@ -84,13 +84,6 @@ public sealed class ActivityPlanCheck(PublicTextCheck texts, TimeProvider clock)
             ? new Outcome<ActivityPlan>.Refused(refusal)
             : new Outcome<ActivityPlan>.Done(new ActivityPlan(title, description, category, area, time, place,
                 placeForEveryone, command.Capacity, joining, visibility, command.CommunityId, cost));
-    }
-
-    // An empty text is none, not a wrong one.
-    private static bool TryOptional(string? input, int maxLength, out string? text)
-    {
-        text = PlainText.TryClean(input, maxLength);
-        return text is not null || string.IsNullOrWhiteSpace(input);
     }
 
     private static Outcome<ActivityPlan>.Refused Invalid(string field) => new(new Refusal.Invalid(field));

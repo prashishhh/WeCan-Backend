@@ -1,5 +1,6 @@
 using WeCan.Application.Features.Activities.Activities;
 using WeCan.Application.Features.Discovery.Switches;
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Discovery;
@@ -22,7 +23,7 @@ public sealed class BrowseActivitiesHandler(FeatureGate gate, IActivities activi
             return new Outcome<Page<ActivityCard>>.Refused(refusal);
         }
 
-        if (ActivityFilter.TryCreate(command.Categories, command.AreaCode, command.From, command.To, command.CommunityId)
+        if (PlanFilter.TryCreate(command.Categories, command.AreaCode, command.From, command.To, command.CommunityId)
                 is not { } filter
             || PageRequest.TryCreate(command.Cursor, command.Limit) is not { } page)
         {

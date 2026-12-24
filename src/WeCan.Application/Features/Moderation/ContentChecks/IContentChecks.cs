@@ -5,7 +5,7 @@ using WeCan.Domain.Features.Safety;
 namespace WeCan.Application.Features.Moderation.ContentChecks;
 
 /// <summary>
-/// The check of content before others see it: every community (decision C18), and later first events and listings. The
+/// The check of content before others see it: every community (decision C18) and the first event of an organizer (decision C17), and later listings. The
 /// owning feature sends a copy, and learns the decision through the database in the same transaction.
 /// </summary>
 public interface IContentChecks
@@ -52,5 +52,12 @@ public sealed record ContentCheck(Guid Id, ReportTarget Target, Guid TargetId, R
 /// <param name="Area">The English name of its city or municipality with the district, or empty.</param>
 /// <param name="Visibility">The code of who finds it.</param>
 /// <param name="Joining">The code of how people join.</param>
+/// <param name="StartsAt">The start of an event, in UTC.</param>
+/// <param name="EndsAt">Its end, in UTC.</param>
+/// <param name="TimeZone">The time zone it is shown in.</param>
+/// <param name="Venue">Where it takes place.</param>
+/// <param name="OnlineLink">The link that registered people get.</param>
+/// <param name="Capacity">How many people can register.</param>
 public sealed record CheckedContent(string Title, string Description, string? Rules, string? Category, string? Scope,
-    string? Area, string? Visibility, string? Joining);
+    string? Area, string? Visibility, string? Joining, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt,
+    string? TimeZone, string? Venue, string? OnlineLink, int? Capacity);

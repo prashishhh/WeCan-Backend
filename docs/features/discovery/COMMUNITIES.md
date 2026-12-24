@@ -1,6 +1,6 @@
 # Discovery D11 — communities
 
-Step D11 lets a person open a group around a topic, with members, roles and a check by staff before others see it. It follows section 9 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C18, C25, C26, C27 and C33. Members write posts and replies, and make [activities](ACTIVITIES.md#activities-of-a-community) for the community. Events of a community and a cover image come with step D12.
+Step D11 lets a person open a group around a topic, with members, roles and a check by staff before others see it. It follows section 9 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C18, C25, C26, C27 and C33. Members write posts and replies, and make [activities](ACTIVITIES.md#activities-of-a-community) for the community. They also make [events](EVENTS.md#events-of-a-community) for it. A cover image comes with step D12.
 
 ## Operations
 
@@ -85,7 +85,7 @@ any → closed                              by its owner, after 30 days without 
 
 | Permission | Member | Moderator | Admin | Owner |
 | --- | --- | --- | --- | --- |
-| See who is in it, write, make activities for it, leave | ✓ | ✓ | ✓ | ✓ |
+| See who is in it, write, make activities and events for it, leave | ✓ | ✓ | ✓ | ✓ |
 | Delete the posts and replies of others | | ✓ | ✓ | ✓ |
 | Edit it, invite, answer requests, remove members and moderators | | | ✓ | ✓ |
 | Remove admins, change roles, hand it over, close it | | | | ✓ |
@@ -125,7 +125,7 @@ pending, accepted, invited → left     by the person
 
 ## The check by staff
 
-Every new community waits for staff (C18). It is in their [waiting list](REPORT_REVIEW.md#the-waiting-list) as `content_check` with `targetType` `community`.
+Every new community waits for staff (C18). It is in their [waiting list](REPORT_REVIEW.md#the-waiting-list) as `content_check` with `targetType` `community`. The same operations serve the [first event](EVENTS.md#the-check-of-a-first-event) of an organizer.
 
 | Operation | Route | Who | Answer |
 | --- | --- | --- | --- |
@@ -188,8 +188,8 @@ The new role `wecan_communities` in [tools/sql/communities-role.sql](../../../to
 
 | Part | Use |
 | --- | --- |
-| `wecan.content_checks` with `send_check`, `withdraw_check` and `decide_check` | The check of a first event (D12) and of every opportunity (D14). Each adds its target type and what opens it. |
-| `wecan.may_link_community`, `wecan.community_link` and `PlanCommunity` | Who may make a plan for a community, and which viewer reads its name. Events use the same (D12). |
+| `wecan.content_checks` with `send_check`, `withdraw_check` and `decide_check` | The check of a first [event](EVENTS.md) and of every opportunity (D14). Each adds its target type and what opens it. |
+| `wecan.may_link_community`, `wecan.community_link` and `PlanCommunity` | Who may make a plan for a community, and which viewer reads its name. [Events](EVENTS.md) use the same. |
 | `GroupPerson` with `GroupPersonSql` | How a person is named in a group, with the photo and username only when the reader may see them |
 
 ## App review

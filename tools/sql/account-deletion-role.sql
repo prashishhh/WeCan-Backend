@@ -90,6 +90,10 @@ GRANT SELECT (user_id, actor_id), DELETE ON wecan.notifications TO wecan_account
 GRANT SELECT (host_id), DELETE ON wecan.activities TO wecan_account_deletion;
 GRANT SELECT (user_id), DELETE ON wecan.activity_members TO wecan_account_deletion;
 
+-- Events of the person and their registrations are removed when a deletion completes (step D12).
+GRANT SELECT (organizer_id), DELETE ON wecan.events TO wecan_account_deletion;
+GRANT SELECT (user_id), DELETE ON wecan.event_registrations TO wecan_account_deletion;
+
 -- Drafts of communities, the person's part in communities and what they sent to staff are removed when a deletion
 -- completes (step D11). An open community has another owner by then, or none.
 GRANT SELECT (id, opened_at), DELETE ON wecan.communities TO wecan_account_deletion;

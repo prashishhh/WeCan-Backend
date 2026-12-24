@@ -21,6 +21,9 @@ using WeCan.Application.Features.Connections.Connections;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
 using WeCan.Application.Features.Discovery.SavedItems;
 using WeCan.Application.Features.Discovery.Switches;
+using WeCan.Application.Features.Events.Events;
+using WeCan.Application.Features.Events.Registrations;
+using WeCan.Application.Features.Events.Updates;
 using WeCan.Application.Features.Live;
 using WeCan.Application.Features.Login.AddPassword;
 using WeCan.Application.Features.Login.Cleanup;
@@ -84,6 +87,9 @@ using WeCan.Infrastructure.Features.Communities.Posts;
 using WeCan.Infrastructure.Features.Connections.Connections;
 using WeCan.Infrastructure.Features.Discovery.SavedItems;
 using WeCan.Infrastructure.Features.Discovery.Switches;
+using WeCan.Infrastructure.Features.Events.Events;
+using WeCan.Infrastructure.Features.Events.Registrations;
+using WeCan.Infrastructure.Features.Events.Updates;
 using WeCan.Infrastructure.Features.Live;
 using WeCan.Infrastructure.Features.Login.AddPassword;
 using WeCan.Infrastructure.Features.Login.ExternalSignIn;
@@ -168,6 +174,9 @@ public static class DependencyInjection
     internal const string NowDatabase = "now";
     internal const string ActivitiesDatabase = "activities";
     internal const string CommunitiesDatabase = "communities";
+
+    /// <summary>The key of the data source of Events.</summary>
+    internal const string EventsDatabase = "events";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -568,6 +577,24 @@ public static class DependencyInjection
         services.AddScoped<ICommunityPosts, PostgresCommunityPosts>();
         services.AddScoped<IDiscoveryCleanup, CommunityPostCleanup>();
         return services.AddScoped<ICommunities, PostgresCommunities>();
+    }
+
+    /// <summary>
+    /// Registers Events with their own database role, which keeps events, registrations and updates and reads no contact,
+    /// birth date, block or message.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the Events database role.</param>
+    public static IServiceCollection AddEvents(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(EventsDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryCleanup, EventCleanup>();
+        services.AddScoped<ISavableItems, SavableEvents>();
+        services.AddScoped<IPlanTimes, PostgresEvents>();
+        services.AddScoped<IEventRegistrations, PostgresEventRegistrations>();
+        services.AddScoped<IEventUpdates, PostgresEventUpdates>();
+        return services.AddScoped<IEvents, PostgresEvents>();
     }
 
     /// <summary>

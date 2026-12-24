@@ -3,12 +3,14 @@ using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Activities.Activities;
 using WeCan.Application.Features.Media.Storage;
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Plans.KeepPlanTime;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Activities;
 using WeCan.Domain.Features.Notifications;
 using WeCan.Domain.Features.Plans;
+using WeCan.Infrastructure.Features.Plans;
 using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Registration;
 
@@ -48,8 +50,8 @@ internal sealed class PostgresActivities(
             return new Outcome<Guid>.Refused(new Refusal.Incomplete(missing));
         }
 
-        if (await UnknownChoiceAsync(connection, transaction, userId, plan, activityId: null, cancellationToken)
-            is { } unknown)
+        if (await PlanSql.UnknownChoiceAsync(connection, transaction, userId, plan.CategoryCode, plan.AreaCode,
+            plan.CommunityId, currentCommunityId: null, cancellationToken) is { } unknown)
         {
             return new Outcome<Guid>.Refused(unknown);
         }
@@ -112,8 +114,8 @@ internal sealed class PostgresActivities(
             return new Refusal.Conflict(ActivityConflicts.CapacityBelowMembers);
         }
 
-        if (await UnknownChoiceAsync(connection, transaction, userId, plan, activityId, cancellationToken)
-            is { } unknown)
+        if (await PlanSql.UnknownChoiceAsync(connection, transaction, userId, plan.CategoryCode, plan.AreaCode,
+            plan.CommunityId, activity.CommunityId, cancellationToken) is { } unknown)
         {
             return unknown;
         }
@@ -191,7 +193,7 @@ internal sealed class PostgresActivities(
             return new Refusal.Incomplete(missing);
         }
 
-        if (!await MayLinkAsync(connection, transaction, userId, activityId, cancellationToken))
+        if (!await PlanSql.MayLinkAsync(connection, transaction, userId, activity.CommunityId, cancellationToken))
         {
             return new Refusal.Conflict(ActivityConflicts.NotInCommunity);
         }
@@ -297,7 +299,7 @@ internal sealed class PostgresActivities(
 
     // The page is chosen first, so the details are read only for the activities it shows. The first row says that the
     // account may use Discovery, so an empty list and a refused account differ.
-    public async Task<Outcome<Page<ActivityCard>>> BrowseAsync(Guid userId, ActivityFilter filter, PageRequest page,
+    public async Task<Outcome<Page<ActivityCard>>> BrowseAsync(Guid userId, PlanFilter filter, PageRequest page,
         DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filter);
@@ -472,42 +474,6 @@ internal sealed class PostgresActivities(
         command.Add("community", NpgsqlDbType.Uuid, (object?)plan.CommunityId ?? DBNull.Value);
         command.Add("cost", NpgsqlDbType.Text, (object?)plan.CostNote ?? DBNull.Value);
         command.Add("now", NpgsqlDbType.TimestampTz, now);
-    }
-
-    // A community that the activity names already may stay, so a host who left it can still correct the time.
-    private static async Task<Refusal?> UnknownChoiceAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
-        Guid userId, ActivityPlan plan, Guid? activityId, CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand("""
-            SELECT EXISTS (SELECT FROM wecan.activity_categories WHERE is_active AND code = @category),
-                   EXISTS (SELECT FROM wecan.area_choices WHERE is_active AND code = @area),
-                   @community::uuid IS NULL OR wecan.may_link_community(@user, @community)
-                   OR EXISTS (SELECT FROM wecan.activities WHERE id = @id AND community_id = @community)
-            """, connection, transaction);
-        command.Add("user", NpgsqlDbType.Uuid, userId);
-        command.Add("community", NpgsqlDbType.Uuid, (object?)plan.CommunityId ?? DBNull.Value);
-        command.Add("id", NpgsqlDbType.Uuid, (object?)activityId ?? DBNull.Value);
-        command.Add("category", NpgsqlDbType.Text, plan.CategoryCode);
-        command.Add("area", NpgsqlDbType.Text, plan.AreaCode);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        await reader.ReadAsync(cancellationToken);
-        return !reader.GetBoolean(0) ? new Refusal.Invalid("category")
-            : !reader.GetBoolean(1) ? new Refusal.Invalid("areaCode")
-            : !reader.GetBoolean(2) ? new Refusal.Invalid("communityId")
-            : null;
-    }
-
-    // A draft can wait while its host leaves the community that it names, or while that one closes.
-    private static async Task<bool> MayLinkAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
-        Guid userId, Guid activityId, CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand("""
-            SELECT community_id IS NULL OR wecan.may_link_community(@user, community_id)
-            FROM wecan.activities WHERE id = @id
-            """, connection, transaction);
-        command.Add("user", NpgsqlDbType.Uuid, userId);
-        command.Add("id", NpgsqlDbType.Uuid, activityId);
-        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
     // What the members have to hear about: another place, or another time.

@@ -79,5 +79,32 @@ public enum NotificationKind
     CommunityRoleChanged = 24,
 
     /// <summary>Somebody replied to a post of the recipient. The subject is the post.</summary>
-    CommunityReplied = 25
+    CommunityReplied = 25,
+
+    /// <summary>Staff approved an event, and others can find it.</summary>
+    EventApproved = 26,
+
+    /// <summary>Staff refused an event. Its organizer reads why in the event.</summary>
+    EventRefused = 27,
+
+    /// <summary>An event was to start before staff decided, so it never went public.</summary>
+    EventCheckExpired = 28,
+
+    /// <summary>The recipient has a seat at an event.</summary>
+    EventRegistered = 29,
+
+    /// <summary>The organizer took the recipient's seat away.</summary>
+    EventRegistrationRemoved = 30,
+
+    /// <summary>The time, the venue or the link of an event changed.</summary>
+    EventChanged = 31,
+
+    /// <summary>The organizer wrote an update.</summary>
+    EventUpdated = 32,
+
+    /// <summary>An event was cancelled.</summary>
+    EventCancelled = 33,
+
+    /// <summary>An event is about to start.</summary>
+    EventReminder = 34
 }
