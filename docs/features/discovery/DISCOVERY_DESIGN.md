@@ -35,7 +35,7 @@ Each feature owns its tables. Another feature uses them only through a published
 | Feature | Owns |
 | --- | --- |
 | Profiles | Discovery profile, interests, intents, languages, skills, areas |
-| Media | Profile photos and cover images, with the automatic check |
+| Media | Profile photos and cover images, with the staff check |
 | Safety | Blocks, reports, staff actions, the banned word list, and the shared rule for who may see whom |
 | Connections | Requests and connections |
 | Notifications | Notification list, settings and the outbox |
@@ -186,7 +186,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Places source.** A background job imports OpenStreetMap places for all of Nepal (C29) and refreshes them on a schedule (C19). Requests from the app read only WeCan's own tables. Imported values and the team's corrections are stored apart, so a refresh never overwrites a correction, and the licence of each part stays clear. The import sits behind an interface, so another source can be added later. A decision record covers the licence and how the data is downloaded before D13.
 
-**Images.** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after an automatic content check passes (C7). Staff can remove it later after a report. The checking service gets the image only, without a name or account. It has a time limit and a daily budget. Storage and the check each sit behind an interface.
+**Images.** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after staff approve it (C7). Until then only its owner and staff can open it. Staff can remove it later after a report. Storage sits behind an interface, and so does the check, so an automatic one can be added later.
 
 **Text filter.** One Safety contract checks each public text before it is saved, after making letter case, spacing and Unicode forms the same (C23). It runs inside WeCan, matches whole words, and never logs the text. Chat does not call it.
 
@@ -209,11 +209,11 @@ All seven features must be finished before public launch (C2). The order below i
 | D3 | Connections, notifications and the outbox | F0-04 | D2 | T4, T13 |
 | D4 | Text chat with live updates | F0-04 | D3, decision record for SignalR | T4, T14 |
 | D5 | Feature switches, paging and saved items | F0-05 | D2 | — |
-| D6 | Photos and cover images. Built straight after D1, because setup requires a photo (C6). | F0-02 | D1, a storage service | T16 |
+| D6 | Photos and cover images, with the staff photo check (C7). Built early, because setup requires an approved photo (C6). | F0-02 | D1, D10, a storage service | T16 |
 | D7 | People | 1A-01 | D3 to D6 | T5 |
 | D8 | WE CAN NOW | 1A-02 | D7 | T6 |
 | D9 | Activities with group chat | 1A-03 | D4 to D6 | T7 |
-| D10 | Staff sign-in, report review, content and account actions | F0-03 | D2 | T12 |
+| D10 | Staff sign-in, one waiting list for photos, listings and reports, report review, content and account actions | F0-03 | D2 | T12 |
 | D11 | Communities, with community activities | 1B-01 | D9, D10 | T9 |
 | D12 | Events, with community events | 1B-02 | D10, D11 | T8 |
 | D13 | Places, linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |
@@ -221,7 +221,7 @@ All seven features must be finished before public launch (C2). The order below i
 | D15 | Home, shared search and My Discovery across all seven, and phone notifications (C24) | 1A-04, 1B-04 | D7 to D14 | T1 |
 | D16 | Launch checks: load, privacy, deletion, security review, all switches on | 1C-02 | D15, the finished admin dashboard | T15 |
 
-**What can run side by side:** D6 with D2. D5 and D10 after D2. D14 after D4 and D10.
+**What can run side by side:** D5 and D10 after D2. D6 after D10, next to D3 and D4. D14 after D4 and D10.
 
 **Critical path:** D1 → D2 → D3 → D4 → D9 → D11 → D12 → D15 → D16.
 

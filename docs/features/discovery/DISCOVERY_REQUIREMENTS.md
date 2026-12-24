@@ -42,7 +42,7 @@ Only the owner's own decisions are listed here, with their date.
 | C4 | Requirements and design are written and approved before any code, migration or API contract change. | 2026-12-24 |
 | C5 | Discovery setup happens when a person first needs it (T1). Before that they can look around Places, Events, Communities, Opportunities and public Activities. People and WE CAN NOW always need setup, and nobody appears to others until they choose to. | 2026-12-24 |
 | C6 | Setup requires a goal, interests, an area, a photo and a bio (T1). Languages and showing the age are optional. | 2026-12-24 |
-| C7 | An automatic check looks at each profile photo before it is shown and blocks clearly bad ones (T2). Staff do not check photos by hand first. The owner chooses the service after a price comparison. This replaces an earlier answer of the same day, to show photos without a check. | 2026-12-24 |
+| C7 | Staff check every profile photo before others see it (T2). No outside checking service is used, to avoid its cost. The owner accepts that new people wait for this check, up to 24 hours (C22). This replaces two earlier answers of the same day: no check, then an automatic check. | 2026-12-24 |
 | C8 | A person's area is a city or municipality, chosen from a list (T2). Others see its name. | 2026-12-24 |
 | C9 | Dating is not part of the first release (T3). The other goals stay. | 2026-12-24 |
 | C10 | Two people share one private chat, however they met (T4). It stays open while any of their links still allows it. | 2026-12-24 |
@@ -122,14 +122,14 @@ Nobody signs up as staff through the app. Someone without a WeCan account sees n
 | Bio | Required (C6). 20 to 300 characters *(suggested)*. | Yes |
 | Languages | Optional *(guide)*, up to 5 *(suggested)* | Yes |
 | Age | Shown only if the person allows it *(guide)* | A number of years |
-| Photo | Required (C6). Checked automatically first (C7). | After the check |
+| Photo | Required (C6). Checked by staff first (C7). | After the check |
 | Birth date, full name, email, phone | Never shown | Never |
 
 **Intents:** friendship, socializing, activities, study, fitness, exploration and professional networking. The guide also lists dating, which is left out at launch (C9). No gender or partner preference is collected.
 
 "Fitness" is only an interest in exercising with others. No fitness or health data is collected.
 
-Setup opens the first time a person taps People or NOW, or tries to join, register, apply or create (C5). A person can take part, or become visible, only when the required fields are filled and the photo has passed its automatic check (C6, C7).
+Setup opens the first time a person taps People or NOW, or tries to join, register, apply or create (C5). A person can take part, or become visible, only when the required fields are filled and staff have approved the photo (C6, C7). Until then they can browse, and the app tells them that the photo is waiting. A notification tells them the result. Someone who changes an approved photo keeps the old one until the new one is approved *(suggested)*.
 
 ## 5. People
 
@@ -201,7 +201,7 @@ An event is organized for a wider audience and has registrations instead of host
 | Start, end, time zone, area | Required |
 | Venue | A place, or an online link shown only to registered people *(guide)* |
 | Capacity and registration deadline | Capacity required. The deadline is optional and not after the start *(suggested)*. |
-| Cover image | Optional. Checked automatically, like profile photos *(suggested)*. |
+| Cover image | Optional. Checked by staff, like profile photos *(suggested)*. |
 | Price | Always free |
 
 **Event states:** draft, waiting for review, published, completed, cancelled. **Registration states:** confirmed, cancelled.
@@ -222,7 +222,7 @@ An event is organized for a wider audience and has registrations instead of host
 | Scope | Local, regional or global *(guide)*. A local one needs an area. |
 | Visibility | Public, private (listed, content for members only) or invite-only (never listed) |
 | Joining | Open, or by approval |
-| Cover image | Optional. Checked automatically, like profile photos *(suggested)*. |
+| Cover image | Optional. Checked by staff, like profile photos *(suggested)*. |
 
 | Role | Can do |
 | --- | --- |
@@ -355,6 +355,8 @@ Unblocking restores nothing.
 | --- | --- | --- |
 | All | A suspended account, or one without a birth date, opens Discovery | 403, no data |
 | All | A list is empty in the chosen city | It says so honestly and offers the next step: look in all of Nepal, or create the first one *(suggested)*. No invented entries. |
+| Profile | Asha finished setup and the photo waits for staff | Asha can browse. Requests, joining and appearing in People are refused with the reason. |
+| Profile | Staff refuse the photo | Asha is told why and can add another. Nobody else saw it. |
 | All | GPS permission is refused | Everything works with a chosen area |
 | All | A blocks B, and B uses an old card, link or identifier | Same 404 as a missing record |
 | All | A feature is switched off before launch | Its routes give 404, and no other feature shows its content |
@@ -419,9 +421,9 @@ Unblocking restores nothing.
 | 2 | The [roadmap](../../ROADMAP.md) puts the admin dashboard last. Staff must review reports, first events (C17), communities (C18), opportunities (C20) and place entries (C19) from the first day. C21 settles this: the dashboard is finished before launch, and its staff checks are built first. | Settled by C21 |
 | 3 | A community owner must hand over before leaving, but Module 1 lets anyone delete their account at any time. An admin takes over, so neither rule blocks the other. | Settled by C26 |
 | 4 | Deleting and deactivating an account can both be undone. Cancelling a host's plans cannot. The owner accepts this (C25), and the app says so before the person confirms *(suggested)*. | Settled by C25 |
-| 5 | A photo is required (C6), so photo storage and the automatic check must work before anyone can use People, NOW or join anything. No service is chosen. | T2 |
+| 5 | A photo is required (C6), so photo storage and the staff check must work before anyone can use People, NOW or join anything. People may wait up to 24 hours on their first day (C7), so some may not come back. | Accepted by the owner in C7. Numbers are watched after launch. |
 | 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. C17 limits this to each organizer's first event. Who checks, and how fast, is still open. | T12 |
-| 7 | [Apple's guideline 1.2](https://developer.apple.com/app-store/review/guidelines/) says that apps with user content must filter objectionable material before it is posted, and offer reporting with timely responses, blocking and contact details. [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) asks for effective moderation, reporting and blocking. C7 covers photos. C23 covers bios, posts and listings. Chats are not scanned, so Apple may ask how they are handled. The answer is reports, blocking and a 24-hour response (C22). | Settled by C7, C22 and C23 |
+| 7 | [Apple's guideline 1.2](https://developer.apple.com/app-store/review/guidelines/) says that apps with user content must filter objectionable material before it is posted, and offer reporting with timely responses, blocking and contact details. [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) asks for effective moderation, reporting and blocking. C7 covers photos, checked by staff before they are shown. C23 covers bios, posts and listings. Chats are not scanned, so Apple may ask how they are handled. The answer is reports, blocking and a 24-hour response (C22). | Settled by C7, C22 and C23 |
 | 8 | The guide advises a pilot in a small area. The owner chose all of Nepal (C29), so some cities may show few people and plans at first. | Settled by C29 and C31. Empty lists therefore need helpful screens. |
 
 ### Missing from the guide
@@ -455,7 +457,7 @@ How well each source covers cities in Nepal has not been tested.
 | [Amazon S3](https://www.vantage.sh/blog/cloudflare-r2-aws-s3-comparison) (storage) | About $0.023 per GB stored a month and $0.09 per GB delivered | United States prices from a 2024 article. To be checked again for the chosen region. |
 | [Cloudflare R2](https://developers.cloudflare.com/r2/pricing) (storage) | $0.0185 per GB stored a month, 10 GB free. Delivery is free. | A second provider to manage |
 
-How well each check judges real profile photos has not been tested.
+The owner chose a check by staff instead of a paid or outside check (C7). The check rows stay here in case the number of photos outgrows the team.
 
 ### Outside dependencies
 
@@ -463,7 +465,7 @@ How well each check judges real profile photos has not been tested.
 | --- | --- | --- |
 | Flutter app screens for all seven features | Launch | Not started |
 | OpenStreetMap data for all of Nepal | Places | Chosen (C19). To do: test how complete it is in Nepal, which matters more now that Places is the only content on day one (C31), legal check of the licence, and choose how the data is downloaded. |
-| Image storage and an automatic photo check | Photos and covers | Not chosen (T2) |
+| Image storage | Photos and covers | Not chosen (T16) |
 | Push service and store accounts | Phone notifications, needed at launch (C24) | Waits for the app |
 | Official list of Nepal's areas with Nepali names and the centre of each | Area choice | To be sourced and checked |
 | Named people to review reports every day, weekends included (C22) | Launch | The owner's team (C32). At least two named people are needed before launch. |
@@ -491,7 +493,7 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Decided: C24 |
 | T14 Data and account endings | Hosted plans of a closed account? Decided: C25. Its communities? Decided: C26. Its messages and posts? Decided: C27. How long chats are kept? Decided: C28. | Decided: C25 to C28 |
 | T15 Launch | Who does the staff checks? Decided: the owner's team, C32. Where first? Decided: all of Nepal, C29. What must be there on day one? Decided: only places, C31. | Done. The names of at least two reviewers are needed before launch. |
-| T16 Small defaults | The list of small rules? Decided: C33. Which services store and check photos? | **Asking now** |
+| T16 Small defaults | The list of small rules? Decided: C33. Who checks photos? Decided: staff, C7. Which service stores them? | **Asking now** |
 
 ## 19. Small defaults
 
@@ -500,7 +502,7 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | Topic | Default |
 | --- | --- |
 | Profile | 1 to 10 interests, a bio of 20 to 300 characters, up to 5 languages and up to 10 skills. Phone numbers, email addresses and links are not allowed in a bio. The area can be changed at any time. |
-| Photos | If the checking service is down, the photo waits, and the person can only look around. If staff remove a photo, the person adds another before taking part again. Cover images are checked too. |
+| Photos | If staff remove a photo, the person adds another before taking part again. Cover images are checked too. |
 | Hidden or returning | Hiding does not cancel a request already sent. After reactivating an account, the profile stays hidden until the person turns it on. |
 | People | Distance is rounded and measured between the two cities. An introduction has up to 200 characters. A request expires after 14 days. |
 | NOW | The note has up to 140 characters. Pausing does not extend the end time. |
