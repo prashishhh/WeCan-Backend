@@ -50,6 +50,7 @@ Only the owner's own decisions are listed here, with their date.
 | C12 | After a declined connection request, the sender can ask that person once more, after 30 days. A second decline is final for that sender (T4). The person who declined can still send a request. | 2026-12-24 |
 | C13 | A person who finished setup but stays hidden can browse People. They must appear in People before sending a connection request (T5). | 2026-12-24 |
 | C14 | A person chooses who sees each WE CAN NOW session: people nearby, or only their connections (T6). "Nearby" means eligible adults in the same city or municipality who finished setup and share a goal. | 2026-12-24 |
+| C15 | A person accepts one WE CAN NOW invitation at a time. Accepting hides the session. They can show it again if the plan falls through (T6). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -143,9 +144,9 @@ Setup opens the first time a person taps People or NOW, or tries to join, regist
 | Contents | Intents, optional category, short note of up to 140 characters *(suggested)*, area, and audience: people nearby or connections only (C14) |
 | Pause | Hides the session and stops new invitations. Waiting ones cannot be accepted while paused *(guide)*. The end time does not move *(suggested)*. |
 | Invitation | One per person per session *(guide)*. The visitor invites and the publisher accepts. |
-| Accepting | Opens a private chat for those two. It does not connect them *(guide)*. Several can be accepted *(suggested)*. |
+| Accepting | Opens a private chat for those two. It does not connect them *(guide)*. One at a time: accepting hides the session, and the publisher can show it again before the end time (C15). Other waiting invitations cannot be accepted until then *(suggested)*. |
 
-**Session states:** active, paused, ended, expired. **Invitation states:** pending, accepted, declined, cancelled, expired.
+**Session states:** active, matched, paused, ended, expired. **Invitation states:** pending, accepted, declined, cancelled, expired, and released when the publisher shows the session again after a match.
 
 Nothing can be invited or accepted after the end time, even when cleanup is late. The app can offer "make this an activity", which fills in a form and shares nothing until the person confirms.
 
@@ -343,6 +344,7 @@ Unblocking restores nothing.
 | NOW | A session ended a second ago | Not listed, and inviting or accepting is refused |
 | NOW | Two people write 24 hours after their session ended, without connecting | Refused. Old messages stay readable. |
 | NOW | They connect before the 24 hours are over | The same chat stays open |
+| NOW | The publisher accepts two invitations at the same moment | One accepted, one refused |
 | NOW | The publisher pauses while an invitation is being accepted | Either accepted before the pause, or refused. Never both. |
 | Activities | Two people are approved for the last seat | One accepted, one told it is full |
 | Activities | A member is removed | No access to new messages |
@@ -413,8 +415,8 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T3 Dating | Does dating launch? | Decided: C9 |
 | T4 Connections and chat | One chat per pair or per context? Decided: C10. When does a NOW chat close? Decided: C11. Asking again after a decline? Decided: C12. | Done. Smaller rules moved to T16. |
 | T5 People | Can hidden people browse? | Decided: C13. Filters and daily limits moved to T16. |
-| T6 WE CAN NOW | Who can see a session? Decided: C14. How many invitations can be accepted? | **Asking now** |
-| T7 Activities | Group size, how far ahead, repeating plans, inviting others | Open |
+| T6 WE CAN NOW | Who can see a session? Decided: C14. How many invitations can be accepted? | Decided: C15 |
+| T7 Activities | Who sees the meeting place? Group size, how far ahead, repeating plans, inviting others | **Asking now** |
 | T8 Events | Who can organize? Checked before or after publishing? Organizer updates? | Open |
 | T9 Communities | Who can create one? Which roles at launch? Posts only? | Open |
 | T10 Places | Paid provider, open data or a list made by the team? Can people suggest places? | Open |

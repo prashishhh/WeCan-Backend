@@ -84,7 +84,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 1. Opens NOW and chooses socializing, coffee, 90 minutes, an area, and who can see it: people nearby or only connections (decision C14).
 2. Sees a preview of the card and starts the session.
-3. Gets Riya's invitation, looks at their profile and accepts.
+3. Gets Riya's invitation, looks at their profile and accepts. The card disappears for everyone else (decision C15).
 4. They agree on a public café in the chat.
 5. Ends the session, or lets it end by itself.
 
@@ -100,6 +100,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 - Suman pauses. The card disappears and waiting invitations stay until the session continues or ends.
 - Suman declines. Riya gets no notification.
+- Riya cannot come after all. Suman shows the session again for the time that is left.
 - Suman turns the plan into an activity. The form is filled in, and nobody is added.
 - After meeting, the chat shows that it closes in 24 hours. Riya sends a connection request, Suman accepts, and the chat stays open.
 - Nobody sends a request. After 24 hours the chat is read-only.
