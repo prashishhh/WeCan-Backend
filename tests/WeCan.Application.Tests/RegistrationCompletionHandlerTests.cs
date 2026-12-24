@@ -1,5 +1,6 @@
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.CompleteRegistration;
+using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Domain.Features.Registration;
 using Xunit;

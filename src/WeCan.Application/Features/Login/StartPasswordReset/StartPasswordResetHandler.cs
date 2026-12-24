@@ -1,5 +1,6 @@
 using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Domain.Features.Login;
 using WeCan.Domain.Features.Registration;
 

@@ -1,3 +1,5 @@
+using WeCan.Application.Features.Registration.Delivery;
+
 namespace WeCan.Application.Features.Registration.CompleteRegistration;
 
 /// <summary>

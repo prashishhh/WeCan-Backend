@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.AuthenticateRegistration;
 using WeCan.Application.Features.Registration.CheckUsernameAvailability;
 using WeCan.Application.Features.Registration.SavePersonalDetails;
 using WeCan.Application.Features.Registration.SaveUsername;

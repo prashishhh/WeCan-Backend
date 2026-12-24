@@ -2,9 +2,10 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Domain.Features.Registration;
 using WeCan.Infrastructure;
-using WeCan.Infrastructure.Features.Registration;
+using WeCan.Infrastructure.Features.Registration.Delivery;
 using Xunit;
 using CapturedLogs = WeCan.Api.IntegrationTests.GlobalExceptionHandlerTests.CapturedLogs;
 

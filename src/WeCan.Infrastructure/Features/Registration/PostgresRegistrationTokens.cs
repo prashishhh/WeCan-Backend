@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.AuthenticateRegistration;
 
 namespace WeCan.Infrastructure.Features.Registration;
 

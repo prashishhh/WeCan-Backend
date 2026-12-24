@@ -7,6 +7,7 @@ using WeCan.Api.Features.Registration.ResendRegistrationOtp;
 using WeCan.Api.Features.Registration.StartRegistration;
 using WeCan.Api.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;

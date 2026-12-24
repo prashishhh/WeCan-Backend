@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Domain.Features.Registration;
 
 namespace WeCan.Application.Features.Registration;

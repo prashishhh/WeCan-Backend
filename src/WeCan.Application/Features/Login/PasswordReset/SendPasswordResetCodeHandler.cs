@@ -1,4 +1,4 @@
-using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Domain.Features.Login;
 
 namespace WeCan.Application.Features.Login.PasswordReset;

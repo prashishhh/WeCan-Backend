@@ -18,6 +18,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using WeCan.Application.Features.Registration.Delivery;
 using Xunit;
 
 namespace WeCan.Api.IntegrationTests;
@@ -139,7 +140,7 @@ public sealed class ApiPolicyTests
         await using var configured = host.WithWebHostBuilder(builder => builder.UseEnvironment("Development")
             .UseSetting("Resend:ApiKey", key).UseSetting("Resend:From", "sender@example.invalid"));
         Assert.Equal(expected, configured.Services
-            .GetRequiredService<WeCan.Application.Features.Registration.IVerificationCodeSender>()
+            .GetRequiredService<IVerificationCodeSender>()
             .GetType().Name);
     }
 

@@ -1,4 +1,4 @@
-using WeCan.Infrastructure.Features.Registration;
+using WeCan.Infrastructure.Features.Registration.Delivery;
 using Xunit;
 
 namespace WeCan.Api.IntegrationTests;

@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
-using WeCan.Infrastructure.Features.Registration;
+using WeCan.Infrastructure.Features.Registration.Delivery;
 using Xunit;
 
 namespace WeCan.Api.IntegrationTests;

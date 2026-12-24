@@ -3683,13 +3683,10 @@
   ],
   "tags": [
     {
-      "name": "AccountDeactivation"
+      "name": "AccountNames"
     },
     {
       "name": "AccountDeletion"
-    },
-    {
-      "name": "AccountNames"
     },
     {
       "name": "AppleNotifications"
@@ -3698,16 +3695,19 @@
       "name": "Users"
     },
     {
+      "name": "AccountDeactivation"
+    },
+    {
       "name": "RegistrationCompletion"
     },
     {
       "name": "Registration"
     },
     {
-      "name": "RegistrationHandoff"
+      "name": "RegistrationProfile"
     },
     {
-      "name": "RegistrationProfile"
+      "name": "RegistrationHandoff"
     },
     {
       "name": "ExternalSignIn"
