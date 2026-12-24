@@ -67,4 +67,4 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 024, cre
 ## Later
 
 - Each feature step guards its routes with its switch, implements `ISavableItems` for its type and adds tests that a closed feature shows nothing.
-- [The first screen and My Discovery](DISCOVERY_HOME.md) are in the same feature folder. Step D15 also adds the search there.
+- [The first screen and My Discovery](DISCOVERY_HOME.md) and the [search](SEARCH.md) are in the same feature folder.

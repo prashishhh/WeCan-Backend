@@ -1717,3 +1717,34 @@ BEGIN
     END IF;
 END $$;
 ROLLBACK;
+
+-- Search (step D15): both sides bring words into the same form, whatever the locale of the database, and nothing that is
+-- typed can act as an operator. Only the roles of the five lists may build a query.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF array_to_tsvector(wecan.words_in('Café, CAFE! c''est-à-dire')) <> $w$'a' 'c' 'cafe' 'dire' 'est'$w$::tsvector THEN
+        RAISE EXCEPTION 'a word keeps its accents, capitals or signs';
+    END IF;
+    IF wecan.words_in('सङ्गीत') <> wecan.words_in('संगित') OR wecan.words_in('विशेष') <> wecan.words_in('बिसेस')
+       OR wecan.words_in('काठमाडौँ।') <> wecan.words_in('काठमाडौं') THEN
+        RAISE EXCEPTION 'two spellings of a Nepali word differ';
+    END IF;
+    IF wecan.search_query('!!') IS NOT NULL OR numnode(wecan.search_query('tea')) <> 1
+       OR numnode(wecan.search_query('a'' | !b:* & (c <-> \d')) <> 7 THEN
+        RAISE EXCEPTION 'a sign acted as an operator';
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
+    WHERE n.nspname = 'wecan' AND f.proname IN ('words_in', 'search_query', 'search_words', 'keep_search_words')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
+      AND NOT (f.proname = 'search_query' AND r.rolname IN ('wecan_activities', 'wecan_events', 'wecan_communities',
+                                                            'wecan_places', 'wecan_opportunities'))
+      AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected search function access: %', other;
+    END IF;
+END $$;
+ROLLBACK;

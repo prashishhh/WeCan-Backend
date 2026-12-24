@@ -7,6 +7,7 @@ namespace WeCan.Api.IntegrationTests;
 internal static class DiscoveryApi
 {
     public const string Home = "/api/v1/discovery/home";
+    public const string Search = "/api/v1/discovery/search";
     public const string Mine = "/api/v1/discovery/mine";
 
     /// <summary>The API with every feature switched on, and people who may also chat.</summary>
@@ -26,6 +27,20 @@ internal static class DiscoveryApi
         using var response = await HomeAsync(client, query);
         return await AccountNamesApi.OkAsync(response);
     }
+
+    public static Task<HttpResponseMessage> SearchAsync(HttpClient client, string text, string more = "") =>
+        DiscoveryProfileApi.GetAsync(client, $"{Search}?q={Uri.EscapeDataString(text)}{more}");
+
+    /// <summary>What a search finds, which must be allowed.</summary>
+    public static async Task<JsonObject> FoundAsync(HttpClient client, string text, string more = "")
+    {
+        using var response = await SearchAsync(client, text, more);
+        return await AccountNamesApi.OkAsync(response);
+    }
+
+    /// <summary>The identifiers of one list of cards.</summary>
+    public static Guid[] Ids(JsonObject lists, string list, string id) =>
+        [.. lists[list]!.AsArray().Select(card => card![id]!.GetValue<Guid>())];
 
     public static Task<HttpResponseMessage> MineAsync(HttpClient client, string query) =>
         DiscoveryProfileApi.GetAsync(client, Mine + query);

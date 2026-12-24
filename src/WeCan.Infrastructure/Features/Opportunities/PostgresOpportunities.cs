@@ -282,6 +282,7 @@ internal sealed class PostgresOpportunities(
                   AND (@area::text IS NULL OR l.area_code = @area OR (@everywhere AND l.area_code IS NULL))
                   AND (cardinality(@arrangements) = 0 OR l.arrangement = ANY(@arrangements))
                   AND (cardinality(@categories) = 0 OR l.category_code = ANY(@categories))
+                  AND (@text::text IS NULL OR l.search_words @@ wecan.search_query(@text))
                   AND (cardinality(@skills) = 0
                        OR EXISTS (SELECT FROM wecan.opportunity_skills w
                                   WHERE w.opportunity_id = l.id AND w.skill_code = ANY(@skills)))
@@ -301,6 +302,7 @@ internal sealed class PostgresOpportunities(
         command.Add("everywhere", NpgsqlDbType.Boolean, filter.OrWithoutArea);
         command.Add("arrangements", NpgsqlDbType.Array | NpgsqlDbType.Smallint, Matching(filter.Arrangement));
         command.Add("categories", NpgsqlDbType.Array | NpgsqlDbType.Text, filter.Categories.ToArray());
+        command.Add("text", NpgsqlDbType.Text, (object?)filter.Text?.Value ?? DBNull.Value);
         command.Add("skills", NpgsqlDbType.Array | NpgsqlDbType.Text, filter.Skills.ToArray());
         command.Add("at", NpgsqlDbType.TimestampTz, (object?)page.After?.At ?? DBNull.Value);
         command.Add("after", NpgsqlDbType.Uuid, (object?)page.After?.Id ?? DBNull.Value);

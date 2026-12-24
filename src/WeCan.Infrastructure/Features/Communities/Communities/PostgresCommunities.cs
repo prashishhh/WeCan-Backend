@@ -287,6 +287,7 @@ internal sealed class PostgresCommunities(
                   AND (@area::text IS NULL OR c.area_code = @area OR (@everywhere AND c.area_code IS NULL))
                   AND (@scope::smallint IS NULL OR c.scope = @scope)
                   AND (cardinality(@categories) = 0 OR c.category_code = ANY(@categories))
+                  AND (@text::text IS NULL OR c.search_words @@ wecan.search_query(@text))
                   AND (@at::timestamptz IS NULL OR (c.opened_at, c.id) < (@at, @after))
                   AND NOT EXISTS (SELECT FROM wecan.community_members b
                                   WHERE b.community_id = c.id AND b.user_id = @user AND b.state = 6)
@@ -302,6 +303,7 @@ internal sealed class PostgresCommunities(
         command.Add("everywhere", NpgsqlDbType.Boolean, filter.OrWithoutArea);
         command.Add("scope", NpgsqlDbType.Smallint, filter.Scope is { } scope ? (short)scope : DBNull.Value);
         command.Add("categories", NpgsqlDbType.Array | NpgsqlDbType.Text, filter.Categories.ToArray());
+        command.Add("text", NpgsqlDbType.Text, (object?)filter.Text?.Value ?? DBNull.Value);
         command.Add("at", NpgsqlDbType.TimestampTz, (object?)page.After?.At ?? DBNull.Value);
         command.Add("after", NpgsqlDbType.Uuid, (object?)page.After?.Id ?? DBNull.Value);
         command.Add("limit", NpgsqlDbType.Integer, page.Fetch);

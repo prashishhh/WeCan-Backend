@@ -109,6 +109,6 @@ The new role `wecan_people` in [tools/sql/people-role.sql](../../../tools/sql/pe
 
 After pulling, run `bash tools/local-db.sh reset`. It applies migration 030, creates the role and adds ConnectionStrings__WeCanPeople to `.env` without changing other values. Switch People on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches), and set up a second person with an approved [photo](PHOTOS.md#local-testing) and a visible profile. Then use the Postman folder "19. People".
 
-## Later
+## Not built
 
-- Step D15 adds people to the shared search.
+- The shared [search](SEARCH.md) does not find people, so nobody can be looked up by name. The owner still has to confirm this.

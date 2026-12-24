@@ -39,7 +39,7 @@ public sealed class CommunitiesController(
     /// <summary>Lists communities.</summary>
     [HttpGet(Name = "BrowseCommunities")]
     [EndpointSummary("List active communities that can be found, the newest first. Requires discovery:use.")]
-    [EndpointDescription("category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code, and scope local, regional or global. A private community is listed, an invite-only one never. limit: 1–50, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Returns 404 not_found while Communities is switched off.")]
+    [EndpointDescription("category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code, and scope local, regional or global. A private community is listed, an invite-only one never. q searches in English and Nepali, with 2 to 100 characters: each word of it starts a word of the name, description, category or area. limit: 1–50, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Returns 404 not_found while Communities is switched off.")]
     [ProducesResponseType<CommunityListResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> BrowseCommunitiesAsync([FromQuery] BrowseCommunitiesQuery query,

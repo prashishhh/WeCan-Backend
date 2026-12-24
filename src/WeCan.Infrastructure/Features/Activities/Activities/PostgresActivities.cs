@@ -348,6 +348,7 @@ internal sealed class PostgresActivities(
                   AND (@area::text IS NULL OR a.area_code = @area)
                   AND (@place::uuid IS NULL OR (a.place_id = @place AND a.place_for_everyone))
                   AND (cardinality(@categories) = 0 OR a.category_code = ANY(@categories))
+                  AND (@text::text IS NULL OR a.search_words @@ wecan.search_query(@text))
                   AND (@from::timestamptz IS NULL OR a.starts_at >= @from)
                   AND (@to::timestamptz IS NULL OR a.starts_at < @to)
                   AND (@at::timestamptz IS NULL OR (a.starts_at, a.id) > (@at, @after))
@@ -365,6 +366,7 @@ internal sealed class PostgresActivities(
         command.Add("community", NpgsqlDbType.Uuid, (object?)filter.CommunityId ?? DBNull.Value);
         command.Add("place", NpgsqlDbType.Uuid, (object?)filter.PlaceId ?? DBNull.Value);
         command.Add("categories", NpgsqlDbType.Array | NpgsqlDbType.Text, filter.Categories.ToArray());
+        command.Add("text", NpgsqlDbType.Text, (object?)filter.Text?.Value ?? DBNull.Value);
         command.Add("from", NpgsqlDbType.TimestampTz, (object?)filter.From ?? DBNull.Value);
         command.Add("to", NpgsqlDbType.TimestampTz, (object?)filter.To ?? DBNull.Value);
         command.Add("at", NpgsqlDbType.TimestampTz, (object?)page.After?.At ?? DBNull.Value);

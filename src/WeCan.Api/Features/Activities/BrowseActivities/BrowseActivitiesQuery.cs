@@ -30,6 +30,10 @@ public sealed record BrowseActivitiesQuery
     [FromQuery(Name = "place")]
     public Guid? PlaceId { get; init; }
 
+    /// <summary>What to search for.</summary>
+    [FromQuery(Name = "q")]
+    public string? Text { get; init; }
+
     /// <summary>The cursor of the page before.</summary>
     [FromQuery(Name = "cursor")]
     public string? Cursor { get; init; }
@@ -40,5 +44,5 @@ public sealed record BrowseActivitiesQuery
 
     /// <summary>Maps the address to the application's command.</summary>
     internal BrowseActivitiesCommand ToCommand() =>
-        new(Categories, AreaCode, From, To, CommunityId, PlaceId, Cursor, Limit);
+        new(Categories, AreaCode, From, To, CommunityId, PlaceId, Text, Cursor, Limit);
 }

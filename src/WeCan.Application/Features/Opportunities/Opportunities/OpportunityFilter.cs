@@ -1,5 +1,6 @@
 using WeCan.Domain.Features.Opportunities;
 using WeCan.Domain.Features.Profiles;
+using WeCan.Domain.Text;
 
 namespace WeCan.Application.Features.Opportunities.Opportunities;
 
@@ -35,24 +36,30 @@ public sealed record OpportunityFilter
     /// <summary>Listings of this community.</summary>
     public Guid? CommunityId { get; private init; }
 
+    /// <summary>Listings with a word that starts with each word of this text.</summary>
+    public SearchText? Text { get; private init; }
+
     /// <summary>
-    /// Checks what the app sent. Returns null for a text that cannot be a code, an unknown arrangement or too many values.
-    /// A repeated value counts once.
+    /// Checks what the app sent. Returns null for a text that cannot be a code or a search, an unknown arrangement or too
+    /// many values. A repeated value counts once.
     /// </summary>
     public static OpportunityFilter? TryCreate(IEnumerable<string>? categories = null,
         IEnumerable<string>? skills = null, string? arrangement = null, string? areaCode = null,
-        Guid? communityId = null)
+        Guid? communityId = null, string? text = null)
     {
+        var words = SearchText.TryCreate(text);
         var way = OpportunityCodes.ParseArrangement(arrangement);
         return Values(categories) is { } wanted && Values(skills) is { } sought && (arrangement is null || way is not null)
             && (areaCode is null || DiscoveryProfileRules.IsChoiceCode(areaCode))
+            && (text is null || words is not null)
                 ? new OpportunityFilter
                 {
                     Categories = wanted,
                     Skills = sought,
                     Arrangement = way,
                     AreaCode = areaCode,
-                    CommunityId = communityId
+                    CommunityId = communityId,
+                    Text = words
                 }
                 : null;
     }

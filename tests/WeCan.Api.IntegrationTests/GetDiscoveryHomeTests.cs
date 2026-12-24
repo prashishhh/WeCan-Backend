@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json.Nodes;
 using WeCan.Domain.Features.Discovery;
 using Xunit;
 using static WeCan.Api.IntegrationTests.ConnectionsApi;
@@ -16,9 +15,6 @@ public sealed class GetDiscoveryHomeTests
 
     private static readonly string[] Lists =
         ["people", "activities", "events", "communities", "places", "opportunities"];
-
-    private static Guid[] Ids(JsonObject home, string list, string id) =>
-        [.. home[list]!.AsArray().Select(card => card![id]!.GetValue<Guid>())];
 
     [Fact]
     public async Task SuccessAsync()
@@ -91,7 +87,8 @@ public sealed class GetDiscoveryHomeTests
         Assert.Null(home["people"]);
         Assert.Null(home["nowSession"]);
         Assert.Equal(6, home["opportunities"]!.AsArray().Count);
-        Assert.Equal("Listing 6", home["opportunities"]![0]!["title"]!.GetValue<string>());
+        Assert.Equal((await OpportunitiesApi.SeenAsync(newcomer.Client))[..6],
+            Ids(home, "opportunities", "opportunityId"));
     }
 
     [Fact]

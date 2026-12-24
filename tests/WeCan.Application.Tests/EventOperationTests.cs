@@ -190,9 +190,9 @@ public sealed class EventOperationTests
         var gate = new FeatureGate(Caller, rules);
         var browse = new BrowseEventsHandler(gate, records, Clock);
         Assert.IsType<Refusal.Invalid>(ReasonOf(await browse.HandleAsync(
-            new BrowseEventsCommand(null, "Pokhara", null, null, null, null, null, null), default)));
+            new BrowseEventsCommand(null, "Pokhara", null, null, null, null, null, null, null), default)));
         Assert.IsType<Refusal.Invalid>(ReasonOf(await browse.HandleAsync(
-            new BrowseEventsCommand(null, null, null, null, null, null, null, 0), default)));
+            new BrowseEventsCommand(null, null, null, null, null, null, null, null, 0), default)));
         Assert.IsType<Refusal.Invalid>(ReasonOf(
             await new ListEventRegistrationsHandler(gate, records).HandleAsync(Record, "x", null, default)));
         Assert.IsType<Refusal.Invalid>(ReasonOf(
@@ -224,7 +224,7 @@ public sealed class EventOperationTests
         [
             publish,
             await new BrowseEventsHandler(gate, records, Clock)
-                .HandleAsync(new BrowseEventsCommand(null, null, null, null, null, null, null, null), default),
+                .HandleAsync(new BrowseEventsCommand(null, null, null, null, null, null, null, null, null), default),
             await new CreateEventHandler(gate, check, records, Clock).HandleAsync(Valid, default),
             await new GetEventHandler(gate, records, Clock).HandleAsync(Record, default),
             await new UpdateEventHandler(gate, check, records, Clock).HandleAsync(Record, Valid, default),

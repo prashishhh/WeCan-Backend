@@ -189,7 +189,7 @@ public sealed class OpportunityOperationTests
             await new ListOpportunityCategoriesHandler(gate, records).HandleAsync(default),
             await new ListSkillsHandler(gate, records).HandleAsync(default),
             await new BrowseOpportunitiesHandler(gate, records, Clock).HandleAsync(
-                new BrowseOpportunitiesCommand(null, null, null, null, null, null, null), default),
+                new BrowseOpportunitiesCommand(null, null, null, null, null, null, null, null), default),
             await new CreateOpportunityHandler(gate, Check(rules), records, Clock).HandleAsync(Valid, default),
             await new GetOpportunityHandler(gate, records, Clock).HandleAsync(Record, default),
             await new CloseOpportunityHandler(gate, records, Clock).HandleAsync(Record, default)

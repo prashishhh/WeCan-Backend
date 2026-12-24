@@ -179,9 +179,9 @@ public sealed class CommunityHandlerTests
         var browse = new BrowseCommunitiesHandler(gate, records);
         foreach (var wrong in new BrowseCommunitiesCommand[]
                  {
-                     new([.. Enumerable.Range(0, 11).Select(index => "a" + index)], null, null, null, null),
-                     new(null, "Pokhara", null, null, null), new(null, null, "planet", null, null),
-                     new(null, null, null, "x", null), new(null, null, null, null, 0)
+                     new([.. Enumerable.Range(0, 11).Select(index => "a" + index)], null, null, null, null, null),
+                     new(null, "Pokhara", null, null, null, null), new(null, null, "planet", null, null, null),
+                     new(null, null, null, null, "x", null), new(null, null, null, null, null, 0)
                  })
         {
             Assert.IsType<Refusal.Invalid>(ReasonOf(await browse.HandleAsync(wrong, default)));
@@ -209,7 +209,7 @@ public sealed class CommunityHandlerTests
         object?[] results =
         [
             await new BrowseCommunitiesHandler(gate, records)
-                .HandleAsync(new BrowseCommunitiesCommand(null, null, null, null, null), default),
+                .HandleAsync(new BrowseCommunitiesCommand(null, null, null, null, null, null), default),
             await new CreateCommunityHandler(gate, check, records, Clock).HandleAsync(Valid, default),
             await new GetCommunityHandler(gate, records).HandleAsync(Record, default),
             await new UpdateCommunityHandler(gate, check, records, Clock).HandleAsync(Record, Valid, default),

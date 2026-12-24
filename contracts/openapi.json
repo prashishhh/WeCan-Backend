@@ -11259,7 +11259,7 @@
           "Activities"
         ],
         "summary": "List coming public activities, the soonest first. Requires discovery:use.",
-        "description": "category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code. from and to narrow the start. community lists the activities of one community instead, with those for its members when the caller is one, and nothing when the caller may not see it. place lists the ones at one place, for its page, without those whose meeting place only members see. An activity that has started is left out; a full one stays, with going equal to capacity. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Activities is switched off.",
+        "description": "category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code. from and to narrow the start. community lists the activities of one community instead, with those for its members when the caller is one, and nothing when the caller may not see it. place lists the ones at one place, for its page, without those whose meeting place only members see. An activity that has started is left out; a full one stays, with going equal to capacity. q searches in English and Nepali, with 2 to 100 characters: each word of it starts a word of the title, description, category or area. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Activities is switched off.",
         "operationId": "BrowseActivities",
         "parameters": [
           {
@@ -11309,6 +11309,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -13367,7 +13374,7 @@
           "Communities"
         ],
         "summary": "List active communities that can be found, the newest first. Requires discovery:use.",
-        "description": "category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code, and scope local, regional or global. A private community is listed, an invite-only one never. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Returns 404 not_found while Communities is switched off.",
+        "description": "category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code, and scope local, regional or global. A private community is listed, an invite-only one never. q searches in English and Nepali, with 2 to 100 characters: each word of it starts a word of the name, description, category or area. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Returns 404 not_found while Communities is switched off.",
         "operationId": "BrowseCommunities",
         "parameters": [
           {
@@ -13389,6 +13396,13 @@
           },
           {
             "name": "scope",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
             "in": "query",
             "schema": {
               "type": "string"
@@ -16556,7 +16570,7 @@
           "Events"
         ],
         "summary": "List coming public events, the soonest first. Requires discovery:use.",
-        "description": "category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code. from and to narrow the start. community lists the events of one community instead, with those for its members when the caller is one, and nothing when the caller may not see it. place lists the ones at one place, for its page. An event that has started is left out; a full one stays, with registered equal to capacity. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Events is switched off.",
+        "description": "category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code. from and to narrow the start. community lists the events of one community instead, with those for its members when the caller is one, and nothing when the caller may not see it. place lists the ones at one place, for its page. An event that has started is left out; a full one stays, with registered equal to capacity. q searches in English and Nepali, with 2 to 100 characters: each word of it starts a word of the title, description, venue, category or area. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Events is switched off.",
         "operationId": "BrowseEvents",
         "parameters": [
           {
@@ -16606,6 +16620,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -18038,7 +18059,7 @@
           "Places"
         ],
         "summary": "List places by name. Requires discovery:use.",
-        "description": "category can be repeated, up to 10 codes from GET /places/categories. area takes one area code; without it, places of all of Nepal follow each other by name. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. Show credit beside the list. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Places is switched off.",
+        "description": "category can be repeated, up to 10 codes from GET /places/categories. area takes one area code; without it, places of all of Nepal follow each other by name. q searches in English and Nepali, with 2 to 100 characters: each word of it starts a word of the name, address, category or area. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. Show credit beside the list. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Places is switched off.",
         "operationId": "BrowsePlaces",
         "parameters": [
           {
@@ -18053,6 +18074,13 @@
           },
           {
             "name": "area",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
             "in": "query",
             "schema": {
               "type": "string"
@@ -19237,7 +19265,7 @@
           "Opportunities"
         ],
         "summary": "List open opportunities, the newest first. Requires discovery:use.",
-        "description": "category and skill can be repeated, up to 10 codes each from GET /opportunities/categories and GET /opportunities/skills; a listing that looks for one of the skills matches. workArrangement in_person or remote also finds listings that allow both; both finds only those. area takes one area code. community lists those of one community, and nothing when the caller may not see it. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Opportunities is switched off.",
+        "description": "category and skill can be repeated, up to 10 codes each from GET /opportunities/categories and GET /opportunities/skills; a listing that looks for one of the skills matches. workArrangement in_person or remote also finds listings that allow both; both finds only those. area takes one area code. community lists those of one community, and nothing when the caller may not see it. q searches in English and Nepali, with 2 to 100 characters: each word of it starts a word of the title, description, category or area. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Opportunities is switched off.",
         "operationId": "BrowseOpportunities",
         "parameters": [
           {
@@ -19280,6 +19308,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -21330,6 +21365,112 @@
               "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/discovery/search": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Search activities, events, communities, places and opportunities. Requires discovery:use.",
+        "description": "q: what to look for, in English or Nepali, with 2 to 100 characters. Each word of it has to start a word of the title or name, the description, the category or the area. area takes one area code; without it, all of Nepal is searched. Returns up to 6 cards of each list, the first ones that list gives for the same q. A list is null while its feature is switched off and empty when nothing fits. People are never found. A wrong value returns 400 invalid_input.",
+        "operationId": "SearchDiscovery",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverySearchResponse"
                 }
               }
             }
@@ -27877,6 +28018,63 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "DiscoverySearchResponse": {
+        "required": [
+          "activities",
+          "events",
+          "communities",
+          "places",
+          "opportunities"
+        ],
+        "type": "object",
+        "properties": {
+          "activities": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ActivityCardResponse"
+            }
+          },
+          "events": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EventCardResponse"
+            }
+          },
+          "communities": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CommunityCardResponse"
+            }
+          },
+          "places": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PlaceCardResponse"
+            }
+          },
+          "opportunities": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OpportunityCardResponse"
+            }
           }
         }
       }
