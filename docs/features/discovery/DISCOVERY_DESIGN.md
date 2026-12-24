@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7), [WE CAN NOW](NOW.md) (D8), [Activities](ACTIVITIES.md) (D9), [Communities](COMMUNITIES.md) (D11), [Events](EVENTS.md) (D12), [Places](PLACES.md) (D13), [Opportunities](OPPORTUNITIES.md) (D14), [phone alerts](PHONE_ALERTS.md) (D15, part 1) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7), [WE CAN NOW](NOW.md) (D8), [Activities](ACTIVITIES.md) (D9), [Communities](COMMUNITIES.md) (D11), [Events](EVENTS.md) (D12), [Places](PLACES.md) (D13), [Opportunities](OPPORTUNITIES.md) (D14), [phone alerts](PHONE_ALERTS.md) and the [first screen with My Discovery](DISCOVERY_HOME.md) (D15, parts 1 and 2) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -82,7 +82,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | [Communities](COMMUNITIES.md#operations) | `GET` and `POST /communities` · `GET` and `PUT /communities/{communityId}` · `POST /communities/{communityId}/publish`, `/join`, `/leave`, `/transfer`, `/close`, `/invitations` · `GET /communities/{communityId}/members` · `POST /communities/{communityId}/members/{userId}/accept`, `/decline`, `/remove` · `PUT /communities/{communityId}/members/{userId}/role` · `GET` and `POST /communities/{communityId}/posts` · `PUT /communities/{communityId}/read` · `GET` and `DELETE /communities/posts/{postId}` · `GET` and `POST /communities/posts/{postId}/replies` · `DELETE /communities/replies/{replyId}` |
 | [Places](PLACES.md#operations) | `GET /places` · `GET /places/categories` · `GET /places/{placeId}`. Its plans are `GET /activities?place=` and `GET /events?place=`. |
 | [Opportunities](OPPORTUNITIES.md#operations) | `GET` and `POST /opportunities` · `GET /opportunities/categories`, `/skills` · `GET` and `PUT /opportunities/{opportunityId}` · `POST /opportunities/{opportunityId}/publish`, `/close` · `GET` and `POST /opportunities/{opportunityId}/applications` · `POST /opportunities/{opportunityId}/applications/{applicationId}/accept`, `/decline`, `/withdraw` |
-| Shared | `GET /discovery/home` · `GET /discovery/search` · `GET /discovery/features` · `GET /discovery/mine` · `GET /saved` · `PUT` and `DELETE /saved/{type}/{id}` |
+| [Shared](DISCOVERY_HOME.md#operations) | `GET /discovery/home` · `GET /discovery/search` · `GET /discovery/features` · `GET /discovery/mine` · `GET /saved` · `PUT` and `DELETE /saved/{type}/{id}` |
 | Staff | [Sign-in and the team](STAFF_ACCOUNTS.md#operations), [waiting list, reports, accounts and banned words](REPORT_REVIEW.md#operations), [photos](PHOTOS.md#operations), [new communities, first events, listings and communities without an owner](COMMUNITIES.md#the-check-by-staff). [Place entries](PLACES.md#the-work-of-the-team). |
 
 **Lists.** The answer is `{"items": [], "nextCursor": null}`. The page size is 20 by default *(suggested)* and 50 at most *(guide)*. The cursor is opaque and the order has a tiebreaker.
@@ -234,7 +234,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | D12 | [Events](EVENTS.md), with community events, and [cover images](PHOTOS.md#covers) | 1B-02 | D10, D11 | T8 |
 | D13 | [Places](PLACES.md), linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |
 | D14 | [Opportunities](OPPORTUNITIES.md) | 1C-01 | D4, D6, D10 | T11 |
-| D15 | Home, shared search and My Discovery across all seven, and [phone alerts](PHONE_ALERTS.md) with their settings (C24) | 1A-04, 1B-04 | D7 to D14 | T1 |
+| D15 | [Home and My Discovery](DISCOVERY_HOME.md) across all seven, shared search, and [phone alerts](PHONE_ALERTS.md) with their settings (C24) | 1A-04, 1B-04 | D7 to D14 | T1 |
 | D16 | Launch checks: load, privacy, deletion, security review, all switches on | 1C-02 | D15, the finished admin dashboard | T15 |
 
 **What could run side by side, if time gets short:** D5 and D10 after D2. D6 after D10, next to D3 and D4. D14 after D4 and D10.

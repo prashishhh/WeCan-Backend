@@ -284,7 +284,7 @@ internal sealed class PostgresCommunities(
             LEFT JOIN LATERAL (
                 SELECT c.id FROM wecan.communities c
                 WHERE c.state = 3 AND c.visibility < 3
-                  AND (@area::text IS NULL OR c.area_code = @area)
+                  AND (@area::text IS NULL OR c.area_code = @area OR (@everywhere AND c.area_code IS NULL))
                   AND (@scope::smallint IS NULL OR c.scope = @scope)
                   AND (cardinality(@categories) = 0 OR c.category_code = ANY(@categories))
                   AND (@at::timestamptz IS NULL OR (c.opened_at, c.id) < (@at, @after))
@@ -299,6 +299,7 @@ internal sealed class PostgresCommunities(
             """);
         command.Add("user", NpgsqlDbType.Uuid, userId);
         command.Add("area", NpgsqlDbType.Text, (object?)filter.AreaCode ?? DBNull.Value);
+        command.Add("everywhere", NpgsqlDbType.Boolean, filter.OrWithoutArea);
         command.Add("scope", NpgsqlDbType.Smallint, filter.Scope is { } scope ? (short)scope : DBNull.Value);
         command.Add("categories", NpgsqlDbType.Array | NpgsqlDbType.Text, filter.Categories.ToArray());
         command.Add("at", NpgsqlDbType.TimestampTz, (object?)page.After?.At ?? DBNull.Value);

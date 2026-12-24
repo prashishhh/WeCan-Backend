@@ -17,6 +17,12 @@ public sealed record CommunityFilter
     /// <summary>Communities of this city or municipality.</summary>
     public string? AreaCode { get; private init; }
 
+    /// <summary>
+    /// Whether communities without an area count as well, because they are not tied to one. It matters only with
+    /// <see cref="AreaCode"/>.
+    /// </summary>
+    public bool OrWithoutArea { get; init; }
+
     /// <summary>Communities of this scope.</summary>
     public CommunityScope? Scope { get; private init; }
 

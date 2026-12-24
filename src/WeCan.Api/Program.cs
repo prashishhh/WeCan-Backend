@@ -85,7 +85,9 @@ using WeCan.Application.Features.Connections.ListConnections;
 using WeCan.Application.Features.Connections.RemoveConnection;
 using WeCan.Application.Features.Connections.SendConnectionRequest;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
+using WeCan.Application.Features.Discovery.GetDiscoveryHome;
 using WeCan.Application.Features.Discovery.ListDiscoveryFeatures;
+using WeCan.Application.Features.Discovery.ListOwnItems;
 using WeCan.Application.Features.Discovery.ListSavedItems;
 using WeCan.Application.Features.Discovery.RemoveSavedItem;
 using WeCan.Application.Features.Discovery.SaveItem;
@@ -462,6 +464,9 @@ if (tokenServer)
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanDiscovery."));
     builder.Services.AddScoped<ListDiscoveryFeaturesHandler>();
     builder.Services.AddScoped<ListSavedItemsHandler>();
+    builder.Services.AddScoped<ListOwnItemsHandler>();
+    builder.Services.AddScoped<HomeSections>();
+    builder.Services.AddScoped<GetDiscoveryHomeHandler>();
     builder.Services.AddScoped<SaveItemHandler>();
     builder.Services.AddScoped<RemoveSavedItemHandler>();
     // Connection requests, and the notifications that every feature leaves events for, run on a role each.

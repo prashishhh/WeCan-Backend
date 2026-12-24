@@ -19,6 +19,7 @@ using WeCan.Application.Features.Communities.Members;
 using WeCan.Application.Features.Communities.Posts;
 using WeCan.Application.Features.Connections.Connections;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
+using WeCan.Application.Features.Discovery.OwnItems;
 using WeCan.Application.Features.Discovery.SavedItems;
 using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Application.Features.Events.Events;
@@ -579,6 +580,7 @@ public static class DependencyInjection
         services.AddKeyedSingleton(ActivitiesDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryCleanup, ActivityCleanup>();
         services.AddScoped<ISavableItems, SavableActivities>();
+        services.AddScoped<IOwnItems, PostgresOwnActivities>();
         services.AddScoped<IPlanTimes, PostgresActivities>();
         services.AddScoped<IActivityMembers, PostgresActivityMembers>();
         return services.AddScoped<IActivities, PostgresActivities>();
@@ -596,6 +598,7 @@ public static class DependencyInjection
         services.AddKeyedSingleton(CommunitiesDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryCleanup, CommunityCleanup>();
         services.AddScoped<ISavableItems, SavableCommunities>();
+        services.AddScoped<IOwnItems, PostgresOwnCommunities>();
         services.AddScoped<ICommunityMembers, PostgresCommunityMembers>();
         services.AddScoped<ICommunityPosts, PostgresCommunityPosts>();
         services.AddScoped<IDiscoveryCleanup, CommunityPostCleanup>();
@@ -614,6 +617,7 @@ public static class DependencyInjection
         services.AddKeyedSingleton(EventsDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryCleanup, EventCleanup>();
         services.AddScoped<ISavableItems, SavableEvents>();
+        services.AddScoped<IOwnItems, PostgresOwnEvents>();
         services.AddScoped<IPlanTimes, PostgresEvents>();
         services.AddScoped<IEventRegistrations, PostgresEventRegistrations>();
         services.AddScoped<IEventUpdates, PostgresEventUpdates>();
@@ -632,6 +636,8 @@ public static class DependencyInjection
         services.AddKeyedSingleton(OpportunitiesDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryCleanup, OpportunityCleanup>();
         services.AddScoped<ISavableItems, SavableOpportunities>();
+        services.AddScoped<IOwnItems, PostgresOwnOpportunities>();
+        services.AddScoped<IOwnItems, PostgresOwnApplications>();
         services.AddScoped<IPlanTimes, PostgresOpportunities>();
         services.AddScoped<IOpportunityApplications, PostgresOpportunityApplications>();
         return services.AddScoped<IOpportunities, PostgresOpportunities>();
