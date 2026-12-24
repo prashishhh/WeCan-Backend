@@ -29,8 +29,8 @@ public sealed class ApiPolicyTests
     private static readonly string[] ReviewedAnonymousOperations =
     [
         "AcceptStaffInvitation", "CompleteAppleSignIn", "CompleteGoogleSignIn", "CompletePasswordReset",
-        "GetSignInPage", "OpenStaffInvitation", "ReceiveAppleNotification", "RedeemRegistrationHandoff",
-        "ResendRegistrationOtp", "SignIn", "SignInStaff", "StartPasswordReset", "StartRegistration",
+        "GetSignInPage", "OpenStaffInvitation", "OpenStoredPhoto", "ReceiveAppleNotification",
+        "RedeemRegistrationHandoff", "ResendRegistrationOtp", "SignIn", "SignInStaff", "StartPasswordReset", "StartRegistration",
         "VerifyPasswordResetOtp", "VerifyRegistrationOtp"
     ];
 

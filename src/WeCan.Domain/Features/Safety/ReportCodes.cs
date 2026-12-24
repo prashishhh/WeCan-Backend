@@ -21,6 +21,7 @@ public static class ReportCodes
         "profile" => ReportTarget.Profile,
         "connection_request" => ReportTarget.ConnectionRequest,
         "message" => ReportTarget.Message,
+        "photo" => ReportTarget.Photo,
         _ => null
     };
 
@@ -42,6 +43,7 @@ public static class ReportCodes
         ReportTarget.Profile => "profile",
         ReportTarget.ConnectionRequest => "connection_request",
         ReportTarget.Message => "message",
+        ReportTarget.Photo => "photo",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown report target.")
     };
 }

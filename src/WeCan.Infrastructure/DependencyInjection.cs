@@ -1,3 +1,5 @@
+using Amazon.Runtime;
+using Amazon.S3;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -8,16 +10,24 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
+using WeCan.Application.Features.Media.Images;
+using WeCan.Application.Features.Media.ProfilePhotos;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Features.Moderation.Accounts;
 using WeCan.Application.Features.Moderation.ActionRecord;
 using WeCan.Application.Features.Moderation.BannedWords;
 using WeCan.Application.Features.Moderation.Notices;
+using WeCan.Application.Features.Moderation.Photos;
 using WeCan.Application.Features.Moderation.ReportCases;
 using WeCan.Application.Features.Moderation.WaitingList;
+using WeCan.Infrastructure.Features.Media.Images;
+using WeCan.Infrastructure.Features.Media.ProfilePhotos;
+using WeCan.Infrastructure.Features.Media.Storage;
 using WeCan.Infrastructure.Features.Moderation.Accounts;
 using WeCan.Infrastructure.Features.Moderation.ActionRecord;
 using WeCan.Infrastructure.Features.Moderation.BannedWords;
 using WeCan.Infrastructure.Features.Moderation.Notices;
+using WeCan.Infrastructure.Features.Moderation.Photos;
 using WeCan.Infrastructure.Features.Moderation.ReportCases;
 using WeCan.Infrastructure.Features.Moderation.WaitingList;
 using WeCan.Application.Failures;
@@ -132,6 +142,7 @@ public static class DependencyInjection
     internal const string ChatDatabase = "chat";
     internal const string StaffDatabase = "staff";
     internal const string ModerationDatabase = "moderation";
+    internal const string PhotoDatabase = "photos";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -437,7 +448,6 @@ public static class DependencyInjection
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(DiscoveryProfileDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryProfiles, PostgresDiscoveryProfiles>();
-        services.AddSingleton<IApprovedPhotos, NoApprovedPhotos>();
         return services.AddScoped<IChoiceLists, PostgresChoiceLists>();
     }
 
@@ -544,6 +554,57 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers a person's own photos with their own database role, the image library that stores them anew, and the
+    /// storage of their files.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the photos database role.</param>
+    /// <param name="r2">
+    /// The settings AccountId, Bucket, AccessKeyId and SecretAccessKey of Cloudflare R2, all or none.
+    /// </param>
+    /// <param name="folder">A folder that takes the place of Cloudflare during development, or null.</param>
+    /// <param name="origin">The address of this API, which the links to a folder start with.</param>
+    public static IServiceCollection AddProfilePhotos(this IServiceCollection services, string connectionString,
+        IConfiguration r2, string? folder, string? origin)
+    {
+        ArgumentNullException.ThrowIfNull(r2);
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(PhotoDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IProfilePhotos, PostgresProfilePhotos>();
+        services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();
+        if (R2Options.Create(r2["AccountId"], r2["Bucket"], r2["AccessKeyId"], r2["SecretAccessKey"]) is { } bucket)
+        {
+            if (!string.IsNullOrWhiteSpace(folder))
+            {
+                throw new InvalidOperationException("Configure either R2 or PhotoStorage:Folder, not both.");
+            }
+
+            services.AddSingleton(bucket);
+            services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(
+                new BasicAWSCredentials(bucket.AccessKeyId, bucket.SecretAccessKey),
+                R2PhotoStorage.Configuration(bucket)));
+            services.AddSingleton<IPhotoStorage, R2PhotoStorage>();
+            return services.AddSingleton<IStoredPhotoFiles, NoPhotoStorage>();
+        }
+
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            services.AddSingleton<IPhotoStorage, NoPhotoStorage>();
+            return services.AddSingleton<IStoredPhotoFiles, NoPhotoStorage>();
+        }
+
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var address))
+        {
+            throw new InvalidOperationException("PhotoStorage:Folder needs TokenServer:Issuer for its addresses.");
+        }
+
+        services.AddSingleton(provider => new FolderPhotoStorage(Path.GetFullPath(folder), address,
+            provider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IPhotoStorage>(provider => provider.GetRequiredService<FolderPhotoStorage>());
+        return services.AddSingleton<IStoredPhotoFiles>(provider => provider.GetRequiredService<FolderPhotoStorage>());
+    }
+
+    /// <summary>
     /// Registers the work of staff with its own database role, which reads reported copies and never a chat. Requires
     /// <see cref="AddRegistration"/>, <see cref="AddNotifications"/> and the token server.
     /// </summary>
@@ -555,6 +616,7 @@ public static class DependencyInjection
         services.AddKeyedSingleton(ModerationDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IWaitingList, PostgresWaitingList>();
         services.AddScoped<IReportCases, PostgresReportCases>();
+        services.AddScoped<IPhotoChecks, PostgresPhotoChecks>();
         services.AddScoped<IAccountReviews, PostgresAccountReviews>();
         services.AddScoped<IAccountRestrictions, PostgresAccountRestrictions>();
         services.AddScoped<IStaffActionRecord, PostgresStaffActionRecord>();

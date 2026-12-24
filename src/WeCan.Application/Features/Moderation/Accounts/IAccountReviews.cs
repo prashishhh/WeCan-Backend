@@ -1,4 +1,6 @@
 using WeCan.Application.Features.Moderation.ReportCases;
+using WeCan.Application.Features.Moderation.Photos;
+using WeCan.Domain.Features.Media;
 using WeCan.Domain.Features.Moderation;
 using WeCan.Domain.Features.Safety;
 using WeCan.Domain.Features.Staff;
@@ -40,10 +42,12 @@ public abstract record AccountReviewOutcome
 /// <param name="Bio">Their bio, or null.</param>
 /// <param name="IsVisible">Whether they show their profile to others.</param>
 /// <param name="Restriction">The suspension or ban in force, or null.</param>
+/// <param name="Photos">Their photos that wait or are approved, in order.</param>
 /// <param name="Cases">The newest cases about them.</param>
 /// <param name="Actions">The newest decisions about them.</param>
 public sealed record AccountReview(ReviewedPerson Person, string? Bio, bool IsVisible,
-    AccountRestriction? Restriction, IReadOnlyList<PastCase> Cases, IReadOnlyList<PastAction> Actions);
+    AccountRestriction? Restriction, IReadOnlyList<StoredPhoto> Photos, IReadOnlyList<PastCase> Cases,
+    IReadOnlyList<PastAction> Actions);
 
 /// <summary>A suspension or ban.</summary>
 /// <param name="Kind">Which of the two.</param>
@@ -74,15 +78,19 @@ public sealed record PastCase(Guid Id, ReportTarget Target, DateTimeOffset Opene
 /// <param name="Kind">What was done.</param>
 /// <param name="StaffName">Who did it.</param>
 /// <param name="Rule">The broken rule, or null.</param>
-/// <param name="Reason">Why, for the team only.</param>
+/// <param name="Refusal">Why a photo was refused, or null.</param>
+/// <param name="Reason">Why, for the team only. Checking a photo has none.</param>
 /// <param name="EndsAt">Until when a suspension was set.</param>
 /// <param name="At">When.</param>
-public sealed record PastAction(StaffActionKind Kind, string StaffName, ReportReason? Rule, string Reason,
-    DateTimeOffset? EndsAt, DateTimeOffset At)
+public sealed record PastAction(StaffActionKind Kind, string StaffName, ReportReason? Rule, PhotoRefusal? Refusal,
+    string? Reason, DateTimeOffset? EndsAt, DateTimeOffset At)
 {
     /// <summary>The stable code of the action.</summary>
     public string KindCode => StaffRules.Code(Kind);
 
     /// <summary>The stable code of the rule, or null.</summary>
     public string? RuleCode => Rule is { } rule ? ReportCodes.Code(rule) : null;
+
+    /// <summary>The stable code of the refusal, or null.</summary>
+    public string? RefusalCode => Refusal is { } refusal ? PhotoRules.Code(refusal) : null;
 }

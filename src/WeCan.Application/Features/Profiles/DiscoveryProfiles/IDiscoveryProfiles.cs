@@ -25,7 +25,7 @@ public interface IDiscoveryProfiles
     /// Shows a complete profile to others and records the acceptance of the discovery document the person was shown.
     /// Repeating it for the same document changes and records nothing.
     /// </summary>
-    Task<VisibilityChange> ShowAsync(Guid userId, Guid consentDocumentId, bool hasApprovedPhoto, DateTimeOffset now,
+    Task<VisibilityChange> ShowAsync(Guid userId, Guid consentDocumentId, DateTimeOffset now,
         CancellationToken cancellationToken);
 
     /// <summary>
@@ -52,10 +52,11 @@ public sealed record DiscoveryProfileAnswers(IReadOnlyList<Intent> Intents, IRea
 /// <param name="Languages">Codes of the chosen languages.</param>
 /// <param name="ShowAge">Whether others may see the person's age in years.</param>
 /// <param name="IsVisible">Whether the person turned visibility on.</param>
+/// <param name="HasMainPhoto">Whether staff approved a photo that shows the person's face (decisions C6 and C38).</param>
 /// <param name="ConsentDocument">The document to accept before appearing, or null while none is published.</param>
 public sealed record DiscoveryProfileState(IReadOnlyList<Intent> Intents, IReadOnlyList<string> Interests,
     AreaChoice? Area, string? Bio, IReadOnlyList<string> Languages, bool ShowAge, bool IsVisible,
-    DiscoveryConsentDocument? ConsentDocument);
+    bool HasMainPhoto, DiscoveryConsentDocument? ConsentDocument);
 
 /// <summary>The published document that explains what appearing in Discovery shows to others.</summary>
 public sealed record DiscoveryConsentDocument(Guid Id, string Version, Uri Url);

@@ -1,4 +1,5 @@
 using WeCan.Application.Paging;
+using WeCan.Domain.Features.Media;
 using WeCan.Domain.Features.Safety;
 using WeCan.Domain.Features.Staff;
 
@@ -28,15 +29,20 @@ public interface IStaffActionRecord
 /// <param name="Rule">The broken rule.</param>
 /// <param name="EndsAt">Until when a suspension was set.</param>
 /// <param name="Word">The banned word it added or removed.</param>
+/// <param name="PhotoId">The photo it was about.</param>
+/// <param name="Refusal">Why the photo was refused.</param>
 /// <param name="Reason">Why.</param>
 /// <param name="At">When.</param>
 public sealed record RecordedAction(Guid Id, StaffActionKind Kind, Guid? StaffId, string? StaffName,
     string? SubjectStaffName, Guid? SubjectUserId, string? SubjectUsername, Guid? CaseId, ReportReason? Rule,
-    DateTimeOffset? EndsAt, string? Word, string? Reason, DateTimeOffset At)
+    DateTimeOffset? EndsAt, string? Word, Guid? PhotoId, PhotoRefusal? Refusal, string? Reason, DateTimeOffset At)
 {
     /// <summary>The stable code of the action.</summary>
     public string KindCode => StaffRules.Code(Kind);
 
     /// <summary>The stable code of the rule, or null.</summary>
     public string? RuleCode => Rule is { } rule ? ReportCodes.Code(rule) : null;
+
+    /// <summary>The stable code of the refusal, or null.</summary>
+    public string? RefusalCode => Refusal is { } refusal ? PhotoRules.Code(refusal) : null;
 }

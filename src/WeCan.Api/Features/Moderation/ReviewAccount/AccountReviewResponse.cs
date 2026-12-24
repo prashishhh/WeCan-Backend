@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Moderation.Accounts;
+using WeCan.Application.Features.Moderation.Photos;
 
 namespace WeCan.Api.Features.Moderation.ReviewAccount;
 
@@ -7,23 +8,25 @@ namespace WeCan.Api.Features.Moderation.ReviewAccount;
 /// <param name="Bio">Their bio, or null.</param>
 /// <param name="Visible">Whether they show their Discovery profile.</param>
 /// <param name="Restriction">The suspension or ban in force, or null.</param>
+/// <param name="Photos">Their photos that wait for a check or are approved, in order.</param>
 /// <param name="Cases">The newest 50 report cases about them.</param>
 /// <param name="Actions">The newest 50 decisions about them.</param>
 public sealed record AccountReviewResponse(ReviewedPersonResponse Person, string? Bio, bool Visible,
-    AccountRestrictionResponse? Restriction, IReadOnlyList<PastCaseResponse> Cases,
+    AccountRestrictionResponse? Restriction, IReadOnlyList<ReviewedPhotoResponse> Photos, IReadOnlyList<PastCaseResponse> Cases,
     IReadOnlyList<PastActionResponse> Actions)
 {
     /// <summary>Maps the application's account to the contract.</summary>
-    internal static AccountReviewResponse From(AccountReview account) => new(
+    internal static AccountReviewResponse From(AccountReview account, IReadOnlyList<ReviewedPhoto> photos) => new(
         ReviewedPersonResponse.From(account.Person), account.Bio, account.IsVisible,
         account.Restriction is { } restriction
             ? new AccountRestrictionResponse(restriction.KindCode, restriction.RuleCode, restriction.StartedAt,
                 restriction.EndsAt)
             : null,
+        [.. photos.Select(ReviewedPhotoResponse.From)],
         [.. account.Cases.Select(past => new PastCaseResponse(past.Id, past.TargetCode, past.OpenedAt,
             past.OutcomeCode))],
         [.. account.Actions.Select(past => new PastActionResponse(past.KindCode, past.StaffName, past.RuleCode,
-            past.Reason, past.EndsAt, past.At))]);
+            past.RefusalCode, past.Reason, past.EndsAt, past.At))]);
 }
 
 /// <summary>A suspension or ban.</summary>
@@ -42,11 +45,12 @@ public sealed record AccountRestrictionResponse(string Type, string Rule, DateTi
 public sealed record PastCaseResponse(Guid CaseId, string TargetType, DateTimeOffset OpenedAt, string? Outcome);
 
 /// <summary>A decision in the history of a person.</summary>
-/// <param name="Action">report_dismissed, content_removed, account_warned, account_suspended, account_banned or restriction_lifted.</param>
+/// <param name="Action">report_dismissed, content_removed, account_warned, account_suspended, account_banned, restriction_lifted, photo_approved, photo_refused or photo_removed.</param>
 /// <param name="StaffName">Who decided.</param>
 /// <param name="Rule">The broken rule, or null.</param>
-/// <param name="Reason">Why, for the team.</param>
+/// <param name="Refusal">Why a photo was refused: not_yourself, unclear, objectionable or contact_details, or null.</param>
+/// <param name="Reason">Why, for the team. Null for the check of a photo.</param>
 /// <param name="EndsAt">Until when a suspension was set, in UTC.</param>
 /// <param name="CreatedAt">When, in UTC.</param>
-public sealed record PastActionResponse(string Action, string StaffName, string? Rule, string Reason,
+public sealed record PastActionResponse(string Action, string StaffName, string? Rule, string? Refusal, string? Reason,
     DateTimeOffset? EndsAt, DateTimeOffset CreatedAt);

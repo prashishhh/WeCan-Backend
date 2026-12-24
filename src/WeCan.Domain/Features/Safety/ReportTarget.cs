@@ -13,5 +13,8 @@ public enum ReportTarget
     ConnectionRequest = 2,
 
     /// <summary>A chat message, by another member of the chat.</summary>
-    Message = 3
+    Message = 3,
+
+    /// <summary>One approved photo of a profile.</summary>
+    Photo = 4
 }

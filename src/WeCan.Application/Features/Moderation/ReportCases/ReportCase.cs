@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Moderation.Photos;
 using WeCan.Domain.Features.Moderation;
 using WeCan.Domain.Features.Safety;
 using WeCan.Domain.Features.Users;
@@ -15,9 +16,10 @@ namespace WeCan.Application.Features.Moderation.ReportCases;
 /// <param name="Outcome">How it was decided, or null while it is open.</param>
 /// <param name="ReportCount">How many reports it has.</param>
 /// <param name="Reports">The newest reports.</param>
+/// <param name="Photos">The photos that the reports copied, while their files are kept.</param>
 public sealed record ReportCase(Guid Id, ReportTarget Target, Guid TargetId, ReviewedPerson Subject, bool IsUrgent,
     DateTimeOffset OpenedAt, DateTimeOffset? ClosedAt, ReportCaseOutcome? Outcome, int ReportCount,
-    IReadOnlyList<ReviewedReport> Reports)
+    IReadOnlyList<ReviewedReport> Reports, IReadOnlyList<StoredPhoto> Photos)
 {
     /// <summary>The stable code of the kind of record.</summary>
     public string TargetCode => ReportCodes.Code(Target);
@@ -65,5 +67,6 @@ public sealed record ReviewedReport(Guid Id, Guid ReporterId, string? ReporterUs
 /// <param name="Introduction">The introduction of a connection request.</param>
 /// <param name="Text">The text of a message.</param>
 /// <param name="SentAt">When the message was sent.</param>
+/// <param name="Photos">The photos of a profile that were shown, or the one that was reported.</param>
 public sealed record ReportedCopy(string? DisplayName, string? Username, string? Bio, string? Introduction,
-    string? Text, DateTimeOffset? SentAt);
+    string? Text, DateTimeOffset? SentAt, IReadOnlyList<Guid>? Photos);

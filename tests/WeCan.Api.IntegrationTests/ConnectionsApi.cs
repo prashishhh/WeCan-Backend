@@ -24,7 +24,7 @@ internal sealed class ConnectionsApi : IAsyncDisposable
     public ConnectionsApi(string scope = DiscoveryProfileApi.Scope, Action<IServiceCollection>? more = null)
     {
         this.scope = scope;
-        Api = DiscoveryProfileApi.WithApprovedPhotos(services =>
+        Api = new SignInApi(services: services =>
         {
             services.AddSingleton<IFeatureSwitches>(Switches);
             more?.Invoke(services);

@@ -40,7 +40,7 @@ They answer only yes or no. A role that may call them cannot read a block, a bir
 
 | Member | Rule | Refused with |
 | --- | --- | --- |
-| `targetType` | `profile`, or `connection_request` for its [introduction](CONNECTIONS.md#reporting-an-introduction). `message` for a [chat message](CHAT.md#reporting-a-message). Each feature adds its own type. | 400 `invalid_target` |
+| `targetType` | `profile`, or `connection_request` for its [introduction](CONNECTIONS.md#reporting-an-introduction). `message` for a [chat message](CHAT.md#reporting-a-message). `photo` for [one photo](PHOTOS.md#reports) of a profile. Each feature adds its own type. | 400 `invalid_target` |
 | `targetId` | The person's user identifier, not the caller's own, or the identifier of the request or message | 400 `invalid_target`, 404 `not_found` |
 | `reason` | `harassment`, `impersonation`, `scam`, `unsafe_activity`, `objectionable_content`. `incorrect_place_data` will fit places only. | 400 `invalid_reason` |
 | `note` | Optional, up to 500 characters. Not checked for banned words, because it may quote what was said. | 400 `invalid_note` |
@@ -88,7 +88,7 @@ Apple's [guideline 1.2](https://developer.apple.com/app-store/review/guidelines/
 
 | Asked for | Here |
 | --- | --- |
-| A method for filtering objectionable material from being posted | The banned word filter, and the staff check of photos in step D6 |
+| A method for filtering objectionable material from being posted | The banned word filter, and the [staff check of every photo](PHOTOS.md#the-check-by-staff) |
 | A way to report offensive content, with timely responses | `POST /api/v1/reports`, answered within 24 hours (C22) through the [waiting list](REPORT_REVIEW.md#the-waiting-list) |
 | The ability to block abusive users | `PUT /api/v1/blocks/{userId}` |
 | Published contact information | The app shows WeCan's support address. The owner provides it before launch. |

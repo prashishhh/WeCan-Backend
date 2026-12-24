@@ -1,6 +1,6 @@
 # WeCan Discovery requirements
 
-**Status — Approved by the owner on 2026-12-24. Built so far: the [Discovery profile](DISCOVERY_PROFILE.md), [Safety](SAFETY.md), [connections and notifications](CONNECTIONS.md), [chat](CHAT.md), [staff accounts](STAFF_ACCOUNTS.md), [report review](REPORT_REVIEW.md), and the [feature switches and saved items](SHARED_PARTS.md). Nobody can appear to others yet.** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
+**Status — Approved by the owner on 2026-12-24. Built so far: the [Discovery profile](DISCOVERY_PROFILE.md), [Safety](SAFETY.md), [connections and notifications](CONNECTIONS.md), [chat](CHAT.md), [staff accounts](STAFF_ACCOUNTS.md), [report review](REPORT_REVIEW.md), [photos](PHOTOS.md), and the [feature switches and saved items](SHARED_PARTS.md).** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
 
 Discovery is Module 2. It helps a person find other people and things to do together. Three pages describe it:
 
@@ -474,7 +474,7 @@ The owner chose a check by staff instead of a paid or outside check (C7). The ch
 | --- | --- | --- |
 | Flutter app screens for all seven features | Launch | Not started |
 | OpenStreetMap data for all of Nepal | Places | Chosen (C19). To do: test how complete it is in Nepal, which matters more now that Places is the only content on day one (C31), legal check of the licence, and choose how the data is downloaded. |
-| A Cloudflare account for image storage | Photos and covers | Chosen (C34). The account is needed before D6. |
+| A Cloudflare account for image storage | Photos and covers | Chosen (C34). The account is needed before launch; [how to set it up](PHOTOS.md#setting-up-cloudflare-r2). |
 | Push service and store accounts | Phone notifications, needed at launch (C24) | Waits for the app |
 | Official list of Nepal's areas with Nepali names and the centre of each | Area choice | To be sourced and checked |
 | Named people to review reports every day, weekends included (C22) | Launch | The owner's team (C32), one person at the start (C36). To be named before launch, with a manager. If that person is ill and nobody covers, the 24-hour rule is missed. |

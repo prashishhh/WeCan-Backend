@@ -2,7 +2,7 @@
 
 Step D1 lets a person set up the profile that Discovery will show to others: what they look for, their interests, city or municipality, bio and languages. It also gives them the switch to appear or stay hidden. It is the first step of [Phase 1](DISCOVERY_DESIGN.md#7-build-order) and follows sections 3, 4 and 19 of the [requirements](DISCOVERY_REQUIREMENTS.md), [decision 0003](../../decisions/0003-token-issuance.md) (note 16) for the new scope, and the coding standard's least-privilege roles.
 
-**Nobody can appear to others yet.** A profile needs a photo approved by staff (C6, C7), and photos arrive in step D6. Until then the switch answers 409 `profile_incomplete` with `photo`. No route shows one person's profile to another.
+A profile needs a [photo](PHOTOS.md) approved by staff that shows the person's own face (C6, C7, C38). Until then the switch answers 409 `profile_incomplete` with `photo`. No route shows one person's profile to another yet; People (step D7) does.
 
 ## Operations
 
@@ -105,7 +105,7 @@ Apple's [App Review Guidelines](https://developer.apple.com/app-store/review/gui
 
 | Guideline | Here |
 | --- | --- |
-| 1.2 User-generated content: filtering, reporting, blocking and a published contact | No profile can be shown before these exist: [blocking, reporting and the word filter](SAFETY.md) (D2) and the staff check of photos (D6) |
+| 1.2 User-generated content: filtering, reporting, blocking and a published contact | No profile can be shown before these exist: [blocking, reporting and the word filter](SAFETY.md) (D2) and the [staff check of photos](PHOTOS.md#the-check-by-staff) (D6) |
 | 5.1.1 Collect only what is needed, with consent that can be withdrawn | Languages and showing the age are optional. Appearing is a separate choice, and hiding withdraws it at once. |
 | 5.1.1(v) Account deletion in the app | The deletion removes this data as well |
 | 5.1.2 and 5.1.5 Location only where it is needed | The person picks an area by name. The backend never asks for GPS or stores a position. |
@@ -119,4 +119,3 @@ After pulling, run `bash tools/local-db.sh reset`: it applies migrations 020 and
 - The `discovery` document must be written, reviewed and published. Without it nobody can appear.
 - The owner reviews the interests, the languages and their Nepali names.
 - The app shows the data credit above.
-- The photo check is read before the profile is locked. Step D6 must read it inside the same transaction, so a photo removed at that moment cannot leave a profile visible.

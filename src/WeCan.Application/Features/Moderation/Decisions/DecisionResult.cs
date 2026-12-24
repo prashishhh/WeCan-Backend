@@ -29,6 +29,9 @@ public abstract record DecisionResult
     /// <summary>The account is neither suspended nor banned.</summary>
     public sealed record NotRestricted : DecisionResult;
 
+    /// <summary>The new photo would replace the only one that shows the person's face.</summary>
+    public sealed record MainPhotoNeedsFace : DecisionResult;
+
     /// <summary>The last code from the authenticator app is too old for this.</summary>
     public sealed record ConfirmationRequired : DecisionResult;
 
@@ -44,6 +47,7 @@ public abstract record DecisionResult
         DecisionOutcome.CaseChanged => new CaseChanged(),
         DecisionOutcome.AlreadyRestricted => new AlreadyRestricted(),
         DecisionOutcome.NotRestricted => new NotRestricted(),
+        DecisionOutcome.MainPhotoNeedsFace => new MainPhotoNeedsFace(),
         _ => throw new InvalidOperationException("Unexpected decision outcome.")
     };
 }

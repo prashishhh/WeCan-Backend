@@ -25,6 +25,9 @@ public abstract record DecisionOutcome
     /// <summary>The account is neither suspended nor banned.</summary>
     public sealed record NotRestricted : DecisionOutcome;
 
+    /// <summary>The new photo would replace the only one that shows the person's face.</summary>
+    public sealed record MainPhotoNeedsFace : DecisionOutcome;
+
     /// <summary>Only a manager with a recent code takes a ban back.</summary>
     public sealed record BanStays : DecisionOutcome;
 }

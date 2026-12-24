@@ -7,5 +7,8 @@ namespace WeCan.Domain.Features.Moderation;
 public enum QueueItemKind : short
 {
     /// <summary>The open reports about one record.</summary>
-    ReportCase = 1
+    ReportCase = 1,
+
+    /// <summary>A photo that waits for its check.</summary>
+    Photo = 2
 }

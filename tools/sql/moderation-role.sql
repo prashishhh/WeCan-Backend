@@ -39,3 +39,10 @@ GRANT SELECT (user_id, revoked_at, issued_at), UPDATE (revoked_at) ON wecan.pass
 GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events TO wecan_moderation;
 
 GRANT SELECT, INSERT, UPDATE (is_active) ON wecan.banned_words TO wecan_moderation;
+
+-- The check of photos (step D6). Removing one goes through a function, and nothing here deletes a file.
+GRANT SELECT, UPDATE (state, position, shows_face, refusal, replaces_id, decided_at, decided_by)
+    ON wecan.media_files TO wecan_moderation;
+GRANT EXECUTE ON FUNCTION wecan.lock_photos(uuid) TO wecan_moderation;
+GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_moderation;
+GRANT EXECUTE ON FUNCTION wecan.remove_photo(uuid, timestamptz) TO wecan_moderation;

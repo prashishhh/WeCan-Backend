@@ -91,3 +91,6 @@ GRANT SELECT (user_id, actor_id), DELETE ON wecan.notifications TO wecan_account
 GRANT SELECT (sender_id), UPDATE (sender_id, text, client_message_id) ON wecan.messages TO wecan_account_deletion;
 GRANT SELECT (conversation_id, user_id), DELETE ON wecan.conversation_members TO wecan_account_deletion;
 GRANT SELECT (id, low_id, high_id), DELETE ON wecan.conversations TO wecan_account_deletion;
+
+-- Photos are removed when a deletion completes, and a trigger has their files deleted (step D6).
+GRANT SELECT (owner_id), DELETE ON wecan.media_files TO wecan_account_deletion;

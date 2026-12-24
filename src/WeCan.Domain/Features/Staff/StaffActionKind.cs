@@ -40,5 +40,14 @@ public enum StaffActionKind : short
     BannedWordAdded = 12,
 
     /// <summary>A word was taken off the banned word list.</summary>
-    BannedWordRemoved = 13
+    BannedWordRemoved = 13,
+
+    /// <summary>A photo passed its check.</summary>
+    PhotoApproved = 14,
+
+    /// <summary>A photo did not pass its check.</summary>
+    PhotoRefused = 15,
+
+    /// <summary>A photo was removed after it had been approved.</summary>
+    PhotoRemoved = 16
 }

@@ -67,7 +67,7 @@ public sealed class ReviewedAccountsController(FindAccountHandler findAccountHan
     public async Task<IActionResult> ReviewAccountAsync(Guid userId, CancellationToken cancellationToken) =>
         await reviewAccountHandler.HandleAsync(userId, cancellationToken) switch
         {
-            ReviewAccountResult.Found found => Ok(AccountReviewResponse.From(found.Account)),
+            ReviewAccountResult.Found found => Ok(AccountReviewResponse.From(found.Account, found.Photos)),
             ReviewAccountResult.NotFound =>
                 DiscoveryProblems.Coded(this, StatusCodes.Status404NotFound, "not_found"),
             ReviewAccountResult.ConflictOfInterest => DecisionProblems.ConflictOfInterest(this),

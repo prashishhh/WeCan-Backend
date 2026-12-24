@@ -14,7 +14,7 @@ namespace WeCan.Application.Features.Profiles.SaveDiscoveryProfile;
 /// <para>Saving never makes a profile visible.</para>
 /// </remarks>
 public sealed class SaveDiscoveryProfileHandler(ICurrentCaller caller, IDiscoveryProfiles profiles,
-    IApprovedPhotos photos, IPublicTextFilter filter, TimeProvider clock)
+    IPublicTextFilter filter, TimeProvider clock)
 {
     /// <summary>Runs the operation for the current caller.</summary>
     public async Task<SaveDiscoveryProfileResult> HandleAsync(SaveDiscoveryProfileCommand command,
@@ -68,8 +68,7 @@ public sealed class SaveDiscoveryProfileHandler(ICurrentCaller caller, IDiscover
             command.ShowAge);
         return await profiles.SaveAsync(account.UserId, answers, clock.GetUtcNow(), cancellationToken) switch
         {
-            ProfileSave.Saved saved => new SaveDiscoveryProfileResult.Saved(DiscoveryProfileView.From(saved.Profile,
-                await photos.AnyAsync(account.UserId, cancellationToken))),
+            ProfileSave.Saved saved => new SaveDiscoveryProfileResult.Saved(DiscoveryProfileView.From(saved.Profile)),
             ProfileSave.UnknownChoice { Field: ChoiceField.Interests } =>
                 new SaveDiscoveryProfileResult.InvalidInterests(),
             ProfileSave.UnknownChoice { Field: ChoiceField.Area } => new SaveDiscoveryProfileResult.InvalidArea(),

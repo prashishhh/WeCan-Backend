@@ -1,10 +1,11 @@
+using WeCan.Application.Features.Moderation.Photos;
 using WeCan.Application.Features.Moderation.ReportCases;
 
 namespace WeCan.Api.Features.Moderation.GetReportCase;
 
 /// <summary>All reports about one record.</summary>
 /// <param name="CaseId">The case.</param>
-/// <param name="TargetType">The kind of record: profile, connection_request or message.</param>
+/// <param name="TargetType">The kind of record: profile, connection_request, message or photo.</param>
 /// <param name="TargetId">The record.</param>
 /// <param name="Person">The person responsible for it.</param>
 /// <param name="Urgent">Whether it comes first.</param>
@@ -14,21 +15,25 @@ namespace WeCan.Api.Features.Moderation.GetReportCase;
 /// <param name="Outcome">no_action, content_removed or account_action, or null while it is open.</param>
 /// <param name="ReportCount">How many reports it has. Sent back when the case is dismissed.</param>
 /// <param name="Reports">The newest 50 reports.</param>
+/// <param name="Photos">The photos named in the copies, also when the person took them away since.</param>
 public sealed record ReportCaseResponse(Guid CaseId, string TargetType, Guid TargetId, ReviewedPersonResponse Person,
     bool Urgent, DateTimeOffset OpenedAt, DateTimeOffset DueAt, DateTimeOffset? ClosedAt, string? Outcome,
-    int ReportCount, IReadOnlyList<ReviewedReportResponse> Reports)
+    int ReportCount, IReadOnlyList<ReviewedReportResponse> Reports,
+    IReadOnlyList<ReviewedPhotoResponse> Photos)
 {
     /// <summary>Maps the application's case to the contract.</summary>
-    internal static ReportCaseResponse From(ReportCase found) => new(found.Id, found.TargetCode, found.TargetId,
+    internal static ReportCaseResponse From(ReportCase found, IReadOnlyList<ReviewedPhoto> photos) => new(
+        found.Id, found.TargetCode, found.TargetId,
         ReviewedPersonResponse.From(found.Subject), found.IsUrgent, found.OpenedAt, found.DueAt, found.ClosedAt,
         found.OutcomeCode, found.ReportCount,
         [.. found.Reports.Select(report => new ReviewedReportResponse(report.Id, report.ReporterId,
             report.ReporterUsername, report.ReasonCode, report.Note,
             report.Copy is { } copy
                 ? new ReportedCopyResponse(copy.DisplayName, copy.Username, copy.Bio, copy.Introduction, copy.Text,
-                    copy.SentAt)
+                    copy.SentAt, copy.Photos ?? [])
                 : null,
-            report.At))]);
+            report.At))],
+        [.. photos.Select(ReviewedPhotoResponse.From)]);
 }
 
 /// <summary>One report.</summary>
@@ -49,5 +54,6 @@ public sealed record ReviewedReportResponse(Guid ReportId, Guid ReporterId, stri
 /// <param name="Introduction">The introduction of a connection request.</param>
 /// <param name="Text">The text of a message.</param>
 /// <param name="SentAt">When the message was sent, in UTC.</param>
+/// <param name="PhotoIds">The photos that were shown, or the one that was reported.</param>
 public sealed record ReportedCopyResponse(string? DisplayName, string? Username, string? Bio, string? Introduction,
-    string? Text, DateTimeOffset? SentAt);
+    string? Text, DateTimeOffset? SentAt, IReadOnlyList<Guid> PhotoIds);

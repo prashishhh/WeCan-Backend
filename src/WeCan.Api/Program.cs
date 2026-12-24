@@ -40,6 +40,7 @@ using WeCan.Application.Features.Connections.ListConnectionRequests;
 using WeCan.Application.Features.Connections.ListConnections;
 using WeCan.Application.Features.Connections.RemoveConnection;
 using WeCan.Application.Features.Connections.SendConnectionRequest;
+using WeCan.Application.Features.Discovery.CleanUpDiscovery;
 using WeCan.Application.Features.Discovery.ListDiscoveryFeatures;
 using WeCan.Application.Features.Discovery.ListSavedItems;
 using WeCan.Application.Features.Discovery.RemoveSavedItem;
@@ -65,6 +66,12 @@ using WeCan.Application.Features.Login.SignOutSession;
 using WeCan.Application.Features.Login.StartPasswordReset;
 using WeCan.Application.Features.Login.UnlinkSignInMethod;
 using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
+using WeCan.Application.Features.Media.AddProfilePhoto;
+using WeCan.Application.Features.Media.ListProfilePhotos;
+using WeCan.Application.Features.Media.OpenStoredPhoto;
+using WeCan.Application.Features.Media.OrderProfilePhotos;
+using WeCan.Application.Features.Media.ProfilePhotos;
+using WeCan.Application.Features.Media.RemoveProfilePhoto;
 using WeCan.Application.Features.Notifications.DispatchEvents;
 using WeCan.Application.Features.Notifications.ListNotifications;
 using WeCan.Application.Features.Notifications.MarkNotificationRead;
@@ -93,16 +100,20 @@ using WeCan.Application.Features.Safety.ListBlocks;
 using WeCan.Application.Features.Safety.ReportContent;
 using WeCan.Application.Features.Safety.UnblockUser;
 using WeCan.Application.Features.Moderation.AddBannedWord;
+using WeCan.Application.Features.Moderation.ApprovePhoto;
 using WeCan.Application.Features.Moderation.BanAccount;
 using WeCan.Application.Features.Moderation.DismissReportCase;
 using WeCan.Application.Features.Moderation.FindAccount;
 using WeCan.Application.Features.Moderation.GetAccountNotice;
+using WeCan.Application.Features.Moderation.GetPhotoCheck;
 using WeCan.Application.Features.Moderation.GetReportCase;
 using WeCan.Application.Features.Moderation.LiftAccountRestriction;
 using WeCan.Application.Features.Moderation.ListBannedWords;
 using WeCan.Application.Features.Moderation.ListReviewQueue;
 using WeCan.Application.Features.Moderation.ListStaffActions;
+using WeCan.Application.Features.Moderation.RefusePhoto;
 using WeCan.Application.Features.Moderation.RemoveBannedWord;
+using WeCan.Application.Features.Moderation.RemovePhoto;
 using WeCan.Application.Features.Moderation.RemoveReportedContent;
 using WeCan.Application.Features.Moderation.ReviewAccount;
 using WeCan.Application.Features.Moderation.SuspendAccount;
@@ -300,6 +311,26 @@ if (tokenServer)
     builder.Services.AddScoped<ListInterestsHandler>();
     builder.Services.AddScoped<ListLanguagesHandler>();
     builder.Services.AddScoped<SearchAreasHandler>();
+    // Photos live in a private Cloudflare bucket. A folder takes its place on a developer's computer only; without
+    // either, the app runs and answers that no photo can be added.
+    var photoFolder = builder.Configuration["PhotoStorage:Folder"];
+    if (!builder.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(photoFolder))
+    {
+        throw new InvalidOperationException("PhotoStorage:Folder is for development only. Configure R2 instead.");
+    }
+
+    builder.Services.AddProfilePhotos(
+        builder.Configuration.GetConnectionString("WeCanPhotos") is { Length: > 0 } photos
+            ? photos
+            : throw new InvalidOperationException("Configure ConnectionStrings:WeCanPhotos."),
+        builder.Configuration.GetSection("R2"), photoFolder, builder.Configuration["TokenServer:Issuer"]);
+    builder.Services.AddScoped<ProfilePhotoReader>();
+    builder.Services.AddScoped<ListProfilePhotosHandler>();
+    builder.Services.AddScoped<AddProfilePhotoHandler>();
+    builder.Services.AddScoped<OrderProfilePhotosHandler>();
+    builder.Services.AddScoped<RemoveProfilePhotoHandler>();
+    builder.Services.AddScoped<OpenStoredPhotoHandler>();
+    builder.Services.AddScoped<IDiscoveryCleanup, PhotoCleanup>();
     // Blocks, reports and the banned-word filter, which every Discovery feature uses.
     builder.Services.AddSafety(builder.Configuration.GetConnectionString("WeCanSafety") is { Length: > 0 } safety
         ? safety
@@ -374,6 +405,10 @@ if (tokenServer)
     builder.Services.AddScoped<GetReportCaseHandler>();
     builder.Services.AddScoped<DismissReportCaseHandler>();
     builder.Services.AddScoped<RemoveReportedContentHandler>();
+    builder.Services.AddScoped<GetPhotoCheckHandler>();
+    builder.Services.AddScoped<ApprovePhotoHandler>();
+    builder.Services.AddScoped<RefusePhotoHandler>();
+    builder.Services.AddScoped<RemovePhotoHandler>();
     builder.Services.AddScoped<FindAccountHandler>();
     builder.Services.AddScoped<ReviewAccountHandler>();
     builder.Services.AddScoped<WarnAccountHandler>();
@@ -441,6 +476,7 @@ builder.Services.AddRateLimiter(options =>
         }));
     options.AddPolicy(RateLimits.Discovery, context => PerAccount(context, RateLimits.DiscoveryPerAccountPerMinute));
     options.AddPolicy(RateLimits.Chat, context => PerAccount(context, RateLimits.ChatPerAccountPerMinute));
+    options.AddPolicy(RateLimits.Media, context => PerClientAddress(context, RateLimits.MediaPerAddressPerHour));
     options.AddPolicy(RateLimits.StaffSignIn, context => PerClientAddress(context,
         RateLimits.StaffSignInPerAddressPerHour));
     options.AddPolicy(RateLimits.Staff, context => PerMinute(

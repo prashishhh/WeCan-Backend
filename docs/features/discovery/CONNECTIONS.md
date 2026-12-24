@@ -67,6 +67,7 @@ A block, a request and an answer between the same two people take the same lock,
 | `connection_accepted` | The sender | The connection | — |
 | `message_received` | The other person in a [chat](CHAT.md#notifications) | The chat | The chat is read to its end |
 | `report_reviewed` | A person whose [report](REPORT_REVIEW.md) was answered | The report | — |
+| `photo_approved`, `photo_refused` | The person whose [photo](PHOTOS.md#the-check-by-staff) was checked | The photo | — |
 | `warning_received`, `content_removed` | The person a decision of staff is about | The [notice](REPORT_REVIEW.md#operations) | — |
 
 - A notification names a record and never holds its text. The name in `actor` is the current one.
@@ -118,7 +119,7 @@ Both learn that two people may not deal with each other only as a yes or no, nev
 
 ## Local testing
 
-After pulling, run `bash tools/local-db.sh reset`. It applies migration 025, creates both roles and adds their connection strings to `.env` without changing other values. To send a request, switch People on in the local database as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). Nobody can appear in People before step D6 adds photos, so a real request can be sent only from then on. The Postman collection's folder "14. Connections and notifications" shows the lists and the refusals that work today.
+After pulling, run `bash tools/local-db.sh reset`. It applies migration 025, creates both roles and adds their connection strings to `.env` without changing other values. To send a request, switch People on in the local database as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). The other person needs an approved [photo](PHOTOS.md#local-testing) and a visible profile. The Postman collection's folder "14. Connections and notifications" shows the lists and the refusals that work today.
 
 ## Later
 

@@ -29,7 +29,7 @@ A **member** holds `staffId`, `name`, `email`, `role`, `status`, `username`, `cr
 | Ban, and handle cases about a member of the team or their connections | No | Yes |
 | Invite, reset and close staff accounts | No | Yes |
 
-The first two rows are described in [report review](REPORT_REVIEW.md); photos and listings join with their steps. A role is changed by closing the account and inviting the person again, so the record shows who had which role when.
+The first two rows are described in [report review](REPORT_REVIEW.md); [photos](PHOTOS.md#the-check-by-staff) have their own page, and listings join with their step. A role is changed by closing the account and inviting the person again, so the record shows who had which role when.
 
 ## Joining the team
 

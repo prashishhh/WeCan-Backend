@@ -26,7 +26,7 @@ public sealed class NotificationsController(ListNotificationsHandler listNotific
     /// <summary>Lists the notifications.</summary>
     [HttpGet(Name = "ListNotifications")]
     [EndpointSummary("List your notifications. Requires discovery:use.")]
-    [EndpointDescription("The newest first, for 90 days. Each names a record to open and never holds its text. type: connection_requested, connection_accepted, message_received, report_reviewed, warning_received or content_removed; later features add more, so ignore an unknown one. unreadCount covers the whole list and stops at 100. limit: 1–50, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown cursor or limit returns 400 invalid_input.")]
+    [EndpointDescription("The newest first, for 90 days. Each names a record to open and never holds its text. type: connection_requested, connection_accepted, message_received, report_reviewed, warning_received, content_removed, photo_approved or photo_refused; later features add more, so ignore an unknown one. unreadCount covers the whole list and stops at 100. limit: 1–50, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown cursor or limit returns 400 invalid_input.")]
     [ProducesResponseType<NotificationListResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> ListNotificationsAsync([FromQuery] string? cursor, [FromQuery] int? limit,

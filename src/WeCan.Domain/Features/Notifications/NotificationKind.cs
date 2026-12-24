@@ -22,5 +22,11 @@ public enum NotificationKind
     WarningReceived = 5,
 
     /// <summary>Staff removed something of the recipient. The subject is the account notice.</summary>
-    ContentRemoved = 6
+    ContentRemoved = 6,
+
+    /// <summary>Staff approved a photo of the recipient. The subject is the photo.</summary>
+    PhotoApproved = 7,
+
+    /// <summary>Staff refused a photo of the recipient. The subject is the photo, which holds why.</summary>
+    PhotoRefused = 8
 }

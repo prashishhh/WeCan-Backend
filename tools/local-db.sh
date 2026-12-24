@@ -103,6 +103,7 @@ SQL
     sql -d "$database" -f tools/sql/notifications-role.sql
     sql -d "$database" -f tools/sql/staff-role.sql
     sql -d "$database" -f tools/sql/moderation-role.sql
+    sql -d "$database" -f tools/sql/photos-role.sql
     seed_documents
     write_blocklist
     write_token_keys
@@ -128,6 +129,8 @@ SQL
     ensure_env ConnectionStrings__WeCanNotifications "Host=$root;Port=5432;Database=$database;Username=wecan_notifications"
     ensure_env ConnectionStrings__WeCanStaff "Host=$root;Port=5432;Database=$database;Username=wecan_staff"
     ensure_env ConnectionStrings__WeCanModeration "Host=$root;Port=5432;Database=$database;Username=wecan_moderation"
+    ensure_env ConnectionStrings__WeCanPhotos "Host=$root;Port=5432;Database=$database;Username=wecan_photos"
+    ensure_env PhotoStorage__Folder "$PWD/.local/photos"
     ensure_env Staff__DashboardUrl "http://localhost:3000"
     ensure_env Identity__PasswordBlocklistPath "$blocklist"
     ensure_env TokenServer__Enabled "true"

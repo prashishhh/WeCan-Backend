@@ -8,6 +8,7 @@ using WeCan.Domain.Features.Moderation;
 using WeCan.Domain.Features.Safety;
 using WeCan.Domain.Features.Staff;
 using WeCan.Domain.Features.Users;
+using WeCan.Infrastructure.Features.Moderation.Photos;
 using WeCan.Infrastructure.Features.Registration;
 
 namespace WeCan.Infrastructure.Features.Moderation.ReportCases;
@@ -52,10 +53,17 @@ internal sealed class PostgresReportCases(
                 reader.GetBoolean(6), await reader.GetFieldValueAsync<DateTimeOffset>(7, cancellationToken),
                 await reader.TimeAsync(8, cancellationToken),
                 await reader.IsDBNullAsync(9, cancellationToken) ? null : (ReportCaseOutcome)reader.GetInt16(9),
-                reader.GetInt32(10), []);
+                reader.GetInt32(10), [], []);
         }
 
-        return found with { Reports = await ReportsAsync(connection, caseId, cancellationToken) };
+        var reports = await ReportsAsync(connection, caseId, cancellationToken);
+        var photos = reports.SelectMany(report => report.Copy?.Photos ?? []).Distinct().ToArray();
+        return found with
+        {
+            Reports = reports,
+            Photos = photos.Length == 0
+                ? [] : await PhotoSql.OfCaseAsync(connection, found.Subject.Id, photos, cancellationToken)
+        };
     }
 
     public Task<DecisionOutcome> DismissAsync(Guid caseId, int seenReports, StaffDecision decision,

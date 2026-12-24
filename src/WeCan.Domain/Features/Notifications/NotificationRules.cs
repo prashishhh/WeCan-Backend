@@ -18,6 +18,8 @@ public static class NotificationRules
         NotificationKind.ReportReviewed => "report_reviewed",
         NotificationKind.WarningReceived => "warning_received",
         NotificationKind.ContentRemoved => "content_removed",
+        NotificationKind.PhotoApproved => "photo_approved",
+        NotificationKind.PhotoRefused => "photo_refused",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notification kind.")
     };
 }

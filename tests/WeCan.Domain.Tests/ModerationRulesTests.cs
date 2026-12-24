@@ -1,3 +1,4 @@
+using WeCan.Domain.Features.Media;
 using WeCan.Domain.Features.Moderation;
 using WeCan.Domain.Features.Notifications;
 using WeCan.Domain.Features.Safety;
@@ -35,7 +36,21 @@ public sealed class ModerationRulesTests
         AssertCodes(Enum.GetValues<QueueItemKind>(), ModerationRules.Code);
         AssertCodes(Enum.GetValues<AccountStatus>(), ModerationRules.Code);
         AssertCodes(Enum.GetValues<NotificationKind>(), NotificationRules.Code);
+        AssertCodes(Enum.GetValues<PhotoState>(), PhotoRules.Code);
+        AssertCodes(Enum.GetValues<PhotoRefusal>(), PhotoRules.Code);
+        AssertCodes(Enum.GetValues<PhotoSize>(), PhotoRules.Code);
         Assert.Throws<ArgumentOutOfRangeException>(() => ModerationRules.Code((RestrictionKind)9));
+    }
+
+    [Fact]
+    public void ARefusalAndASizeAreReadByTheirExactCode()
+    {
+        Assert.All(Enum.GetValues<PhotoRefusal>(), refusal =>
+            Assert.Equal(refusal, PhotoRules.Refusal(PhotoRules.Code(refusal))));
+        Assert.All(Enum.GetValues<PhotoSize>(), size => Assert.Equal(size, PhotoRules.Size(PhotoRules.Code(size))));
+        Assert.Null(PhotoRules.Refusal("Unclear"));
+        Assert.Null(PhotoRules.Refusal(null));
+        Assert.Null(PhotoRules.Size("../large"));
     }
 
     [Theory]

@@ -63,6 +63,7 @@ public static class ModerationRules
     public static string Code(QueueItemKind kind) => kind switch
     {
         QueueItemKind.ReportCase => "report_case",
+        QueueItemKind.Photo => "photo",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown queue item.")
     };
 

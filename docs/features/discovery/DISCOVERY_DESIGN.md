@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -70,7 +70,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | Feature | Routes |
 | --- | --- |
 | Profile | `GET` and `PUT /discovery/profile` · `PUT /discovery/profile/visibility` · `GET /discovery/interests`, `/skills`, `/languages`, `/areas?query=` |
-| Images | `POST /discovery/profile/photos` · `DELETE /discovery/profile/photos/{photoId}` · `PUT /discovery/profile/photos/order` · `PUT` and `DELETE /events/{eventId}/cover` · `PUT` and `DELETE /communities/{communityId}/cover` |
+| Images | `GET` and `POST /discovery/profile/photos` · `DELETE /discovery/profile/photos/{photoId}` · `PUT /discovery/profile/photos/order` · `PUT` and `DELETE /events/{eventId}/cover` · `PUT` and `DELETE /communities/{communityId}/cover` |
 | Safety | `GET /blocks` · `PUT` and `DELETE /blocks/{userId}` · `POST /reports` |
 | People | `GET /people` · `GET /people/{userId}` |
 | Connections | `POST` and `GET /connections/requests` · `POST /connections/requests/{requestId}/accept`, `/decline`, `/cancel` · `GET /connections` · `DELETE /connections/{connectionId}` |
@@ -83,7 +83,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | Places | `GET /places` · `GET /places/{placeId}` · `GET /places/{placeId}/plans` |
 | Opportunities | `GET` and `POST /opportunities` · `GET` and `PUT /opportunities/{opportunityId}` · `POST /opportunities/{opportunityId}/publish`, `/close` · `GET` and `POST /opportunities/{opportunityId}/applications` · `POST /opportunities/{opportunityId}/applications/{applicationId}/accept`, `/decline`, `/withdraw` |
 | Shared | `GET /discovery/home` · `GET /discovery/search` · `GET /discovery/features` · `GET /discovery/mine` · `GET /saved` · `PUT` and `DELETE /saved/{type}/{id}` |
-| Staff | [Sign-in and the team](STAFF_ACCOUNTS.md#operations), [waiting list, reports, accounts and banned words](REPORT_REVIEW.md#operations). Place entries come with step D13. |
+| Staff | [Sign-in and the team](STAFF_ACCOUNTS.md#operations), [waiting list, reports, accounts and banned words](REPORT_REVIEW.md#operations), [photos](PHOTOS.md#operations). Place entries come with step D13. |
 
 **Lists.** The answer is `{"items": [], "nextCursor": null}`. The page size is 20 by default *(suggested)* and 50 at most *(guide)*. The cursor is opaque and the order has a tiebreaker.
 
@@ -186,7 +186,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Places source.** A background job imports OpenStreetMap places for all of Nepal (C29) and refreshes them on a schedule (C19). Requests from the app read only WeCan's own tables. Imported values and the team's corrections are stored apart, so a refresh never overwrites a correction, and the licence of each part stays clear. The import sits behind an interface, so another source can be added later. A decision record covers the licence and how the data is downloaded before D13.
 
-**Images.** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after staff approve it (C7). Until then only its owner and staff can open it. Staff can remove it later after a report. Storage is Cloudflare R2 (C34). It sits behind an interface. The check does too: each photo has one check state and a record of who or what decided it, so an automatic check with staff as backup can replace the staff check later without changing the app or the API (C7).
+**[Images](PHOTOS.md).** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after staff approve it (C7). Until then only its owner and staff can open it. Staff can remove it later after a report. Storage is Cloudflare R2 (C34), see [decision 0007](../../decisions/0007-photo-storage.md). It sits behind an interface. The check does too: each photo has one check state and a record of who or what decided it, so an automatic check with staff as backup can replace the staff check later without changing the app or the API (C7).
 
 **Text filter.** One Safety contract checks each public text before it is saved, after making letter case, spacing and Unicode forms the same (C23). It runs inside WeCan, matches whole words, and never logs the text. Chat does not call it.
 
@@ -224,7 +224,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | D3 | [Connections, notifications and the outbox](CONNECTIONS.md) | F0-04 | D2 | T4, T13 |
 | D4 | [Text chat with live updates](CHAT.md) | F0-04 | D3, decision record for SignalR | T4, T14 |
 | D5 | [Feature switches and saved items](SHARED_PARTS.md) | F0-05 | D2 | — |
-| D6 | Photos and cover images, with the staff photo check (C7). Built early, because setup requires an approved photo (C6). | F0-02 | D1, D10, a storage service | T16 |
+| D6 | [Photos](PHOTOS.md) with the staff photo check (C7). Cover images join with D11 and D12. Built early, because setup requires an approved photo (C6). | F0-02 | D1, D10, a storage service | T16 |
 | D7 | People | 1A-01 | D3 to D6 | T5 |
 | D8 | WE CAN NOW | 1A-02 | D7 | T6 |
 | D9 | Activities with group chat | 1A-03 | D4 to D6 | T7 |

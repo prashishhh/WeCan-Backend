@@ -15,7 +15,7 @@ public sealed class ReportContentTests
     [Fact]
     public async Task SuccessAsync()
     {
-        await using var api = WithApprovedPhotos();
+        await using var api = new SignInApi();
         var (asha, _, ashaId) = await DiscoveryProfileApi.SignedInAsync(api);
         var (bikash, _, bikashId) = await DiscoveryProfileApi.SignedInAsync(api);
         using (asha)
@@ -41,14 +41,15 @@ public sealed class ReportContentTests
                 "SELECT content_copy::text FROM wecan.reports WHERE id = $1", id))!;
             Assert.Equal(Bio, copy["bio"]!.GetValue<string>());
             Assert.Equal(await CurrentUsernameAsync(api.Registration, bikashId), copy["username"]!.GetValue<string>());
-            Assert.Equal(3, copy.AsObject().Count);
+            Assert.Equal((await PhotosApi.ListAsync(bikash)).Count, copy["photos"]!.AsArray().Count);
+            Assert.Equal(4, copy.AsObject().Count);
         }
     }
 
     [Fact]
     public async Task HidingBlockingAndLeavingDoNotAvoidAReportAsync()
     {
-        await using var api = WithApprovedPhotos();
+        await using var api = new SignInApi();
         var (bikash, _, bikashId) = await DiscoveryProfileApi.SignedInAsync(api);
         using (bikash)
         {

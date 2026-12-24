@@ -313,19 +313,15 @@ internal sealed class PostgresAccountRestrictions(
             return true;
         }
 
-        await using (var command = new NpgsqlCommand("""
-            SELECT closed_at IS NULL FROM wecan.report_cases WHERE id = @case AND subject_id = @user FOR UPDATE
-            """, connection, transaction))
+        if (await ModerationSql.LockCaseAsync(connection, transaction, caseId, cancellationToken) is not { } answered
+            || answered.SubjectId != action.UserId)
         {
-            command.Add("case", NpgsqlDbType.Uuid, caseId);
-            command.Add("user", NpgsqlDbType.Uuid, action.UserId);
-            switch (await command.ExecuteScalarAsync(cancellationToken))
-            {
-                case null:
-                    return false;
-                case false:
-                    return true;
-            }
+            return false;
+        }
+
+        if (!answered.IsOpen)
+        {
+            return true;
         }
 
         await ModerationSql.CloseCaseAsync(connection, transaction, caseId, ReportCaseOutcome.AccountAction,
