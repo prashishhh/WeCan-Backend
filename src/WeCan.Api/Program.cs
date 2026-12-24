@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
@@ -41,6 +42,12 @@ using WeCan.Application.Features.Login.SignOutSession;
 using WeCan.Application.Features.Login.StartPasswordReset;
 using WeCan.Application.Features.Login.UnlinkSignInMethod;
 using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
+using WeCan.Application.Features.Profiles.ChangeDiscoveryVisibility;
+using WeCan.Application.Features.Profiles.GetDiscoveryProfile;
+using WeCan.Application.Features.Profiles.ListInterests;
+using WeCan.Application.Features.Profiles.ListLanguages;
+using WeCan.Application.Features.Profiles.SaveDiscoveryProfile;
+using WeCan.Application.Features.Profiles.SearchAreas;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.AuthenticateRegistration;
 using WeCan.Application.Features.Registration.CheckUsernameAvailability;
@@ -70,6 +77,16 @@ using WeCan.Application.Features.Users.RequestAccountDeletion;
 using WeCan.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+// The web server's own request log writes each address with its query string, which can hold a sign-in state, a
+// provider's one-time code or the text of a search. It is held at Warning, whatever the logging configuration says, and
+// one line per request with the method, path, status and duration takes its place.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+builder.Services.AddHttpLogging(options =>
+{
+    options.LoggingFields = HttpLoggingFields.RequestMethod | HttpLoggingFields.RequestPath
+        | HttpLoggingFields.ResponseStatusCode | HttpLoggingFields.Duration;
+    options.CombineLogs = true;
+});
 builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
     // Report malformed input without echoing field values or parser messages.
     options.InvalidModelStateResponseFactory = context => new ObjectResult(context.HttpContext.RequestServices
@@ -213,6 +230,16 @@ if (tokenServer)
     builder.Services.AddScoped<GetAccountNamesHandler>();
     builder.Services.AddScoped<ChangeDisplayNameHandler>();
     builder.Services.AddScoped<ChangeUsernameHandler>();
+    // The Discovery profile and its choice lists run on their own role, which reads no account data.
+    builder.Services.AddDiscoveryProfiles(builder.Configuration.GetConnectionString("WeCanDiscoveryProfile") is { Length: > 0 } discovery
+        ? discovery
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanDiscoveryProfile."));
+    builder.Services.AddScoped<GetDiscoveryProfileHandler>();
+    builder.Services.AddScoped<SaveDiscoveryProfileHandler>();
+    builder.Services.AddScoped<ChangeDiscoveryVisibilityHandler>();
+    builder.Services.AddScoped<ListInterestsHandler>();
+    builder.Services.AddScoped<ListLanguagesHandler>();
+    builder.Services.AddScoped<SearchAreasHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();
@@ -258,6 +285,14 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = RateLimits.RegistrationProfilePerMinute,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+    options.AddPolicy(RateLimits.Discovery, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirst("sub")?.Value ?? "unverified",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = RateLimits.DiscoveryPerAccountPerMinute,
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
@@ -416,6 +451,8 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAssertion(context => RegistrationAuthentication.Access(context.User) is not null))
     .AddPolicy(Policies.ReadOwnProfile, policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(context => HasScope(context.User, Policies.ReadOwnProfile)))
+    .AddPolicy(Policies.UseDiscovery, policy => policy.RequireAuthenticatedUser()
+        .RequireAssertion(context => HasScope(context.User, Policies.UseDiscovery)))
     .AddPolicy(Policies.ManageOwnSessions, policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(context => HasScope(context.User, Policies.ManageOwnSessions)))
     .AddPolicy(Policies.ManageOwnSignInMethods, policy => policy.RequireAuthenticatedUser()
@@ -429,6 +466,8 @@ builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 var app = builder.Build();
+// Outermost, so the logged status is the one the client received.
+app.UseHttpLogging();
 
 // Runs first, so every limit and log sees the real client address. Only configured proxies are believed. The
 // middleware believes every sender when no proxy is configured, so without configuration it is not added at all.

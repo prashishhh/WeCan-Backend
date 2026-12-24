@@ -73,6 +73,8 @@ internal sealed class PostgresAccountDeletions(
             await using (var command = new NpgsqlCommand("""
                 UPDATE wecan.users SET status = 4, deletion_requested_at = @now, deletion_due_at = @due
                 WHERE id = @user;
+                UPDATE wecan.discovery_profiles SET visible_since = NULL, consent_document_id = NULL
+                WHERE user_id = @user AND visible_since IS NOT NULL;
                 UPDATE wecan.password_reset_tokens SET revoked_at = greatest(@now, issued_at)
                 WHERE user_id = @user AND revoked_at IS NULL;
                 UPDATE wecan.user_sessions SET revoked_at = @now
@@ -266,6 +268,7 @@ internal sealed class PostgresAccountDeletions(
             WHERE provider_key IN (SELECT provider_key FROM wecan.user_logins
                                    WHERE user_id = @user AND login_provider = 'Apple');
             DELETE FROM wecan.user_logins WHERE user_id = @user;
+            DELETE FROM wecan.discovery_profiles WHERE user_id = @user;
             DELETE FROM wecan.user_profiles WHERE user_id = @user;
             DELETE FROM wecan.user_claims WHERE user_id = @user;
             DELETE FROM wecan.user_tokens WHERE user_id = @user;

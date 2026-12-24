@@ -43,6 +43,11 @@ GRANT SELECT (user_id), DELETE ON wecan.user_claims TO wecan_account_deletion;
 GRANT SELECT (user_id), DELETE ON wecan.user_tokens TO wecan_account_deletion;
 GRANT SELECT (login_provider, provider_key, user_id), DELETE ON wecan.user_logins TO wecan_account_deletion;
 
+-- A Discovery profile is hidden when its account stops being active, and removed at completion with its chosen values,
+-- which the foreign keys delete (step D1). The role cannot read any answer. Its code only ever clears the two visibility columns.
+GRANT SELECT (user_id, visible_since), UPDATE (visible_since, consent_document_id), DELETE
+    ON wecan.discovery_profiles TO wecan_account_deletion;
+
 -- Apple's server-to-server notifications (step 5A): when an Apple ID is deleted, the Apple link is removed only if the
 -- account keeps another way to sign in. The function answers whether a password is set without exposing the hash.
 GRANT EXECUTE ON FUNCTION wecan.user_has_password(uuid) TO wecan_account_deletion;

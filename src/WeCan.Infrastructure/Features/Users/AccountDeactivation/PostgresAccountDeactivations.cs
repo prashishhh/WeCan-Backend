@@ -71,6 +71,8 @@ internal sealed class PostgresAccountDeactivations(
 
             await using (var command = new NpgsqlCommand("""
                 UPDATE wecan.users SET status = 3, deactivated_at = @now WHERE id = @user;
+                UPDATE wecan.discovery_profiles SET visible_since = NULL, consent_document_id = NULL
+                WHERE user_id = @user AND visible_since IS NOT NULL;
                 UPDATE wecan.password_reset_tokens SET revoked_at = greatest(@now, issued_at)
                 WHERE user_id = @user AND revoked_at IS NULL;
                 UPDATE wecan.user_sessions SET revoked_at = @now

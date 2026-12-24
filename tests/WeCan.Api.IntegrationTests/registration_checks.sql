@@ -586,6 +586,10 @@ BEGIN
        OR has_column_privilege('wecan_account_deletion', 'wecan.user_profiles', 'full_name', 'SELECT')
        OR has_column_privilege('wecan_account_deletion', 'wecan.user_profiles', 'date_of_birth', 'SELECT')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_profiles', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.discovery_profiles', 'bio', 'SELECT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.discovery_profiles', 'area_code', 'SELECT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.discovery_profiles', 'bio', 'UPDATE')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.discovery_profiles', 'INSERT')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_logins', 'INSERT, UPDATE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'INSERT')
        OR has_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'expires_at', 'UPDATE')
@@ -604,7 +608,7 @@ BEGIN
       AND c.relname NOT IN ('users', 'user_sessions', 'deletion_cancellations', 'password_reset_tokens',
                             'session_selections', 'verification_challenges', 'user_profiles', 'user_claims',
                             'user_tokens', 'user_logins', 'apple_refresh_tokens', 'username_holds',
-                            'reactivation_choices', 'user_security_events')
+                            'reactivation_choices', 'user_security_events', 'discovery_profiles')
       AND (has_table_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -652,6 +656,66 @@ BEGIN
            OR has_any_column_privilege('wecan_account_names', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'wecan_account_names can reach %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Discovery profile role (step D1): reads and saves one person's answers, records the consent to appear and reads the
+-- choice lists. It reaches no account, birth date or consent history, no centre of an area, and changes no list.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF NOT has_column_privilege('wecan_discovery_profile', 'wecan.discovery_profiles', 'visible_since', 'UPDATE')
+       OR NOT has_table_privilege('wecan_discovery_profile', 'wecan.user_interests', 'DELETE')
+       OR NOT has_table_privilege('wecan_discovery_profile', 'wecan.area_choices', 'SELECT')
+       OR NOT has_column_privilege('wecan_discovery_profile', 'wecan.user_consents', 'action', 'INSERT')
+       OR has_column_privilege('wecan_discovery_profile', 'wecan.discovery_profiles', 'visible_since', 'INSERT')
+       OR has_table_privilege('wecan_discovery_profile', 'wecan.discovery_profiles', 'DELETE')
+       OR has_column_privilege('wecan_discovery_profile', 'wecan.discovery_profiles', 'user_id', 'UPDATE')
+       OR has_any_column_privilege('wecan_discovery_profile', 'wecan.user_consents', 'SELECT, UPDATE')
+       OR has_table_privilege('wecan_discovery_profile', 'wecan.user_consents', 'DELETE')
+       OR has_any_column_privilege('wecan_discovery_profile', 'wecan.consent_documents', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_discovery_profile', 'wecan.interests', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_discovery_profile', 'wecan.languages', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_discovery_profile', 'wecan.area_choices', 'INSERT, UPDATE') THEN
+        RAISE EXCEPTION 'wecan_discovery_profile has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
+      AND c.relname NOT IN ('discovery_profiles', 'user_intents', 'user_interests', 'user_languages', 'interests',
+                            'languages', 'area_choices', 'consent_documents', 'user_consents')
+      AND (has_table_privilege('wecan_discovery_profile', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_discovery_profile', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_discovery_profile can reach %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
+    WHERE n.nspname = 'wecan' AND f.proname IN ('can_use_discovery', 'lock_discovery_account', 'fold_area_name')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_discovery_profile')
+      AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected Discovery function access: %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- The shipped lists: every local level of Nepal under one of 77 districts and 7 provinces, each with a centre inside
+-- the country, and a visible profile that cannot lack an answer.
+BEGIN;
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM wecan.areas WHERE kind = 1) <> 7
+       OR (SELECT count(*) FROM wecan.areas WHERE kind = 2) <> 77
+       OR (SELECT array_agg(total ORDER BY kind) FROM (SELECT kind, count(*) AS total FROM wecan.areas WHERE kind >= 3
+                                                       GROUP BY kind) k) <> ARRAY[6, 11, 276, 460]::bigint[]
+       OR (SELECT count(*) FROM wecan.area_choices) <> 753
+       OR EXISTS (SELECT FROM wecan.areas WHERE kind >= 3 AND (latitude NOT BETWEEN 26.3 AND 30.5
+                                                               OR longitude NOT BETWEEN 80 AND 88.3)) THEN
+        RAISE EXCEPTION 'the areas of Nepal are incomplete';
     END IF;
 END $$;
 ROLLBACK;

@@ -19,6 +19,8 @@ using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Login.StartPasswordReset;
 using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
+using WeCan.Application.Features.Profiles.ChoiceLists;
+using WeCan.Application.Features.Profiles.DiscoveryProfiles;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.AuthenticateRegistration;
 using WeCan.Application.Features.Registration.Cleanup;
@@ -43,6 +45,8 @@ using WeCan.Infrastructure.Features.Login.PasswordReset;
 using WeCan.Infrastructure.Features.Login.Sessions;
 using WeCan.Infrastructure.Features.Login.SignIn;
 using WeCan.Infrastructure.Features.Login.SignInMethods;
+using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
+using WeCan.Infrastructure.Features.Profiles.DiscoveryProfiles;
 using WeCan.Infrastructure.Features.Registration;
 using WeCan.Infrastructure.Features.Registration.Cleanup;
 using WeCan.Infrastructure.Features.Registration.CompleteRegistration;
@@ -82,6 +86,7 @@ public static class DependencyInjection
     internal const string ProviderLinksDatabase = "provider-links";
     internal const string AccountDeletionDatabase = "account-deletion";
     internal const string AccountNamesDatabase = "account-names";
+    internal const string DiscoveryProfileDatabase = "discovery-profile";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -368,6 +373,22 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers Discovery profiles and their choice lists with their own database role, which reads and changes one
+    /// person's answers and records their consent to appear. It learns whether an account may use Discovery only as a
+    /// yes or no, and cannot read accounts, birth dates, contacts or consent history.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the Discovery profile database role.</param>
+    public static IServiceCollection AddDiscoveryProfiles(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(DiscoveryProfileDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryProfiles, PostgresDiscoveryProfiles>();
+        services.AddSingleton<IApprovedPhotos, NoApprovedPhotos>();
+        return services.AddScoped<IChoiceLists, PostgresChoiceLists>();
+    }
+
+    /// <summary>
     /// Registers password reset with its own database role, which counts sends and stores codes for a contact,
     /// finds the active account with that confirmed contact, changes only its password columns and ends its reset
     /// tokens, codes and device sessions. The same role adds a first password to a Google or Apple account, which it
@@ -461,7 +482,7 @@ public static class DependencyInjection
                     .RegisterScopes(OpenIddictConstants.Scopes.OfflineAccess, TokenServerSettings.ProfileReadScope,
                         TokenServerSettings.ManageSessionsScope, TokenServerSettings.ManageSignInMethodsScope,
                         TokenServerSettings.DeleteAccountScope, TokenServerSettings.DeactivateAccountScope,
-                        TokenServerSettings.EditProfileScope)
+                        TokenServerSettings.EditProfileScope, TokenServerSettings.UseDiscoveryScope)
                     .SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
                     .SetRefreshTokenLifetime(TimeSpan.FromDays(30))
                     // A used refresh token still works for 30 seconds, so a response lost on a mobile network does

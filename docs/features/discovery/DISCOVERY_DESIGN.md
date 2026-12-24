@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page proposes how to build it. Nothing described here exists yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. Step D1, the [Discovery profile](DISCOVERY_PROFILE.md), exists. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -91,12 +91,12 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 
 | Status | Example codes |
 | --- | --- |
-| 400 | `invalid_input`, `contact_details_not_allowed`, `text_not_allowed` |
+| 400 | `invalid_input`, `invalid_bio` and the like for one field, `contact_details_not_allowed`, `text_not_allowed` |
 | 403 | `discovery_not_available`, `role_required` |
 | 404 | `not_found` for missing, hidden and blocked alike, and for a feature that is switched off |
-| 409 | `profile_incomplete`, `profile_hidden`, `request_already_waiting`, `request_closed`, `now_already_active`, `now_ended`, `activity_full`, `event_full`, `already_started`, `registration_closed`, `owner_must_transfer`, `listing_closed`, `already_applied` |
+| 409 | `profile_incomplete`, `consent_outdated`, `profile_hidden`, `request_already_waiting`, `request_closed`, `now_already_active`, `now_ended`, `activity_full`, `event_full`, `already_started`, `registration_closed`, `owner_must_transfer`, `listing_closed`, `already_applied` |
 | 429 | `rate_limited`, with Retry-After |
-| 503 | `service_unavailable` |
+| 503 | `service_unavailable`, `consent_unavailable` |
 
 `role_required` is used only for people who may already see the record. Everyone else gets 404.
 
@@ -219,7 +219,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 
 | Step | Delivers | Guide's ticket | Needs steps | Needs topics |
 | --- | --- | --- | --- | --- |
-| D1 | Discovery profile, onboarding, area and choice lists | F0-02 | — | T1, T2, T3 |
+| D1 | [Discovery profile](DISCOVERY_PROFILE.md), onboarding, area and choice lists. Skills and categories come with the first feature that uses them. | F0-02 | — | T1, T2, T3 |
 | D2 | Block and report, and the shared visibility rules | F0-03 | D1 | T14 |
 | D3 | Connections, notifications and the outbox | F0-04 | D2 | T4, T13 |
 | D4 | Text chat with live updates | F0-04 | D3, decision record for SignalR | T4, T14 |

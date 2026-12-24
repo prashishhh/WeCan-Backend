@@ -133,7 +133,7 @@ public sealed class GlobalExceptionHandlerTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => request);
 
         // The middleware recognizes an abandoned request before any handler runs: 499, Debug, no exception object.
-        var entry = await api.Logs.WaitForAsync(e => e.Text.Contains(" - 499 - ", StringComparison.Ordinal));
+        var entry = await api.Logs.WaitForAsync(e => e.Text.Contains("StatusCode: 499", StringComparison.Ordinal));
         Assert.Contains("api/v1/registration/start", entry.Text, StringComparison.Ordinal);
         Assert.Contains(api.Logs.Entries, e => e.Level == LogLevel.Debug
             && e.Text == "The request was aborted by the client.");

@@ -21,7 +21,8 @@ In one transaction, under the account's session admission lock:
 1. The account's status becomes Deactivated (3), with `deactivated_at`.
 2. Every device session is ended, this one included, with its OpenIddict authorization, so no access or refresh token works any more.
 3. Live password reset passes are ended.
-4. The event `account.deactivated` is recorded.
+4. The [Discovery profile](../discovery/DISCOVERY_PROFILE.md#appearing-and-hiding), if there is one, is hidden. Its answers stay, and it stays hidden after reactivation until the person turns it on again.
+5. The event `account.deactivated` is recorded.
 
 Then the account's email, if it has one, gets a notice that says nothing was deleted and how to come back (`account.deactivation_notified` when it was sent). A failed notice never undoes the deactivation.
 

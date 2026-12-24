@@ -48,6 +48,8 @@ internal sealed partial class TokenClientRegistration(IServiceScopeFactory scope
             "Deactivate your WeCan account", cancellationToken);
         await RegisterScopeAsync(scopeManager, TokenServerSettings.EditProfileScope,
             "Change the display name and username of your WeCan account", cancellationToken);
+        await RegisterScopeAsync(scopeManager, TokenServerSettings.UseDiscoveryScope,
+            "Use Discovery with your WeCan account", cancellationToken);
         await RegisterClientAsync(scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -98,7 +100,8 @@ internal sealed partial class TokenClientRegistration(IServiceScopeFactory scope
                 Permissions.Prefixes.Scope + TokenServerSettings.ManageSignInMethodsScope,
                 Permissions.Prefixes.Scope + TokenServerSettings.DeleteAccountScope,
                 Permissions.Prefixes.Scope + TokenServerSettings.DeactivateAccountScope,
-                Permissions.Prefixes.Scope + TokenServerSettings.EditProfileScope
+                Permissions.Prefixes.Scope + TokenServerSettings.EditProfileScope,
+                Permissions.Prefixes.Scope + TokenServerSettings.UseDiscoveryScope
             },
             Requirements = { Requirements.Features.ProofKeyForCodeExchange }
         };

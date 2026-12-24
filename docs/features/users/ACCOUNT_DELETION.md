@@ -21,7 +21,8 @@ In one transaction, under the account's session admission lock:
 1. The account's status becomes PendingDeletion (4), with `deletion_requested_at` and `deletion_due_at` 30 days later.
 2. Every device session is ended, this one included, with its OpenIddict authorization, so no access or refresh token works any more.
 3. Live password reset passes are ended.
-4. The event `account.deletion_requested` is recorded.
+4. The [Discovery profile](../discovery/DISCOVERY_PROFILE.md#appearing-and-hiding), if there is one, is hidden. It stays hidden after "Keep my account" until the person turns it on again.
+5. The event `account.deletion_requested` is recorded.
 
 Then, without ever undoing the request:
 
@@ -43,7 +44,7 @@ The choice is a random, single-use value valid 5 minutes, stored only as its SHA
 
 A background job runs every 15 minutes and completes up to 100 due deletions per pass, each in its own transaction under the account's admission and sign-in-method locks, after checking again that the account is still pending and due. For each account it:
 
-- removes the profile, claims, provider links (and their stored Apple tokens), Identity tokens, codes, device choices, reset passes and deletion choices;
+- removes the profile, the Discovery profile with every chosen value, claims, provider links (and their stored Apple tokens), Identity tokens, codes, device choices, reset passes and deletion choices;
 - clears the username, email, phone number, password hash, display name and outside issuer from the account row, sets status Deleted (5) and `deleted_at`, and changes the security stamp;
 - holds the username for 90 days in `username_holds`, so nobody can take it over at once;
 - records `account.deleted` and emails a final notice to the address the account had.

@@ -20,4 +20,7 @@ internal static class Policies
 
     /// <summary>A WeCan access token may change the display name and username of its own account.</summary>
     public const string EditOwnProfile = "profile:edit";
+
+    /// <summary>A WeCan access token may use Discovery as its own account, starting with its own profile.</summary>
+    public const string UseDiscovery = "discovery:use";
 }

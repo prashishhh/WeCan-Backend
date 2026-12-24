@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using WeCan.Infrastructure.Identity.Tokens;
 using Xunit;
 using static WeCan.Api.IntegrationTests.RegistrationCompletionApi;
@@ -16,9 +17,9 @@ internal sealed partial class SignInApi : IAsyncDisposable
 {
     public const string AuthorizePath = "/connect/authorize";
 
-    public SignInApi(IPAddress? clientAddress = null)
+    public SignInApi(IPAddress? clientAddress = null, Action<IServiceCollection>? services = null)
     {
-        Registration = new RegistrationApi(clientAddress,
+        Registration = new RegistrationApi(clientAddress, services,
             [.. TokenServerHost.Settings().Select(setting => (setting.Key, setting.Value))]);
     }
 

@@ -95,6 +95,7 @@ SQL
     sql -d "$database" -f tools/sql/provider-links-role.sql
     sql -d "$database" -f tools/sql/account-deletion-role.sql
     sql -d "$database" -f tools/sql/account-names-role.sql
+    sql -d "$database" -f tools/sql/discovery-profile-role.sql
     seed_documents
     write_blocklist
     write_token_keys
@@ -112,6 +113,7 @@ SQL
     ensure_env ConnectionStrings__WeCanProviderLinks "Host=$root;Port=5432;Database=$database;Username=wecan_provider_links"
     ensure_env ConnectionStrings__WeCanAccountDeletion "Host=$root;Port=5432;Database=$database;Username=wecan_account_deletion"
     ensure_env ConnectionStrings__WeCanAccountNames "Host=$root;Port=5432;Database=$database;Username=wecan_account_names"
+    ensure_env ConnectionStrings__WeCanDiscoveryProfile "Host=$root;Port=5432;Database=$database;Username=wecan_discovery_profile"
     ensure_env Identity__PasswordBlocklistPath "$blocklist"
     ensure_env TokenServer__Enabled "true"
     ensure_env TokenServer__Issuer "http://127.0.0.1:5080/"
@@ -127,16 +129,17 @@ SQL
     echo "Local database is ready: $database in $root"
 }
 
-# Publishes placeholder terms, privacy and marketing documents so the consent step can be tried locally.
+# Publishes placeholder terms, privacy, marketing and discovery documents so each consent can be tried locally.
 # The URLs are not real policies. Production documents are published by an operator, never by this script.
 seed_documents() {
     sql -d "$database" <<'SQL'
 INSERT INTO wecan.consent_documents (id, document_type, version, document_url, published_at, is_material)
 VALUES (gen_random_uuid(), 'terms', 'dev-1', 'https://example.invalid/terms', now(), true),
        (gen_random_uuid(), 'privacy', 'dev-1', 'https://example.invalid/privacy', now(), true),
-       (gen_random_uuid(), 'marketing', 'dev-1', 'https://example.invalid/marketing', now(), false);
+       (gen_random_uuid(), 'marketing', 'dev-1', 'https://example.invalid/marketing', now(), false),
+       (gen_random_uuid(), 'discovery', 'dev-1', 'https://example.invalid/discovery', now(), true);
 SQL
-    echo "Published placeholder terms, privacy and marketing documents."
+    echo "Published placeholder terms, privacy, marketing and discovery documents."
 }
 
 # Writes a small development blocklist: SHA-256 digests of a few well-known passwords, one per line.

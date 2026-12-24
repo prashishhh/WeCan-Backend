@@ -48,6 +48,13 @@ internal static class RateLimits
     public const string AppleNotifications = "apple-notifications";
     public const int AppleNotificationsPerAddressPerHour = 600;
 
+    /// <summary>
+    /// Discovery requests per account, all its routes together. An area search sends a request at each pause in typing,
+    /// so the budget leaves room for quick use while bounding what one account can ask of the database.
+    /// </summary>
+    public const string Discovery = "discovery";
+    public const int DiscoveryPerAccountPerMinute = 120;
+
     /// <summary>Forgot-password codes one client address may request per hour, across all servers.</summary>
     public const int PasswordResetSendsPerHour = 10;
 
