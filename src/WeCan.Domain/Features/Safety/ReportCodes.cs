@@ -31,6 +31,7 @@ public static class ReportCodes
         "event" => ReportTarget.Event,
         "place" => ReportTarget.Place,
         "opportunity" => ReportTarget.Opportunity,
+        "opportunity_application" => ReportTarget.OpportunityApplication,
         _ => null
     };
 
@@ -62,6 +63,7 @@ public static class ReportCodes
         ReportTarget.Event => "event",
         ReportTarget.Place => "place",
         ReportTarget.Opportunity => "opportunity",
+        ReportTarget.OpportunityApplication => "opportunity_application",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown report target.")
     };
 }

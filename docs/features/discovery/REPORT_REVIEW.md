@@ -45,7 +45,7 @@ A case shows each report with its reason, note and reporter, and a copy of the t
 | Remove the content | The text is gone and the case is closed | `content_removed`, with the rule | `report_reviewed` |
 | Warn, suspend or ban, with `caseId` | The case is closed by the action | Told as described below | `report_reviewed` |
 
-What removing means: a profile loses its bio and is hidden until the person writes a new one and shows it again. A connection request loses its introduction. A message shows as deleted, and open chats learn it at once. A [photo](PHOTOS.md#reports) is taken away. An activity or event is cancelled, a community or listing closed, and nobody sees it any more. A post or reply of a community loses its text.
+What removing means: a profile loses its bio and is hidden until the person writes a new one and shows it again. A connection request loses its introduction. A message shows as deleted, and open chats learn it at once. A [photo](PHOTOS.md#reports) is taken away. An activity or event is cancelled, a community or listing closed, and nobody sees it any more. A post or reply of a community loses its text, and an application its introduction.
 
 To remove the content and act on the account as well, remove first and then send the action with the same `caseId`.
 

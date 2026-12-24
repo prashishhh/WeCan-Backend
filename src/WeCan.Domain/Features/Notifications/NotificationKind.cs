@@ -136,5 +136,14 @@ public enum NotificationKind
     OpportunityCheckExpired = 43,
 
     /// <summary>A listing is about to close.</summary>
-    OpportunityClosing = 44
+    OpportunityClosing = 44,
+
+    /// <summary>Somebody applied to the publisher's listing. One notification stands for all who wait.</summary>
+    ApplicationReceived = 45,
+
+    /// <summary>The publisher accepted an application, and the private chat is open.</summary>
+    ApplicationAccepted = 46,
+
+    /// <summary>The publisher declined an application.</summary>
+    ApplicationDeclined = 47
 }

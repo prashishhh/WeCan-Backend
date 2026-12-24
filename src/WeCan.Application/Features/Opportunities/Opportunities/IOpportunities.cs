@@ -51,6 +51,6 @@ public interface IOpportunities
     Task<IReadOnlyList<OpportunityCard>> FindAsync(Guid userId, IReadOnlyCollection<Guid> opportunityIds,
         DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <summary>Removes drafts some time after they were closed. Returns their number.</summary>
+    /// <summary>Removes closed drafts, and applications that led to nothing, some time after the listing closed. Returns how many.</summary>
     Task<int> CleanUpAsync(DateTimeOffset now, CancellationToken cancellationToken);
 }

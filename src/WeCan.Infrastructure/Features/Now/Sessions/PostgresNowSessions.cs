@@ -61,7 +61,7 @@ internal sealed class PostgresNowSessions(
             return new NowStarting.Incomplete(missing);
         }
 
-        if (!await NowSql.LockVisibilityAsync(connection, transaction, userId, cancellationToken))
+        if (!await DiscoveryAccountSql.LockVisibilityAsync(connection, transaction, userId, cancellationToken))
         {
             return new NowStarting.CallerHidden();
         }

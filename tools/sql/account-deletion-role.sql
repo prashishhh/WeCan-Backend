@@ -96,6 +96,7 @@ GRANT SELECT (user_id), DELETE ON wecan.event_registrations TO wecan_account_del
 
 -- Listings of the person are removed when a deletion completes (step D14).
 GRANT SELECT (publisher_id), DELETE ON wecan.opportunities TO wecan_account_deletion;
+GRANT SELECT (applicant_id), DELETE ON wecan.opportunity_applications TO wecan_account_deletion;
 
 -- Drafts of communities, the person's part in communities and what they sent to staff are removed when a deletion
 -- completes (step D11). An open community has another owner by then, or none.

@@ -59,15 +59,4 @@ internal static class NowSql
         command.Add("now", NpgsqlDbType.TimestampTz, now);
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
-
-    /// <summary>
-    /// Whether the person appears to others. Their profile cannot be hidden until the transaction ends.
-    /// </summary>
-    public static async Task<bool> LockVisibilityAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
-        Guid userId, CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand("SELECT wecan.lock_visibility(@user)", connection, transaction);
-        command.Add("user", NpgsqlDbType.Uuid, userId);
-        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
-    }
 }

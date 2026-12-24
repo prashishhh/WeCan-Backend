@@ -181,15 +181,20 @@ using WeCan.Application.Features.Now.SendNowInvitation;
 using WeCan.Application.Features.Now.StartNowSession;
 using WeCan.Application.Features.People.BrowsePeople;
 using WeCan.Application.Features.People.GetPerson;
+using WeCan.Application.Features.Opportunities.AcceptApplication;
+using WeCan.Application.Features.Opportunities.ApplyToOpportunity;
 using WeCan.Application.Features.Opportunities.BrowseOpportunities;
 using WeCan.Application.Features.Opportunities.CloseOpportunity;
 using WeCan.Application.Features.Opportunities.CreateOpportunity;
+using WeCan.Application.Features.Opportunities.DeclineApplication;
 using WeCan.Application.Features.Opportunities.GetOpportunity;
+using WeCan.Application.Features.Opportunities.ListOpportunityApplications;
 using WeCan.Application.Features.Opportunities.ListOpportunityCategories;
 using WeCan.Application.Features.Opportunities.ListSkills;
 using WeCan.Application.Features.Opportunities.Opportunities;
 using WeCan.Application.Features.Opportunities.PublishOpportunity;
 using WeCan.Application.Features.Opportunities.UpdateOpportunity;
+using WeCan.Application.Features.Opportunities.WithdrawApplication;
 using WeCan.Application.Features.Places.BrowsePlaces;
 using WeCan.Application.Features.Places.GetPlace;
 using WeCan.Application.Features.Places.ListPlaceCategories;
@@ -544,14 +549,19 @@ if (tokenServer)
             ? opportunities
             : throw new InvalidOperationException("Configure ConnectionStrings:WeCanOpportunities."));
     builder.Services.AddScoped<OpportunityCheck>();
+    builder.Services.AddScoped<AcceptApplicationHandler>();
+    builder.Services.AddScoped<ApplyToOpportunityHandler>();
     builder.Services.AddScoped<BrowseOpportunitiesHandler>();
     builder.Services.AddScoped<CloseOpportunityHandler>();
     builder.Services.AddScoped<CreateOpportunityHandler>();
+    builder.Services.AddScoped<DeclineApplicationHandler>();
     builder.Services.AddScoped<GetOpportunityHandler>();
+    builder.Services.AddScoped<ListOpportunityApplicationsHandler>();
     builder.Services.AddScoped<ListOpportunityCategoriesHandler>();
     builder.Services.AddScoped<ListSkillsHandler>();
     builder.Services.AddScoped<PublishOpportunityHandler>();
     builder.Services.AddScoped<UpdateOpportunityHandler>();
+    builder.Services.AddScoped<WithdrawApplicationHandler>();
     // Places are read by the app on their own role. Without an address of the source, they are not refreshed.
     builder.Services.AddPlaces(builder.Configuration.GetConnectionString("WeCanPlaces") is { Length: > 0 } places
         ? places

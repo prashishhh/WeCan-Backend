@@ -56,6 +56,9 @@ public static class NotificationRules
         NotificationKind.OpportunityRefused => "opportunity_refused",
         NotificationKind.OpportunityCheckExpired => "opportunity_check_expired",
         NotificationKind.OpportunityClosing => "opportunity_closing",
+        NotificationKind.ApplicationReceived => "application_received",
+        NotificationKind.ApplicationAccepted => "application_accepted",
+        NotificationKind.ApplicationDeclined => "application_declined",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notification kind.")
     };
 }

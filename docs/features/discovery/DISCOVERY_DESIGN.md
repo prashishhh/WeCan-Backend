@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7), [WE CAN NOW](NOW.md) (D8), [Activities](ACTIVITIES.md) (D9), [Communities](COMMUNITIES.md) (D11), [Events](EVENTS.md) (D12), [Places](PLACES.md) (D13), the listings of [Opportunities](OPPORTUNITIES.md) (D14) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7), [WE CAN NOW](NOW.md) (D8), [Activities](ACTIVITIES.md) (D9), [Communities](COMMUNITIES.md) (D11), [Events](EVENTS.md) (D12), [Places](PLACES.md) (D13), [Opportunities](OPPORTUNITIES.md) (D14) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -94,7 +94,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | 400 | `invalid_input`, `invalid_bio` and the like for one field, `contact_details_not_allowed`, `text_not_allowed` |
 | 403 | `discovery_not_available`, `role_required` |
 | 404 | `not_found` for missing, hidden and blocked alike, and for a feature that is switched off |
-| 409 | `profile_incomplete`, `consent_outdated`, `profile_hidden`, `request_already_waiting`, `request_closed`, `now_already_active`, `now_ended`, `activity_full`, `event_full`, `already_started`, `registration_closed`, `owner_must_transfer`, `listing_closed`, `deadline_passed`, `already_applied` |
+| 409 | `profile_incomplete`, `consent_outdated`, `profile_hidden`, `request_already_waiting`, `request_closed`, `now_already_active`, `now_ended`, `activity_full`, `event_full`, `already_started`, `registration_closed`, `owner_must_transfer`, `listing_closed`, `deadline_passed`, `already_applied`, `application_closed` |
 | 429 | `rate_limited`, with Retry-After |
 | 503 | `service_unavailable`, `consent_unavailable` |
 
@@ -135,7 +135,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Communities | `community_posts`, `community_replies` | Author, text, moderation state |
 | [Places](PLACES.md#data) | `places`, `place_source_entries`, `place_corrections` | Source, optional outside id (unique per source), last checked time, status. Team corrections are kept apart. |
 | [Opportunities](OPPORTUNITIES.md#data) | `opportunities`, `opportunity_skills`, `opportunity_categories`, `skills` | Work arrangement, closing time, status, including waiting for review (C20) |
-| Opportunities | `opportunity_applications` | Unique listing and applicant, introduction, status |
+| [Opportunities](OPPORTUNITIES.md#data) | `opportunity_applications` | Unique listing and applicant, introduction, status |
 
 The birth date stays in `user_profiles`. Discovery stores no copy and no calculated age. No table holds a person's coordinates.
 

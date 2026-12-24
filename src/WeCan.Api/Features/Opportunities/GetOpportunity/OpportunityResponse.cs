@@ -7,10 +7,12 @@ namespace WeCan.Api.Features.Opportunities.GetOpportunity;
 /// <param name="Description">The description.</param>
 /// <param name="Deadline">The deadline that the publisher chose, in UTC. Null without one.</param>
 /// <param name="Refusal">What staff wrote when they refused it, for its publisher, otherwise null.</param>
+/// <param name="Application">The caller's own application, or null when they never applied.</param>
 public sealed record OpportunityResponse(OpportunityCardResponse Card, string Description, DateTimeOffset? Deadline,
-    string? Refusal)
+    string? Refusal, OwnApplicationResponse? Application)
 {
     /// <summary>Maps the application's listing to the contract.</summary>
     internal static OpportunityResponse From(OpportunityDetails details) =>
-        new(OpportunityCardResponse.From(details.Card), details.Description, details.Deadline, details.Refusal);
+        new(OpportunityCardResponse.From(details.Card), details.Description, details.Deadline, details.Refusal,
+            details.Application is { } own ? OwnApplicationResponse.From(own) : null);
 }

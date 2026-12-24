@@ -30,7 +30,7 @@ Two people have one private chat, however they met (C10). Each reason to be in c
 | --- | --- | --- | --- |
 | Connection | `connection` | The request is accepted, in the same transaction | The connection is removed |
 | [WE CAN NOW](NOW.md#the-chat) | `now_invitation` | The invitation is accepted | 24 hours after the session (C11) |
-| Application (step D14) | `application` | The application is accepted | Stays open |
+| [Application](OPPORTUNITIES.md#applications) | `application` | The application is accepted | Stays open |
 
 - `canSend` is false for a closed chat, and sending gives 409 `conversation_closed`. The answer never says why, so nobody learns of a block or a suspension.
 - A closed chat stays readable for both, and its messages can be reported.

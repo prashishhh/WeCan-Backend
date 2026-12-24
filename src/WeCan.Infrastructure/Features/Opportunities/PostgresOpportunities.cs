@@ -2,11 +2,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Media.Storage;
+using WeCan.Application.Features.Opportunities.Applications;
 using WeCan.Application.Features.Opportunities.Opportunities;
 using WeCan.Application.Features.Plans.KeepPlanTime;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
+using WeCan.Domain.Features.Chat;
 using WeCan.Domain.Features.Notifications;
 using WeCan.Domain.Features.Opportunities;
 using WeCan.Domain.Features.Plans;
@@ -233,10 +235,12 @@ internal sealed class PostgresOpportunities(
     {
         await using var command = dataSource.CreateCommand($"""
             SELECT {OpportunitySql.CardColumns}, l.description, l.deadline_at,
-                   CASE WHEN l.publisher_id = @user THEN l.refusal END
+                   CASE WHEN l.publisher_id = @user THEN l.refusal END, m.id, m.state, t.conversation_id
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN wecan.opportunities l ON l.id = @id AND {OpportunitySql.Visible}
             {OpportunitySql.CardJoins}
+            LEFT JOIN wecan.opportunity_applications m ON m.opportunity_id = l.id AND m.applicant_id = @user
+            LEFT JOIN wecan.conversation_links t ON t.kind = {(short)ChatLinkKind.Application} AND t.source_id = m.id
             """);
         command.Add("user", NpgsqlDbType.Uuid, userId);
         command.Add("id", NpgsqlDbType.Uuid, opportunityId);
@@ -252,7 +256,11 @@ internal sealed class PostgresOpportunities(
             ? new Outcome<OpportunityDetails>.Refused(new Refusal.NotFound())
             : new Outcome<OpportunityDetails>.Done(new OpportunityDetails(OpportunitySql.ReadCard(reader, storage),
                 reader.GetString(Start), OpportunitySql.ReadTime(reader, Start + 1),
-                await reader.IsDBNullAsync(Start + 2, cancellationToken) ? null : reader.GetString(Start + 2)));
+                await reader.IsDBNullAsync(Start + 2, cancellationToken) ? null : reader.GetString(Start + 2),
+                await reader.IsDBNullAsync(Start + 3, cancellationToken)
+                    ? null
+                    : new OwnApplication(reader.GetGuid(Start + 3), (ApplicationState)reader.GetInt16(Start + 4),
+                        await reader.IsDBNullAsync(Start + 5, cancellationToken) ? null : reader.GetGuid(Start + 5))));
     }
 
     // The page is chosen first, so the details are read only for the listings it shows. The first row says that the
@@ -340,8 +348,18 @@ internal sealed class PostgresOpportunities(
 
     public async Task<int> CleanUpAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        await using var command = dataSource.CreateCommand(
-            "DELETE FROM wecan.opportunities WHERE state = 4 AND published_at IS NULL AND closed_at <= @before");
+        // What still waits is withdrawn first, which also takes back the notification of the publisher.
+        await using var command = dataSource.CreateCommand($"""
+            SELECT wecan.withdraw_applications(l.id, NULL, @now) FROM wecan.opportunities l
+            WHERE l.closed_at <= @before
+              AND EXISTS (SELECT FROM wecan.opportunity_applications a
+                          WHERE a.opportunity_id = l.id AND a.state = {(short)ApplicationState.Pending});
+            DELETE FROM wecan.opportunity_applications a USING wecan.opportunities l
+            WHERE l.id = a.opportunity_id AND l.closed_at <= @before AND a.state <> {(short)ApplicationState.Accepted};
+            DELETE FROM wecan.opportunities
+            WHERE state = {(short)OpportunityState.Closed} AND published_at IS NULL AND closed_at <= @before
+            """);
+        command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
         command.Add("before", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now) - OpportunityRules.LeftoversKeptFor);
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }

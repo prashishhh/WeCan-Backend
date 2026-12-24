@@ -53,6 +53,7 @@ using WeCan.Application.Features.Notifications.NotificationList;
 using WeCan.Application.Features.Now.Invitations;
 using WeCan.Application.Features.Now.Sessions;
 using WeCan.Application.Features.People.VisiblePeople;
+using WeCan.Application.Features.Opportunities.Applications;
 using WeCan.Application.Features.Opportunities.Opportunities;
 using WeCan.Application.Features.Places.Places;
 using WeCan.Application.Features.Places.RefreshPlaces;
@@ -121,6 +122,7 @@ using WeCan.Infrastructure.Features.Now.Invitations;
 using WeCan.Infrastructure.Features.Now.Sessions;
 using WeCan.Infrastructure.Features.People.VisiblePeople;
 using WeCan.Infrastructure.Features.Opportunities;
+using WeCan.Infrastructure.Features.Opportunities.Applications;
 using WeCan.Infrastructure.Features.Places;
 using WeCan.Infrastructure.Features.Places.OpenStreetMap;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
@@ -626,6 +628,7 @@ public static class DependencyInjection
         services.AddScoped<IDiscoveryCleanup, OpportunityCleanup>();
         services.AddScoped<ISavableItems, SavableOpportunities>();
         services.AddScoped<IPlanTimes, PostgresOpportunities>();
+        services.AddScoped<IOpportunityApplications, PostgresOpportunityApplications>();
         return services.AddScoped<IOpportunities, PostgresOpportunities>();
     }
 

@@ -2,7 +2,7 @@ using WeCan.Application.Features.Discovery.CleanUpDiscovery;
 
 namespace WeCan.Application.Features.Opportunities.Opportunities;
 
-/// <summary>Removes what is left of listings that closed some time ago. Those that were public stay.</summary>
+/// <summary>Removes the drafts and unsuccessful applications of listings that closed some time ago. Listings that were public stay.</summary>
 public sealed class OpportunityCleanup(IOpportunities opportunities, TimeProvider clock) : IDiscoveryCleanup
 {
     /// <inheritdoc />

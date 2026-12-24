@@ -1,6 +1,6 @@
 namespace WeCan.Domain.Features.Opportunities;
 
-/// <summary>The stable codes of listings in the contract.</summary>
+/// <summary>The stable codes of listings and applications in the contract.</summary>
 public static class OpportunityCodes
 {
     /// <summary>Finds the arrangement that a code stands for, or null.</summary>
@@ -30,5 +30,27 @@ public static class OpportunityCodes
         OpportunityState.Closed => "closed",
         OpportunityState.Expired => "expired",
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unknown listing state.")
+    };
+
+    /// <summary>
+    /// Finds the applications that a publisher asks for: those that wait when nothing is given, and null for a code that
+    /// is no list. Withdrawn ones are not listed.
+    /// </summary>
+    public static ApplicationState? ParseListed(string? code) => code switch
+    {
+        null or "pending" => ApplicationState.Pending,
+        "accepted" => ApplicationState.Accepted,
+        "declined" => ApplicationState.Declined,
+        _ => null
+    };
+
+    /// <summary>The stable code of an application's state.</summary>
+    public static string Code(ApplicationState state) => state switch
+    {
+        ApplicationState.Pending => "pending",
+        ApplicationState.Accepted => "accepted",
+        ApplicationState.Declined => "declined",
+        ApplicationState.Withdrawn => "withdrawn",
+        _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unknown application state.")
     };
 }
