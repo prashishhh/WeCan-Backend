@@ -204,7 +204,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 - Open community: joining is immediate.
 - Invite-only community: found only through an invitation.
-- Nima leaves. Their posts stay under their name, or are removed (T14).
+- Nima leaves the community. Their posts stay under their name *(suggested)*, and they can delete them first. If Nima deletes their account, the posts are deleted with it (decision C27).
 - An admin removes Nima. Access ends at once.
 
 **Edge cases**
@@ -299,4 +299,4 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 | Hide the profile | Not in People or NOW. Still in own chats and groups. | Yes, at any time |
 | Deactivate the account | Gone from everywhere. Coming plans are cancelled. | Yes, by signing in. The plans stay cancelled. |
 | Ask to delete the account | Gone from everywhere. Coming plans are cancelled. | Within 30 days. The plans stay cancelled. |
-| Deletion completes | Data removed under the T14 rules | No |
+| Deletion completes | Profile, posts and messages deleted. Others see "Message deleted" (C27). | No |

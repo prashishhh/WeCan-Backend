@@ -190,7 +190,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Consent.** Becoming visible is recorded in the consent history with a new document type, `discovery`. Hiding is recorded as a withdrawal.
 
-**Deletion.** Each step that adds personal data also extends the existing deletion job, its grants and its tests in the same pull request. A request to delete or deactivate an account writes an outbox event in the same transaction, and Activities and Events then cancel that person's coming plans (C25), and Communities passes ownership on or makes the community read-only (C26). Until that runs, a host who is not active already blocks joining. What happens to posts and messages is open (T14).
+**Deletion.** Each step that adds personal data also extends the existing deletion job, its grants and its tests in the same pull request. A request to delete or deactivate an account writes an outbox event in the same transaction, and Activities and Events then cancel that person's coming plans (C25), and Communities passes ownership on or makes the community read-only (C26). Until that runs, a host who is not active already blocks joining. When the deletion completes, the job erases the text and author of that person's posts, replies and messages. The empty row stays, so order, replies and unread counts keep working (C27). Copies held in a report are kept apart, for staff only.
 
 **Logs.** Bios, messages, posts, applications, report text and search words never appear in logs. The live connection's token is kept out of logged addresses.
 

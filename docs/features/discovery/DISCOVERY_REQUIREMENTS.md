@@ -62,6 +62,7 @@ Only the owner's own decisions are listed here, with their date.
 | C24 | At launch, phone notifications cover important things only: messages, requests, invitations, answers to them, changes or cancellations, and one reminder before a plan starts. Each type can be switched off. Everything else stays in the list inside the app (T13). | 2026-12-24 |
 | C25 | When a host deletes or deactivates their account, their coming activities and events are cancelled at once and everyone is told. They stay cancelled if the host returns (T14). | 2026-12-24 |
 | C26 | When a community's owner deletes or deactivates their account, the longest-serving admin becomes owner at once. With no admin, the community becomes read-only and closes after 30 days unless staff name an owner. An owner who returns is a normal member (T14). | 2026-12-24 |
+| C27 | When an account's deletion completes after 30 days, the person's posts, replies and messages are deleted too. Others see "Message deleted" in their place. Staff keep a copy of anything that was reported (T14). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -395,7 +396,7 @@ Unblocking restores nothing.
 | Account | That host cancels the deletion a week later | The account is back, and the activities stay cancelled |
 | Account | A community owner with two admins deactivates their account | The longest-serving admin is owner at once and is told |
 | Account | The same, but the community has no admin | Members can read but not post. It closes after 30 days unless staff name an owner. |
-| Account | A deletion completes | Discovery data is removed under the T14 rules |
+| Account | A deletion completes | Profile, photo, posts, replies and messages are gone. Others see "Message deleted", and other people's replies stay. |
 
 ## 17. Gaps, conflicts and outside dependencies
 
@@ -464,6 +465,6 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T11 Opportunities | Checked before publishing? | Decided: C20. Applying again and the closing time moved to T16. |
 | T12 Safety and staff | Which staff tool? Decided: C21. How fast? Decided: C22. How are texts filtered? | Decided: C23 |
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Decided: C24 |
-| T14 Data and account endings | Hosted plans of a closed account? Decided: C25. Its communities? Decided: C26. Its messages and posts? Keeping times? | **Asking now** |
+| T14 Data and account endings | Hosted plans of a closed account? Decided: C25. Its communities? Decided: C26. Its messages and posts? Decided: C27. Keeping times? | **Asking now** |
 | T15 Launch | Who are the reviewers, and who covers weekends? Which cities first? What must be there on day one so the app does not look empty? | Open |
 | T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage and photo check services after a price comparison | Open |
