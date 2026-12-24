@@ -289,7 +289,8 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 - The content was deleted after the report: the copy remains for staff.
 - Many people report one post: one case collects them.
-- A reviewer is connected to the reported person: another reviewer takes the case *(suggested)*.
+- A reviewer is connected to the reported person: the manager takes the case.
+- A person should be banned: staff suspend them and pass the case to the manager, who decides (decision C37).
 
 ## 11. Leaving
 

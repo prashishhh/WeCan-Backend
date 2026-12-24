@@ -213,7 +213,7 @@ All seven features must be finished before public launch (C2). The order below i
 | D7 | People | 1A-01 | D3 to D6 | T5 |
 | D8 | WE CAN NOW | 1A-02 | D7 | T6 |
 | D9 | Activities with group chat | 1A-03 | D4 to D6 | T7 |
-| D10 | Staff sign-in, one waiting list for photos, listings and reports, report review, content and account actions | F0-03 | D2 | T12 |
+| D10 | Staff sign-in, one waiting list for photos, listings and reports, report review, content and account actions, with two roles: staff, and manager for bans (C37) | F0-03 | D2 | T12 |
 | D11 | Communities, with community activities | 1B-01 | D9, D10 | T9 |
 | D12 | Events, with community events | 1B-02 | D10, D11 | T8 |
 | D13 | Places, linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |

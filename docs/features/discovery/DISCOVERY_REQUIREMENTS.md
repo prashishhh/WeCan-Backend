@@ -71,6 +71,9 @@ Only the owner's own decisions are listed here, with their date.
 | C33 | The small defaults in [section 19](#19-small-defaults) and the values marked *(guide)* are approved (T16). | 2026-12-24 |
 | C34 | Photos are stored with Cloudflare R2, chosen for its cost (T16). | 2026-12-24 |
 | C35 | A profile has at most 4 photos (T2). | 2026-12-24 |
+| C36 | One staff member does the checks at the start, every day, Saturdays and holidays included (T15). | 2026-12-24 |
+| C37 | Only a manager can ban a person (T12). | 2026-12-24 |
+| C38 | A profile photo must show the person's own face (T2). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -124,7 +127,7 @@ Nobody signs up as staff through the app. Someone without a WeCan account sees n
 | Bio | Required (C6). 20 to 300 characters *(suggested)*. | Yes |
 | Languages | Optional *(guide)*, up to 5 *(suggested)* | Yes |
 | Age | Shown only if the person allows it *(guide)* | A number of years |
-| Photos | 1 required (C6), at most 4 (C35). Staff check each one first (C7). The first photo is the main one, shown in lists *(suggested)*. | Each after its own check |
+| Photos | 1 required (C6), at most 4 (C35). Staff check each one first (C7). The first photo is the main one, shown in lists, and must show the person's own face (C38). The others may show the person in another way, but not only other people, cartoons or pets *(suggested)*. | Each after its own check |
 | Birth date, full name, email, phone | Never shown | Never |
 
 **Intents:** friendship, socializing, activities, study, fitness, exploration and professional networking. The guide also lists dating, which is left out at launch (C9). No gender or partner preference is collected.
@@ -325,7 +328,7 @@ Unblocking restores nothing.
 
 **Text filter (C23).** The filter covers bios, activity, event, community and opportunity texts, posts, replies and organizer updates. A refused text is not saved, and the app asks the person to change it. Notes sent with requests, invitations and applications are filtered too *(suggested)*. Private and group chats are never scanned.
 
-**Staff** can hide content, warn, suspend and lift a suspension. Every action records who, when and why. Checks and reports are handled within 24 hours, every day (C22). Threats and other urgent reports come first, and the dashboard marks anything close to the limit *(suggested)*.
+**Staff** can hide content, warn, suspend and lift a suspension. Only a manager can ban (C37). With one staff member at the start (C36), the manager covers for them and takes cases about them or their connections *(suggested)*. Every action records who, when and why. Checks and reports are handled within 24 hours, every day (C22). Threats and other urgent reports come first, and the dashboard marks anything close to the limit *(suggested)*.
 
 ## 15. How the seven features work together
 
@@ -360,6 +363,8 @@ Unblocking restores nothing.
 | Profile | Asha finished setup and the photo waits for staff | Asha can browse. Requests, joining and appearing in People are refused with the reason. |
 | Profile | Someone adds a fifth photo | Refused, and the app says that 4 is the most |
 | Profile | One photo is approved and two still wait | The person can take part. Others see only the approved one. |
+| Profile | The main photo shows a cartoon or only another person | Staff refuse it with that reason |
+| Safety | A staff member who is not a manager tries to ban a person | Refused. They can suspend and pass the case on. |
 | Profile | Staff refuse the photo | Asha is told why and can add another. Nobody else saw it. |
 | All | GPS permission is refused | Everything works with a chosen area |
 | All | A blocks B, and B uses an old card, link or identifier | Same 404 as a missing record |
@@ -472,7 +477,7 @@ The owner chose a check by staff instead of a paid or outside check (C7). The ch
 | A Cloudflare account for image storage | Photos and covers | Chosen (C34). The account is needed before D6. |
 | Push service and store accounts | Phone notifications, needed at launch (C24) | Waits for the app |
 | Official list of Nepal's areas with Nepali names and the centre of each | Area choice | To be sourced and checked |
-| Named people to review reports every day, weekends included (C22) | Launch | The owner's team (C32). At least two named people are needed before launch. |
+| Named people to review reports every day, weekends included (C22) | Launch | The owner's team (C32), one person at the start (C36). To be named before launch, with a manager. If that person is ill and nobody covers, the 24-hour rule is missed. |
 | Legal and privacy review, updated terms and privacy policy | Launch | Not started |
 | Hosting that keeps live connections open | Chat | Hosting not chosen |
 
@@ -496,7 +501,7 @@ Every topic was decided on 2026-12-24. The answers are in section 2.
 | T12 Safety and staff | Which staff tool? Decided: C21. How fast? Decided: C22. How are texts filtered? | Decided: C23 |
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Decided: C24 |
 | T14 Data and account endings | Hosted plans of a closed account? Decided: C25. Its communities? Decided: C26. Its messages and posts? Decided: C27. How long chats are kept? Decided: C28. | Decided: C25 to C28 |
-| T15 Launch | Who does the staff checks? Decided: the owner's team, C32. Where first? Decided: all of Nepal, C29. What must be there on day one? Decided: only places, C31. | Done. The names of at least two reviewers are needed before launch. |
+| T15 Launch | Who does the staff checks? Decided: the owner's team, C32. Where first? Decided: all of Nepal, C29. What must be there on day one? Decided: only places, C31. | Done. One person at the start, C36. |
 | T16 Small defaults | The list of small rules? Decided: C33. Who checks photos? Decided: staff, C7. Which service stores them? Decided: Cloudflare, C34. | Done |
 
 ## 19. Small defaults
@@ -518,5 +523,5 @@ Every topic was decided on 2026-12-24. The answers are in section 2.
 | Chat | Up to 2,000 characters a message. The chat becomes read-only when a connection is removed. An activity's group chat closes 7 days after the activity ends. |
 | Daily limits per person | 20 connection requests, 20 NOW invitations, 20 applications, 10 reports, 5 activities, 3 events, 3 listings and 1 community. |
 | Keeping times | A report's copy is deleted 12 months after the case is closed. Finished plans stay in the history of the people who took part, for as long as their accounts exist. |
-| Staff | Nobody handles a report about themselves or a connection. Urgent reports come first. |
+| Staff | Nobody handles a report about themselves or a connection: the manager takes it. Urgent reports come first. |
 | Empty lists | The app says that a list is empty and offers all of Nepal, or creating the first one. |
