@@ -67,6 +67,7 @@ Only the owner's own decisions are listed here, with their date.
 | C29 | Discovery opens in all of Nepal at launch (T15). This replaces an earlier answer of the same day, to open in one city first. | 2026-12-24 |
 | C30 | People shows people from the whole country, with how far away they are (T5). How that is worked out is a suggestion in [section 5](#5-people). | 2026-12-24 |
 | C31 | On launch day only Places is filled in advance. Events, communities, activities and opportunities start empty and grow with the people who join (T15). | 2026-12-24 |
+| C32 | The owner's own team does the daily staff checks after launch (T15). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -452,7 +453,7 @@ How well each source covers cities in Nepal has not been tested.
 | Image storage and an automatic photo check | Photos and covers | Not chosen (T2) |
 | Push service and store accounts | Phone notifications, needed at launch (C24) | Waits for the app |
 | Official list of Nepal's areas with Nepali names and the centre of each | Area choice | To be sourced and checked |
-| Named people to review reports every day, weekends included (C22) | Launch | Not named (T15) |
+| Named people to review reports every day, weekends included (C22) | Launch | The owner's team (C32). At least two named people are needed before launch. |
 | Legal and privacy review, updated terms and privacy policy | Launch | Not started |
 | Hosting that keeps live connections open | Chat | Hosting not chosen |
 
@@ -476,5 +477,5 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T12 Safety and staff | Which staff tool? Decided: C21. How fast? Decided: C22. How are texts filtered? | Decided: C23 |
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Decided: C24 |
 | T14 Data and account endings | Hosted plans of a closed account? Decided: C25. Its communities? Decided: C26. Its messages and posts? Decided: C27. How long chats are kept? Decided: C28. | Decided: C25 to C28 |
-| T15 Launch | Who are the reviewers, and who covers weekends? Where first? Decided: all of Nepal, C29. What must be there on day one? Decided: only places, C31. | **Asking now** |
-| T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage and photo check services after a price comparison | Open |
+| T15 Launch | Who does the staff checks? Decided: the owner's team, C32. Where first? Decided: all of Nepal, C29. What must be there on day one? Decided: only places, C31. | Done. The names of at least two reviewers are needed before launch. |
+| T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage and photo check services after a price comparison | **Asking now** |
