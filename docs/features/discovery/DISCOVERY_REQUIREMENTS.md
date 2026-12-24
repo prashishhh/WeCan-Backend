@@ -52,6 +52,7 @@ Only the owner's own decisions are listed here, with their date.
 | C14 | A person chooses who sees each WE CAN NOW session: people nearby, or only their connections (T6). "Nearby" means eligible adults in the same city or municipality who finished setup and share a goal. | 2026-12-24 |
 | C15 | A person accepts one WE CAN NOW invitation at a time. Accepting hides the session. They can show it again if the plan falls through (T6). | 2026-12-24 |
 | C16 | The host chooses who sees an activity's meeting place: only accepted members, which is the default, or everyone (T7). | 2026-12-24 |
+| C17 | Anyone with a finished profile can create events. Staff check a person's first event before it goes public. Later events appear at once (T8). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -185,8 +186,10 @@ An event is organized for a wider audience and has registrations instead of host
 | Cover image | Optional. Checked automatically, like profile photos *(suggested)*. |
 | Price | Always free |
 
-**Event states:** draft, published, completed, cancelled. **Registration states:** confirmed, cancelled. A review step before publishing is open (T8).
+**Event states:** draft, waiting for review, published, completed, cancelled. **Registration states:** confirmed, cancelled.
 
+- An organizer's first event waits for a staff check before it goes public (C17). If it is refused, it returns to draft with the reason. The next one is checked again, until one is approved *(suggested)*.
+- After staff remove an organizer's event for breaking the rules, their next event is checked again *(suggested)*.
 - One registration per person. Repeating it uses no second seat, and capacity is never exceeded.
 - The organizer sees registered people's display names only, never contact details.
 - A cancelled event notifies everyone registered and stops registration.
@@ -277,7 +280,7 @@ Text only. No photos, files, voice or calls.
 | People | Request received, request accepted |
 | NOW | Invitation received, invitation accepted, session about to end |
 | Activities | Join request, accepted, declined, changed, cancelled, reminder |
-| Events | Registered, changed, organizer update, cancelled, reminder |
+| Events | Approved or refused by staff, registered, changed, organizer update, cancelled, reminder |
 | Communities | Join request, accepted, reply to own post, role changed |
 | Opportunities | Application received, accepted, declined, listing about to close |
 | Chat | New message, grouped per chat |
@@ -351,6 +354,8 @@ Unblocking restores nothing.
 | Activities | A person who is not accepted opens an activity with a hidden place | The city is shown, and the app says that members see the place |
 | Activities | A member is removed | No access to new messages |
 | Activities | The host cancels | Every member is told, and it leaves every list |
+| Events | A new organizer publishes their first event | It waits for review, and only the organizer and staff see it |
+| Events | A first event's start time passes while it waits | It never goes public, and the organizer is told |
 | Events | The same registration is sent three times | One registration, one seat |
 | Events | Two people take the last seat at once | One confirmed, one told it is full |
 | Events | Someone who is not registered asks for the online link | Not returned |
@@ -379,7 +384,7 @@ Unblocking restores nothing.
 | 3 | A community owner must hand over before leaving, but Module 1 lets anyone delete their account at any time. | T14 |
 | 4 | Deleting and deactivating an account can both be undone. Cancelling a host's plans cannot. | T14 |
 | 5 | A photo is required (C6), so photo storage and the automatic check must work before anyone can use People, NOW or join anything. No service is chosen. | T2 |
-| 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. | T8, T12 |
+| 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. C17 limits this to each organizer's first event. Who checks, and how fast, is still open. | T12 |
 | 7 | [Apple's guideline 1.2](https://developer.apple.com/app-store/review/guidelines/) says that apps with user content must filter objectionable material before it is posted, and offer reporting with timely responses, blocking and contact details. [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) asks for effective moderation, reporting and blocking. C7 covers photos. Texts such as bios, posts and messages have no filter yet. | T12 |
 
 ### Missing from the guide
@@ -419,8 +424,8 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T5 People | Can hidden people browse? | Decided: C13. Filters and daily limits moved to T16. |
 | T6 WE CAN NOW | Who can see a session? Decided: C14. How many invitations can be accepted? | Decided: C15 |
 | T7 Activities | Who sees the meeting place? | Decided: C16. Group size, how far ahead, inviting others and repeating plans (proposed: not at launch) moved to T16. |
-| T8 Events | Checked before or after publishing? Who can organize? Organizer updates? | **Asking now** |
-| T9 Communities | Who can create one? Which roles at launch? Posts only? | Open |
+| T8 Events | Checked before or after publishing? Who can organize? | Decided: C17. Organizer updates moved to T16. |
+| T9 Communities | Who can create one? Which roles at launch? Posts only? | **Asking now** |
 | T10 Places | Paid provider, open data or a list made by the team? Can people suggest places? | Open |
 | T11 Opportunities | Applying again, closing time, who can publish | Open |
 | T12 Safety and staff | Who reviews, how fast, with which tool? How are texts such as bios and posts filtered? What moves forward from the admin dashboard? | Open |

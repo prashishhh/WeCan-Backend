@@ -125,7 +125,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Now | `now_invitations` | Unique session and sender. A partial unique index allows one accepted invitation per session at a time (C15). |
 | Activities | `activities` | Capacity, end after start, optional place and community, who sees the place (C16) |
 | Activities | `activity_members` | Unique activity and user, role, status |
-| Events | `events` | Capacity above zero, end after start, deadline not after the start, optional place and community |
+| Events | `events` | Status includes waiting for review (C17), capacity above zero, end after start, deadline not after the start, optional place and community |
 | Events | `event_registrations` | Unique event and user, status |
 | Events | `event_updates` | Organizer's text, time |
 | Communities | `communities` | One owner, scope, visibility, joining rule, status |
@@ -142,6 +142,7 @@ The birth date stays in `user_profiles`. Discovery stores no copy and no calcula
 ```text
 Activity, event     draft → published → completed
                                       ↘ cancelled
+Event (first one)   draft → waiting for review → published, or back to draft
 NOW session         active ⇄ paused or matched → ended or expired
 Connection          pending → accepted → removed
                             ↘ declined, cancelled, expired

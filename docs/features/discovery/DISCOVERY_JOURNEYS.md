@@ -154,7 +154,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 *Organizer*
 
 1. Creates the event with time, venue or online link, capacity and registration deadline.
-2. Publishes it. Staff may check it first (T8).
+2. Publishes it. A first event waits for a staff check, and the app says so. Later events appear at once (decision C17).
 3. Watches registrations and sends an update to everyone registered.
 4. The event completes after its end time.
 
