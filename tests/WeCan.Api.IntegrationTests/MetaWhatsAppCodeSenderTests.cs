@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
-using WeCan.Infrastructure.Features.Registration;
+using WeCan.Infrastructure.Features.Registration.Delivery;
 using Xunit;
 
 namespace WeCan.Api.IntegrationTests;

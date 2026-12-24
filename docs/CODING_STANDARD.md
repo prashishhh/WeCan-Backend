@@ -43,6 +43,8 @@ WeCan-Backend/
 
 Inside `WeCan.Api`, `Program.cs` stays at the project root as the entry point. Code that belongs to one feature lives under `Features/<Feature>/`. Code shared by every feature, such as authorization policies, rate limits and the global exception handler, lives under `Common/`.
 
+In every project, a file lives in the smallest folder that owns it. A type used by one operation, including a controller or background job that serves only that operation, goes in that operation's folder, such as `Features/Users/DeactivateAccount/`. A type shared by several operations of one feature stays directly under `Features/<Feature>/`. A group of shared types with one job gets its own folder, such as `Features/Registration/Delivery/` for sending codes and messages. Domain types belong to their feature and stay directly under `Features/<Feature>/`.
+
 | Project | Allowed production project references | Enforced boundary |
 | --- | --- | --- |
 | Domain | None | No EF Core, HTTP, DI, network or file access |

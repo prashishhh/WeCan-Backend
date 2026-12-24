@@ -1,6 +1,7 @@
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Application.RateLimiting;
 using WeCan.Domain.Features.Login;
 using WeCan.Domain.Features.Users;

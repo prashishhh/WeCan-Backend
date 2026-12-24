@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
-using WeCan.Api.Features.Registration;
+using WeCan.Api.Features.Registration.Cleanup;
 using WeCan.Application.Features.Registration.Cleanup;
 using WeCan.Infrastructure;
 using WeCan.Infrastructure.Features.Registration.Cleanup;

@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.Delivery;
 using Xunit;
 using static WeCan.Api.IntegrationTests.RegistrationApi;
 using static WeCan.Api.IntegrationTests.RegistrationCompletionApi;

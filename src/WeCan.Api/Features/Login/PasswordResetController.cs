@@ -11,6 +11,7 @@ using WeCan.Application.Features.Login.StartPasswordReset;
 using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.CompleteRegistration;
+using WeCan.Application.Features.Registration.Delivery;
 
 namespace WeCan.Api.Features.Login;
 

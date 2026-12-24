@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using WeCan.Api.Common;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Registration.AuthenticateRegistration;
 
 namespace WeCan.Api.Features.Registration;
 
