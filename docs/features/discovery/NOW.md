@@ -92,7 +92,7 @@ A block cancels the invitations between the two people and closes the chat in it
 | --- | --- | --- | --- |
 | `now_invitation_received` | The publisher | The invitation | It is answered or cancelled, or the session closes |
 | `now_invitation_accepted` | The sender | The invitation | — |
-| `now_session_ending` | The publisher, 10 minutes before the end | The session | The session closes |
+| `now_ending` | The publisher, 10 minutes before the end | The session | The session closes |
 
 A background service looks every minute for sessions to close and publishers to tell. Several servers may run it, and each session is handled once.
 

@@ -65,7 +65,7 @@ A block, a request and an answer between the same two people take the same lock,
 | --- | --- | --- | --- |
 | `connection_requested` | The person who was asked | The request | It is answered, cancelled or expires |
 | `connection_accepted` | The sender | The connection | — |
-| `now_invitation_received`, `now_invitation_accepted`, `now_session_ending` | See [WE CAN NOW](NOW.md#notifications) | The invitation or session | It is answered or over |
+| `now_invitation_received`, `now_invitation_accepted`, `now_ending` | See [WE CAN NOW](NOW.md#notifications) | The invitation or session | It is answered or over |
 | `message_received` | The other person in a [chat](CHAT.md#notifications) | The chat | The chat is read to its end |
 | `report_reviewed` | A person whose [report](REPORT_REVIEW.md) was answered | The report | — |
 | `photo_approved`, `photo_refused` | The person whose [photo](PHOTOS.md#the-check-by-staff) was checked | The photo | — |
