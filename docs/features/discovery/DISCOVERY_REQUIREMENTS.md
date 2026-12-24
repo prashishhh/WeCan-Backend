@@ -70,6 +70,7 @@ Only the owner's own decisions are listed here, with their date.
 | C32 | The owner's own team does the daily staff checks after launch (T15). | 2026-12-24 |
 | C33 | The small defaults in [section 19](#19-small-defaults) and the values marked *(guide)* are approved (T16). | 2026-12-24 |
 | C34 | Photos are stored with Cloudflare R2, chosen for its cost (T16). | 2026-12-24 |
+| C35 | A profile has at most 4 photos (T2). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -123,14 +124,14 @@ Nobody signs up as staff through the app. Someone without a WeCan account sees n
 | Bio | Required (C6). 20 to 300 characters *(suggested)*. | Yes |
 | Languages | Optional *(guide)*, up to 5 *(suggested)* | Yes |
 | Age | Shown only if the person allows it *(guide)* | A number of years |
-| Photo | Required (C6). Checked by staff first (C7). | After the check |
+| Photos | 1 required (C6), at most 4 (C35). Staff check each one first (C7). The first photo is the main one, shown in lists *(suggested)*. | Each after its own check |
 | Birth date, full name, email, phone | Never shown | Never |
 
 **Intents:** friendship, socializing, activities, study, fitness, exploration and professional networking. The guide also lists dating, which is left out at launch (C9). No gender or partner preference is collected.
 
 "Fitness" is only an interest in exercising with others. No fitness or health data is collected.
 
-Setup opens the first time a person taps People or NOW, or tries to join, register, apply or create (C5). A person can take part, or become visible, only when the required fields are filled and staff have approved the photo (C6, C7). Until then they can browse, and the app tells them that the photo is waiting. A notification tells them the result. Someone who changes an approved photo keeps the old one until the new one is approved *(suggested)*.
+Setup opens the first time a person taps People or NOW, or tries to join, register, apply or create (C5). A person can take part, or become visible, only when the required fields are filled and staff have approved the photo (C6, C7). Until then they can browse, and the app tells them that the photo is waiting. A notification tells them the result. One approved photo is enough to take part, and extra photos appear as they are approved *(suggested)*. Someone who changes their only approved photo keeps the old one until the new one is approved *(suggested)*.
 
 ## 5. People
 
@@ -357,6 +358,8 @@ Unblocking restores nothing.
 | All | A suspended account, or one without a birth date, opens Discovery | 403, no data |
 | All | A list is empty in the chosen city | It says so honestly and offers the next step: look in all of Nepal, or create the first one *(suggested)*. No invented entries. |
 | Profile | Asha finished setup and the photo waits for staff | Asha can browse. Requests, joining and appearing in People are refused with the reason. |
+| Profile | Someone adds a fifth photo | Refused, and the app says that 4 is the most |
+| Profile | One photo is approved and two still wait | The person can take part. Others see only the approved one. |
 | Profile | Staff refuse the photo | Asha is told why and can add another. Nobody else saw it. |
 | All | GPS permission is refused | Everything works with a chosen area |
 | All | A blocks B, and B uses an old card, link or identifier | Same 404 as a missing record |
@@ -503,7 +506,7 @@ Every topic was decided on 2026-12-24. The answers are in section 2.
 | Topic | Default |
 | --- | --- |
 | Profile | 1 to 10 interests, a bio of 20 to 300 characters, up to 5 languages and up to 10 skills. Phone numbers, email addresses and links are not allowed in a bio. The area can be changed at any time. |
-| Photos | If staff remove a photo, the person adds another before taking part again. Cover images are checked too. |
+| Photos | If staff remove a person's only approved photo, they add another before taking part again. Cover images are checked too. |
 | Hidden or returning | Hiding does not cancel a request already sent. After reactivating an account, the profile stays hidden until the person turns it on. |
 | People | Distance is rounded and measured between the two cities. An introduction has up to 200 characters. A request expires after 14 days. |
 | NOW | The note has up to 140 characters. Pausing does not extend the end time. |

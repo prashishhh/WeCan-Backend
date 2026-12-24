@@ -70,7 +70,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | Feature | Routes |
 | --- | --- |
 | Profile | `GET` and `PUT /discovery/profile` · `PUT /discovery/profile/visibility` · `GET /discovery/interests`, `/skills`, `/languages`, `/areas?query=` |
-| Images | `PUT` and `DELETE /discovery/profile/photo` · `PUT` and `DELETE /events/{eventId}/cover` · `PUT` and `DELETE /communities/{communityId}/cover` |
+| Images | `POST /discovery/profile/photos` · `DELETE /discovery/profile/photos/{photoId}` · `PUT /discovery/profile/photos/order` · `PUT` and `DELETE /events/{eventId}/cover` · `PUT` and `DELETE /communities/{communityId}/cover` |
 | Safety | `GET /blocks` · `PUT` and `DELETE /blocks/{userId}` · `POST /reports` |
 | People | `GET /people` · `GET /people/{userId}` |
 | Connections | `POST` and `GET /connections/requests` · `POST /connections/requests/{requestId}/accept`, `/decline`, `/cancel` · `GET /connections` · `DELETE /connections/{connectionId}` |
@@ -110,7 +110,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Profiles | `interests`, `languages`, `skills`, `categories` | Unique code, labels, active flag |
 | Profiles | `discovery_profiles` | One per user, area, bio, show-age flag, `visible_since` (empty means hidden) |
 | Profiles | `user_interests`, `user_intents`, `user_languages` | Unique per user and value |
-| Media | `media_files` | Owner, purpose, random storage key, size, type, check state |
+| Media | `media_files` | Owner, purpose, random storage key, size, type, check state. A profile photo has a position from 1 to 4, unique per person (C35). |
 | Safety | `banned_words` | Unique word and language, active flag. Changed by staff only. |
 | Safety | `blocks` | Unique pair, no blocking oneself |
 | Safety | `reports` | Target type and id, reason, copied text, state |

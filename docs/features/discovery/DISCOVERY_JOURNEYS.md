@@ -14,11 +14,11 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 2. Asha picks an area from a list. GPS is not requested.
 3. The home screen shows places, events, communities, opportunities and public activities in that area. People and NOW show what they do and a "Set up" button.
 4. Asha taps People, or tries to join, register, apply or create something. Setup opens and says why it is needed.
-5. Asha chooses what they are looking for and their interests, writes a short bio and adds a photo. All four are required. Languages and showing their age are optional.
+5. Asha chooses what they are looking for and their interests, writes a short bio and adds 1 to 4 photos (decision C35). All of these are required, and one photo is enough. Languages and showing their age are optional.
 6. A preview shows exactly what others will see.
-7. The photo waits for a staff check, up to 24 hours. Asha can look around meanwhile, and gets a notification with the result.
+7. The photos wait for a staff check, up to 24 hours. Asha can look around meanwhile, and gets a notification with the result.
 8. Asha chooses to appear in People, or to stay hidden. Nothing is chosen in advance. The choice is recorded as consent.
-9. The app returns to what Asha was doing. Joining, applying and sending requests open once the photo is approved.
+9. The app returns to what Asha was doing. Joining, applying and sending requests open once one photo is approved.
 
 **Other paths**
 
@@ -26,7 +26,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 - Asha finishes setup but stays hidden. They can browse People, and join activities, events and communities, where members see their display name. Before sending a connection request, the app asks Asha to appear in People (decision C13).
 - Staff refuse the photo. The app says why and asks for another one.
 - The file is not an image or is too large. The app says why and asks for another one.
-- Someone reports the photo later. Staff can remove it, and Asha has to add another before taking part again *(suggested)*.
+- Someone reports the photo later. Staff can remove it. If it was the only one, Asha has to add another before taking part again.
 - Asha's city is not in the list. They pick the nearest one.
 
 **Edge cases**
