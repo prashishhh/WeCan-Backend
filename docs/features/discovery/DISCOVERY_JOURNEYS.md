@@ -68,7 +68,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 - Asha cancels before an answer. The request disappears for Bikash.
 - Nobody answers for 14 days. The request expires.
 - Bikash had already asked Asha. Asha sees that request and can accept it.
-- Later, either removes the connection (T4 decides what happens to the chat).
+- Later, either removes the connection, and the chat becomes read-only *(suggested)*.
 
 **Edge cases**
 
@@ -101,7 +101,8 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 - Suman pauses. The card disappears and waiting invitations stay until the session continues or ends.
 - Suman declines. Riya gets no notification.
 - Suman turns the plan into an activity. The form is filled in, and nobody is added.
-- After meeting, Riya sends a normal connection request.
+- After meeting, the chat shows that it closes in 24 hours. Riya sends a connection request, Suman accepts, and the chat stays open.
+- Nobody sends a request. After 24 hours the chat is read-only.
 
 **Edge cases**
 

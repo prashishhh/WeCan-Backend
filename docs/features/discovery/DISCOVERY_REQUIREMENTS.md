@@ -46,6 +46,7 @@ Only the owner's own decisions are listed here, with their date.
 | C8 | A person's area is a city or municipality, chosen from a list (T2). Others see its name. | 2026-12-24 |
 | C9 | Dating is not part of the first release (T3). The other goals stay. | 2026-12-24 |
 | C10 | Two people share one private chat, however they met (T4). It stays open while any of their links still allows it. | 2026-12-24 |
+| C11 | A chat opened by WE CAN NOW closes for new messages 24 hours after the session ends, unless the two people connect (T4). Old messages stay readable. | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -255,7 +256,7 @@ Text only. No photos, files, voice or calls.
 
 | Chat | Opens when | Members | New messages stop when |
 | --- | --- | --- | --- |
-| Private | A connection request, NOW invitation or application is accepted | Exactly two | One blocks or leaves. Other endings are open (T4). |
+| Private | A connection request, NOW invitation or application is accepted | Exactly two | One blocks or leaves, or the last link ends: a connection is removed *(suggested)*, or 24 hours pass after a NOW session (C11). An accepted application keeps the chat open *(suggested)*. |
 | Activity group | An activity is published | Accepted members | A member leaves or is removed, or 7 days after the end *(suggested)* |
 
 - Two people have one private chat, whether they met through a request, NOW or an opportunity (C10). The guide ties each chat to its context instead. A second acceptance reopens or continues the same chat, which notes how they met.
@@ -333,6 +334,8 @@ Unblocking restores nothing.
 | People | A 14-day-old request is accepted while cleanup is late | Refused as expired |
 | NOW | Two phones start a session at the same moment | One active session |
 | NOW | A session ended a second ago | Not listed, and inviting or accepting is refused |
+| NOW | Two people write 24 hours after their session ended, without connecting | Refused. Old messages stay readable. |
+| NOW | They connect before the 24 hours are over | The same chat stays open |
 | NOW | The publisher pauses while an invitation is being accepted | Either accepted before the pause, or refused. Never both. |
 | Activities | Two people are approved for the last seat | One accepted, one told it is full |
 | Activities | A member is removed | No access to new messages |
@@ -373,7 +376,7 @@ Unblocking restores nothing.
 - Gender and "who I want to meet", without which dating cannot work. Not needed at launch (C9).
 - What a person can do before finishing a profile. Settled by C5.
 - Asking or applying again after a decline.
-- Whether a chat survives the end of a connection, a session or a listing.
+- Whether a chat survives the end of a connection, a session or a listing. Settled for NOW by C11.
 - Repeating activities and events, such as a weekly run.
 - How long messages, reports and old plans are kept.
 - What happens to hosted plans and communities when an account ends.
@@ -401,7 +404,7 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T1 Overall journey and onboarding | When does Discovery setup happen, and what can a person see before it? Which fields are required? | Decided: C5, C6 |
 | T2 Profile and privacy | How are photos checked, and how exact is an area? | Decided: C7, C8. The rest moved to T16. |
 | T3 Dating | Does dating launch? | Decided: C9 |
-| T4 Connections and chat | One chat per pair or per context? Decided: C10. When does a chat close? Asking again after a decline? | **Asking now** |
+| T4 Connections and chat | One chat per pair or per context? Decided: C10. When does a NOW chat close? Decided: C11. Asking again after a decline? | **Asking now** |
 | T5 People | Who sees whom, filters, daily limits | Open |
 | T6 WE CAN NOW | Who can see a session? How many invitations can be accepted? | Open |
 | T7 Activities | Group size, how far ahead, repeating plans, inviting others | Open |
