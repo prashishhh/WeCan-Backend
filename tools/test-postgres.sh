@@ -58,7 +58,10 @@ export WECAN_TEST_WRITER="Host=$cluster;Port=5432;Database=postgres;Username=wec
 export WECAN_TEST_REGISTRATION="Host=$cluster;Port=5432;Database=postgres;Username=wecan_registration"
 export WECAN_TEST_LIMITS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_limits"
 export WECAN_TEST_CLEANUP="Host=$cluster;Port=5432;Database=postgres;Username=wecan_cleanup"
-export WECAN_TEST_TOKENS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_tokens"
+# Entity Framework keeps a pool of its own for each test host and does not close it with the host. Idle connections
+# are therefore closed at once, or a run of the whole suite reaches the limit above.
+idle="Connection Idle Lifetime=5;Connection Pruning Interval=1"
+export WECAN_TEST_TOKENS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_tokens;$idle"
 export WECAN_TEST_SESSIONS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_sessions"
 export WECAN_TEST_SIGNIN="Host=$cluster;Port=5432;Database=postgres;Username=wecan_signin"
 export WECAN_TEST_PASSWORD_RESET="Host=$cluster;Port=5432;Database=postgres;Username=wecan_password_reset"
@@ -78,7 +81,7 @@ export WECAN_TEST_PEOPLE="Host=$cluster;Port=5432;Database=postgres;Username=wec
 export WECAN_TEST_NOW="Host=$cluster;Port=5432;Database=postgres;Username=wecan_now"
 export WECAN_TEST_ACTIVITIES="Host=$cluster;Port=5432;Database=postgres;Username=wecan_activities"
 export WECAN_TEST_STAFF="Host=$cluster;Port=5432;Database=postgres;Username=wecan_staff"
-export WECAN_TEST_TOKEN_CLIENTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_token_clients"
+export WECAN_TEST_TOKEN_CLIENTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_token_clients;$idle"
 export WECAN_TEST_ACCOUNTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_accounts"
 # Owner access lets tests publish a new document version. Use it only to arrange data, never as the app.
 export WECAN_TEST_OWNER="Host=$cluster;Port=5432;Database=postgres;Username=wecan_owner"
