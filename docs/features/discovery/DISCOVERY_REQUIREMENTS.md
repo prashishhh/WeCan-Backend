@@ -479,3 +479,25 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T14 Data and account endings | Hosted plans of a closed account? Decided: C25. Its communities? Decided: C26. Its messages and posts? Decided: C27. How long chats are kept? Decided: C28. | Decided: C25 to C28 |
 | T15 Launch | Who does the staff checks? Decided: the owner's team, C32. Where first? Decided: all of Nepal, C29. What must be there on day one? Decided: only places, C31. | Done. The names of at least two reviewers are needed before launch. |
 | T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage and photo check services after a price comparison | **Asking now** |
+
+## 19. Small defaults to approve
+
+**Proposed, not confirmed (T16).** These are the smaller rules in one list, so they can be approved together. Each one can be changed on its own. Approving the list also accepts the values marked *(guide)* in the sections above.
+
+| Topic | Default |
+| --- | --- |
+| Profile | 1 to 10 interests, a bio of 20 to 300 characters, up to 5 languages and up to 10 skills. Phone numbers, email addresses and links are not allowed in a bio. The area can be changed at any time. |
+| Photos | If the checking service is down, the photo waits, and the person can only look around. If staff remove a photo, the person adds another before taking part again. Cover images are checked too. |
+| Hidden or returning | Hiding does not cancel a request already sent. After reactivating an account, the profile stays hidden until the person turns it on. |
+| People | Distance is rounded and measured between the two cities. An introduction has up to 200 characters. A request expires after 14 days. |
+| NOW | The note has up to 140 characters. Pausing does not extend the end time. |
+| Activities | 2 to 50 people, starting at most 90 days ahead. The host can invite connections, and members cannot. No repeating activities at launch. |
+| Events | Registration closes at the start unless the organizer sets an earlier time. Organizers can send updates to everyone registered, without a group chat. After staff remove an event for breaking the rules, that organizer's next event is checked again. |
+| Communities | Roles are owner, admin, moderator and member. Text posts and replies only. The posts of someone who leaves stay under their name, and they can delete them. |
+| Places | People can report wrong details, but not suggest new places at launch. The team's corrections survive a data refresh. |
+| Opportunities | A listing without a deadline closes after 60 days. Changing a published listing sends it back for a check. A person can apply again after withdrawing, but not after being declined. |
+| Chat | Up to 2,000 characters a message. The chat becomes read-only when a connection is removed. An activity's group chat closes 7 days after the activity ends. |
+| Daily limits per person | 20 connection requests, 20 NOW invitations, 20 applications, 10 reports, 5 activities, 3 events, 3 listings and 1 community. |
+| Keeping times | A report's copy is deleted 12 months after the case is closed. Finished plans stay in the history of the people who took part, for as long as their accounts exist. |
+| Staff | Nobody handles a report about themselves or a connection. Urgent reports come first. |
+| Empty lists | The app says that a list is empty and offers all of Nepal, or creating the first one. |
