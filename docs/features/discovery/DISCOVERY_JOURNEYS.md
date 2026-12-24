@@ -6,7 +6,7 @@ Each journey has a first time, a returning visit, other paths and edge cases. "S
 
 ## 1. First-time Discovery onboarding
 
-The order is confirmed: look around first, set up when needed (decision C5). The required fields in step 5 are still open (T1).
+The order is confirmed: look around first, set up when needed (decision C5). The required fields are confirmed too (decision C6). How the photo is checked is open (T2).
 
 **Asha has just signed up and signed in.**
 
@@ -14,15 +14,17 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 2. Asha picks an area from a list. GPS is not requested.
 3. The home screen shows places, events, communities, opportunities and public activities in that area. People and NOW show what they do and a "Set up" button.
 4. Asha taps People, or tries to join, register, apply or create something. Setup opens and says why it is needed.
-5. Asha chooses what they are looking for, then interests. A bio, languages, photo and showing their age are optional.
+5. Asha chooses what they are looking for and their interests, writes a short bio and adds a photo. All four are required. Languages and showing their age are optional.
 6. A preview shows exactly what others will see.
-7. Asha chooses to appear in People, or to stay hidden. Nothing is chosen in advance. The choice is recorded as consent.
-8. The app returns to what Asha was doing.
+7. The photo is checked. Until it passes, Asha can look around but cannot take part.
+8. Asha chooses to appear in People, or to stay hidden. Nothing is chosen in advance. The choice is recorded as consent.
+9. The app returns to what Asha was doing.
 
 **Other paths**
 
 - Asha skips setup. Browsing still works, and the app does not ask again until an action needs it.
 - Asha finishes setup but stays hidden. They can still join activities, events and communities, where members see their display name.
+- The photo is refused. The app says why and asks for another one.
 - Asha's city is not in the list. They pick the nearest one.
 
 **Edge cases**

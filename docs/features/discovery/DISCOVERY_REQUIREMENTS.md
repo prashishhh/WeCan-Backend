@@ -41,6 +41,7 @@ Only the owner's own decisions are listed here, with their date.
 | C3 | Payments, paid ticketing, wearables, Fit 01, medical data, video calls, machine-learning recommendations and the other features the guide excludes stay out of scope. | 2026-12-24 |
 | C4 | Requirements and design are written and approved before any code, migration or API contract change. | 2026-12-24 |
 | C5 | Discovery setup happens when a person first needs it (T1). Before that they can look around Places, Events, Communities, Opportunities and public Activities. People and WE CAN NOW always need setup, and nobody appears to others until they choose to. | 2026-12-24 |
+| C6 | Setup requires a goal, interests, an area, a photo and a bio (T1). Languages and showing the age are optional. A photo is checked before the person can take part. | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -88,20 +89,20 @@ Nobody signs up as staff through the app. Someone without a WeCan account sees n
 | Field | Rule | Shown to others |
 | --- | --- | --- |
 | Display name, username | From the account | Yes |
-| Looking for | At least one intent *(suggested)* | Yes |
-| Interests | 1 to 10 from a fixed list *(suggested)* | Yes |
-| Area | One area from a list. City or municipality *(suggested)*. No GPS needed *(guide)*. | Name only |
-| Bio | Optional, up to 300 characters *(suggested)* | Yes |
+| Looking for | Required (C6), at least one intent | Yes |
+| Interests | Required (C6). 1 to 10 from a fixed list *(suggested)*. | Yes |
+| Area | Required (C6). One area from a list. City or municipality *(suggested)*. No GPS needed *(guide)*. | Name only |
+| Bio | Required (C6). 20 to 300 characters *(suggested)*. | Yes |
 | Languages | Optional *(guide)*, up to 5 *(suggested)* | Yes |
 | Age | Shown only if the person allows it *(guide)* | A number of years |
-| Photo | Optional *(suggested)* | After screening |
+| Photo | Required (C6). How it is checked is open (T2). | After the check |
 | Birth date, full name, email, phone | Never shown | Never |
 
 **Intents (guide):** friendship, dating, socializing, activities, study, fitness, exploration and professional networking. Dating needs a separate, mutual opt-in, and choosing friendship never means agreeing to dating. Whether dating launches at all is open (T3).
 
 "Fitness" is only an interest in exercising with others. No fitness or health data is collected.
 
-Setup opens the first time a person taps People or NOW, or tries to join, register, apply or create (C5). Which fields it requires is still open (T1). A person cannot become visible until the required fields are filled.
+Setup opens the first time a person taps People or NOW, or tries to join, register, apply or create (C5). A person can take part, or become visible, only when the required fields are filled and the photo has passed its check (C6).
 
 ## 5. People
 
@@ -359,7 +360,7 @@ Unblocking restores nothing.
 | 2 | The [roadmap](../../ROADMAP.md) puts the admin dashboard last. Staff review, organizer checks and place entries are needed before launch. | T12 |
 | 3 | A community owner must hand over before leaving, but Module 1 lets anyone delete their account at any time. | T14 |
 | 4 | Deleting and deactivating an account can both be undone. Cancelling a host's plans cannot. | T14 |
-| 5 | The guide leaves cover images optional but names an image store. Without photo storage, profiles, events and communities have no pictures. | T2 |
+| 5 | A photo is required (C6), so photo storage and checking must work before anyone can use People, NOW or join anything. No service is chosen. | T2 |
 | 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. | T8, T12 |
 
 ### Missing from the guide
@@ -392,8 +393,8 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 
 | Topic | Questions | State |
 | --- | --- | --- |
-| T1 Overall journey and onboarding | When does Discovery setup happen, and what can a person see before it? Decided, see C5. Which fields are required? | **Asking now** |
-| T2 Profile and privacy | City or district? Is a photo needed? Which storage service? Contact details in a bio? May the area be changed at any time? | Open |
+| T1 Overall journey and onboarding | When does Discovery setup happen, and what can a person see before it? Which fields are required? | Decided: C5, C6 |
+| T2 Profile and privacy | How are photos checked, and what can a person do meanwhile? City or district? Which storage service? Contact details in a bio? May the area be changed at any time? | **Asking now** |
 | T3 Dating | Does dating launch? If so: gender, who to meet, and extra safety rules | Open |
 | T4 Connections and chat | One chat per pair or per context? Asking again after a decline? What closes a chat? | Open |
 | T5 People | Who sees whom, filters, daily limits | Open |

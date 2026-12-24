@@ -199,19 +199,19 @@ All seven features must be finished before public launch (C2). The order below i
 | D3 | Connections, notifications and the outbox | F0-04 | D2 | T4, T13 |
 | D4 | Text chat with live updates | F0-04 | D3, decision record for SignalR | T4, T14 |
 | D5 | Feature switches, paging and saved items | F0-05 | D2 | — |
-| D6 | Photos and cover images | F0-02 | D1, a storage service | T2 |
-| D7 | People | 1A-01 | D3, D4, D5 | T5 |
+| D6 | Photos and cover images. Built straight after D1, because setup requires a photo (C6). | F0-02 | D1, a storage service | T2 |
+| D7 | People | 1A-01 | D3 to D6 | T5 |
 | D8 | WE CAN NOW | 1A-02 | D7 | T6 |
-| D9 | Activities with group chat | 1A-03 | D4, D5 | T7 |
+| D9 | Activities with group chat | 1A-03 | D4 to D6 | T7 |
 | D10 | Staff sign-in, report review, content and account actions | F0-03 | D2 | T12 |
 | D11 | Communities, with community activities | 1B-01 | D9, D10 | T9 |
 | D12 | Events, with community events | 1B-02 | D10, D11 | T8 |
 | D13 | Places, linked to activities and events | 1B-03 | D10, a chosen source | T10 |
-| D14 | Opportunities | 1C-01 | D4, D10 | T11 |
+| D14 | Opportunities | 1C-01 | D4, D6, D10 | T11 |
 | D15 | Home, shared search and My Discovery across all seven | 1A-04, 1B-04 | D7 to D14 | T1 |
 | D16 | Launch checks: load, privacy, deletion, security review, all switches on | 1C-02 | D15 | T15 |
 
-**What can run side by side:** D5, D6 and D10 after D2. D14 after D4 and D10. D13 after its source is chosen.
+**What can run side by side:** D6 with D2. D5 and D10 after D2. D14 after D4 and D10. D13 after its source is chosen.
 
 **Critical path:** D1 → D2 → D3 → D4 → D9 → D11 → D12 → D15 → D16.
 
