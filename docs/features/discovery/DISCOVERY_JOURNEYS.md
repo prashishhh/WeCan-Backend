@@ -118,7 +118,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 *Host*
 
-1. Taps Create and enters a title, category, time, place, group size, joining rule and a cost note.
+1. Taps Create and enters a title, category, time, place, group size, joining rule and a cost note. The meeting place is shown only to accepted members unless Bikash changes that (decision C16).
 2. Saves a draft or publishes it after a preview.
 3. Gets join requests, looks at each profile, and accepts or declines.
 4. Talks with the members in the group chat.

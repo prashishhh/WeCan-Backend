@@ -51,6 +51,7 @@ Only the owner's own decisions are listed here, with their date.
 | C13 | A person who finished setup but stays hidden can browse People. They must appear in People before sending a connection request (T5). | 2026-12-24 |
 | C14 | A person chooses who sees each WE CAN NOW session: people nearby, or only their connections (T6). "Nearby" means eligible adults in the same city or municipality who finished setup and share a goal. | 2026-12-24 |
 | C15 | A person accepts one WE CAN NOW invitation at a time. Accepting hides the session. They can show it again if the plan falls through (T6). | 2026-12-24 |
+| C16 | The host chooses who sees an activity's meeting place: only accepted members, which is the default, or everyone (T7). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -156,7 +157,7 @@ Nothing can be invited or accepted after the end time, even when cleanup is late
 | --- | --- |
 | Title, description, category, area | Required |
 | Start, end, time zone | Required. The end is after the start and the start is in the future. |
-| Meeting place | Optional public place, chosen from Places or typed *(suggested)*. Never a private home. |
+| Meeting place | Optional public place, chosen from Places or typed *(suggested)*. Never a private home. Shown to accepted members only, unless the host shows it to everyone (C16). |
 | Capacity | Host included *(guide)*, 2 to 50 *(suggested)* |
 | Joining | Open, or the host approves *(guide)* |
 | Visibility | Public, invite-only *(guide)*, or members of one community |
@@ -308,7 +309,7 @@ Unblocking restores nothing.
 | NOW | Activities | "Make this an activity" fills in the form | Nobody is added or named automatically |
 | NOW | People | After meeting, either can send a normal connection request | A NOW chat never connects them |
 | NOW | Places | The app suggests public places in the area | Never shows that a person is at a place |
-| Activities, Events | Places | A plan can use a place, and the place lists its public plans | Private plans never appear |
+| Activities, Events | Places | A plan can use a place, and the place lists its public plans | Private plans, and activities with a hidden meeting place, never appear |
 | Communities | Activities, Events | Members can create plans for everyone or for members only | Member-only plans never appear outside |
 | Activities | People | Co-members can open each other's profile and send a request | A hidden profile shows only the display name |
 | Events | People | Registering never adds a person to People | Other registered people are not listed |
@@ -347,6 +348,7 @@ Unblocking restores nothing.
 | NOW | The publisher accepts two invitations at the same moment | One accepted, one refused |
 | NOW | The publisher pauses while an invitation is being accepted | Either accepted before the pause, or refused. Never both. |
 | Activities | Two people are approved for the last seat | One accepted, one told it is full |
+| Activities | A person who is not accepted opens an activity with a hidden place | The city is shown, and the app says that members see the place |
 | Activities | A member is removed | No access to new messages |
 | Activities | The host cancels | Every member is told, and it leaves every list |
 | Events | The same registration is sent three times | One registration, one seat |
@@ -416,8 +418,8 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T4 Connections and chat | One chat per pair or per context? Decided: C10. When does a NOW chat close? Decided: C11. Asking again after a decline? Decided: C12. | Done. Smaller rules moved to T16. |
 | T5 People | Can hidden people browse? | Decided: C13. Filters and daily limits moved to T16. |
 | T6 WE CAN NOW | Who can see a session? Decided: C14. How many invitations can be accepted? | Decided: C15 |
-| T7 Activities | Who sees the meeting place? Group size, how far ahead, repeating plans, inviting others | **Asking now** |
-| T8 Events | Who can organize? Checked before or after publishing? Organizer updates? | Open |
+| T7 Activities | Who sees the meeting place? | Decided: C16. Group size, how far ahead, inviting others and repeating plans (proposed: not at launch) moved to T16. |
+| T8 Events | Checked before or after publishing? Who can organize? Organizer updates? | **Asking now** |
 | T9 Communities | Who can create one? Which roles at launch? Posts only? | Open |
 | T10 Places | Paid provider, open data or a list made by the team? Can people suggest places? | Open |
 | T11 Opportunities | Applying again, closing time, who can publish | Open |

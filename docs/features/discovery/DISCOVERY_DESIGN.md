@@ -87,7 +87,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 
 **Lists.** The answer is `{"items": [], "nextCursor": null}`. The page size is 20 by default *(suggested)* and 50 at most *(guide)*. The cursor is opaque and the order has a tiebreaker.
 
-**Safe answers.** Each response is built for its viewer: a stranger, a member and the owner of one event get different fields. For example, `onlineLink` exists only in a registered person's answer.
+**Safe answers.** Each response is built for its viewer: a stranger, a member and the owner of one event get different fields. For example, `onlineLink` exists only in a registered person's answer, and a hidden meeting place only in an accepted member's.
 
 | Status | Example codes |
 | --- | --- |
@@ -123,7 +123,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Discovery | `saved_items` | Unique user, type and id. Checked again on every read. |
 | Now | `now_sessions` | Audience is people nearby or connections (C14). A partial unique index allows one open session per user. Length at most 2 hours. |
 | Now | `now_invitations` | Unique session and sender. A partial unique index allows one accepted invitation per session at a time (C15). |
-| Activities | `activities` | Capacity, end after start, optional place and community |
+| Activities | `activities` | Capacity, end after start, optional place and community, who sees the place (C16) |
 | Activities | `activity_members` | Unique activity and user, role, status |
 | Events | `events` | Capacity above zero, end after start, deadline not after the start, optional place and community |
 | Events | `event_registrations` | Unique event and user, status |
