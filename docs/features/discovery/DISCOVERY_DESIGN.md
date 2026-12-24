@@ -74,7 +74,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | Safety | `GET /blocks` · `PUT` and `DELETE /blocks/{userId}` · `POST /reports` |
 | People | `GET /people` · `GET /people/{userId}` |
 | Connections | `POST` and `GET /connections/requests` · `POST /connections/requests/{requestId}/accept`, `/decline`, `/cancel` · `GET /connections` · `DELETE /connections/{connectionId}` |
-| Notifications | `GET /notifications` · `PUT /notifications/{notificationId}/read` · `GET` and `PUT /notifications/settings` |
+| Notifications | `GET /notifications` · `PUT /notifications/{notificationId}/read` · `GET` and `PUT /notifications/settings` · `PUT` and `DELETE /notifications/devices/{installationId}` |
 | Chat | `GET /conversations` · `GET` and `POST /conversations/{conversationId}/messages` · `POST /conversations/{conversationId}/leave` · live connection at `/live` |
 | NOW | `GET` and `POST /now/sessions` · `GET /now/me` · `POST /now/sessions/{sessionId}/pause`, `/resume` (also after a match), `/end`, `/invitations` · `GET /now/invitations` · `POST /now/invitations/{invitationId}/accept`, `/decline`, `/cancel` |
 | Activities | `GET` and `POST /activities` · `GET` and `PUT /activities/{activityId}` · `POST /activities/{activityId}/publish`, `/cancel`, `/join`, `/leave`, `/invitations` · `GET /activities/{activityId}/members` · `POST /activities/{activityId}/members/{userId}/accept`, `/decline`, `/remove` |
@@ -117,6 +117,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Safety | `staff_actions` | Actor, target, action, reason, time. Rows cannot be changed. |
 | Connections | `connections` | The two user ids in a fixed order. A partial unique index allows one pending or accepted row per pair. Declined rows are kept, because they decide whether a sender may ask again (C12). |
 | Notifications | `notifications`, `notification_settings` | Index on recipient and time |
+| Notifications | `push_devices` | One push token per app installation, not per session. Removed when the push service reports it as invalid. |
 | Notifications | `outbox_events` | Index on unprocessed events |
 | Chat | `conversations` | Private or activity group. One private chat per pair (C10), with the two user ids in a fixed order. One group chat per activity. |
 | Chat | `conversation_links` | Why a private chat is allowed: connection, NOW invitation or application, with its start and end |
@@ -214,7 +215,7 @@ All seven features must be finished before public launch (C2). The order below i
 | D12 | Events, with community events | 1B-02 | D10, D11 | T8 |
 | D13 | Places, linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |
 | D14 | Opportunities | 1C-01 | D4, D6, D10 | T11 |
-| D15 | Home, shared search and My Discovery across all seven | 1A-04, 1B-04 | D7 to D14 | T1 |
+| D15 | Home, shared search and My Discovery across all seven, and phone notifications (C24) | 1A-04, 1B-04 | D7 to D14 | T1 |
 | D16 | Launch checks: load, privacy, deletion, security review, all switches on | 1C-02 | D15, the finished admin dashboard | T15 |
 
 **What can run side by side:** D6 with D2. D5 and D10 after D2. D14 after D4 and D10.

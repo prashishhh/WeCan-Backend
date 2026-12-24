@@ -59,6 +59,7 @@ Only the owner's own decisions are listed here, with their date.
 | C21 | The admin dashboard will be ready before the public launch, and staff use it for all checks and reports (T12). | 2026-12-24 |
 | C22 | Staff handle checks and reports within 24 hours, every day, weekends included (T12). | 2026-12-24 |
 | C23 | Bios, posts and listings are filtered automatically against a list of banned words in English and Nepali, which staff can edit. Chats are not scanned and rely on reports and blocking (T12). | 2026-12-24 |
+| C24 | At launch, phone notifications cover important things only: messages, requests, invitations, answers to them, changes or cancellations, and one reminder before a plan starts. Each type can be switched off. Everything else stays in the list inside the app (T13). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -294,7 +295,7 @@ Text only. No photos, files, voice or calls.
 | Chat | New message, grouped per chat |
 | Safety | Result of an own report, action on own content |
 
-A notification refers to a record and never copies message text. Nothing arrives from a blocked person. Push notifications are opt-in and need the Flutter app (T13).
+A notification refers to a record and never copies message text. Nothing arrives from a blocked person. Phone notifications are opt-in, cover only the important types (C24), and never show the text of a message. They need the Flutter app.
 
 ## 14. Safety
 
@@ -383,6 +384,8 @@ Unblocking restores nothing.
 | Opportunities | Someone applies after the deadline | Refused |
 | Chat | Someone subscribes to a chat they are not in | Refused, nothing delivered |
 | Chat | A member is blocked while both are online | New messages stop at once in both directions |
+| Notifications | A person switched off reminders | No phone reminder. The list inside the app still shows it. |
+| Notifications | A chat message arrives while the phone is locked | The alert says that there is a new message, without its text |
 | Safety | Someone saves a bio with a banned word, in capitals or with extra spaces | Refused, and nothing is saved |
 | Safety | The same word is sent in a chat | Delivered, and it can be reported |
 | Safety | Staff act on a report | The action and its reason are recorded, and only staff can read them |
@@ -430,7 +433,7 @@ How well each source covers cities in Nepal has not been tested.
 | Flutter app screens for all seven features | Launch | Not started |
 | OpenStreetMap data for the launch cities | Places | Chosen (C19). To do: test how complete it is in Nepal, legal check of the licence, and choose how the data is downloaded. |
 | Image storage and an automatic photo check | Photos and covers | Not chosen (T2) |
-| Push service and store accounts | Push | Waits for the app (T13) |
+| Push service and store accounts | Phone notifications, needed at launch (C24) | Waits for the app |
 | Official list of Nepal's areas with Nepali names | Area choice | To be sourced and checked |
 | Named people to review reports every day, weekends included (C22) | Launch | Not named (T15) |
 | Legal and privacy review, updated terms and privacy policy | Launch | Not started |
@@ -454,7 +457,7 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T10 Places | Paid provider, open data or a list made by the team? | Decided: C19. Letting people suggest places (proposed: not at launch, only reports of wrong entries) moved to T16. |
 | T11 Opportunities | Checked before publishing? | Decided: C20. Applying again and the closing time moved to T16. |
 | T12 Safety and staff | Which staff tool? Decided: C21. How fast? Decided: C22. How are texts filtered? | Decided: C23 |
-| T13 Notifications | Push at launch? Reminders? What can be muted? | **Asking now** |
-| T14 Data and account endings | Keeping times, deleted authors, hosted plans and communities of a closed account | Open |
+| T13 Notifications | Push at launch? Reminders? What can be muted? | Decided: C24 |
+| T14 Data and account endings | Hosted plans of a closed account, then its communities, its messages and posts, and keeping times | **Asking now** |
 | T15 Launch | Who are the reviewers, and who covers weekends? Which cities first? What must be there on day one so the app does not look empty? | Open |
 | T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage and photo check services after a price comparison | Open |
