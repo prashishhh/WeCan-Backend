@@ -31,6 +31,15 @@ public abstract record DecisionOutcome
     /// <summary>A cover cannot be refused because it does not show the person.</summary>
     public sealed record WrongRefusal : DecisionOutcome;
 
+    /// <summary>The source lost the place, so it is either listed or hidden.</summary>
+    public sealed record PlaceUndecided : DecisionOutcome;
+
+    /// <summary>The position lies outside Nepal.</summary>
+    public sealed record OutsideNepal : DecisionOutcome;
+
+    /// <summary>There is no such category.</summary>
+    public sealed record UnknownCategory : DecisionOutcome;
+
     /// <summary>Only a manager with a recent code takes a ban back.</summary>
     public sealed record BanStays : DecisionOutcome;
 }

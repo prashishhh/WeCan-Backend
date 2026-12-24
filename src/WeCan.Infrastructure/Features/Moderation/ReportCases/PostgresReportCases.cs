@@ -134,7 +134,7 @@ internal sealed class PostgresReportCases(
     {
         await using var command = new NpgsqlCommand("""
             SELECT target_type, target_id, subject_id FROM wecan.report_cases
-            WHERE id = @case AND closed_at IS NULL FOR UPDATE
+            WHERE id = @case AND closed_at IS NULL AND subject_id IS NOT NULL FOR UPDATE
             """, connection, transaction);
         command.Add("case", NpgsqlDbType.Uuid, caseId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

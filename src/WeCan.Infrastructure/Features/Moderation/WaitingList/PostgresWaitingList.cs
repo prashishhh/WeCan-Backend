@@ -41,7 +41,7 @@ internal sealed class PostgresWaitingList(
             {
                 items.Add(new WaitingItem((QueueItemKind)reader.GetInt16(2), reader.GetGuid(3),
                     await reader.IsDBNullAsync(4, cancellationToken) ? null : (ReportTarget)reader.GetInt16(4),
-                    reader.GetGuid(5), await reader.TextAsync(6, cancellationToken), reader.GetBoolean(7),
+                    await reader.IsDBNullAsync(5, cancellationToken) ? null : reader.GetGuid(5), await reader.TextAsync(6, cancellationToken), reader.GetBoolean(7),
                     await reader.GetFieldValueAsync<DateTimeOffset>(8, cancellationToken)));
             }
         }

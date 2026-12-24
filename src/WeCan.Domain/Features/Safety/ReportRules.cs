@@ -17,6 +17,7 @@ public static class ReportRules
             or ReportTarget.Community or ReportTarget.CommunityPost or ReportTarget.CommunityReply
             or ReportTarget.Event =>
             reason is not ReportReason.IncorrectPlaceData,
+        ReportTarget.Place => reason is not (ReportReason.Harassment or ReportReason.Impersonation),
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown report target.")
     };
 }

@@ -1,6 +1,6 @@
 # Discovery D12 — events with registration
 
-Step D12 lets a person organize a free gathering for a wider audience. People register and get a seat, and the organizer writes them updates. It follows section 8 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C5, C17, C23, C25, C27 and C33. Cover images come with the second part of this step, and a venue from the list of places with step D13.
+Step D12 lets a person organize a free gathering for a wider audience. People register and get a seat, and the organizer writes them updates. It follows section 8 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C5, C17, C23, C25, C27 and C33. Cover images come with the second part of this step, and a venue from the list of [places](PLACES.md) with the second part of step D13.
 
 ## Operations
 
@@ -168,7 +168,7 @@ The new role `wecan_events` in [tools/sql/events-role.sql](../../../tools/sql/ev
 | `PlanFilter` and `PlanSql` | One filter and one check of category, area and community, shared with Activities |
 | `OnlineLink` | An https address that is safe to show |
 
-Step D13 adds a place, and step D15 the notifications on the phone and the list of a person's own events. A "verified" badge for organizers is not part of the launch, because there is no way yet to verify one.
+The second part of step D13 adds a place, and step D15 the notifications on the phone and the list of a person's own events. A "verified" badge for organizers is not part of the launch, because there is no way yet to verify one.
 
 ## App review
 

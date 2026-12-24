@@ -58,5 +58,20 @@ public enum StaffActionKind : short
     ContentRefused = 18,
 
     /// <summary>A member became the owner of a community that had none.</summary>
-    CommunityOwnerNamed = 19
+    CommunityOwnerNamed = 19,
+
+    /// <summary>A place was added.</summary>
+    PlaceAdded = 20,
+
+    /// <summary>What a place says was changed.</summary>
+    PlaceCorrected = 21,
+
+    /// <summary>A place was put on the list.</summary>
+    PlaceListed = 22,
+
+    /// <summary>A place was taken off the list.</summary>
+    PlaceHidden = 23,
+
+    /// <summary>A place was looked at and left as it is.</summary>
+    PlaceChecked = 24
 }

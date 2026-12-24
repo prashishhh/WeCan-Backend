@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7), [WE CAN NOW](NOW.md) (D8), [Activities](ACTIVITIES.md) (D9), [Communities](COMMUNITIES.md) (D11), [Events](EVENTS.md) (D12) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7), [WE CAN NOW](NOW.md) (D8), [Activities](ACTIVITIES.md) (D9), [Communities](COMMUNITIES.md) (D11), [Events](EVENTS.md) (D12), [Places](PLACES.md) (D13, first part) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -10,7 +10,7 @@
 | `src/modules/...` folders | `Features/<Feature>/<Operation>/` as in the coding standard |
 | Socket.IO | SignalR, which is part of ASP.NET Core. See [decision 0005](../../decisions/0005-live-updates.md). |
 | Redis for cache, limits and jobs | PostgreSQL and background services, as in Module 1. Redis only if measurements show a need. |
-| PostGIS | Not needed while people choose an area. Venue coordinates are stored as plain numbers first. PostGIS is reviewed in D13 if nearby search needs it. |
+| PostGIS | Not needed while people choose an area. Venue coordinates are stored as plain numbers first. D13 did not need PostGIS either: the area of a place is found with outlines in plain PostgreSQL. |
 | `snake_case` JSON | `camelCase` JSON, as in the current contract |
 | Its own users and consents tables | The existing `users`, `user_profiles` and consent history |
 | Existing React admin | None exists. See step D10. |
@@ -80,10 +80,10 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | [Activities](ACTIVITIES.md#operations) | `GET` and `POST /activities` · `GET` and `PUT /activities/{activityId}` · `POST /activities/{activityId}/publish`, `/cancel`, `/join`, `/leave`, `/invitations` · `GET /activities/{activityId}/members` · `POST /activities/{activityId}/members/{userId}/accept`, `/decline`, `/remove` |
 | [Events](EVENTS.md#operations) | `GET` and `POST /events` · `GET` and `PUT /events/{eventId}` · `POST /events/{eventId}/publish`, `/cancel` · `GET` and `POST /events/{eventId}/updates` · `PUT` and `DELETE /events/{eventId}/registration` · `GET /events/{eventId}/registrations` · `DELETE /events/{eventId}/registrations/{userId}` |
 | [Communities](COMMUNITIES.md#operations) | `GET` and `POST /communities` · `GET` and `PUT /communities/{communityId}` · `POST /communities/{communityId}/publish`, `/join`, `/leave`, `/transfer`, `/close`, `/invitations` · `GET /communities/{communityId}/members` · `POST /communities/{communityId}/members/{userId}/accept`, `/decline`, `/remove` · `PUT /communities/{communityId}/members/{userId}/role` · `GET` and `POST /communities/{communityId}/posts` · `PUT /communities/{communityId}/read` · `GET` and `DELETE /communities/posts/{postId}` · `GET` and `POST /communities/posts/{postId}/replies` · `DELETE /communities/replies/{replyId}` |
-| Places | `GET /places` · `GET /places/{placeId}` · `GET /places/{placeId}/plans` |
+| [Places](PLACES.md#operations) | `GET /places` · `GET /places/categories` · `GET /places/{placeId}`. `GET /places/{placeId}/plans` comes with the second part of D13. |
 | Opportunities | `GET` and `POST /opportunities` · `GET` and `PUT /opportunities/{opportunityId}` · `POST /opportunities/{opportunityId}/publish`, `/close` · `GET` and `POST /opportunities/{opportunityId}/applications` · `POST /opportunities/{opportunityId}/applications/{applicationId}/accept`, `/decline`, `/withdraw` |
 | Shared | `GET /discovery/home` · `GET /discovery/search` · `GET /discovery/features` · `GET /discovery/mine` · `GET /saved` · `PUT` and `DELETE /saved/{type}/{id}` |
-| Staff | [Sign-in and the team](STAFF_ACCOUNTS.md#operations), [waiting list, reports, accounts and banned words](REPORT_REVIEW.md#operations), [photos](PHOTOS.md#operations), [new communities, first events and communities without an owner](COMMUNITIES.md#the-check-by-staff). Place entries come with step D13. |
+| Staff | [Sign-in and the team](STAFF_ACCOUNTS.md#operations), [waiting list, reports, accounts and banned words](REPORT_REVIEW.md#operations), [photos](PHOTOS.md#operations), [new communities, first events and communities without an owner](COMMUNITIES.md#the-check-by-staff). [Place entries](PLACES.md#the-work-of-the-team). |
 
 **Lists.** The answer is `{"items": [], "nextCursor": null}`. The page size is 20 by default *(suggested)* and 50 at most *(guide)*. The cursor is opaque and the order has a tiebreaker.
 
@@ -133,7 +133,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Communities | `communities` | At most one owner, scope, visibility, joining rule, status, including waiting for review (C18) and read-only with its closing date (C26) |
 | Communities | `community_members` | Unique community and user, role, status |
 | Communities | `community_posts`, `community_replies` | Author, text, moderation state |
-| Places | `places`, `place_corrections` | Source, optional outside id (unique per source), last checked time, status. Team corrections are kept apart. |
+| [Places](PLACES.md#data) | `places`, `place_source_entries`, `place_corrections` | Source, optional outside id (unique per source), last checked time, status. Team corrections are kept apart. |
 | Opportunities | `opportunities`, `opportunity_skills` | Work arrangement, closing time, status, including waiting for review (C20) |
 | Opportunities | `opportunity_applications` | Unique listing and applicant, introduction, status |
 
@@ -184,7 +184,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Distance.** Each area stores the coordinates of its centre as plain numbers. The server works out the rounded distance between two areas, which needs no PostGIS and no position of a person (C30). The centre itself is not sent to the app.
 
-**Places source.** A background job imports OpenStreetMap places for all of Nepal (C29) and refreshes them on a schedule (C19). Requests from the app read only WeCan's own tables. Imported values and the team's corrections are stored apart, so a refresh never overwrites a correction, and the licence of each part stays clear. The import sits behind an interface, so another source can be added later. A decision record covers the licence and how the data is downloaded before D13.
+**[Places source](PLACES.md#the-refresh).** A background job imports OpenStreetMap places for all of Nepal (C29) and refreshes them on a schedule (C19). Requests from the app read only WeCan's own tables. Imported values and the team's corrections are stored apart, so a refresh never overwrites a correction, and the licence of each part stays clear. The import sits behind an interface, so another source can be added later. [Decision 0008](../../decisions/0008-openstreetmap-places.md) covers the licence and how the data is downloaded.
 
 **[Images](PHOTOS.md).** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after staff approve it (C7). Until then only its owner and staff can open it. Staff can remove it later after a report. Storage is Cloudflare R2 (C34), see [decision 0007](../../decisions/0007-photo-storage.md). It sits behind an interface. The check does too: each photo has one check state and a record of who or what decided it, so an automatic check with staff as backup can replace the staff check later without changing the app or the API (C7).
 
@@ -231,7 +231,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | D10 | [Staff accounts and sign-in](STAFF_ACCOUNTS.md) (part 1), then [report review](REPORT_REVIEW.md) (part 2): one waiting list, content and account actions and the banned words, with two roles: staff, and manager for bans (C37) | F0-03 | D2 | T12 |
 | D11 | [Communities](COMMUNITIES.md), with community activities | 1B-01 | D9, D10 | T9 |
 | D12 | [Events](EVENTS.md), with community events, and [cover images](PHOTOS.md#covers) | 1B-02 | D10, D11 | T8 |
-| D13 | Places, linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |
+| D13 | [Places](PLACES.md), linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |
 | D14 | Opportunities | 1C-01 | D4, D6, D10 | T11 |
 | D15 | Home, shared search and My Discovery across all seven, and phone notifications with their settings (C24) | 1A-04, 1B-04 | D7 to D14 | T1 |
 | D16 | Launch checks: load, privacy, deletion, security review, all switches on | 1C-02 | D15, the finished admin dashboard | T15 |

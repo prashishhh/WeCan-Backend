@@ -1,6 +1,6 @@
 # WeCan Discovery requirements
 
-**Status — Approved by the owner on 2026-12-24. Built so far: the [Discovery profile](DISCOVERY_PROFILE.md), [Safety](SAFETY.md), [connections and notifications](CONNECTIONS.md), [chat](CHAT.md), [staff accounts](STAFF_ACCOUNTS.md), [report review](REPORT_REVIEW.md), [photos and covers](PHOTOS.md), [People](PEOPLE.md), [WE CAN NOW](NOW.md), [Activities](ACTIVITIES.md), [Communities](COMMUNITIES.md), [Events](EVENTS.md), and the [feature switches and saved items](SHARED_PARTS.md).** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
+**Status — Approved by the owner on 2026-12-24. Built so far: the [Discovery profile](DISCOVERY_PROFILE.md), [Safety](SAFETY.md), [connections and notifications](CONNECTIONS.md), [chat](CHAT.md), [staff accounts](STAFF_ACCOUNTS.md), [report review](REPORT_REVIEW.md), [photos and covers](PHOTOS.md), [People](PEOPLE.md), [WE CAN NOW](NOW.md), [Activities](ACTIVITIES.md), [Communities](COMMUNITIES.md), [Events](EVENTS.md), [Places](PLACES.md), and the [feature switches and saved items](SHARED_PARTS.md).** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
 
 Discovery is Module 2. It helps a person find other people and things to do together. Three pages describe it:
 
@@ -473,7 +473,7 @@ The owner chose a check by staff instead of a paid or outside check (C7). The ch
 | Need | For | Status |
 | --- | --- | --- |
 | Flutter app screens for all seven features | Launch | Not started |
-| OpenStreetMap data for all of Nepal | Places | Chosen (C19). To do: test how complete it is in Nepal, which matters more now that Places is the only content on day one (C31), legal check of the licence, and choose how the data is downloaded. |
+| OpenStreetMap data for all of Nepal | Places | Chosen (C19). The import is [built](PLACES.md#the-refresh). [Before launch](PLACES.md#before-launch): test how complete it is in Nepal, which matters more now that Places is the only content on day one (C31), and a legal check of the licence. |
 | A Cloudflare account for image storage | Photos and covers | Chosen (C34). The account is needed before launch; [how to set it up](PHOTOS.md#setting-up-cloudflare-r2). |
 | Push service and store accounts | Phone notifications, needed at launch (C24) | Waits for the app |
 | Official list of Nepal's areas with Nepali names and the centre of each | Area choice | To be sourced and checked |

@@ -109,6 +109,7 @@ SQL
     sql -d "$database" -f tools/sql/activities-role.sql
     sql -d "$database" -f tools/sql/communities-role.sql
     sql -d "$database" -f tools/sql/events-role.sql
+    sql -d "$database" -f tools/sql/places-role.sql
     seed_documents
     write_blocklist
     write_token_keys
@@ -140,6 +141,7 @@ SQL
     ensure_env ConnectionStrings__WeCanActivities "Host=$root;Port=5432;Database=$database;Username=wecan_activities"
     ensure_env ConnectionStrings__WeCanCommunities "Host=$root;Port=5432;Database=$database;Username=wecan_communities"
     ensure_env ConnectionStrings__WeCanEvents "Host=$root;Port=5432;Database=$database;Username=wecan_events"
+    ensure_env ConnectionStrings__WeCanPlaces "Host=$root;Port=5432;Database=$database;Username=wecan_places"
     ensure_env PhotoStorage__Folder "$PWD/.local/photos"
     ensure_env Staff__DashboardUrl "http://localhost:3000"
     ensure_env Identity__PasswordBlocklistPath "$blocklist"

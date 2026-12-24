@@ -89,6 +89,11 @@ public static class StaffRules
         StaffActionKind.ContentApproved => "content_approved",
         StaffActionKind.ContentRefused => "content_refused",
         StaffActionKind.CommunityOwnerNamed => "community_owner_named",
+        StaffActionKind.PlaceAdded => "place_added",
+        StaffActionKind.PlaceCorrected => "place_corrected",
+        StaffActionKind.PlaceListed => "place_listed",
+        StaffActionKind.PlaceHidden => "place_hidden",
+        StaffActionKind.PlaceChecked => "place_checked",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown staff action.")
     };
 

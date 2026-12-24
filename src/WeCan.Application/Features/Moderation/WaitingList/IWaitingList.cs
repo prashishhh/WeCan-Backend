@@ -21,13 +21,13 @@ public sealed record WaitingWork(IReadOnlyList<WaitingItem> Items, int Waiting, 
 
 /// <summary>One thing that waits.</summary>
 /// <param name="Kind">What it is.</param>
-/// <param name="ItemId">The case, or later the photo or listing.</param>
+/// <param name="ItemId">The case, photo, check, community or place.</param>
 /// <param name="Target">The kind of record that was reported.</param>
-/// <param name="SubjectId">The person it is about.</param>
+/// <param name="SubjectId">The person it is about, or null for a place.</param>
 /// <param name="Username">Their username, or null once the account is deleted.</param>
 /// <param name="IsUrgent">Whether it comes before everything that is not urgent.</param>
 /// <param name="Since">Since when it waits.</param>
-public sealed record WaitingItem(QueueItemKind Kind, Guid ItemId, ReportTarget? Target, Guid SubjectId,
+public sealed record WaitingItem(QueueItemKind Kind, Guid ItemId, ReportTarget? Target, Guid? SubjectId,
     string? Username, bool IsUrgent, DateTimeOffset Since)
 {
     /// <summary>The stable code of the kind.</summary>

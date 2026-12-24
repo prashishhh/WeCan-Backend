@@ -24,6 +24,8 @@ internal static class DecisionProblems
             DiscoveryProblems.Coded(controller, StatusCodes.Status409Conflict, "not_restricted"),
         DecisionResult.MainPhotoNeedsFace =>
             DiscoveryProblems.Coded(controller, StatusCodes.Status409Conflict, "main_photo_needs_face"),
+        DecisionResult.PlaceUndecided =>
+            DiscoveryProblems.Coded(controller, StatusCodes.Status409Conflict, "place_needs_decision"),
         DecisionResult.ConfirmationRequired => StaffProblems.ConfirmationRequired(controller),
         DecisionResult.Forbidden => controller.Forbid(StaffAuthentication.SchemeName),
         _ => throw new InvalidOperationException("Unexpected decision outcome.")

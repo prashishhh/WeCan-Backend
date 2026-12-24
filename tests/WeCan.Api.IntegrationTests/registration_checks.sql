@@ -741,9 +741,11 @@ BEGIN
       AND r.rolname LIKE 'wecan\_%' AND (r.rolname NOT IN ('wecan_owner', 'wecan_discovery_profile', 'wecan_safety', 'wecan_discovery',
                                                             'wecan_connections', 'wecan_notifications', 'wecan_chat',
                                                             'wecan_photos', 'wecan_people', 'wecan_now',
-                                                            'wecan_activities', 'wecan_communities', 'wecan_events')
+                                                            'wecan_activities', 'wecan_communities', 'wecan_events',
+                                                            'wecan_places')
            OR (r.rolname <> 'wecan_owner' AND r.rolname <> 'wecan_discovery_profile' AND f.proname = 'fold_area_name')
-           OR (r.rolname IN ('wecan_notifications', 'wecan_people') AND f.proname = 'lock_discovery_account'))
+           OR (r.rolname IN ('wecan_notifications', 'wecan_people', 'wecan_places')
+               AND f.proname = 'lock_discovery_account'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Discovery function access: %', other;
@@ -1141,7 +1143,11 @@ BEGIN
        OR has_any_column_privilege('wecan_moderation', 'wecan.communities', 'INSERT, UPDATE')
        OR has_table_privilege('wecan_moderation', 'wecan.communities', 'DELETE')
        OR has_any_column_privilege('wecan_moderation', 'wecan.community_members', 'INSERT, UPDATE')
-       OR has_table_privilege('wecan_moderation', 'wecan.community_members', 'DELETE') THEN
+       OR has_table_privilege('wecan_moderation', 'wecan.community_members', 'DELETE')
+       OR has_table_privilege('wecan_moderation', 'wecan.places', 'DELETE')
+       OR has_column_privilege('wecan_moderation', 'wecan.places', 'source', 'UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.place_source_entries', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.place_categories', 'INSERT, UPDATE') THEN
         RAISE EXCEPTION 'wecan_moderation has the wrong privileges';
     END IF;
     SELECT string_agg(c.relname, ', ') INTO other
@@ -1150,7 +1156,8 @@ BEGIN
       AND c.relname NOT IN ('staff_queue', 'report_cases', 'reports', 'staff_accounts', 'staff_actions', 'users',
                             'user_profiles', 'discovery_profiles', 'account_restrictions', 'account_notices',
                             'outbox_events', 'user_sessions', 'password_reset_tokens', 'user_security_events',
-                            'banned_words', 'media_files', 'content_checks', 'communities', 'community_members')
+                            'banned_words', 'media_files', 'content_checks', 'communities', 'community_members',
+                            'places', 'place_source_entries', 'place_corrections', 'place_categories', 'area_choices')
       AND (has_table_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1550,6 +1557,90 @@ BEGIN
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Events function access: %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Places (step D13): the role reads the listed places and nothing about people. It changes them only through a refresh.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+    turn uuid;
+    result record;
+BEGIN
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v', 'p', 'm')
+      AND (has_table_privilege('wecan_places', c.oid, 'INSERT, DELETE, TRUNCATE')
+           OR has_any_column_privilege('wecan_places', c.oid, 'INSERT')
+           OR (c.relname <> 'place_refreshes' AND has_any_column_privilege('wecan_places', c.oid, 'UPDATE'))
+           OR (c.relname NOT IN ('listed_places', 'place_categories', 'area_choices', 'place_refreshes')
+               AND has_any_column_privilege('wecan_places', c.oid, 'SELECT')));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_places can reach %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan'
+      AND c.relname IN ('places', 'place_source_entries', 'place_corrections', 'place_refreshes', 'listed_places',
+                        'area_shapes')
+      AND r.rolname LIKE 'wecan\_%'
+      AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator')
+      AND NOT (r.rolname = 'wecan_places' AND c.relname IN ('listed_places', 'place_refreshes'))
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname IN ('places', 'place_source_entries', 'place_corrections'))
+      AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to places: %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
+    WHERE n.nspname = 'wecan' AND f.proname IN ('area_at', 'show_places', 'begin_place_refresh', 'refresh_places',
+                                                'place_name')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
+      AND NOT (r.rolname = 'wecan_places' AND f.proname IN ('begin_place_refresh', 'refresh_places', 'place_name'))
+      AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('area_at', 'show_places'))
+      AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected Places function access: %', other;
+    END IF;
+
+    -- Every area has an outline that holds a position of its own. Neighbouring countries belong to no area, and a national
+    -- park between municipalities belongs to the nearest one.
+    IF EXISTS (SELECT FROM wecan.area_choices a
+               WHERE NOT EXISTS (SELECT FROM wecan.area_shapes s WHERE s.area_code = a.code))
+       OR wecan.area_at(27.7045, 85.3075) IS DISTINCT FROM 'np-kathmandu-kathmandu'
+       OR wecan.area_at(28.2096, 83.9560) IS DISTINCT FROM 'np-kaski-pokhara'
+       OR wecan.area_at(28.6139, 77.2090) IS NOT NULL OR wecan.area_at(26.9800, 84.8500) IS NOT NULL
+       OR wecan.area_at(27.5000, 84.3750) IS NULL THEN
+        RAISE EXCEPTION 'a position has the wrong area';
+    END IF;
+
+    -- One refresh at a time, and a closed one cannot be used again.
+    turn := wecan.begin_place_refresh('6 days', '6 hours', now());
+    IF turn IS NULL OR wecan.begin_place_refresh('6 days', '6 hours', now()) IS NOT NULL THEN
+        RAISE EXCEPTION 'two refreshes could run at once';
+    END IF;
+    SELECT * INTO result FROM wecan.refresh_places(turn, ARRAY['node/1', 'node/2'], ARRAY[
+        '{"name": "A", "category": "cafe", "address": null, "latitude": 27.7045, "longitude": 85.3075,
+          "openingHours": null, "facilities": ["wifi"]}',
+        '{"name": "B", "category": "cafe", "address": null, "latitude": 28.6139, "longitude": 77.209,
+          "openingHours": null, "facilities": []}']::jsonb[], now());
+    IF result.new_outcome <> 1 OR result.new_added <> 1 OR (SELECT count(*) FROM wecan.listed_places) <> 1 THEN
+        RAISE EXCEPTION 'a refresh listed the wrong places';
+    END IF;
+    BEGIN
+        PERFORM wecan.refresh_places(turn, ARRAY['node/3'], ARRAY['{}']::jsonb[], now());
+        RAISE EXCEPTION 'a refresh ran twice' USING ERRCODE = 'assert_failure';
+    EXCEPTION WHEN raise_exception THEN NULL;
+    END;
+
+    -- An empty or much too small reading changes nothing.
+    turn := wecan.begin_place_refresh('0 days', '0 hours', now() + interval '1 second');
+    SELECT * INTO result FROM wecan.refresh_places(turn, '{}', '{}', now());
+    IF result.new_outcome <> 2 OR (SELECT count(*) FROM wecan.listed_places) <> 1 THEN
+        RAISE EXCEPTION 'an empty reading took places away';
     END IF;
 END $$;
 ROLLBACK;

@@ -22,6 +22,7 @@ using WeCan.Api.Features.Login.Cleanup;
 using WeCan.Api.Features.Login.PasswordReset;
 using WeCan.Api.Features.Notifications.DispatchEvents;
 using WeCan.Api.Features.Now.KeepNowTime;
+using WeCan.Api.Features.Places.RefreshPlaces;
 using WeCan.Api.Features.Plans.KeepPlanTime;
 using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Registration.Cleanup;
@@ -133,9 +134,12 @@ using WeCan.Application.Features.Media.ProfilePhotos;
 using WeCan.Application.Features.Media.RemoveProfilePhoto;
 using WeCan.Application.Features.Media.Uploads;
 using WeCan.Application.Features.Moderation.AddBannedWord;
+using WeCan.Application.Features.Moderation.AddPlace;
 using WeCan.Application.Features.Moderation.ApproveContent;
 using WeCan.Application.Features.Moderation.ApprovePhoto;
 using WeCan.Application.Features.Moderation.BanAccount;
+using WeCan.Application.Features.Moderation.CheckPlace;
+using WeCan.Application.Features.Moderation.CorrectPlace;
 using WeCan.Application.Features.Moderation.DismissReportCase;
 using WeCan.Application.Features.Moderation.FindAccount;
 using WeCan.Application.Features.Moderation.GetAccountNotice;
@@ -143,10 +147,14 @@ using WeCan.Application.Features.Moderation.GetContentCheck;
 using WeCan.Application.Features.Moderation.GetOwnerlessCommunity;
 using WeCan.Application.Features.Moderation.GetPhotoCheck;
 using WeCan.Application.Features.Moderation.GetReportCase;
+using WeCan.Application.Features.Moderation.GetStaffPlace;
+using WeCan.Application.Features.Moderation.HidePlace;
 using WeCan.Application.Features.Moderation.LiftAccountRestriction;
 using WeCan.Application.Features.Moderation.ListBannedWords;
+using WeCan.Application.Features.Moderation.ListPlace;
 using WeCan.Application.Features.Moderation.ListReviewQueue;
 using WeCan.Application.Features.Moderation.ListStaffActions;
+using WeCan.Application.Features.Moderation.ListStaffPlaces;
 using WeCan.Application.Features.Moderation.NameCommunityOwner;
 using WeCan.Application.Features.Moderation.RefuseContent;
 using WeCan.Application.Features.Moderation.RefusePhoto;
@@ -173,6 +181,10 @@ using WeCan.Application.Features.Now.SendNowInvitation;
 using WeCan.Application.Features.Now.StartNowSession;
 using WeCan.Application.Features.People.BrowsePeople;
 using WeCan.Application.Features.People.GetPerson;
+using WeCan.Application.Features.Places.BrowsePlaces;
+using WeCan.Application.Features.Places.GetPlace;
+using WeCan.Application.Features.Places.ListPlaceCategories;
+using WeCan.Application.Features.Places.RefreshPlaces;
 using WeCan.Application.Features.Plans.KeepPlanTime;
 using WeCan.Application.Features.Profiles.ChangeDiscoveryVisibility;
 using WeCan.Application.Features.Profiles.GetDiscoveryProfile;
@@ -517,6 +529,23 @@ if (tokenServer)
     builder.Services.AddScoped<SendEventUpdateHandler>();
     builder.Services.AddScoped<UnregisterFromEventHandler>();
     builder.Services.AddScoped<UpdateEventHandler>();
+    // Places are read by the app on their own role. Without an address of the source, they are not refreshed.
+    builder.Services.AddPlaces(builder.Configuration.GetConnectionString("WeCanPlaces") is { Length: > 0 } places
+        ? places
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanPlaces."),
+        builder.Configuration["Places:SourceUrl"]);
+    builder.Services.AddScoped<BrowsePlacesHandler>();
+    builder.Services.AddScoped<GetPlaceHandler>();
+    builder.Services.AddScoped<ListPlaceCategoriesHandler>();
+    if (builder.Configuration["Places:SourceUrl"] is { Length: > 0 })
+    {
+        builder.Services.AddScoped<RefreshPlacesHandler>();
+        if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
+        {
+            builder.Services.AddHostedService<PlaceRefreshService>();
+        }
+    }
+
     builder.Services.AddNow(builder.Configuration.GetConnectionString("WeCanNow") is { Length: > 0 } now
         ? now
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanNow."));
@@ -587,6 +616,13 @@ if (tokenServer)
     builder.Services.AddScoped<RefuseContentHandler>();
     builder.Services.AddScoped<GetOwnerlessCommunityHandler>();
     builder.Services.AddScoped<NameCommunityOwnerHandler>();
+    builder.Services.AddScoped<AddPlaceHandler>();
+    builder.Services.AddScoped<CheckPlaceHandler>();
+    builder.Services.AddScoped<CorrectPlaceHandler>();
+    builder.Services.AddScoped<GetStaffPlaceHandler>();
+    builder.Services.AddScoped<HidePlaceHandler>();
+    builder.Services.AddScoped<ListPlaceHandler>();
+    builder.Services.AddScoped<ListStaffPlacesHandler>();
     builder.Services.AddScoped<RemovePhotoHandler>();
     builder.Services.AddScoped<FindAccountHandler>();
     builder.Services.AddScoped<ReviewAccountHandler>();

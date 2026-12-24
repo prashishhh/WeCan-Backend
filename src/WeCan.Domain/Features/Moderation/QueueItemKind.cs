@@ -16,5 +16,8 @@ public enum QueueItemKind : short
     ContentCheck = 3,
 
     /// <summary>A read-only community that needs an owner (decision C26).</summary>
-    OwnerlessCommunity = 4
+    OwnerlessCommunity = 4,
+
+    /// <summary>A place that was reported, or whose source says something new (decision C19).</summary>
+    Place = 5
 }

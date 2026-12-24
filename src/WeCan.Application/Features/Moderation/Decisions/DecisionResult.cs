@@ -32,6 +32,9 @@ public abstract record DecisionResult
     /// <summary>The new photo would replace the only one that shows the person's face.</summary>
     public sealed record MainPhotoNeedsFace : DecisionResult;
 
+    /// <summary>The source lost the place, so it is either listed or hidden.</summary>
+    public sealed record PlaceUndecided : DecisionResult;
+
     /// <summary>The last code from the authenticator app is too old for this.</summary>
     public sealed record ConfirmationRequired : DecisionResult;
 
@@ -49,6 +52,9 @@ public abstract record DecisionResult
         DecisionOutcome.NotRestricted => new NotRestricted(),
         DecisionOutcome.MainPhotoNeedsFace => new MainPhotoNeedsFace(),
         DecisionOutcome.WrongRefusal => new Invalid("refusal"),
+        DecisionOutcome.PlaceUndecided => new PlaceUndecided(),
+        DecisionOutcome.OutsideNepal => new Invalid("position"),
+        DecisionOutcome.UnknownCategory => new Invalid("category"),
         _ => throw new InvalidOperationException("Unexpected decision outcome.")
     };
 }

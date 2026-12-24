@@ -16,13 +16,13 @@ public sealed record ReviewQueueResponse(IReadOnlyList<ReviewQueueItemResponse> 
 }
 
 /// <summary>One thing that waits.</summary>
-/// <param name="Type">What it is: report_case, photo, content_check for a community before others see it, or ownerless_community for a read-only one that needs an owner.</param>
-/// <param name="ItemId">The case, the photo, the check or the community.</param>
-/// <param name="TargetType">The kind of record that was reported: profile, connection_request, message, photo, now_session, now_invitation, activity or community. For a check and a community without an owner, what it is. Null for a photo.</param>
-/// <param name="UserId">The person it is about.</param>
+/// <param name="Type">What it is: report_case, photo, content_check for a community before others see it, ownerless_community for a read-only one that needs an owner, or place for one that was reported or whose source says something new.</param>
+/// <param name="ItemId">The case, the photo, the check, the community or the place.</param>
+/// <param name="TargetType">The kind of record that was reported: profile, connection_request, message, photo, now_session, now_invitation, activity or community. For a check, a community without an owner and a place, what it is. Null for a photo.</param>
+/// <param name="UserId">The person it is about, or null for a place.</param>
 /// <param name="Username">Their username, or null once the account is deleted.</param>
 /// <param name="Urgent">Whether it comes before everything that is not urgent.</param>
 /// <param name="WaitingSince">Since when it waits, in UTC.</param>
 /// <param name="DueAt">24 hours later. The dashboard marks what comes close.</param>
-public sealed record ReviewQueueItemResponse(string Type, Guid ItemId, string? TargetType, Guid UserId,
+public sealed record ReviewQueueItemResponse(string Type, Guid ItemId, string? TargetType, Guid? UserId,
     string? Username, bool Urgent, DateTimeOffset WaitingSince, DateTimeOffset DueAt);

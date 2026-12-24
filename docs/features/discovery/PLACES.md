@@ -1,0 +1,170 @@
+# Discovery D13 — places to go
+
+Step D13 fills Places with public places in all of Nepal and gives the team the tools to correct them. It follows section 10 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C19, C29, C31 and C33. The data comes from OpenStreetMap, as [decision 0008](../../decisions/0008-openstreetmap-places.md) describes. The second part of this step links activities and events to places.
+
+## Operations
+
+| Operation | Route | Answer |
+| --- | --- | --- |
+| BrowsePlaces | `GET /api/v1/places?category=&area=&cursor=&limit=` | 200 `{"items": [card], "nextCursor", "credit"}`, by name |
+| ListPlaceCategories | `GET /api/v1/places/categories` | 200 `{"items"}` with English and Nepali names |
+| GetPlace | `GET /api/v1/places/{placeId}` | 200 `{"card", "latitude", "longitude", "openingHours", "facilities", "checkedAt", "sourceUrl", "credit"}` |
+
+These need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. Nobody needs a finished setup to look around (C5). While Places is [switched off](SHARED_PARTS.md#feature-switches), every route answers 404. Lists have [pages](SAFETY.md#lists-in-pages).
+
+| Operation for staff | Route | Answer |
+| --- | --- | --- |
+| ListStaffPlaces | `GET /api/v1/staff/places?name=&status=&area=&cursor=&limit=` | 200 `{"items", "nextCursor"}`, also places that people do not see |
+| GetStaffPlace | `GET /api/v1/staff/places/{placeId}` | 200 the place with its corrections and open reports |
+| AddPlace | `POST /api/v1/staff/places` `{"content", "listed"}` | 201 `{"placeId"}` |
+| CorrectPlace | `PUT /api/v1/staff/places/{placeId}` `{"content", "reportCount"}` | 204 |
+| ListPlace | `POST /api/v1/staff/places/{placeId}/list` | 204 |
+| HidePlace | `POST /api/v1/staff/places/{placeId}/hide` `{"reportCount", "reason"}` | 204 |
+| CheckPlace | `POST /api/v1/staff/places/{placeId}/check` `{"reportCount"}` | 204 |
+
+These need a live [staff session](STAFF_ACCOUNTS.md) and work while Places is switched off, so the team can prepare the list before it opens.
+
+## What a place shows
+
+| Field | Rule |
+| --- | --- |
+| `name` | Up to 120 characters, as the source writes it |
+| `category` | One of 12, see below |
+| `address` | Up to 200 characters, or null when only the area is known |
+| `area` | The city or municipality. It always follows from the position. |
+| `latitude`, `longitude` | For directions, which the app opens in the phone's own map app |
+| `openingHours` | Up to 255 characters in the notation of OpenStreetMap, such as `Mo-Fr 09:00-17:00`, or null |
+| `facilities` | `outdoor_seating`, `toilets`, `wheelchair`, `wifi`. A missing one is unknown, not absent. |
+| `source` | `openstreetmap`, or `wecan` for a place that the team added |
+| `checkedAt` | When a refresh last found it, or the team last looked at it |
+| `credit` | The text and link that the licence asks for. The app shows it beside every list and page that has it. |
+
+There are no ratings, prices or photos, because the source has none that may be used. A place page never says who is there.
+
+| Category | Taken from OpenStreetMap |
+| --- | --- |
+| `attraction` | Attractions, monuments, castles, archaeological sites |
+| `cafe` | Cafés |
+| `community-centre` | Community centres |
+| `coworking` | Coworking spaces |
+| `culture` | Museums, galleries, arts centres, theatres, cinemas |
+| `fitness` | Fitness centres |
+| `library` | Libraries |
+| `park` | Parks and gardens |
+| `restaurant` | Restaurants, fast food, food courts |
+| `shopping` | Marketplaces and malls |
+| `sports` | Sports centres, stadiums, pitches |
+| `viewpoint` | Viewpoints |
+
+Homes, schools, hospitals, hotels, bars and places of worship are left out, and so are private and disused places and every entry without a name. The owner can change the list of categories and this choice. Phone numbers, websites and the names of mappers are never taken over.
+
+## The refresh
+
+A background service asks every hour whether a refresh is due, which is once a week. Several servers may run it: the database gives the turn to one.
+
+1. It downloads the extract for Nepal from `Places__SourceUrl` into a temporary file and reads all of it before anything changes.
+2. It passes over entries with a [banned word](SAFETY.md#banned-words) and entries outside Nepal.
+3. One transaction applies the result:
+
+| The entry | What happens |
+| --- | --- |
+| Is new | It is listed |
+| Changed | The new values are shown, with the team's corrections still on top |
+| Changed in a corrected field | The correction stays, and staff [look at it](#the-work-of-the-team) |
+| Now says the same as the correction | The correction is done and removed |
+| Is gone | It leaves the list as `needs_checking`, and returns by itself when the source has it again |
+| Was hidden by staff | It stays hidden |
+
+- An outage, a file that ends early or a broken file changes nothing, and it is tried again after 12 hours.
+- A result without places, or with less than 70% of the known ones, is refused as a whole and logged as an error. It is more likely broken than true.
+- Moving an entry in OpenStreetMap moves it to the right area here.
+- Logs hold only the numbers of added, changed and missing places.
+
+## States
+
+```text
+draft → listed                     the team added it
+listed → needs_checking            OpenStreetMap does not have it any more
+needs_checking → listed            it is there again, or staff list it
+listed or needs_checking → hidden  staff hide it
+hidden → listed                    staff list it again
+```
+
+Only a listed place is shown, saved and reported. Everything else answers 404 `not_found`. A place is never deleted, because saved items and plans refer to it.
+
+## The work of the team
+
+A place joins the [waiting list](REPORT_REVIEW.md#the-waiting-list) as `place`, with the place as `itemId` and no person, when
+
+- somebody reported it,
+- OpenStreetMap says something new in a field that the team corrected, or
+- OpenStreetMap lost it while the team had corrected it or somebody saved it. Other lost places only leave the list.
+
+| Decision | What changes | Open reports |
+| --- | --- | --- |
+| Correct | What people see | Closed as `place_changed` |
+| Hide, with a reason | Nobody sees it | Closed as `place_changed` |
+| Check | Nothing: it is right as it is, and so is the correction | Closed as `no_action` |
+| List | Everybody sees it | Stay open |
+
+- A correction sends every value. Only what differs from OpenStreetMap is stored as one. Sending the values of OpenStreetMap takes the correction back.
+- `corrections` shows for each field what people see, what the source says now and what it said when the team decided. `isNew` marks a difference that nobody looked at yet.
+- Correct, hide and check send the `reportCount` that the screen showed. When more reports arrived since, the answer is 409 `case_changed` and nothing changes.
+- A lost place cannot be left as it is: check answers 409 `place_needs_decision`. The team lists or hides it.
+- Everybody on the team may decide about every place, because it belongs to nobody. Each decision is [on record](STAFF_ACCOUNTS.md#record-of-actions) with who made it.
+- A wrong value answers 400 `invalid_input` with `field`: `name`, `category`, `address`, `position`, `openingHours`, `facilities`, `reportCount` or `reason`. `position` also stands for one outside Nepal.
+- **The team enters only what it knows or checked itself.** Copying from Google Maps or another map or website is not allowed.
+
+## Reports and saved items
+
+- The [report](SAFETY.md#reports) target `place` takes the reasons `incorrect_place_data`, `scam`, `unsafe_activity` and `objectionable_content`. It copies the name, address and opening hours. The reporter learns that it was reviewed.
+- A place can be [saved](SHARED_PARTS.md#saved-items). The list shows its name, address and area while it is listed.
+
+## Data
+
+Migration `037_area_shapes.sql` adds the outlines of the areas. Migration `038_places.sql` adds the tables below and widens reports, the waiting list and the record of staff. They change no existing data, and an older API version keeps working beside them.
+
+| Data | Purpose | Seen by | Kept until |
+| --- | --- | --- | --- |
+| Place: name, category, address, position, hours, facilities | The list | Everyone in Discovery | Always |
+| Source entry: the same as OpenStreetMap says it | Comparing with the next refresh | Staff | Always |
+| Correction: changed fields, who and when | Keeping the team's work | Staff, without who made it | It is taken back, or OpenStreetMap says the same |
+| Refresh: times and numbers | Knowing when the next one is due | Nobody | Always, one row a week |
+| Outline of an area | Finding the area of a position | Nobody | Always |
+
+None of this is about a person of the app.
+
+The new role `wecan_places` in [tools/sql/places-role.sql](../../../tools/sql/places-role.sql), connected through ConnectionStrings__WeCanPlaces, reads only listed places and applies a refresh through one function. It cannot change a place, read a correction or reach anything about a person beyond whether they may use Discovery. The API requires it while the token server is on. Staff decide on the role `wecan_moderation`, which cannot change what the source says. [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts both.
+
+## Handing out the data
+
+The licence lets anybody ask for the entries of OpenStreetMap as WeCan publishes them, with the team's corrections. This query, run by an operator, gives exactly that part and nothing about people or staff:
+
+```sql
+\copy (SELECT e.external_id, p.name, p.category_code, p.address, p.area_code, p.latitude, p.longitude, p.opening_hours, p.facilities FROM wecan.places p JOIN wecan.place_source_entries e ON e.place_id = p.id WHERE p.state = 2 ORDER BY e.external_id) TO 'wecan-osm-places.csv' CSV HEADER
+```
+
+The file is given under the Open Database Licence with the credit "© OpenStreetMap contributors".
+
+The app also names the source of the area outlines, "LocalBoundaries by Open Knowledge Nepal, CC BY 4.0", in its list of licences, as for the [area list](DISCOVERY_PROFILE.md#where-the-area-data-comes-from).
+
+## Before launch
+
+| To do | Who |
+| --- | --- |
+| Have the licence checked for this use | Owner, with a lawyer |
+| Set `Places__SourceUrl` in production, for example to `https://download.geofabrik.de/asia/nepal-latest.osm.pbf` | Operator |
+| Look at the first import: how many places each category and district has, and what is missing | The team |
+| Fill the gaps in the main cities | The team |
+
+The import was tested with files that another program wrote, not with the real extract, because it could not be downloaded where this step was built.
+
+## App review
+
+- The app needs no location permission for Places. A person chooses an area.
+- Every place can be reported, and staff hide it within 24 hours (Apple guideline 1.2).
+- The credit is visible beside the data (guideline 5.2, use of other people's content).
+
+## Local testing
+
+After pulling, run `bash tools/local-db.sh reset`. It applies migrations 037 and 038, creates the role and adds ConnectionStrings__WeCanPlaces to `.env` without changing other values. Switch Places on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). Set `Places__SourceUrl` in `.env` to import the real places when the API starts, which downloads the whole extract, or leave it empty and add places as [staff](STAFF_ACCOUNTS.md#local-testing). Then use the Postman folder "24. Places".

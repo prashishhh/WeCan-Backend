@@ -46,12 +46,15 @@ using WeCan.Application.Features.Moderation.ContentChecks;
 using WeCan.Application.Features.Moderation.Notices;
 using WeCan.Application.Features.Moderation.OwnerlessCommunities;
 using WeCan.Application.Features.Moderation.Photos;
+using WeCan.Application.Features.Moderation.Places;
 using WeCan.Application.Features.Moderation.ReportCases;
 using WeCan.Application.Features.Moderation.WaitingList;
 using WeCan.Application.Features.Notifications.NotificationList;
 using WeCan.Application.Features.Now.Invitations;
 using WeCan.Application.Features.Now.Sessions;
 using WeCan.Application.Features.People.VisiblePeople;
+using WeCan.Application.Features.Places.Places;
+using WeCan.Application.Features.Places.RefreshPlaces;
 using WeCan.Application.Features.Plans.KeepPlanTime;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Profiles.DiscoveryProfiles;
@@ -109,12 +112,15 @@ using WeCan.Infrastructure.Features.Moderation.ContentChecks;
 using WeCan.Infrastructure.Features.Moderation.Notices;
 using WeCan.Infrastructure.Features.Moderation.OwnerlessCommunities;
 using WeCan.Infrastructure.Features.Moderation.Photos;
+using WeCan.Infrastructure.Features.Moderation.Places;
 using WeCan.Infrastructure.Features.Moderation.ReportCases;
 using WeCan.Infrastructure.Features.Moderation.WaitingList;
 using WeCan.Infrastructure.Features.Notifications.NotificationList;
 using WeCan.Infrastructure.Features.Now.Invitations;
 using WeCan.Infrastructure.Features.Now.Sessions;
 using WeCan.Infrastructure.Features.People.VisiblePeople;
+using WeCan.Infrastructure.Features.Places;
+using WeCan.Infrastructure.Features.Places.OpenStreetMap;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Profiles.DiscoveryProfiles;
 using WeCan.Infrastructure.Features.Registration;
@@ -179,6 +185,7 @@ public static class DependencyInjection
 
     /// <summary>The key of the data source of Events.</summary>
     internal const string EventsDatabase = "events";
+    internal const string PlacesDatabase = "places";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -600,6 +607,49 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers Places with their own database role, which reads the listed places and nothing about people, and the
+    /// source they come from (decision 0008).
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the Places database role.</param>
+    /// <param name="sourceAddress">
+    /// Where to download the extract of OpenStreetMap, over https. When absent, places are not refreshed.
+    /// </param>
+    public static IServiceCollection AddPlaces(this IServiceCollection services, string connectionString,
+        string? sourceAddress)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(PlacesDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<ISavableItems, SavablePlaces>();
+        services.AddScoped<IPlaceRefreshes, PostgresPlaceRefreshes>();
+        if (!string.IsNullOrWhiteSpace(sourceAddress))
+        {
+            if (!Uri.TryCreate(sourceAddress, UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttps
+                || address.UserInfo.Length > 0)
+            {
+                throw new InvalidOperationException("Configure Places:SourceUrl as an https address without a password.");
+            }
+
+            services.AddSingleton(new OsmPlaceSourceOptions(address));
+            services.AddSingleton<IPlaceSource>(provider => new OsmPlaceSource(CreatePlaceClient(),
+                provider.GetRequiredService<OsmPlaceSourceOptions>()));
+        }
+
+        return services.AddScoped<IPlaces, PostgresPlaces>();
+    }
+
+    // The server of the extract asks nobody to sign in, but wants to know which program asks.
+    private static HttpClient CreatePlaceClient()
+    {
+        var client = new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+        {
+            Timeout = TimeSpan.FromMinutes(30)
+        };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("WeCan-Backend/1.0");
+        return client;
+    }
+
+    /// <summary>
     /// Registers WE CAN NOW with its own database role, which keeps sessions and invitations and reads no contact, birth
     /// date, block or message.
     /// </summary>
@@ -739,6 +789,7 @@ public static class DependencyInjection
         services.AddScoped<IPhotoChecks, PostgresPhotoChecks>();
         services.AddScoped<IContentChecks, PostgresContentChecks>();
         services.AddScoped<IOwnerlessCommunities, PostgresOwnerlessCommunities>();
+        services.AddScoped<IPlaceDesk, PostgresPlaceDesk>();
         services.AddScoped<IDiscoveryCleanup, ContentCheckCleanup>();
         services.AddScoped<IAccountReviews, PostgresAccountReviews>();
         services.AddScoped<IAccountRestrictions, PostgresAccountRestrictions>();

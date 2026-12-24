@@ -40,9 +40,9 @@ They answer only yes or no. A role that may call them cannot read a block, a bir
 
 | Member | Rule | Refused with |
 | --- | --- | --- |
-| `targetType` | `profile`, or `connection_request` for its [introduction](CONNECTIONS.md#reporting-an-introduction). `message` for a [chat message](CHAT.md#reporting-a-message). `photo` for [one photo](PHOTOS.md#reports) of a profile. `now_session` and `now_invitation` for [WE CAN NOW](NOW.md#reports). `activity` for an [activity](ACTIVITIES.md#reports-and-saved-items). `community` for a [community](COMMUNITIES.md#reports-and-saved-items), `community_post` and `community_reply` for what is written in it. `event` for an [event](EVENTS.md#reports-and-saved-items). Each feature adds its own type. | 400 `invalid_target` |
-| `targetId` | The person's user identifier, not the caller's own, or the identifier of the request or message | 400 `invalid_target`, 404 `not_found` |
-| `reason` | `harassment`, `impersonation`, `scam`, `unsafe_activity`, `objectionable_content`. `incorrect_place_data` will fit places only. | 400 `invalid_reason` |
+| `targetType` | `profile`, or `connection_request` for its [introduction](CONNECTIONS.md#reporting-an-introduction). `message` for a [chat message](CHAT.md#reporting-a-message). `photo` for [one photo](PHOTOS.md#reports) of a profile. `now_session` and `now_invitation` for [WE CAN NOW](NOW.md#reports). `activity` for an [activity](ACTIVITIES.md#reports-and-saved-items). `community` for a [community](COMMUNITIES.md#reports-and-saved-items), `community_post` and `community_reply` for what is written in it. `event` for an [event](EVENTS.md#reports-and-saved-items). `place` for a [place](PLACES.md#reports-and-saved-items). Each feature adds its own type. | 400 `invalid_target` |
+| `targetId` | The person's user identifier, not the caller's own, or the identifier of the record | 400 `invalid_target`, 404 `not_found` |
+| `reason` | `harassment`, `impersonation`, `scam`, `unsafe_activity`, `objectionable_content`. `incorrect_place_data` fits places only, and `harassment` and `impersonation` do not fit them. | 400 `invalid_reason` |
 | `note` | Optional, up to 500 characters. Not checked for banned words, because it may quote what was said. | 400 `invalid_note` |
 
 - **The copy.** A report keeps the display name, username and bio as they were at that moment. A later edit or deletion does not change it (C27).

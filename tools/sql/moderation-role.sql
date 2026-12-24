@@ -56,3 +56,18 @@ GRANT SELECT (id, state, name, description, rules, former_owner_id, read_only_at
     ON wecan.communities TO wecan_moderation;
 GRANT SELECT (community_id, user_id, role, state, joined_at) ON wecan.community_members TO wecan_moderation;
 GRANT EXECUTE ON FUNCTION wecan.name_community_owner(uuid, uuid, timestamptz) TO wecan_moderation;
+
+-- Places (step D13). Staff add places, correct what the source says and decide what is listed. What the source itself says
+-- cannot be changed here.
+GRANT SELECT,
+      INSERT (id, source, state, name, category_code, address, area_code, latitude, longitude, opening_hours, facilities,
+              created_at, updated_at, checked_at),
+      UPDATE (state, name, category_code, address, area_code, latitude, longitude, opening_hours, facilities, updated_at,
+              checked_at)
+    ON wecan.places TO wecan_moderation;
+GRANT SELECT ON wecan.place_source_entries TO wecan_moderation;
+GRANT SELECT, INSERT, UPDATE, DELETE ON wecan.place_corrections TO wecan_moderation;
+GRANT SELECT ON wecan.place_categories TO wecan_moderation;
+GRANT SELECT ON wecan.area_choices TO wecan_moderation;
+GRANT EXECUTE ON FUNCTION wecan.area_at(numeric, numeric) TO wecan_moderation;
+GRANT EXECUTE ON FUNCTION wecan.show_places(uuid[], timestamptz) TO wecan_moderation;

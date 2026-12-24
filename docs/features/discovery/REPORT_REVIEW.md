@@ -33,7 +33,7 @@ All open reports about one record are one **case**, so a record that ten people 
 - Urgent items come first, then the longest waiting. Harassment and unsafe activity make a case urgent, and one urgent report is enough. The owner may choose other reasons.
 - `dueAt` is 24 hours after the first report (C22). The dashboard marks what is close to it.
 - The list shows 50 items and counts the rest in `waiting`.
-- [Photos and covers](PHOTOS.md#the-check-by-staff) are in the same list as `photo`, new [communities](COMMUNITIES.md#the-check-by-staff) and first [events](EVENTS.md#the-check-of-a-first-event) as `content_check`, and communities that lost their owner as `ownerless_community`. Listings and places join it with their steps, through the view `wecan.staff_queue`.
+- [Photos and covers](PHOTOS.md#the-check-by-staff) are in the same list as `photo`, new [communities](COMMUNITIES.md#the-check-by-staff) and first [events](EVENTS.md#the-check-of-a-first-event) as `content_check`, and communities that lost their owner as `ownerless_community`. [Places](PLACES.md#the-work-of-the-team) are there as `place`, and are decided on their own page. Listings join it with their step, through the view `wecan.staff_queue`.
 
 ## Reviewing a case
 
@@ -120,6 +120,6 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 028, cre
 
 ## Later
 
-- Steps D13 and D14 add places and listings to the waiting list and to what can be removed.
+- Step D14 adds listings to the waiting list and to what can be removed.
 - The dashboard website, statistics, appeals and support recovery follow the [roadmap](../../ROADMAP.md#admin-dashboard-and-5e-deferred-built-last).
 - To be decided by the owner: which reasons are urgent, the longest suspension by staff, and how a banned person is recognized who deletes the account and signs up again.

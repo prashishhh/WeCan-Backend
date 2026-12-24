@@ -43,6 +43,7 @@ public static class ModerationRules
         ReportCaseOutcome.NoAction => "no_action",
         ReportCaseOutcome.ContentRemoved => "content_removed",
         ReportCaseOutcome.AccountAction => "account_action",
+        ReportCaseOutcome.PlaceChanged => "place_changed",
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unknown case outcome.")
     };
 
@@ -69,6 +70,7 @@ public static class ModerationRules
         QueueItemKind.Photo => "photo",
         QueueItemKind.ContentCheck => "content_check",
         QueueItemKind.OwnerlessCommunity => "ownerless_community",
+        QueueItemKind.Place => "place",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown queue item.")
     };
 
