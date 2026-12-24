@@ -54,7 +54,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 **Asha moved to Bharatpur and wants friends who like photography.**
 
-1. People opens with Asha's intents and area already chosen.
+1. People opens with Asha's intents chosen. It shows people from all of Nepal, nearer ones first where they match equally well, each with their city and a rough distance (decision C30).
 2. Asha filters by photography and opens Bikash's profile.
 3. Asha sends a request with a short introduction.
 4. Bikash gets a notification, sees Asha's profile and the introduction, and accepts.

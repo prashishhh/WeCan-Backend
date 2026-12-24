@@ -106,7 +106,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 
 | Feature | Table | Main rules in the database |
 | --- | --- | --- |
-| Profiles | `areas` | Parent area, country code, English and Nepali names |
+| Profiles | `areas` | Parent area, country code, English and Nepali names, centre |
 | Profiles | `interests`, `languages`, `skills`, `categories` | Unique code, labels, active flag |
 | Profiles | `discovery_profiles` | One per user, area, bio, show-age flag, `visible_since` (empty means hidden) |
 | Profiles | `user_interests`, `user_intents`, `user_languages` | Unique per user and value |
@@ -182,9 +182,9 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Ranking.** Fixed, explainable weights kept in configuration. No machine learning, and no score in any answer.
 
-**Open cities.** Each area has an "open" flag that staff set. The server checks it, so opening a city needs no new app version (C29).
+**Distance.** Each area stores the coordinates of its centre as plain numbers. The server works out the rounded distance between two areas, which needs no PostGIS and no position of a person (C30). The centre itself is not sent to the app.
 
-**Places source.** A background job imports OpenStreetMap places for each open city, starting with one (C29), and refreshes them on a schedule (C19). Requests from the app read only WeCan's own tables. Imported values and the team's corrections are stored apart, so a refresh never overwrites a correction, and the licence of each part stays clear. The import sits behind an interface, so another source can be added later. A decision record covers the licence and how the data is downloaded before D13.
+**Places source.** A background job imports OpenStreetMap places for all of Nepal (C29) and refreshes them on a schedule (C19). Requests from the app read only WeCan's own tables. Imported values and the team's corrections are stored apart, so a refresh never overwrites a correction, and the licence of each part stays clear. The import sits behind an interface, so another source can be added later. A decision record covers the licence and how the data is downloaded before D13.
 
 **Images.** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after an automatic content check passes (C7). Staff can remove it later after a report. The checking service gets the image only, without a name or account. It has a time limit and a daily budget. Storage and the check each sit behind an interface.
 

@@ -64,7 +64,8 @@ Only the owner's own decisions are listed here, with their date.
 | C26 | When a community's owner deletes or deactivates their account, the longest-serving admin becomes owner at once. With no admin, the community becomes read-only and closes after 30 days unless staff name an owner. An owner who returns is a normal member (T14). | 2026-12-24 |
 | C27 | When an account's deletion completes after 30 days, the person's posts, replies and messages are deleted too. Others see "Message deleted" in their place. Staff keep a copy of anything that was reported (T14). | 2026-12-24 |
 | C28 | Chats are kept for as long as the accounts exist, including NOW chats that closed for new messages (T14). | 2026-12-24 |
-| C29 | Discovery opens in one city first. Other cities follow later (T15). | 2026-12-24 |
+| C29 | Discovery opens in all of Nepal at launch (T15). This replaces an earlier answer of the same day, to open in one city first. | 2026-12-24 |
+| C30 | People shows people from the whole country, with how far away they are (T5). How that is worked out is a suggestion in [section 5](#5-people). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -86,7 +87,7 @@ Only the owner's own decisions are listed here, with their date.
 2. **Hidden first.** Nobody appears in People or NOW until they turn that on. Turning it off works immediately.
 3. **Consent before contact.** A request, invitation or application never opens a private chat. Only the other person's acceptance does.
 4. **Blocking wins** over every other rule, in every list, detail, link, invitation and message.
-5. **No precise personal location.** For People and NOW, the backend stores and shows only an area name. No coordinates, distance, movement or last-seen place.
+5. **No precise personal location.** For People and NOW, the backend stores only the chosen area, and shows its name. In People it also shows the rough distance between two areas (C30). No coordinates of a person, exact distance, movement or last-seen place.
 6. **The server decides.** Age, visibility, membership, capacity and expiry are checked when a list is read and again when an action is taken.
 7. **Same answer for hidden and missing.** A hidden, blocked, suspended or missing record gives the same 404. Nobody is told that they were blocked.
 8. **Every record has one owner, a visibility and a lifecycle.** The app never sets a status directly.
@@ -133,6 +134,8 @@ Setup opens the first time a person taps People or NOW, or tries to join, regist
 - The list shows eligible, visible people with at least one compatible intent. Filters: intent, interests, area, age range and language.
 - An age filter returns only people who show their age, so a filter can never reveal a hidden age.
 - Order: shared interests 35%, compatible intent 30%, area 20%, freshness 15% *(guide)*. The score is never shown.
+- The list covers all of Nepal, and the area filter narrows it to one city (C30). Nearer people rank higher through the area part of the order.
+- **Distance** is measured between the centres of the two chosen cities, in a straight line and rounded, such as "about 90 km away" *(suggested)*. Two people in one city see "In your city". GPS is never used, so nobody can work out where a person lives or is.
 - An empty result offers a wider area. It never says how many people live there.
 - Opening a profile checks everything again, so an old card cannot open a hidden profile.
 
@@ -396,7 +399,8 @@ Unblocking restores nothing.
 | Safety | Staff act on a report | The action and its reason are recorded, and only staff can read them |
 | Account | A host with two coming activities asks to delete their account | Both are cancelled at once, and every member is told |
 | Account | That host cancels the deletion a week later | The account is back, and the activities stay cancelled |
-| Launch | Someone whose area is not open yet opens Discovery | They see that their city is not open yet *(suggested)*. Their account works as before. |
+| People | Asha in Kathmandu sees Bikash in Pokhara | The card shows Pokhara and a rounded distance between the two cities |
+| People | Two people chose the same city | "In your city", with no number |
 | Account | A community owner with two admins deactivates their account | The longest-serving admin is owner at once and is told |
 | Account | The same, but the community has no admin | Members can read but not post. It closes after 30 days unless staff name an owner. |
 | Account | A deletion completes | Profile, photo, posts, replies and messages are gone. Others see "Message deleted", and other people's replies stay. |
@@ -414,6 +418,7 @@ Unblocking restores nothing.
 | 5 | A photo is required (C6), so photo storage and the automatic check must work before anyone can use People, NOW or join anything. No service is chosen. | T2 |
 | 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. C17 limits this to each organizer's first event. Who checks, and how fast, is still open. | T12 |
 | 7 | [Apple's guideline 1.2](https://developer.apple.com/app-store/review/guidelines/) says that apps with user content must filter objectionable material before it is posted, and offer reporting with timely responses, blocking and contact details. [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) asks for effective moderation, reporting and blocking. C7 covers photos. C23 covers bios, posts and listings. Chats are not scanned, so Apple may ask how they are handled. The answer is reports, blocking and a 24-hour response (C22). | Settled by C7, C22 and C23 |
+| 8 | The guide advises a pilot in a small area. The owner chose all of Nepal (C29), so some cities may show few people and plans at first. | Settled by C29. Day-one content is T15. |
 
 ### Missing from the guide
 
@@ -441,10 +446,10 @@ How well each source covers cities in Nepal has not been tested.
 | Need | For | Status |
 | --- | --- | --- |
 | Flutter app screens for all seven features | Launch | Not started |
-| OpenStreetMap data for the launch city | Places | Chosen (C19). To do: test how complete it is in Nepal, legal check of the licence, and choose how the data is downloaded. |
+| OpenStreetMap data for all of Nepal | Places | Chosen (C19). To do: test how complete it is in Nepal, legal check of the licence, and choose how the data is downloaded. |
 | Image storage and an automatic photo check | Photos and covers | Not chosen (T2) |
 | Push service and store accounts | Phone notifications, needed at launch (C24) | Waits for the app |
-| Official list of Nepal's areas with Nepali names | Area choice | To be sourced and checked |
+| Official list of Nepal's areas with Nepali names and the centre of each | Area choice | To be sourced and checked |
 | Named people to review reports every day, weekends included (C22) | Launch | Not named (T15) |
 | Legal and privacy review, updated terms and privacy policy | Launch | Not started |
 | Hosting that keeps live connections open | Chat | Hosting not chosen |
@@ -459,7 +464,7 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T2 Profile and privacy | How are photos checked, and how exact is an area? | Decided: C7, C8. The rest moved to T16. |
 | T3 Dating | Does dating launch? | Decided: C9 |
 | T4 Connections and chat | One chat per pair or per context? Decided: C10. When does a NOW chat close? Decided: C11. Asking again after a decline? Decided: C12. | Done. Smaller rules moved to T16. |
-| T5 People | Can hidden people browse? | Decided: C13. Filters and daily limits moved to T16. |
+| T5 People | Can hidden people browse? Decided: C13. How far does the list reach? Decided: C30. | Done. Filters and daily limits moved to T16. |
 | T6 WE CAN NOW | Who can see a session? Decided: C14. How many invitations can be accepted? | Decided: C15 |
 | T7 Activities | Who sees the meeting place? | Decided: C16. Group size, how far ahead, inviting others and repeating plans (proposed: not at launch) moved to T16. |
 | T8 Events | Checked before or after publishing? Who can organize? | Decided: C17. Organizer updates moved to T16. |
@@ -469,5 +474,5 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T12 Safety and staff | Which staff tool? Decided: C21. How fast? Decided: C22. How are texts filtered? | Decided: C23 |
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Decided: C24 |
 | T14 Data and account endings | Hosted plans of a closed account? Decided: C25. Its communities? Decided: C26. Its messages and posts? Decided: C27. How long chats are kept? Decided: C28. | Decided: C25 to C28 |
-| T15 Launch | Who are the reviewers, and who covers weekends? Which cities first? Decided: one city, C29. Which one? What must be there on day one so the app does not look empty? | **Asking now** |
+| T15 Launch | Who are the reviewers, and who covers weekends? Where first? Decided: all of Nepal, C29. What must be there on day one so the app does not look empty? | **Asking now** |
 | T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage and photo check services after a price comparison | Open |
