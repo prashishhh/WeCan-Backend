@@ -1,5 +1,6 @@
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.People;
+using WeCan.Domain.Features.Profiles;
 
 namespace WeCan.Application.Features.People.VisiblePeople;
 
@@ -10,14 +11,27 @@ namespace WeCan.Application.Features.People.VisiblePeople;
 /// </remarks>
 public interface IVisiblePeople
 {
-    /// <summary>
-    /// The people who fit the filter, the best fitting first, or null when the account may not use Discovery.
-    /// </summary>
-    Task<RankedPage<PersonCard>?> BrowseAsync(Guid userId, PeopleFilter filter, RankedRequest page,
+    /// <summary>The people who fit the filter, the best fitting first.</summary>
+    Task<PeopleReading> BrowseAsync(Guid userId, PeopleFilter filter, RankedRequest page,
         DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Opens the profile of one person and checks everything again.</summary>
     Task<PersonReading> OpenAsync(Guid userId, Guid otherId, DateTimeOffset now, CancellationToken cancellationToken);
+}
+
+/// <summary>The outcome of browsing people, in the database.</summary>
+public abstract record PeopleReading
+{
+    private PeopleReading() { }
+
+    /// <summary>One page of the list.</summary>
+    public sealed record Found(RankedPage<PersonCard> Page) : PeopleReading;
+
+    /// <summary>The caller has not finished their own setup. A photo that waits for staff is no obstacle.</summary>
+    public sealed record Incomplete(IReadOnlyList<ProfileField> Missing) : PeopleReading;
+
+    /// <summary>The account may not use Discovery.</summary>
+    public sealed record NotEligible : PeopleReading;
 }
 
 /// <summary>The outcome of opening a profile, in the database.</summary>
@@ -33,6 +47,9 @@ public abstract record PersonReading
     /// told apart.
     /// </summary>
     public sealed record NotFound : PersonReading;
+
+    /// <summary>The caller has not finished their own setup. A photo that waits for staff is no obstacle.</summary>
+    public sealed record Incomplete(IReadOnlyList<ProfileField> Missing) : PersonReading;
 
     /// <summary>The account may not use Discovery.</summary>
     public sealed record NotEligible : PersonReading;

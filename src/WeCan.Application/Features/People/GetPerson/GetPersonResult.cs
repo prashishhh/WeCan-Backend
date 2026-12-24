@@ -15,6 +15,10 @@ public abstract record GetPersonResult
     /// </summary>
     public sealed record NotFound : GetPersonResult;
 
+    /// <summary>The caller has to finish their own setup first.</summary>
+    /// <param name="Missing">Codes of the fields that are still empty.</param>
+    public sealed record Incomplete(IReadOnlyList<string> Missing) : GetPersonResult;
+
     /// <summary>The account is not active, has no birth date or is under 18.</summary>
     public sealed record NotEligible : GetPersonResult;
 

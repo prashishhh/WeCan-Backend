@@ -9637,7 +9637,7 @@
           "People"
         ],
         "summary": "Browse people who chose to appear. Requires discovery:use.",
-        "description": "The best fitting first, from all of Nepal. A hidden caller can browse too. intent, interest and language can be repeated and find people with at least one of the values; without intent, the caller\u0027s own count. area takes one area code. minAge and maxAge, 18\u2013120, find only people who show their age. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page, and after 1,000 people. An empty list never says why: offer the person a wider filter. A wrong value returns 400 invalid_input. Returns 404 not_found while People is switched off.",
+        "description": "The best fitting first, from all of Nepal. A hidden caller can browse too. intent, interest and language can be repeated and find people with at least one of the values; without intent, the caller\u0027s own count. area takes one area code. minAge and maxAge, 18\u2013120, find only people who show their age. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page, and after 1,000 people. An empty list never says why: offer the person a wider filter. A wrong value returns 400 invalid_input, and an unfinished setup 409 profile_incomplete with missing; a photo that waits for staff is no obstacle. Returns 404 not_found while People is switched off.",
         "operationId": "BrowsePeople",
         "parameters": [
           {
@@ -9809,6 +9809,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -9819,7 +9829,7 @@
           "People"
         ],
         "summary": "Open the profile of a person who chose to appear. Requires discovery:use.",
-        "description": "Everything is checked again, so a card seen earlier opens nothing that is hidden now. person.contact says whether to offer a request, an answer or nothing. A profile is reported with its userId, and a single photo with its id. Returns 404 not_found for a person who cannot be seen, whatever the reason, for the caller\u0027s own account, and while People is switched off.",
+        "description": "Everything is checked again, so a card seen earlier opens nothing that is hidden now. person.contact says whether to offer a request, an answer or nothing. A profile is reported with its userId, and a single photo with its id. Returns 404 not_found for a person who cannot be seen, whatever the reason, for the caller\u0027s own account, and while People is switched off, and 409 profile_incomplete as in the list.",
         "operationId": "GetPerson",
         "parameters": [
           {
@@ -9903,6 +9913,16 @@
                 }
               }
             },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {

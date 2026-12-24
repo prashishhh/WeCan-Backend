@@ -31,18 +31,18 @@ public sealed class PeopleHandlerTests
             Task.FromResult<IReadOnlySet<DiscoveryFeature>>(on.ToHashSet());
     }
 
-    private sealed class People(PersonReading? reading = null, bool eligible = true) : IVisiblePeople
+    private sealed class People(PersonReading? reading = null, PeopleReading? list = null) : IVisiblePeople
     {
         public List<(PeopleFilter Filter, RankedRequest Page)> Asked { get; } = [];
 
         public List<Guid> Opened { get; } = [];
 
-        public Task<RankedPage<PersonCard>?> BrowseAsync(Guid userId, PeopleFilter filter, RankedRequest page,
+        public Task<PeopleReading> BrowseAsync(Guid userId, PeopleFilter filter, RankedRequest page,
             DateTimeOffset now, CancellationToken cancellationToken)
         {
             Assert.Equal(Account, userId);
             Asked.Add((filter, page));
-            return Task.FromResult(eligible ? new RankedPage<PersonCard>([], null) : null);
+            return Task.FromResult(list ?? new PeopleReading.Found(new RankedPage<PersonCard>([], null)));
         }
 
         public Task<PersonReading> OpenAsync(Guid userId, Guid otherId, DateTimeOffset now,
@@ -75,7 +75,10 @@ public sealed class PeopleHandlerTests
         Assert.Equal((20, 30), (filter.MinAge, filter.MaxAge));
         Assert.Equal(["nepali"], filter.Languages);
         Assert.Equal(new RankedRequest(0, 5), page);
-        Assert.IsType<BrowsePeopleResult.NotEligible>(await BrowseAsync(new People(eligible: false)));
+        Assert.IsType<BrowsePeopleResult.NotEligible>(
+            await BrowseAsync(new People(list: new PeopleReading.NotEligible())));
+        Assert.Equal(["area", "bio"], Assert.IsType<BrowsePeopleResult.Incomplete>(await BrowseAsync(
+            new People(list: new PeopleReading.Incomplete([ProfileField.Area, ProfileField.Bio])))).Missing);
     }
 
     [Fact]
@@ -104,6 +107,8 @@ public sealed class PeopleHandlerTests
         Assert.Same(profile,
             Assert.IsType<GetPersonResult.Found>(await OpenAsync(new People(new PersonReading.Found(profile)))).Person);
         Assert.IsType<GetPersonResult.NotFound>(await OpenAsync(new People(new PersonReading.NotFound())));
+        Assert.Equal(["bio"], Assert.IsType<GetPersonResult.Incomplete>(
+            await OpenAsync(new People(new PersonReading.Incomplete([ProfileField.Bio])))).Missing);
         Assert.IsType<GetPersonResult.NotEligible>(await OpenAsync(new People(new PersonReading.NotEligible())));
     }
 

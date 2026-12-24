@@ -17,6 +17,7 @@ public sealed class GetPersonTests
     {
         await using var people = new ConnectionsApi();
         using var asha = await people.HiddenAsync();
+        await ChangeAsync(asha);
         using var bikash = await PersonAsync(people, ("interests", new JsonArray("music", "trekking")));
         var main = PhotosApi.Ids(await PhotosApi.ListAsync(bikash.Client)).Single();
         var second = await PhotosApi.ApprovedAsync(bikash.Id, showsFace: false);
@@ -62,6 +63,8 @@ public sealed class GetPersonTests
 
         using var hidden = await people.HiddenAsync();
         await AssertGoneAsync(asha.Client, hidden.Id);
+        using var unfinished = await OpenAsync(hidden.Client, asha.Id);
+        await AssertProblemAsync(unfinished, HttpStatusCode.Conflict, "profile_incomplete");
         await AssertGoneAsync(asha.Client, Guid.NewGuid());
         await AssertGoneAsync(asha.Client, asha.Id);
 

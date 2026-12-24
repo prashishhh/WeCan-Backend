@@ -12,6 +12,7 @@ GRANT EXECUTE ON FUNCTION wecan.can_use_discovery(uuid) TO wecan_people;
 GRANT EXECUTE ON FUNCTION wecan.can_discover(uuid, uuid) TO wecan_people;
 GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_people;
 GRANT EXECUTE ON FUNCTION wecan.area_distances(text) TO wecan_people;
+GRANT EXECUTE ON FUNCTION wecan.profile_setup(uuid) TO wecan_people;
 
 GRANT SELECT ON wecan.visible_people, wecan.shown_photos, wecan.area_choices TO wecan_people;
 GRANT SELECT ON wecan.user_intents, wecan.user_interests, wecan.user_languages TO wecan_people;

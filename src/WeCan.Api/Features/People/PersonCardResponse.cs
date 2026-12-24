@@ -12,7 +12,7 @@ namespace WeCan.Api.Features.People;
 /// <param name="Area">The city or municipality they chose. It is not where they are.</param>
 /// <param name="SameArea">Whether the caller chose the same one.</param>
 /// <param name="DistanceKm">
-/// About how many kilometres lie between the two areas, or null in the same area and while the caller has none.
+/// About how many kilometres lie between the two areas, or null in the same area.
 /// </param>
 /// <param name="Intents">Codes of what they look for.</param>
 /// <param name="SharedInterests">Codes of the interests both have.</param>

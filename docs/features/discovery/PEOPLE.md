@@ -27,7 +27,7 @@ Somebody appears only when all of this is true:
 3. They look for at least one of the wanted things.
 4. They fit every other filter.
 
-The caller may be hidden (C13). A caller who has not said yet what they look for sees everybody, so they can look around before they set up a profile (C5).
+The caller may be hidden (C13), but has to finish the setup first (C5): both routes answer 409 `profile_incomplete` with `missing` until there are intents, interests, an area and a bio. A photo that still waits for staff is no obstacle to looking around.
 
 | Filter | Finds |
 | --- | --- |
@@ -86,13 +86,14 @@ The lists of [requests and connections](CONNECTIONS.md#operations) and the [chat
 
 ## Data
 
-Migration `030_people.sql` adds two views and one function, and no table. It only adds, so an older API version keeps working beside it.
+Migration `030_people.sql` adds two views and two functions, and no table. It only adds, so an older API version keeps working beside it.
 
 | Part | What it is for |
 | --- | --- |
 | `wecan.visible_people` | What a stranger may read of those who chose to appear, with the age only when it is shown |
 | `wecan.shown_photos` | Approved photos |
 | `wecan.area_distances(area)` | Distances without the centres |
+| `wecan.profile_setup(account)` | Which parts of the setup are done, for every feature that needs it |
 
 Nothing is stored about who looked at whom, so there is nothing to delete with an account. Logs never contain a filter or a person.
 

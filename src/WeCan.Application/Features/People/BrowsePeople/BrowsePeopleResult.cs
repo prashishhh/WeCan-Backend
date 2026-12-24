@@ -17,6 +17,10 @@ public abstract record BrowsePeopleResult
     /// <summary>People is switched off.</summary>
     public sealed record NotFound : BrowsePeopleResult;
 
+    /// <summary>The caller has to finish their own setup first.</summary>
+    /// <param name="Missing">Codes of the fields that are still empty.</param>
+    public sealed record Incomplete(IReadOnlyList<string> Missing) : BrowsePeopleResult;
+
     /// <summary>The account is not active, has no birth date or is under 18.</summary>
     public sealed record NotEligible : BrowsePeopleResult;
 

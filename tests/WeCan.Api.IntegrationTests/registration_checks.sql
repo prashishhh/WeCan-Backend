@@ -1231,9 +1231,10 @@ BEGIN
     SELECT string_agg(r.rolname, ', ') INTO other
     FROM pg_roles r
     WHERE r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_people')
-      AND has_function_privilege(r.oid, 'wecan.area_distances(text)', 'EXECUTE');
+      AND (has_function_privilege(r.oid, 'wecan.area_distances(text)', 'EXECUTE')
+           OR has_function_privilege(r.oid, 'wecan.profile_setup(uuid)', 'EXECUTE'));
     IF other IS NOT NULL THEN
-        RAISE EXCEPTION 'unexpected access to distances: %', other;
+        RAISE EXCEPTION 'unexpected access to distances or to the setup of a profile: %', other;
     END IF;
 
     -- Kathmandu and Pokhara are about 145 km apart, the same both ways, and a district has no distance.

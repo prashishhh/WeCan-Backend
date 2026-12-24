@@ -76,6 +76,15 @@ public sealed class BrowsePeopleTests
             await AssertProblemAsync(refused, HttpStatusCode.BadRequest, "invalid_input");
         }
 
+        // People needs the setup (C5). An approved photo is not needed to look around, because it may wait for staff.
+        using var newcomer = await people.HiddenAsync();
+        using var unfinished = await BrowseAsync(newcomer.Client);
+        Assert.Equal(["intents", "interests", "area", "bio"],
+            Strings((await AssertProblemAsync(unfinished, HttpStatusCode.Conflict, "profile_incomplete"))["missing"]));
+        await ChangeAsync(newcomer);
+        using var finished = await BrowseAsync(newcomer.Client);
+        Assert.Equal(HttpStatusCode.OK, finished.StatusCode);
+
         people.Switches.On.Remove(DiscoveryFeature.People);
         using var closed = await BrowseAsync(asha.Client);
         await AssertProblemAsync(closed, HttpStatusCode.NotFound, "not_found");
@@ -116,23 +125,17 @@ public sealed class BrowsePeopleTests
     {
         await using var people = new ConnectionsApi();
         using var asha = await people.HiddenAsync();
+        await ChangeAsync(asha);
         using var bikash = await PersonAsync(people, ("languages", new JsonArray("rai")));
         using var chandra = await PersonAsync(people, ("languages", new JsonArray("rai")),
             ("intents", new JsonArray("fitness")));
 
-        // Without a profile, everybody fits and nothing can be compared.
-        var items = await ItemsAsync(BrowseAsync(asha.Client, "?language=rai"));
-        Assert.Equal(2, items.Count);
-        foreach (var item in items)
-        {
-            Assert.False(item!["sameArea"]!.GetValue<bool>());
-            Assert.Null(item["distanceKm"]);
-            Assert.Empty(item["sharedInterests"]!.AsArray());
-        }
+        Assert.Equal([bikash.Id], await FoundAsync(asha.Client, "?language=rai"));
+        Assert.Equal(2, (await FoundAsync(asha.Client, "?language=rai&intent=study&intent=fitness")).Length);
 
         using var hidden = await VisibilityAsync(bikash.Client, visible: false);
         await AccountNamesApi.OkAsync(hidden);
-        Assert.Equal([chandra.Id], await FoundAsync(asha.Client, "?language=rai"));
+        Assert.Equal([chandra.Id], await FoundAsync(asha.Client, "?language=rai&intent=study&intent=fitness"));
         Assert.Equal([chandra.Id], await FoundAsync(bikash.Client, "?language=rai&intent=fitness"));
     }
 

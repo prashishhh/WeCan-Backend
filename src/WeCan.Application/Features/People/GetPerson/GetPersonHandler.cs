@@ -1,5 +1,6 @@
 using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Application.Features.People.VisiblePeople;
+using WeCan.Application.Features.Profiles.DiscoveryProfiles;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Domain.Features.Discovery;
 
@@ -29,6 +30,8 @@ public sealed class GetPersonHandler(ICurrentCaller caller, IFeatureSwitches swi
         {
             PersonReading.Found found => new GetPersonResult.Found(found.Person),
             PersonReading.NotFound => new GetPersonResult.NotFound(),
+            PersonReading.Incomplete incomplete =>
+                new GetPersonResult.Incomplete(ProfileFieldCodes.Codes(incomplete.Missing)),
             PersonReading.NotEligible => new GetPersonResult.NotEligible(),
             _ => throw new InvalidOperationException("Unexpected profile outcome.")
         };

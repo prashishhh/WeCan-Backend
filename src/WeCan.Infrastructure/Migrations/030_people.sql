@@ -1,5 +1,5 @@
 -- People (step D7; Discovery requirements section 5, decisions C13, C30 and C38): what a list of people may read about
--- somebody who chose to appear. It adds two views and a function, and changes nothing that exists.
+-- somebody who chose to appear. It adds two views and two functions, and changes nothing that exists.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 
@@ -37,5 +37,20 @@ AS $$
     WHERE f.code = from_area AND f.kind >= 3 AND a.kind >= 3
 $$;
 REVOKE ALL ON FUNCTION wecan.area_distances(text) FROM PUBLIC;
+
+-- Which parts of the setup an account has done (decisions C5 to C7). Features ask it before somebody may take part, and
+-- learn nothing of the answers. It gives one row for every account.
+CREATE FUNCTION wecan.profile_setup(account uuid)
+RETURNS TABLE (has_intents boolean, has_interests boolean, has_area boolean, has_bio boolean, has_photo boolean)
+LANGUAGE sql STABLE SECURITY DEFINER ROWS 1
+SET search_path = pg_catalog, pg_temp
+AS $$
+    SELECT EXISTS (SELECT FROM wecan.user_intents WHERE user_id = account),
+           EXISTS (SELECT FROM wecan.user_interests WHERE user_id = account),
+           EXISTS (SELECT FROM wecan.discovery_profiles WHERE user_id = account AND area_code IS NOT NULL),
+           EXISTS (SELECT FROM wecan.discovery_profiles WHERE user_id = account AND bio IS NOT NULL),
+           wecan.main_photo(account) IS NOT NULL
+$$;
+REVOKE ALL ON FUNCTION wecan.profile_setup(uuid) FROM PUBLIC;
 
 COMMIT;

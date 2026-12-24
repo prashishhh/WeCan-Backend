@@ -9,6 +9,7 @@ using WeCan.Domain.Features.Connections;
 using WeCan.Domain.Features.People;
 using WeCan.Domain.Features.Profiles;
 using WeCan.Infrastructure.Features.Media;
+using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Registration;
 
@@ -20,7 +21,7 @@ internal sealed class PostgresVisiblePeople(
     : IVisiblePeople
 {
     /// <summary>What the caller's own profile says, which the others are compared with.</summary>
-    private sealed record Viewer(string? AreaCode, short[] Intents, string[] Interests);
+    private sealed record Viewer(string AreaCode, short[] Intents, string[] Interests);
 
     // Everyone who fits, in order. The rank is worked out from plain columns, and wecan.can_discover is asked last,
     // person by person in that order, until the page is full. OFFSET 0 keeps the planner from asking it for everybody
@@ -67,7 +68,7 @@ internal sealed class PostgresVisiblePeople(
     // A request that ran out counts as none, also while the cleanup is late. OFFSET 0 makes PostgreSQL read
     // the view person by person. It would otherwise build it for everybody before the join.
     private static string Cards(string people) => $"""
-        SELECT v.user_id, v.display_name, v.username, v.age, coalesce(v.area_code = @area, false), d.km,
+        SELECT v.user_id, v.display_name, v.username, v.age, v.area_code = @area, d.km,
                ARRAY(SELECT i.intent FROM wecan.user_intents i WHERE i.user_id = v.user_id ORDER BY i.intent),
                ARRAY(SELECT t.interest_code FROM wecan.user_interests t WHERE t.user_id = v.user_id
                      ORDER BY t.interest_code),
@@ -83,7 +84,7 @@ internal sealed class PostgresVisiblePeople(
         ORDER BY f.score DESC, f.turn, f.user_id
         """;
 
-    public async Task<RankedPage<PersonCard>?> BrowseAsync(Guid userId, PeopleFilter filter, RankedRequest page,
+    public async Task<PeopleReading> BrowseAsync(Guid userId, PeopleFilter filter, RankedRequest page,
         DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filter);
@@ -91,13 +92,17 @@ internal sealed class PostgresVisiblePeople(
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         if (await ViewerAsync(connection, userId, cancellationToken) is not { } viewer)
         {
-            return null;
+            return new PeopleReading.NotEligible();
         }
 
-        // Somebody who has not said what they look for yet may look around first (C5, C13).
-        var wanted = filter.Intents.Count > 0 ? [.. filter.Intents.Select(intent => (short)intent)]
-            : viewer.Intents.Length > 0 ? viewer.Intents
-            : Enum.GetValues<Intent>().Select(intent => (short)intent).ToArray();
+        if (await MissingAsync(connection, userId, cancellationToken) is { Count: > 0 } missing)
+        {
+            return new PeopleReading.Incomplete(missing);
+        }
+
+        short[] wanted = filter.Intents.Count > 0
+            ? [.. filter.Intents.Select(intent => (short)intent)]
+            : viewer.Intents;
         await using var command = Command(connection, Cards(Ranked), userId, viewer, now);
         command.Add("today", NpgsqlDbType.Date, DateOnly.FromDateTime(now.UtcDateTime));
         command.Add("wanted", NpgsqlDbType.Array | NpgsqlDbType.Smallint, wanted);
@@ -116,7 +121,7 @@ internal sealed class PostgresVisiblePeople(
             found.Add(Card(reader, viewer));
         }
 
-        return page.ToPage(found);
+        return new PeopleReading.Found(page.ToPage(found));
     }
 
     public async Task<PersonReading> OpenAsync(Guid userId, Guid otherId, DateTimeOffset now,
@@ -126,6 +131,11 @@ internal sealed class PostgresVisiblePeople(
         if (await ViewerAsync(connection, userId, cancellationToken) is not { } viewer)
         {
             return new PersonReading.NotEligible();
+        }
+
+        if (await MissingAsync(connection, userId, cancellationToken) is { Count: > 0 } missing)
+        {
+            return new PersonReading.Incomplete(missing);
         }
 
         PersonCard card;
@@ -163,6 +173,11 @@ internal sealed class PostgresVisiblePeople(
             [.. ids.Zip(keys, (id, key) => new PersonPhoto(id, storage.Links(key)))]));
     }
 
+    // Looking around needs the answers, and not the photo: that may still wait for staff (C5, C7).
+    private static Task<IReadOnlyList<ProfileField>> MissingAsync(NpgsqlConnection connection, Guid userId,
+        CancellationToken cancellationToken) =>
+        ProfileSetupSql.MissingAsync(connection, transaction: null, userId, needsPhoto: false, cancellationToken);
+
     private static async Task<Viewer?> ViewerAsync(NpgsqlConnection connection, Guid userId,
         CancellationToken cancellationToken)
     {
@@ -175,7 +190,7 @@ internal sealed class PostgresVisiblePeople(
         command.Add("user", NpgsqlDbType.Uuid, userId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? new Viewer(await reader.IsDBNullAsync(0, cancellationToken) ? null : reader.GetString(0),
+            ? new Viewer(await reader.IsDBNullAsync(0, cancellationToken) ? "" : reader.GetString(0),
                 await reader.GetFieldValueAsync<short[]>(1, cancellationToken),
                 await reader.GetFieldValueAsync<string[]>(2, cancellationToken))
             : null;
@@ -188,7 +203,7 @@ internal sealed class PostgresVisiblePeople(
         var command = new NpgsqlCommand(text, connection);
 #pragma warning restore CA2100
         command.Add("user", NpgsqlDbType.Uuid, userId);
-        command.Add("area", NpgsqlDbType.Text, (object?)viewer.AreaCode ?? DBNull.Value);
+        command.Add("area", NpgsqlDbType.Text, viewer.AreaCode);
         command.Add("now", NpgsqlDbType.TimestampTz, now);
         return command;
     }
@@ -199,7 +214,7 @@ internal sealed class PostgresVisiblePeople(
         return new PersonCard(reader.GetGuid(0), reader.GetString(1), reader.GetString(2),
             reader.IsDBNull(3) ? null : reader.GetInt32(3), AreaRow.Read(reader, AreaColumn),
             new AreaDistance(sameArea,
-                sameArea || reader.IsDBNull(5) ? null : PeopleRules.ShownDistance(reader.GetDouble(5))),
+                sameArea ? null : PeopleRules.ShownDistance(reader.GetDouble(5))),
             [.. reader.GetFieldValue<short[]>(6).Select(value => IntentCodes.Code((Intent)value))],
             [.. reader.GetFieldValue<string[]>(7).Intersect(viewer.Interests, StringComparer.Ordinal)],
             ShownPhoto.Read(reader, 8, storage), Contact(reader));

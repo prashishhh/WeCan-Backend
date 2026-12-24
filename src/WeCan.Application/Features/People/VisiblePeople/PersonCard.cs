@@ -20,7 +20,7 @@ public sealed record PersonCard(Guid UserId, string DisplayName, string Username
 
 /// <summary>How far apart two people's areas are.</summary>
 /// <param name="IsSameArea">Whether both chose the same one.</param>
-/// <param name="Kilometres">The rounded distance, or null in the same area and while the caller has none.</param>
+/// <param name="Kilometres">The rounded distance, or null in the same area.</param>
 public sealed record AreaDistance(bool IsSameArea, int? Kilometres);
 
 /// <summary>What is between the caller and another person.</summary>

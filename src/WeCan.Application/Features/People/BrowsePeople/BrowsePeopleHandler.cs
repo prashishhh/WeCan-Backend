@@ -1,5 +1,6 @@
 using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Application.Features.People.VisiblePeople;
+using WeCan.Application.Features.Profiles.DiscoveryProfiles;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Discovery;
@@ -35,7 +36,13 @@ public sealed class BrowsePeopleHandler(ICurrentCaller caller, IFeatureSwitches 
             return new BrowsePeopleResult.Invalid();
         }
 
-        var page = await people.BrowseAsync(account.UserId, filter, request, clock.GetUtcNow(), cancellationToken);
-        return page is null ? new BrowsePeopleResult.NotEligible() : new BrowsePeopleResult.Found(page);
+        return await people.BrowseAsync(account.UserId, filter, request, clock.GetUtcNow(), cancellationToken) switch
+        {
+            PeopleReading.Found found => new BrowsePeopleResult.Found(found.Page),
+            PeopleReading.Incomplete incomplete =>
+                new BrowsePeopleResult.Incomplete(ProfileFieldCodes.Codes(incomplete.Missing)),
+            PeopleReading.NotEligible => new BrowsePeopleResult.NotEligible(),
+            _ => throw new InvalidOperationException("Unexpected people list outcome.")
+        };
     }
 }
