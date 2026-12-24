@@ -64,7 +64,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 **Other paths**
 
-- Bikash declines. Asha gets no notification, and the request no longer shows as waiting.
+- Bikash declines. Asha gets no notification, and the request no longer shows as waiting. Asha can ask once more after 30 days. If Bikash declines again, only Bikash can restart contact.
 - Asha cancels before an answer. The request disappears for Bikash.
 - Nobody answers for 14 days. The request expires.
 - Bikash had already asked Asha. Asha sees that request and can accept it.

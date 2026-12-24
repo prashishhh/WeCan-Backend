@@ -47,6 +47,7 @@ Only the owner's own decisions are listed here, with their date.
 | C9 | Dating is not part of the first release (T3). The other goals stay. | 2026-12-24 |
 | C10 | Two people share one private chat, however they met (T4). It stays open while any of their links still allows it. | 2026-12-24 |
 | C11 | A chat opened by WE CAN NOW closes for new messages 24 hours after the session ends, unless the two people connect (T4). Old messages stay readable. | 2026-12-24 |
+| C12 | After a declined connection request, the sender can ask that person once more, after 30 days. A second decline is final for that sender (T4). The person who declined can still send a request. | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -125,7 +126,7 @@ Setup opens the first time a person taps People or NOW, or tries to join, regist
 | Expiry | 14 days *(guide)* |
 | Per pair | One pending request or one connection *(guide)* |
 | Both ask each other | The second person sees the waiting request. It is never accepted silently *(guide)*. |
-| After a decline | No notification to the sender. They can ask again after 30 days *(suggested)*. |
+| After a decline | No notification to the sender. They can ask once more after 30 days, and never after a second decline (C12). |
 | Removing a connection | Either person, at any time. The chat becomes read-only *(suggested)*. |
 
 **States:** pending, accepted, declined, cancelled, expired, removed.
@@ -331,6 +332,7 @@ Unblocking restores nothing.
 | People | A person asks for the dating goal directly through the API | Refused as an unknown goal |
 | People | Two people send each other a request at the same moment | One pending request, accepted only by an explicit answer |
 | People | A request is declined | No chat, and no notification to the sender |
+| People | Someone declined twice by the same person asks a third time | Refused with the same answer as for a person who cannot be contacted |
 | People | A 14-day-old request is accepted while cleanup is late | Refused as expired |
 | NOW | Two phones start a session at the same moment | One active session |
 | NOW | A session ended a second ago | Not listed, and inviting or accepting is refused |
@@ -375,7 +377,7 @@ Unblocking restores nothing.
 
 - Gender and "who I want to meet", without which dating cannot work. Not needed at launch (C9).
 - What a person can do before finishing a profile. Settled by C5.
-- Asking or applying again after a decline.
+- Asking or applying again after a decline. Settled for connection requests by C12.
 - Whether a chat survives the end of a connection, a session or a listing. Settled for NOW by C11.
 - Repeating activities and events, such as a weekly run.
 - How long messages, reports and old plans are kept.
@@ -404,8 +406,8 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T1 Overall journey and onboarding | When does Discovery setup happen, and what can a person see before it? Which fields are required? | Decided: C5, C6 |
 | T2 Profile and privacy | How are photos checked, and how exact is an area? | Decided: C7, C8. The rest moved to T16. |
 | T3 Dating | Does dating launch? | Decided: C9 |
-| T4 Connections and chat | One chat per pair or per context? Decided: C10. When does a NOW chat close? Decided: C11. Asking again after a decline? | **Asking now** |
-| T5 People | Who sees whom, filters, daily limits | Open |
+| T4 Connections and chat | One chat per pair or per context? Decided: C10. When does a NOW chat close? Decided: C11. Asking again after a decline? Decided: C12. | Done. Smaller rules moved to T16. |
+| T5 People | Can hidden people browse? Who sees whom, filters, daily limits | **Asking now** |
 | T6 WE CAN NOW | Who can see a session? How many invitations can be accepted? | Open |
 | T7 Activities | Group size, how far ahead, repeating plans, inviting others | Open |
 | T8 Events | Who can organize? Checked before or after publishing? Organizer updates? | Open |

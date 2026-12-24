@@ -114,7 +114,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Safety | `blocks` | Unique pair, no blocking oneself |
 | Safety | `reports` | Target type and id, reason, copied text, state |
 | Safety | `staff_actions` | Actor, target, action, reason, time. Rows cannot be changed. |
-| Connections | `connections` | The two user ids in a fixed order. A partial unique index allows one pending or accepted row per pair. |
+| Connections | `connections` | The two user ids in a fixed order. A partial unique index allows one pending or accepted row per pair. Declined rows are kept, because they decide whether a sender may ask again (C12). |
 | Notifications | `notifications`, `notification_settings` | Index on recipient and time |
 | Notifications | `outbox_events` | Index on unprocessed events |
 | Chat | `conversations` | Private or activity group. One private chat per pair (C10), with the two user ids in a fixed order. One group chat per activity. |
