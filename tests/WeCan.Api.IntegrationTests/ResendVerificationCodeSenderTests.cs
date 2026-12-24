@@ -69,6 +69,23 @@ public sealed class ResendVerificationCodeSenderTests
         Assert.Empty(logs.Lines);
     }
 
+    [Fact]
+    public async Task AStaffInvitationHoldsTheLinkAndIsNeverLoggedAsync()
+    {
+        var (sender, handler, logs) = Create((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError)));
+        var link = new Uri("https://staff.example/invitation#synthetic-secret");
+        Assert.False(await sender.SendStaffInvitationAsync(Email, link, TimeSpan.FromHours(48), CancellationToken.None));
+        var json = JsonNode.Parse(Assert.Single(handler.Received).Body)!;
+        foreach (var part in new[] { "text", "html" })
+        {
+            Assert.Contains(link.AbsoluteUri, json[part]!.GetValue<string>(), StringComparison.Ordinal);
+            Assert.Contains("48 hours", json[part]!.GetValue<string>(), StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("synthetic-secret", string.Concat(logs.Lines), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(DeletionNotice.Requested, "will be deleted", "Keep my account")]
     [InlineData(DeletionNotice.Cancelled, "will not be deleted", "chose to keep")]

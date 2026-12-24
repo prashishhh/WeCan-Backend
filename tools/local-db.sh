@@ -101,6 +101,7 @@ SQL
     sql -d "$database" -f tools/sql/connections-role.sql
     sql -d "$database" -f tools/sql/chat-role.sql
     sql -d "$database" -f tools/sql/notifications-role.sql
+    sql -d "$database" -f tools/sql/staff-role.sql
     seed_documents
     write_blocklist
     write_token_keys
@@ -124,6 +125,8 @@ SQL
     ensure_env ConnectionStrings__WeCanConnections "Host=$root;Port=5432;Database=$database;Username=wecan_connections"
     ensure_env ConnectionStrings__WeCanChat "Host=$root;Port=5432;Database=$database;Username=wecan_chat"
     ensure_env ConnectionStrings__WeCanNotifications "Host=$root;Port=5432;Database=$database;Username=wecan_notifications"
+    ensure_env ConnectionStrings__WeCanStaff "Host=$root;Port=5432;Database=$database;Username=wecan_staff"
+    ensure_env Staff__DashboardUrl "http://localhost:3000"
     ensure_env Identity__PasswordBlocklistPath "$blocklist"
     ensure_env TokenServer__Enabled "true"
     ensure_env TokenServer__Issuer "http://127.0.0.1:5080/"

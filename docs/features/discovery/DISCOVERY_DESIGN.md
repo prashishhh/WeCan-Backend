@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) (first part of D10) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -228,7 +228,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | D7 | People | 1A-01 | D3 to D6 | T5 |
 | D8 | WE CAN NOW | 1A-02 | D7 | T6 |
 | D9 | Activities with group chat | 1A-03 | D4 to D6 | T7 |
-| D10 | Staff sign-in, one waiting list for photos, listings and reports, report review, content and account actions, with two roles: staff, and manager for bans (C37) | F0-03 | D2 | T12 |
+| D10 | [Staff accounts and sign-in](STAFF_ACCOUNTS.md) (part 1), then one waiting list for photos, listings and reports, report review, content and account actions, with two roles: staff, and manager for bans (C37) | F0-03 | D2 | T12 |
 | D11 | Communities, with community activities | 1B-01 | D9, D10 | T9 |
 | D12 | Events, with community events | 1B-02 | D10, D11 | T8 |
 | D13 | Places, linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |

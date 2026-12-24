@@ -7,6 +7,7 @@ using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration.Delivery;
+using WeCan.Application.Features.Staff.Invitations;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 
@@ -27,8 +28,8 @@ internal sealed partial class ResendVerificationCodeSender(
     ILogger<ResendVerificationCodeSender> logger,
     TimeSpan? timeout = null)
     : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
-        ISignInMethodEmailSender, IAccountDeletionEmailSender,
-        IAccountDeactivationEmailSender
+        ISignInMethodEmailSender, IAccountDeletionEmailSender, IAccountDeactivationEmailSender,
+        IStaffInvitationEmailSender
 {
     internal static readonly Uri Endpoint = new("https://api.resend.com/emails");
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
@@ -253,6 +254,25 @@ internal sealed partial class ResendVerificationCodeSender(
                     + "password from the WeCan app straight away and contact WeCan support.</p>"),
             _ => throw new ArgumentOutOfRangeException(nameof(notice))
         };
+        return SendAsync(message, cancellationToken);
+    }
+
+    public Task<bool> SendStaffInvitationAsync(string email, Uri link, TimeSpan expiresIn,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        // The address comes from the configuration and the secret is URL-safe base64, so the link needs no HTML escaping.
+        var hours = (int)expiresIn.TotalHours;
+        var message = new ResendMessage(
+            options.From,
+            [email],
+            "Set up your WeCan staff account",
+            $"Open this link to set up your WeCan staff account:\n\n{link.AbsoluteUri}\n\nIt works once, for {hours} "
+                + "hours. You need an authenticator app on your phone.\n\nNever forward this email. If you do not work "
+                + "with WeCan, ignore it.",
+            $"<p>Open this link to set up your WeCan staff account:</p><p><a href=\"{link.AbsoluteUri}\">Set up my "
+                + $"account</a></p><p>It works once, for {hours} hours. You need an authenticator app on your phone.</p>"
+                + "<p>Never forward this email. If you do not work with WeCan, ignore it.</p>");
         return SendAsync(message, cancellationToken);
     }
 

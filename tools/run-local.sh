@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Runs the API in Development on http://127.0.0.1:5080 with settings loaded from .env. Not for production use.
+# With arguments it runs a server command instead: bash tools/run-local.sh create-manager --email <address> --name "<name>"
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ ! -f .env ]]; then
@@ -24,4 +25,4 @@ while IFS= read -r line || [[ -n "$line" ]]; do
 done < .env
 export ASPNETCORE_ENVIRONMENT=Development
 export ASPNETCORE_URLS=http://127.0.0.1:5080
-exec dotnet run --project src/WeCan.Api --no-launch-profile
+exec dotnet run --project src/WeCan.Api --no-launch-profile -- "$@"

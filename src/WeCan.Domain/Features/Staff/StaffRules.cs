@@ -1,0 +1,75 @@
+using WeCan.Domain.Features.Registration;
+using WeCan.Domain.Features.Login;
+
+namespace WeCan.Domain.Features.Staff;
+
+/// <summary>Times, limits and codes of staff accounts.</summary>
+/// <remarks>
+/// Staff can read reports and act on accounts, so their sessions are much shorter than those of the app: a browser left
+/// open is signed out after half an hour, and no session outlives a working day.
+/// </remarks>
+public static class StaffRules
+{
+    /// <summary>How long an invitation link works.</summary>
+    public static readonly TimeSpan InvitationLifetime = TimeSpan.FromHours(48);
+
+    /// <summary>The longest session, however busy it is.</summary>
+    public static readonly TimeSpan SessionLifetime = TimeSpan.FromHours(8);
+
+    /// <summary>A session ends after this long without a request.</summary>
+    public static readonly TimeSpan IdleLifetime = TimeSpan.FromMinutes(30);
+
+    /// <summary>
+    /// How long a code from the authenticator app allows sensitive actions, such as inviting staff. Signing in counts.
+    /// </summary>
+    public static readonly TimeSpan ConfirmedFor = TimeSpan.FromMinutes(10);
+
+    /// <summary>How long ended sessions and used invitations are kept before they are removed.</summary>
+    public static readonly TimeSpan EndedKeptFor = TimeSpan.FromDays(30);
+
+    /// <summary>Length of every attempt window, the same as for the app's sign-in.</summary>
+    public static readonly TimeSpan AttemptWindow = LoginLimits.Window;
+
+    /// <summary>Sign-in attempts for one email address in one window, whether or not it has a staff account.</summary>
+    public const int AttemptsPerEmail = LoginLimits.AttemptsPerEmail;
+
+    /// <summary>Sign-in attempts and used invitation links from one network address in one window.</summary>
+    public const int AttemptsPerAddress = LoginLimits.AttemptsPerAddress;
+
+    /// <summary>Codes that one session may try in one window when it confirms a sensitive action.</summary>
+    public const int ConfirmationsPerSession = 5;
+
+    /// <summary>Whether a session confirmed at <paramref name="confirmedAt"/> may still do something sensitive.</summary>
+    public static bool IsConfirmed(DateTimeOffset confirmedAt, DateTimeOffset now) => confirmedAt > now - ConfirmedFor;
+
+    /// <summary>The stable code of a role.</summary>
+    public static string Code(StaffRole role) => role switch
+    {
+        StaffRole.Staff => "staff",
+        StaffRole.Manager => "manager",
+        _ => throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown staff role.")
+    };
+
+    /// <summary>The role with this code, or null.</summary>
+    public static StaffRole? Role(string? code) => code switch
+    {
+        "staff" => StaffRole.Staff,
+        "manager" => StaffRole.Manager,
+        _ => null
+    };
+
+    /// <summary>The stable code of a state.</summary>
+    public static string Code(StaffStatus status) => status switch
+    {
+        StaffStatus.Invited => "invited",
+        StaffStatus.Active => "active",
+        StaffStatus.Closed => "closed",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown staff status.")
+    };
+
+    /// <summary>A new random bearer or invitation secret, in the format of a registration token.</summary>
+    public static string GenerateToken() => RegistrationToken.Generate();
+
+    /// <summary>Checks the shape before any database work.</summary>
+    public static bool IsWellFormedToken(string? token) => RegistrationToken.IsWellFormed(token);
+}

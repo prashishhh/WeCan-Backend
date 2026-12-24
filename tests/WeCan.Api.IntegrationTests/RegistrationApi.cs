@@ -12,6 +12,7 @@ using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.Delivery;
+using WeCan.Application.Features.Staff.Invitations;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using Xunit;
@@ -61,6 +62,7 @@ internal sealed class RegistrationApi : IAsyncDisposable
         services.AddSingleton<ISignInMethodEmailSender>(Sender);
         services.AddSingleton<IAccountDeletionEmailSender>(Sender);
         services.AddSingleton<IAccountDeactivationEmailSender>(Sender);
+        services.AddSingleton<IStaffInvitationEmailSender>(Sender);
         services.AddSingleton<IPhoneCodeSender>(PhoneSender);
         services.AddSingleton(new PhoneDeliverySettings(true, PhoneBudget));
         services.AddSingleton<TimeProvider>(Clock);
@@ -87,8 +89,19 @@ internal sealed class RegistrationApi : IAsyncDisposable
 
     internal sealed class RecordingSender
         : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
-            ISignInMethodEmailSender, IAccountDeletionEmailSender, IAccountDeactivationEmailSender
+            ISignInMethodEmailSender, IAccountDeletionEmailSender, IAccountDeactivationEmailSender,
+            IStaffInvitationEmailSender
     {
+        public ConcurrentQueue<(string Email, Uri Link)> StaffInvitations { get; } = new();
+
+        public Task<bool> SendStaffInvitationAsync(string email, Uri link, TimeSpan expiresIn,
+            CancellationToken cancellationToken)
+        {
+            Assert.Equal(TimeSpan.FromHours(48), expiresIn);
+            StaffInvitations.Enqueue((email, link));
+            return Task.FromResult(Available);
+        }
+
         public ConcurrentQueue<(string Email, DeactivationNotice Notice)> DeactivationNotices { get; } = new();
 
         public Task<bool> SendDeactivationNoticeAsync(string email, DeactivationNotice notice,

@@ -23,6 +23,8 @@ using WeCan.Api.Features.Login.PasswordReset;
 using WeCan.Api.Features.Notifications.DispatchEvents;
 using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Registration.Cleanup;
+using WeCan.Api.Features.Staff;
+using WeCan.Api.Features.Staff.CreateManager;
 using WeCan.Api.Features.Users.CompleteAccountDeletions;
 using WeCan.Api.Features.Users.GetCurrentUser;
 using WeCan.Application.Features.Chat.GetConversation;
@@ -90,6 +92,20 @@ using WeCan.Application.Features.Safety.BlockUser;
 using WeCan.Application.Features.Safety.ListBlocks;
 using WeCan.Application.Features.Safety.ReportContent;
 using WeCan.Application.Features.Safety.UnblockUser;
+using WeCan.Application.Features.Staff.AcceptStaffInvitation;
+using WeCan.Application.Features.Staff.AuthenticateStaff;
+using WeCan.Application.Features.Staff.CloseStaffAccount;
+using WeCan.Application.Features.Staff.ConfirmStaffIdentity;
+using WeCan.Application.Features.Staff.CreateManager;
+using WeCan.Application.Features.Staff.GetCurrentStaff;
+using WeCan.Application.Features.Staff.Invitations;
+using WeCan.Application.Features.Staff.InviteStaff;
+using WeCan.Application.Features.Staff.ListStaff;
+using WeCan.Application.Features.Staff.OpenStaffInvitation;
+using WeCan.Application.Features.Staff.ResetStaffSignIn;
+using WeCan.Application.Features.Staff.Sessions;
+using WeCan.Application.Features.Staff.SignInStaff;
+using WeCan.Application.Features.Staff.SignOutStaff;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Application.Features.Users.CancelAccountDeletion;
@@ -131,6 +147,7 @@ builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("We
         : throw new InvalidOperationException("Configure Identity:PasswordBlocklistPath."));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentCaller, HttpCurrentCaller>();
+builder.Services.AddScoped<ICurrentStaff, HttpCurrentStaff>();
 builder.Services.AddScoped<GetCurrentUserHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
 var resendApiKey = builder.Configuration["Resend:ApiKey"];
@@ -314,6 +331,24 @@ if (tokenServer)
     builder.Services.AddSingleton<LiveConnections>();
     // The app only listens, so anything larger than a keep-alive or a handshake is refused.
     builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 1024);
+    // The team's own accounts and sign-in for the staff dashboard, apart from every app account (decision 0006).
+    builder.Services.AddStaff(builder.Configuration.GetConnectionString("WeCanStaff") is { Length: > 0 } staff
+        ? staff
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanStaff."),
+        builder.Configuration["Staff:DashboardUrl"], builder.Environment.IsDevelopment());
+    builder.Services.AddScoped<StaffInvitationIssuer>();
+    builder.Services.AddScoped<AuthenticateStaffHandler>();
+    builder.Services.AddScoped<SignInStaffHandler>();
+    builder.Services.AddScoped<GetCurrentStaffHandler>();
+    builder.Services.AddScoped<ConfirmStaffIdentityHandler>();
+    builder.Services.AddScoped<SignOutStaffHandler>();
+    builder.Services.AddScoped<OpenStaffInvitationHandler>();
+    builder.Services.AddScoped<AcceptStaffInvitationHandler>();
+    builder.Services.AddScoped<ListStaffHandler>();
+    builder.Services.AddScoped<InviteStaffHandler>();
+    builder.Services.AddScoped<ResetStaffSignInHandler>();
+    builder.Services.AddScoped<CloseStaffAccountHandler>();
+    builder.Services.AddScoped<CreateManagerHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();
@@ -345,6 +380,9 @@ builder.Services.AddSingleton(_ => PartitionedRateLimiter.Create<HttpContext, st
 builder.Services.AddKeyedSingleton(RateLimits.TokenServer, (_, _) =>
     PartitionedRateLimiter.Create<HttpContext, string>(context =>
         PerClientAddress(context, RateLimits.TokenServerPerAddressPerHour)));
+builder.Services.AddKeyedSingleton(RateLimits.StaffAddress, (_, _) =>
+    PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        PerClientAddress(context, RateLimits.StaffPerAddressPerHour)));
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -367,6 +405,10 @@ builder.Services.AddRateLimiter(options =>
         }));
     options.AddPolicy(RateLimits.Discovery, context => PerAccount(context, RateLimits.DiscoveryPerAccountPerMinute));
     options.AddPolicy(RateLimits.Chat, context => PerAccount(context, RateLimits.ChatPerAccountPerMinute));
+    options.AddPolicy(RateLimits.StaffSignIn, context => PerClientAddress(context,
+        RateLimits.StaffSignInPerAddressPerHour));
+    options.AddPolicy(RateLimits.Staff, context => PerMinute(
+        StaffAuthentication.Access(context.User)?.StaffId.ToString("D"), RateLimits.StaffPerAccountPerMinute));
     options.OnRejected = async (context, _) =>
     {
         SetRetryAfter(context.HttpContext.Response, context.Lease);
@@ -409,6 +451,13 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
             Scheme = "bearer",
             BearerFormat = "Opaque",
             Description = "Registration token from verify-otp. Valid for one draft for up to 30 minutes."
+        },
+        [StaffAuthentication.SchemeName] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "Opaque",
+            Description = "Staff bearer from SignInStaff, for the staff dashboard only. An access token of the app never works here."
         },
         ["Bearer"] = new OpenApiSecurityScheme
         {
@@ -478,6 +527,14 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
             [new OpenApiSecuritySchemeReference(RegistrationAuthentication.SchemeName, context.Document)] = []
         }];
     }
+    else if (context.Description.ActionDescriptor.EndpointMetadata.OfType<IAuthorizeData>()
+        .Any(attribute => attribute.Policy is Policies.WorkAsStaff or Policies.ManageStaff))
+    {
+        operation.Security = [new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference(StaffAuthentication.SchemeName, context.Document)] = []
+        }];
+    }
 
     return Task.CompletedTask;
 }));
@@ -486,12 +543,15 @@ var accountTokens = new AccountTokens(tokenServer ? new Uri(builder.Configuratio
 builder.Services.AddSingleton(accountTokens);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddScheme<AuthenticationSchemeOptions, RegistrationAuthentication>(RegistrationAuthentication.SchemeName, _ => { })
+    .AddScheme<AuthenticationSchemeOptions, StaffAuthentication>(StaffAuthentication.SchemeName, _ => { })
     .AddJwtBearer(options =>
     {
-        // Keep registration credentials out of the account token validator and its diagnostics. Tokens claiming the
-        // WeCan issuer go to the token server's own validation; any other token stays with the external provider.
+        // Keep registration and staff credentials out of the account token validator and its diagnostics. Tokens
+        // claiming the WeCan issuer go to the token server's own validation; any other token stays with the external
+        // provider.
         options.ForwardDefaultSelector = context => RegistrationAuthentication.IsDraftRoute(context)
             ? RegistrationAuthentication.SchemeName
+            : StaffAuthentication.IsStaffRoute(context) ? StaffAuthentication.SchemeName
             : accountTokens.ClaimsWeCanIssuer(context) ? DependencyInjection.AccountTokenScheme : null;
         options.Events.OnMessageReceived = context =>
         {
@@ -536,9 +596,28 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAssertion(context => HasScope(context.User, Policies.DeactivateOwnAccount)))
     .AddPolicy(Policies.EditOwnProfile, policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(context => HasScope(context.User, Policies.EditOwnProfile)))
+    // Only the staff scheme is asked, so a token of the app never reaches these policies.
+    .AddPolicy(Policies.WorkAsStaff, policy => policy
+        .AddAuthenticationSchemes(StaffAuthentication.SchemeName)
+        .RequireAuthenticatedUser()
+        .RequireAssertion(context => StaffAuthentication.Access(context.User) is not null))
+    .AddPolicy(Policies.ManageStaff, policy => policy
+        .AddAuthenticationSchemes(StaffAuthentication.SchemeName)
+        .RequireAuthenticatedUser()
+        .RequireAssertion(context => StaffAuthentication.Access(context.User) is { IsManager: true }))
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 var app = builder.Build();
+if (args is [CreateManagerCommand.Name, ..])
+{
+    // The startup code stays synchronous, so the architecture tests keep seeing it as the one place that uses
+    // Infrastructure.
+    Environment.ExitCode = CreateManagerCommand.RunAsync(app.Services, builder.Configuration["email"],
+        builder.Configuration["name"], Console.Out, CancellationToken.None).GetAwaiter().GetResult();
+    ((IDisposable)app).Dispose();
+    return;
+}
+
 // Outermost, so the logged status is the one the client received.
 app.UseHttpLogging();
 
@@ -573,6 +652,26 @@ app.Use(async (context, next) =>
 });
 if (tokenServer)
 {
+    // An unknown staff bearer costs a database lookup, so those requests are bounded before it too.
+    var staffAddresses = app.Services.GetRequiredKeyedService<PartitionedRateLimiter<HttpContext>>(
+        RateLimits.StaffAddress);
+    app.Use(async (context, next) =>
+    {
+        if (StaffAuthentication.IsStaffRoute(context))
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            using var lease = staffAddresses.AttemptAcquire(context);
+            if (!lease.IsAcquired)
+            {
+                context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                SetRetryAfter(context.Response, lease);
+                return;
+            }
+        }
+
+        await next(context);
+    });
+
     // The token server answers its endpoints during authentication, before routing and the rate limiter, so they
     // are bounded here. The sign-in page adds its own limits on top.
     var tokenAddresses = app.Services.GetRequiredKeyedService<PartitionedRateLimiter<HttpContext>>(
@@ -634,9 +733,12 @@ static RateLimitPartition<string> PerClientAddress(HttpContext context, int perm
             QueueLimit = 0
         });
 
-// Fixed window of one minute per account.
 static RateLimitPartition<string> PerAccount(HttpContext context, int permitsPerMinute) =>
-    RateLimitPartition.GetFixedWindowLimiter(context.User.FindFirst("sub")?.Value ?? "unverified",
+    PerMinute(context.User.FindFirst("sub")?.Value, permitsPerMinute);
+
+// Fixed window of one minute per account.
+static RateLimitPartition<string> PerMinute(string? account, int permitsPerMinute) =>
+    RateLimitPartition.GetFixedWindowLimiter(account ?? "unverified",
         _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = permitsPerMinute,

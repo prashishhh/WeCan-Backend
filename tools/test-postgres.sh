@@ -42,7 +42,11 @@ done
 "${sql[@]}" -f tools/sql/connections-role.sql
 "${sql[@]}" -f tools/sql/chat-role.sql
 "${sql[@]}" -f tools/sql/notifications-role.sql
+"${sql[@]}" -f tools/sql/staff-role.sql
 "${sql[@]}" -f tests/WeCan.Api.IntegrationTests/registration_checks.sql
+# A copy without any staff account, because the first manager can only be created while there is no other one.
+"${sql[@]}" -c "CREATE DATABASE first_manager TEMPLATE postgres"
+export WECAN_TEST_FIRST_MANAGER="Host=$cluster;Port=5432;Database=first_manager;Username=wecan_staff"
 export WECAN_TEST_BLOCKLIST="$cluster/synthetic-blocklist"
 echo "b8aa17dd522d30482899e1e3e808762d18a125fb69fbf5b84c196ada883344c9" > "$WECAN_TEST_BLOCKLIST"
 export WECAN_TEST_WRITER="Host=$cluster;Port=5432;Database=postgres;Username=wecan_writer"
@@ -63,6 +67,7 @@ export WECAN_TEST_DISCOVERY="Host=$cluster;Port=5432;Database=postgres;Username=
 export WECAN_TEST_CHAT="Host=$cluster;Port=5432;Database=postgres;Username=wecan_chat"
 export WECAN_TEST_CONNECTIONS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_connections"
 export WECAN_TEST_NOTIFICATIONS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_notifications"
+export WECAN_TEST_STAFF="Host=$cluster;Port=5432;Database=postgres;Username=wecan_staff"
 export WECAN_TEST_TOKEN_CLIENTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_token_clients"
 export WECAN_TEST_ACCOUNTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_accounts"
 # Owner access lets tests publish a new document version. Use it only to arrange data, never as the app.

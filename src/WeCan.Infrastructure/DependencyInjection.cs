@@ -42,6 +42,9 @@ using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Safety.Blocks;
 using WeCan.Application.Features.Safety.PublicText;
 using WeCan.Application.Features.Safety.Reports;
+using WeCan.Application.Features.Staff.Accounts;
+using WeCan.Application.Features.Staff.Invitations;
+using WeCan.Application.Features.Staff.Sessions;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Application.Features.Users.AccountNames;
@@ -75,6 +78,10 @@ using WeCan.Infrastructure.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Infrastructure.Features.Safety.Blocks;
 using WeCan.Infrastructure.Features.Safety.PublicText;
 using WeCan.Infrastructure.Features.Safety.Reports;
+using WeCan.Infrastructure.Features.Staff;
+using WeCan.Infrastructure.Features.Staff.Accounts;
+using WeCan.Infrastructure.Features.Staff.Invitations;
+using WeCan.Infrastructure.Features.Staff.Sessions;
 using WeCan.Infrastructure.Features.Users.AccountDeactivation;
 using WeCan.Infrastructure.Features.Users.AccountDeletion;
 using WeCan.Infrastructure.Features.Users.AccountNames;
@@ -111,6 +118,7 @@ public static class DependencyInjection
     internal const string ConnectionsDatabase = "connections";
     internal const string NotificationsDatabase = "notifications";
     internal const string ChatDatabase = "chat";
+    internal const string StaffDatabase = "staff";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -190,6 +198,8 @@ public static class DependencyInjection
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
             services.AddSingleton<IAccountDeactivationEmailSender>(provider =>
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<IStaffInvitationEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
         }
         else
         {
@@ -216,6 +226,8 @@ public static class DependencyInjection
             services.AddSingleton<IAccountDeletionEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
             services.AddSingleton<IAccountDeactivationEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<IStaffInvitationEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
         }
 
@@ -482,6 +494,36 @@ public static class DependencyInjection
         services.AddKeyedSingleton(ChatDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddSingleton<ILiveSignals, PostgresLiveSignals>();
         return services.AddScoped<IConversations, PostgresConversations>();
+    }
+
+    /// <summary>
+    /// Registers staff accounts and staff sign-in with their own database role, which reaches no report, profile or chat.
+    /// Requires <see cref="AddRegistration"/> and <see cref="AddInfrastructure"/>, whose Identity rules check a new
+    /// password.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the staff database role.</param>
+    /// <param name="dashboardUrl">The root address of the dashboard website, which invitation links open.</param>
+    /// <param name="development">Whether an address without HTTPS is accepted.</param>
+    public static IServiceCollection AddStaff(this IServiceCollection services, string connectionString,
+        string? dashboardUrl, bool development)
+    {
+        var options = SecureConnectionString(connectionString);
+        if (!Uri.TryCreate(dashboardUrl, UriKind.Absolute, out var address)
+            || !(address.Scheme == Uri.UriSchemeHttps || (development && address.Scheme == Uri.UriSchemeHttp))
+            || address.PathAndQuery != "/" || address.Fragment.Length > 0 || address.UserInfo.Length > 0)
+        {
+            throw new InvalidOperationException(
+                "Configure Staff:DashboardUrl with the HTTPS address of the staff dashboard, without a path.");
+        }
+
+        services.AddKeyedSingleton(StaffDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddSingleton(new StaffDashboard(address));
+        services.AddSingleton<AuthenticatorSecretProtector>();
+        services.AddScoped<IStaffAccounts, PostgresStaffAccounts>();
+        services.AddScoped<IStaffInvitations, PostgresStaffInvitations>();
+        services.AddScoped<IStaffSessions, PostgresStaffSessions>();
+        return services.AddScoped<IDiscoveryCleanup, PostgresStaffCleanup>();
     }
 
     /// <summary>

@@ -973,3 +973,79 @@ BEGIN
     END IF;
 END $$;
 ROLLBACK;
+
+-- Staff role (step D10): invites, signs in and closes staff, and adds to the record of staff actions without reading or
+-- changing it. Nothing else reaches the staff tables, so no app role can read a staff password or authenticator secret.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+    staff uuid := gen_random_uuid();
+BEGIN
+    IF has_table_privilege('wecan_staff', 'wecan.staff_accounts', 'DELETE')
+       OR has_column_privilege('wecan_staff', 'wecan.staff_accounts', 'email', 'UPDATE')
+       OR has_column_privilege('wecan_staff', 'wecan.staff_accounts', 'role', 'UPDATE')
+       OR has_column_privilege('wecan_staff', 'wecan.staff_accounts', 'app_user_id', 'UPDATE')
+       OR has_any_column_privilege('wecan_staff', 'wecan.staff_actions', 'SELECT, UPDATE')
+       OR has_table_privilege('wecan_staff', 'wecan.staff_actions', 'DELETE, TRUNCATE')
+       OR has_column_privilege('wecan_staff', 'wecan.staff_sessions', 'expires_at', 'UPDATE')
+       OR has_column_privilege('wecan_staff', 'wecan.users', 'email', 'SELECT')
+       OR has_column_privilege('wecan_staff', 'wecan.users', 'phone_number', 'SELECT')
+       OR has_column_privilege('wecan_staff', 'wecan.users', 'password_hash', 'SELECT')
+       OR has_any_column_privilege('wecan_staff', 'wecan.users', 'INSERT, UPDATE') THEN
+        RAISE EXCEPTION 'wecan_staff has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v', 'p', 'm')
+      AND c.relname NOT IN ('staff_accounts', 'staff_invitations', 'staff_sessions', 'staff_actions', 'users')
+      AND (has_table_privilege('wecan_staff', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_staff', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_staff can reach %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind = 'r' AND c.relname LIKE 'staff\_%'
+      AND r.rolname LIKE 'wecan\_%'
+      AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_staff')
+      AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to staff accounts: %', other;
+    END IF;
+
+    -- Not even the owner changes or empties the record of staff actions.
+    INSERT INTO wecan.staff_accounts (id, email, normalized_email, name, role, created_at)
+    VALUES (staff, 'check@example.invalid', 'CHECK@EXAMPLE.INVALID', 'Check', 2, now());
+    INSERT INTO wecan.staff_actions (id, staff_id, kind, created_at) VALUES (gen_random_uuid(), staff, 4, now());
+    BEGIN
+        UPDATE wecan.staff_actions SET created_at = now() WHERE staff_id = staff;
+        RAISE EXCEPTION 'A staff action was changed';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    BEGIN
+        DELETE FROM wecan.staff_actions WHERE staff_id = staff;
+        RAISE EXCEPTION 'A staff action was deleted';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    BEGIN
+        TRUNCATE wecan.staff_actions;
+        RAISE EXCEPTION 'The staff actions were emptied';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    -- A decision about somebody always has a reason and a person behind it.
+    BEGIN
+        INSERT INTO wecan.staff_actions (id, staff_id, kind, subject_staff_id, created_at)
+        VALUES (gen_random_uuid(), staff, 3, staff, now());
+        RAISE EXCEPTION 'A staff account was closed without a reason';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    BEGIN
+        INSERT INTO wecan.staff_actions (id, kind, subject_staff_id, reason, created_at)
+        VALUES (gen_random_uuid(), 3, staff, 'Nobody', now());
+        RAISE EXCEPTION 'A staff account was closed by nobody';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+END $$;
+ROLLBACK;
