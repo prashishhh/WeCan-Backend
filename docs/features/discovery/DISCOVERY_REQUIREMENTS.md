@@ -44,6 +44,7 @@ Only the owner's own decisions are listed here, with their date.
 | C6 | Setup requires a goal, interests, an area, a photo and a bio (T1). Languages and showing the age are optional. | 2026-12-24 |
 | C7 | Profile photos are not checked before they are shown (T2). A photo appears at once and can be reported afterwards. | 2026-12-24 |
 | C8 | A person's area is a city or municipality, chosen from a list (T2). Others see its name. | 2026-12-24 |
+| C9 | Dating is not part of the first release (T3). The other goals stay. | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -100,7 +101,7 @@ Nobody signs up as staff through the app. Someone without a WeCan account sees n
 | Photo | Required (C6). Shown without a content check (C7). | Yes |
 | Birth date, full name, email, phone | Never shown | Never |
 
-**Intents (guide):** friendship, dating, socializing, activities, study, fitness, exploration and professional networking. Dating needs a separate, mutual opt-in, and choosing friendship never means agreeing to dating. Whether dating launches at all is open (T3).
+**Intents:** friendship, socializing, activities, study, fitness, exploration and professional networking. The guide also lists dating, which is left out at launch (C9). No gender or partner preference is collected.
 
 "Fitness" is only an interest in exercising with others. No fitness or health data is collected.
 
@@ -325,7 +326,7 @@ Unblocking restores nothing.
 | All | A feature is switched off before launch | Its routes give 404, and no other feature shows its content |
 | Onboarding | A person closes the app half-way | Saved answers are kept and they stay hidden |
 | Onboarding | A person turns visibility on with a required field missing | Refused, with the missing fields named |
-| People | A friendship-only person browses | People who chose only dating never appear, if dating launches |
+| People | A person asks for the dating goal directly through the API | Refused as an unknown goal |
 | People | Two people send each other a request at the same moment | One pending request, accepted only by an explicit answer |
 | People | A request is declined | No chat, and no notification to the sender |
 | People | A 14-day-old request is accepted while cleanup is late | Refused as expired |
@@ -368,7 +369,7 @@ Unblocking restores nothing.
 
 ### Missing from the guide
 
-- Gender and "who I want to meet", without which dating cannot work.
+- Gender and "who I want to meet", without which dating cannot work. Not needed at launch (C9).
 - What a person can do before finishing a profile. Settled by C5.
 - Asking or applying again after a decline.
 - Whether a chat survives the end of a connection, a session or a listing.
@@ -397,9 +398,9 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | Topic | Questions | State |
 | --- | --- | --- |
 | T1 Overall journey and onboarding | When does Discovery setup happen, and what can a person see before it? Which fields are required? | Decided: C5, C6 |
-| T2 Profile and privacy | How are photos checked, and how exact is an area? | Decided: C7, C8. The rest moved to T16. |
-| T3 Dating | Does dating launch? If so: gender, who to meet, and extra safety rules | **Asking now** |
-| T4 Connections and chat | One chat per pair or per context? Asking again after a decline? What closes a chat? | Open |
+| T2 Profile and privacy | How are photos checked, and how exact is an area? | Decided: C7, C8. The owner is reconsidering C7 because of Apple's rule (section 17). The rest moved to T16. |
+| T3 Dating | Does dating launch? | Decided: C9 |
+| T4 Connections and chat | One chat per pair or per context? Asking again after a decline? What closes a chat? | **Asking now** |
 | T5 People | Who sees whom, filters, daily limits | Open |
 | T6 WE CAN NOW | Who can see a session? How many invitations can be accepted? | Open |
 | T7 Activities | Group size, how far ahead, repeating plans, inviting others | Open |
