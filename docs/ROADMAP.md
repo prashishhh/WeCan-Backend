@@ -54,7 +54,7 @@ The account status check that blocks suspended and banned accounts at sign-in an
 ## Waiting on the Flutter app
 
 - Linking Google or Apple from the app's settings screen without a sign-in ([PROVIDER_LINKING.md](features/login/PROVIDER_LINKING.md)).
-- Push notifications (FCM) for "new device" and "password changed" alerts to phone accounts, which have no email. Push tokens belong to the device installation, not the session, so that they survive sign-out.
+- Push notifications (FCM) for "new device" and "password changed" alerts to phone accounts, which have no email. The sending exists since step D15 ([PHONE_ALERTS.md](features/discovery/PHONE_ALERTS.md)). These two kinds need alerts that are not part of Discovery and reach a phone after it was signed out.
 - The real app redirect address (placeholder `com.wecan.app:/oauth/callback`).
 - Installation binding for the registration token and for new-device detection, and a minimum app version before the installation header becomes required.
 

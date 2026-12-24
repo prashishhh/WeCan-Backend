@@ -1,6 +1,6 @@
 # WeCan Discovery requirements
 
-**Status — Approved by the owner on 2026-12-24. Built so far: the [Discovery profile](DISCOVERY_PROFILE.md), [Safety](SAFETY.md), [connections and notifications](CONNECTIONS.md), [chat](CHAT.md), [staff accounts](STAFF_ACCOUNTS.md), [report review](REPORT_REVIEW.md), [photos and covers](PHOTOS.md), [People](PEOPLE.md), [WE CAN NOW](NOW.md), [Activities](ACTIVITIES.md), [Communities](COMMUNITIES.md), [Events](EVENTS.md), [Places](PLACES.md), [Opportunities](OPPORTUNITIES.md), and the [feature switches and saved items](SHARED_PARTS.md).** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
+**Status — Approved by the owner on 2026-12-24. Built so far: the [Discovery profile](DISCOVERY_PROFILE.md), [Safety](SAFETY.md), [connections and notifications](CONNECTIONS.md), [chat](CHAT.md), [staff accounts](STAFF_ACCOUNTS.md), [report review](REPORT_REVIEW.md), [photos and covers](PHOTOS.md), [People](PEOPLE.md), [WE CAN NOW](NOW.md), [Activities](ACTIVITIES.md), [Communities](COMMUNITIES.md), [Events](EVENTS.md), [Places](PLACES.md), [Opportunities](OPPORTUNITIES.md), [phone alerts](PHONE_ALERTS.md), and the [feature switches and saved items](SHARED_PARTS.md).** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
 
 Discovery is Module 2. It helps a person find other people and things to do together. Three pages describe it:
 
@@ -311,7 +311,7 @@ Text only. No photos, files, voice or calls.
 | Chat | New message, grouped per chat |
 | Safety | Result of an own report, action on own content |
 
-A notification refers to a record and never copies message text. Nothing arrives from a blocked person. Phone notifications are opt-in, cover only the important types (C24), and never show the text of a message. They need the Flutter app.
+A notification refers to a record and never copies message text. Nothing arrives from a blocked person. Phone notifications are opt-in, cover only the important types (C24), and never show the text of a message. How they work is in [PHONE_ALERTS.md](PHONE_ALERTS.md).
 
 ## 14. Safety
 
@@ -475,7 +475,7 @@ The owner chose a check by staff instead of a paid or outside check (C7). The ch
 | Flutter app screens for all seven features | Launch | Not started |
 | OpenStreetMap data for all of Nepal | Places | Chosen (C19). The import is [built](PLACES.md#the-refresh). [Before launch](PLACES.md#before-launch): test how complete it is in Nepal, which matters more now that Places is the only content on day one (C31), and a legal check of the licence. |
 | A Cloudflare account for image storage | Photos and covers | Chosen (C34). The account is needed before launch; [how to set it up](PHOTOS.md#setting-up-cloudflare-r2). |
-| Push service and store accounts | Phone notifications, needed at launch (C24) | Waits for the app |
+| Push service and store accounts | Phone notifications, needed at launch (C24) | The sending is [built](PHONE_ALERTS.md). It waits for the app, a [Firebase setup](PHONE_ALERTS.md#setting-up-firebase) and the Apple membership. |
 | Official list of Nepal's areas with Nepali names and the centre of each | Area choice | To be sourced and checked |
 | Named people to review reports every day, weekends included (C22) | Launch | The owner's team (C32), one person at the start (C36). To be named before launch, with a manager. If that person is ill and nobody covers, the 24-hour rule is missed. |
 | Legal and privacy review, updated terms and privacy policy | Launch | Not started |

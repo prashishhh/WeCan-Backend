@@ -21,6 +21,7 @@ using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Login.Cleanup;
 using WeCan.Api.Features.Login.PasswordReset;
 using WeCan.Api.Features.Notifications.DispatchEvents;
+using WeCan.Api.Features.Notifications.SendPhoneAlerts;
 using WeCan.Api.Features.Now.KeepNowTime;
 using WeCan.Api.Features.Places.RefreshPlaces;
 using WeCan.Api.Features.Plans.KeepPlanTime;
@@ -165,8 +166,13 @@ using WeCan.Application.Features.Moderation.ReviewAccount;
 using WeCan.Application.Features.Moderation.SuspendAccount;
 using WeCan.Application.Features.Moderation.WarnAccount;
 using WeCan.Application.Features.Notifications.DispatchEvents;
+using WeCan.Application.Features.Notifications.GetNotificationSettings;
 using WeCan.Application.Features.Notifications.ListNotifications;
 using WeCan.Application.Features.Notifications.MarkNotificationRead;
+using WeCan.Application.Features.Notifications.RegisterPhone;
+using WeCan.Application.Features.Notifications.RemovePhone;
+using WeCan.Application.Features.Notifications.SaveNotificationSettings;
+using WeCan.Application.Features.Notifications.SendPhoneAlerts;
 using WeCan.Application.Features.Now.AcceptNowInvitation;
 using WeCan.Application.Features.Now.BrowseNowSessions;
 using WeCan.Application.Features.Now.CancelNowInvitation;
@@ -599,6 +605,15 @@ if (tokenServer)
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanNotifications."));
     builder.Services.AddScoped<ListNotificationsHandler>();
     builder.Services.AddScoped<MarkNotificationReadHandler>();
+
+    // Alerts on the phone need the key of a Google service account. Without it notifications stay in the app.
+    var pushCredentials = builder.Configuration["Push:CredentialsPath"];
+    builder.Services.AddPhoneAlerts(pushCredentials);
+    builder.Services.AddScoped<GetNotificationSettingsHandler>();
+    builder.Services.AddScoped<SaveNotificationSettingsHandler>();
+    builder.Services.AddScoped<RegisterPhoneHandler>();
+    builder.Services.AddScoped<RemovePhoneHandler>();
+    builder.Services.AddScoped<SendPhoneAlertsHandler>();
     builder.Services.AddScoped<DispatchEventsHandler>();
     // Text chat, and the live connection that tells an open app what to read again (decision 0005).
     builder.Services.AddChat(builder.Configuration.GetConnectionString("WeCanChat") is { Length: > 0 } chat
@@ -677,6 +692,10 @@ if (tokenServer)
         builder.Services.AddHostedService<NowTimeService>();
         builder.Services.AddHostedService<PlanTimeService>();
         builder.Services.AddHostedService<LiveDeliveryService>();
+        if (!string.IsNullOrWhiteSpace(pushCredentials))
+        {
+            builder.Services.AddHostedService<PhoneAlertService>();
+        }
     }
 }
 

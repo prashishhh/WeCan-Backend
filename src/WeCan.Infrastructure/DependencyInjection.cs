@@ -50,6 +50,8 @@ using WeCan.Application.Features.Moderation.Places;
 using WeCan.Application.Features.Moderation.ReportCases;
 using WeCan.Application.Features.Moderation.WaitingList;
 using WeCan.Application.Features.Notifications.NotificationList;
+using WeCan.Application.Features.Notifications.PhoneAlerts;
+using WeCan.Application.Features.Notifications.Phones;
 using WeCan.Application.Features.Now.Invitations;
 using WeCan.Application.Features.Now.Sessions;
 using WeCan.Application.Features.People.VisiblePeople;
@@ -118,6 +120,9 @@ using WeCan.Infrastructure.Features.Moderation.Places;
 using WeCan.Infrastructure.Features.Moderation.ReportCases;
 using WeCan.Infrastructure.Features.Moderation.WaitingList;
 using WeCan.Infrastructure.Features.Notifications.NotificationList;
+using WeCan.Infrastructure.Features.Notifications.PhoneAlerts;
+using WeCan.Infrastructure.Features.Notifications.PhoneAlerts.Firebase;
+using WeCan.Infrastructure.Features.Notifications.Phones;
 using WeCan.Infrastructure.Features.Now.Invitations;
 using WeCan.Infrastructure.Features.Now.Sessions;
 using WeCan.Infrastructure.Features.People.VisiblePeople;
@@ -701,7 +706,34 @@ public static class DependencyInjection
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(NotificationsDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryCleanup, NotificationCleanup>();
+        services.AddScoped<IDiscoveryCleanup, PhoneCleanup>();
+        services.AddScoped<IPhones, PostgresPhones>();
+        services.AddScoped<IPhoneAlerts, PostgresPhoneAlerts>();
         return services.AddScoped<INotifications, PostgresNotifications>();
+    }
+
+    /// <summary>
+    /// Registers the push service that brings alerts to phones. Without a key file nothing is prepared or sent, and
+    /// notifications stay in the app.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="credentialsPath">The key file of the Google service account, or nothing.</param>
+    public static IServiceCollection AddPhoneAlerts(this IServiceCollection services, string? credentialsPath)
+    {
+        if (string.IsNullOrWhiteSpace(credentialsPath))
+        {
+            return services.AddSingleton<IPhoneAlertSender, UnavailablePhoneAlertSender>();
+        }
+
+        var settings = FirebaseSettings.Read(credentialsPath);
+        return services.AddSingleton<IPhoneAlertSender>(provider =>
+        {
+            var client = new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
+            var clock = provider.GetRequiredService<TimeProvider>();
+            return new FirebaseAlertSender(client, settings,
+                new GoogleAccessTokens(client, settings, clock, provider.GetRequiredService<ILogger<GoogleAccessTokens>>()),
+                clock, provider.GetRequiredService<ILogger<FirebaseAlertSender>>());
+        });
     }
 
     /// <summary>

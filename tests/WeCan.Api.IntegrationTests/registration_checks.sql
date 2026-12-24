@@ -651,7 +651,7 @@ BEGIN
                             'now_sessions', 'now_invitations', 'activities', 'activity_members',
                             'communities', 'community_members', 'content_checks', 'community_posts',
                             'community_replies', 'events', 'event_registrations', 'opportunities',
-                            'opportunity_applications')
+                            'opportunity_applications', 'push_devices', 'notification_settings')
       AND (has_table_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -880,6 +880,9 @@ BEGIN
     IF has_any_column_privilege('wecan_notifications', 'wecan.outbox_events', 'INSERT, UPDATE')
        OR has_column_privilege('wecan_notifications', 'wecan.notifications', 'user_id', 'UPDATE')
        OR has_any_column_privilege('wecan_notifications', 'wecan.account_notices', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_notifications', 'wecan.push_devices', 'user_id', 'UPDATE')
+       OR has_column_privilege('wecan_notifications', 'wecan.phone_alerts', 'notification_id', 'UPDATE')
+       OR has_table_privilege('wecan_notifications', 'wecan.notification_settings', 'DELETE')
        OR has_column_privilege('wecan_notifications', 'wecan.user_profiles', 'full_name', 'SELECT')
        OR has_column_privilege('wecan_notifications', 'wecan.user_profiles', 'date_of_birth', 'SELECT')
        OR has_any_column_privilege('wecan_notifications', 'wecan.user_profiles', 'INSERT, UPDATE') THEN
@@ -889,7 +892,8 @@ BEGIN
     FROM (VALUES ('wecan_connections', ARRAY['connections', 'outbox_events', 'users', 'user_profiles',
                                              'discovery_profiles', 'conversation_links', 'shown_photos']),
                  ('wecan_notifications', ARRAY['notifications', 'outbox_events', 'user_profiles',
-                                               'account_notices'])) r(role, tables)
+                                               'account_notices', 'push_devices', 'phone_alerts',
+                                               'notification_settings'])) r(role, tables)
     CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v') AND c.relname <> ALL (r.tables)
       AND (has_table_privilege(r.role, c.oid, 'SELECT, INSERT, UPDATE, DELETE')

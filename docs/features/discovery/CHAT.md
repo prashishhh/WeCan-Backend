@@ -62,7 +62,7 @@ The items are always in the order they were written. MarkConversationRead moves 
 
 ## Notifications
 
-A new message adds one `message_received` notification for each other person in the chat, whose `subjectId` is the chat. Later messages add no more until the chat was read to its end, which takes the notification back. It holds no text. Sending it to the phone comes with step D15.
+A new message adds one `message_received` notification for each other person in the chat, whose `subjectId` is the chat. Later messages add no more until the chat was read to its end, which takes the notification back. It holds no text. It also [reaches the phone](PHONE_ALERTS.md), without the text.
 
 ## The live connection
 

@@ -83,7 +83,7 @@ A block, a request and an answer between the same two people take the same lock,
 - Notifications are kept for 90 days, a technical default.
 - Later features add types. The app ignores one that it does not know.
 
-Phone notifications (C24), their settings and the devices they go to arrive with step D15, because they need the app.
+The important ones also reach the phone (C24), see [PHONE_ALERTS.md](PHONE_ALERTS.md).
 
 ### How an event becomes a notification
 
