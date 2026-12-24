@@ -364,7 +364,7 @@ Unblocking restores nothing.
 | 4 | Deleting and deactivating an account can both be undone. Cancelling a host's plans cannot. | T14 |
 | 5 | A photo is required (C6), so photo storage must work before anyone can use People, NOW or join anything. No service is chosen. | T2 |
 | 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. | T8, T12 |
-| 7 | The guide lists media scanning as a launch control. C7 replaces it for profile photos. The app stores expect apps with user content to filter objectionable material, so this can come up in app review. Reporting, blocking and quick staff action carry that weight instead. The [coding standard](../../CODING_STANDARD.md#6-data-ownership-and-privacy) also says to screen uploads before serving them, so the photo step records an exception there: each image is re-encoded, but what it shows is not checked. | Settled by C7, watch at T12 and T15 |
+| 7 | The guide lists media scanning as a launch control. C7 replaces it for profile photos. [Apple's guideline 1.2](https://developer.apple.com/app-store/review/guidelines/) says that apps with user content must filter objectionable material before it is posted, as well as offer reporting and blocking. Without a filter, Apple may reject the app. [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) asks for effective moderation, reporting and blocking. The [coding standard](../../CODING_STANDARD.md#6-data-ownership-and-privacy) also says to screen uploads before serving them, so the photo step records an exception there: each image is re-encoded, but what it shows is not checked. | Settled by C7, watch at T12 and T15 |
 
 ### Missing from the guide
 
