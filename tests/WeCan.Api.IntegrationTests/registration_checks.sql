@@ -610,6 +610,49 @@ BEGIN
 END $$;
 ROLLBACK;
 
+-- Account names role (step 5C): changes the display name and username of an account and holds the name given up. It
+-- never reads a password hash, contact, full name or birth date, never removes a hold, and reaches nothing else.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF NOT has_column_privilege('wecan_account_names', 'wecan.users', 'username', 'UPDATE')
+       OR NOT has_column_privilege('wecan_account_names', 'wecan.users', 'username_changed_at', 'UPDATE')
+       OR NOT has_column_privilege('wecan_account_names', 'wecan.user_profiles', 'display_name', 'UPDATE')
+       OR NOT has_column_privilege('wecan_account_names', 'wecan.username_holds', 'release_at', 'UPDATE')
+       OR has_column_privilege('wecan_account_names', 'wecan.users', 'status', 'UPDATE')
+       OR has_column_privilege('wecan_account_names', 'wecan.users', 'password_hash', 'SELECT')
+       OR has_column_privilege('wecan_account_names', 'wecan.users', 'email', 'SELECT')
+       OR has_column_privilege('wecan_account_names', 'wecan.users', 'phone_number', 'SELECT')
+       OR has_column_privilege('wecan_account_names', 'wecan.users', 'security_stamp', 'SELECT')
+       OR has_column_privilege('wecan_account_names', 'wecan.users', 'email', 'UPDATE')
+       OR has_any_column_privilege('wecan_account_names', 'wecan.users', 'INSERT')
+       OR has_table_privilege('wecan_account_names', 'wecan.users', 'DELETE')
+       OR has_column_privilege('wecan_account_names', 'wecan.user_profiles', 'full_name', 'SELECT')
+       OR has_column_privilege('wecan_account_names', 'wecan.user_profiles', 'full_name', 'UPDATE')
+       OR has_column_privilege('wecan_account_names', 'wecan.user_profiles', 'date_of_birth', 'SELECT')
+       OR has_any_column_privilege('wecan_account_names', 'wecan.user_profiles', 'INSERT')
+       OR has_table_privilege('wecan_account_names', 'wecan.user_profiles', 'DELETE')
+       OR has_column_privilege('wecan_account_names', 'wecan.username_holds', 'username', 'UPDATE')
+       OR has_table_privilege('wecan_account_names', 'wecan.username_holds', 'DELETE')
+       OR has_any_column_privilege('wecan_account_names', 'wecan.user_security_events', 'SELECT, UPDATE')
+       OR has_column_privilege('wecan_account_names', 'wecan.user_security_events', 'session_id', 'INSERT')
+       OR has_table_privilege('wecan_account_names', 'wecan.user_security_events', 'DELETE') THEN
+        RAISE EXCEPTION 'wecan_account_names has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
+      AND c.relname NOT IN ('users', 'user_profiles', 'username_holds', 'user_security_events')
+      AND (has_table_privilege('wecan_account_names', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_account_names', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_account_names can reach %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
 -- Only the account deletion role reads stored Apple tokens; only the external sign-in role writes them.
 BEGIN;
 DO $$

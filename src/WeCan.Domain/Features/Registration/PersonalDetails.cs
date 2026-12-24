@@ -6,6 +6,9 @@ namespace WeCan.Domain.Features.Registration;
 /// <summary>Validated draft details. A public display name always requires a separate, explicit choice.</summary>
 public sealed class PersonalDetails
 {
+    /// <summary>The longest display name, counted in visible characters.</summary>
+    public const int DisplayNameMaxLength = 50;
+
     private PersonalDetails(string fullName, string displayName, DateOnly dateOfBirth)
     {
         FullName = fullName;
@@ -29,13 +32,19 @@ public sealed class PersonalDetails
     {
         // The PostgreSQL provider maps DateOnly.MinValue to negative infinity.
         if (birthDate == DateOnly.MinValue || birthDate > today || IsUnderage(birthDate, today)
-            || NormalizeName(fullName, 150) is not { } full || NormalizeName(displayName, 50) is not { } display)
+            || NormalizeName(fullName, 150) is not { } full || NormalizeName(displayName, DisplayNameMaxLength) is not { } display)
         {
             return null;
         }
 
         return new PersonalDetails(full, display, birthDate);
     }
+
+    /// <summary>
+    /// Applies the display name rules of registration (1–50 visible characters, no invisible or directional controls)
+    /// to a later change of the name. Returns null for invalid input.
+    /// </summary>
+    public static string? NormalizeDisplayName(string? input) => NormalizeName(input, DisplayNameMaxLength);
 
     private static string? NormalizeName(string? input, int limit)
     {

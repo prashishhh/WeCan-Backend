@@ -51,8 +51,11 @@ using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Application.Features.Users.CancelAccountDeletion;
+using WeCan.Application.Features.Users.ChangeDisplayName;
+using WeCan.Application.Features.Users.ChangeUsername;
 using WeCan.Application.Features.Users.CompleteAccountDeletions;
 using WeCan.Application.Features.Users.DeactivateAccount;
+using WeCan.Application.Features.Users.GetAccountNames;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.Features.Users.ReactivateAccount;
 using WeCan.Application.Features.Users.ReceiveAppleNotification;
@@ -194,6 +197,13 @@ if (tokenServer)
     builder.Services.AddScoped<DeactivationNotices>();
     builder.Services.AddScoped<DeactivateAccountHandler>();
     builder.Services.AddScoped<ReactivateAccountHandler>();
+    // Changing the display name and username runs on its own role, which reaches only the two names.
+    builder.Services.AddAccountNames(builder.Configuration.GetConnectionString("WeCanAccountNames") is { Length: > 0 } names
+        ? names
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanAccountNames."));
+    builder.Services.AddScoped<GetAccountNamesHandler>();
+    builder.Services.AddScoped<ChangeDisplayNameHandler>();
+    builder.Services.AddScoped<ChangeUsernameHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();
@@ -405,6 +415,8 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAssertion(context => HasScope(context.User, Policies.DeleteOwnAccount)))
     .AddPolicy(Policies.DeactivateOwnAccount, policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(context => HasScope(context.User, Policies.DeactivateOwnAccount)))
+    .AddPolicy(Policies.EditOwnProfile, policy => policy.RequireAuthenticatedUser()
+        .RequireAssertion(context => HasScope(context.User, Policies.EditOwnProfile)))
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 var app = builder.Build();

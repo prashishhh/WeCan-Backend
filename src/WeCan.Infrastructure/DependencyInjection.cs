@@ -29,6 +29,7 @@ using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
+using WeCan.Application.Features.Users.AccountNames;
 using WeCan.Application.Features.Users.AppleNotifications;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.RateLimiting;
@@ -48,6 +49,7 @@ using WeCan.Infrastructure.Features.Registration.StartRegistration;
 using WeCan.Infrastructure.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Infrastructure.Features.Users.AccountDeactivation;
 using WeCan.Infrastructure.Features.Users.AccountDeletion;
+using WeCan.Infrastructure.Features.Users.AccountNames;
 using WeCan.Infrastructure.Features.Users.AppleNotifications;
 using WeCan.Infrastructure.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Identity;
@@ -74,6 +76,7 @@ public static class DependencyInjection
     internal const string ExternalSignInDatabase = "external-sign-in";
     internal const string ProviderLinksDatabase = "provider-links";
     internal const string AccountDeletionDatabase = "account-deletion";
+    internal const string AccountNamesDatabase = "account-names";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -346,6 +349,20 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers display name and username changes with their own database role, which reads and changes only the two
+    /// names of an active account and holds a username given up. It cannot read password hashes, contacts, full names
+    /// or birth dates, or create, delete or sign out accounts.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the account names database role.</param>
+    public static IServiceCollection AddAccountNames(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(AccountNamesDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        return services.AddScoped<IAccountNames, PostgresAccountNames>();
+    }
+
+    /// <summary>
     /// Registers password reset with its own database role, which counts sends and stores codes for a contact,
     /// finds the active account with that confirmed contact, changes only its password columns and ends its reset
     /// tokens, codes and device sessions. Requires <see cref="AddTokenServer"/>, <see cref="AddDeviceSessions"/>,
@@ -436,7 +453,8 @@ public static class DependencyInjection
                     })
                     .RegisterScopes(OpenIddictConstants.Scopes.OfflineAccess, TokenServerSettings.ProfileReadScope,
                         TokenServerSettings.ManageSessionsScope, TokenServerSettings.ManageSignInMethodsScope,
-                        TokenServerSettings.DeleteAccountScope, TokenServerSettings.DeactivateAccountScope)
+                        TokenServerSettings.DeleteAccountScope, TokenServerSettings.DeactivateAccountScope,
+                        TokenServerSettings.EditProfileScope)
                     .SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
                     .SetRefreshTokenLifetime(TimeSpan.FromDays(30))
                     // A used refresh token still works for 30 seconds, so a response lost on a mobile network does
