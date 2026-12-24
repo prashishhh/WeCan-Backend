@@ -45,6 +45,7 @@ Only the owner's own decisions are listed here, with their date.
 | C7 | An automatic check looks at each profile photo before it is shown and blocks clearly bad ones (T2). Staff do not check photos by hand first. The owner chooses the service after a price comparison. This replaces an earlier answer of the same day, to show photos without a check. | 2026-12-24 |
 | C8 | A person's area is a city or municipality, chosen from a list (T2). Others see its name. | 2026-12-24 |
 | C9 | Dating is not part of the first release (T3). The other goals stay. | 2026-12-24 |
+| C10 | Two people share one private chat, however they met (T4). It stays open while any of their links still allows it. | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -257,7 +258,7 @@ Text only. No photos, files, voice or calls.
 | Private | A connection request, NOW invitation or application is accepted | Exactly two | One blocks or leaves. Other endings are open (T4). |
 | Activity group | An activity is published | Accepted members | A member leaves or is removed, or 7 days after the end *(suggested)* |
 
-- The guide ties a chat to its context, such as one NOW invitation. Whether two people get one chat overall or one per context is open (T4).
+- Two people have one private chat, whether they met through a request, NOW or an opportunity (C10). The guide ties each chat to its context instead. A second acceptance reopens or continues the same chat, which notes how they met.
 - A message has up to 2,000 characters *(suggested)*. The same message sent twice because of a weak network is stored once.
 - Communities have posts, not chat. Events have organizer updates, not chat.
 - Messages arrive live while the app is open. After a lost connection the app reads what it missed.
@@ -400,7 +401,7 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T1 Overall journey and onboarding | When does Discovery setup happen, and what can a person see before it? Which fields are required? | Decided: C5, C6 |
 | T2 Profile and privacy | How are photos checked, and how exact is an area? | Decided: C7, C8. The rest moved to T16. |
 | T3 Dating | Does dating launch? | Decided: C9 |
-| T4 Connections and chat | One chat per pair or per context? Asking again after a decline? What closes a chat? | **Asking now** |
+| T4 Connections and chat | One chat per pair or per context? Decided: C10. When does a chat close? Asking again after a decline? | **Asking now** |
 | T5 People | Who sees whom, filters, daily limits | Open |
 | T6 WE CAN NOW | Who can see a session? How many invitations can be accepted? | Open |
 | T7 Activities | Group size, how far ahead, repeating plans, inviting others | Open |

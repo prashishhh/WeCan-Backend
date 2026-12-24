@@ -117,7 +117,8 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Connections | `connections` | The two user ids in a fixed order. A partial unique index allows one pending or accepted row per pair. |
 | Notifications | `notifications`, `notification_settings` | Index on recipient and time |
 | Notifications | `outbox_events` | Index on unprocessed events |
-| Chat | `conversations` | Kind and context. The unique rule depends on T4. |
+| Chat | `conversations` | Private or activity group. One private chat per pair (C10), with the two user ids in a fixed order. One group chat per activity. |
+| Chat | `conversation_links` | Why a private chat is allowed: connection, NOW invitation or application, with its start and end |
 | Chat | `conversation_members`, `messages` | Unique member. Unique conversation, sender and client message id. |
 | Discovery | `saved_items` | Unique user, type and id. Checked again on every read. |
 | Now | `now_sessions` | A partial unique index allows one open session per user. Length at most 2 hours. |
