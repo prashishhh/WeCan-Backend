@@ -58,6 +58,7 @@ Only the owner's own decisions are listed here, with their date.
 | C20 | Staff check every opportunity before it goes public (T11). | 2026-12-24 |
 | C21 | The admin dashboard will be ready before the public launch, and staff use it for all checks and reports (T12). | 2026-12-24 |
 | C22 | Staff handle checks and reports within 24 hours, every day, weekends included (T12). | 2026-12-24 |
+| C23 | Bios, posts and listings are filtered automatically against a list of banned words in English and Nepali, which staff can edit. Chats are not scanned and rely on reports and blocking (T12). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -308,6 +309,8 @@ Unblocking restores nothing.
 
 **Report.** Any profile, message, session, activity, event, community, post, place or listing can be reported. Reasons *(guide)*: harassment, impersonation, scam, unsafe activity, objectionable content and incorrect place data. A report keeps a copy of the reported text. Only authorized staff can read it. The reported person never learns who reported them.
 
+**Text filter (C23).** The filter covers bios, activity, event, community and opportunity texts, posts, replies and organizer updates. A refused text is not saved, and the app asks the person to change it. Notes sent with requests, invitations and applications are filtered too *(suggested)*. Private and group chats are never scanned.
+
 **Staff** can hide content, warn, suspend and lift a suspension. Every action records who, when and why. Checks and reports are handled within 24 hours, every day (C22). Threats and other urgent reports come first, and the dashboard marks anything close to the limit *(suggested)*.
 
 ## 15. How the seven features work together
@@ -380,6 +383,8 @@ Unblocking restores nothing.
 | Opportunities | Someone applies after the deadline | Refused |
 | Chat | Someone subscribes to a chat they are not in | Refused, nothing delivered |
 | Chat | A member is blocked while both are online | New messages stop at once in both directions |
+| Safety | Someone saves a bio with a banned word, in capitals or with extra spaces | Refused, and nothing is saved |
+| Safety | The same word is sent in a chat | Delivered, and it can be reported |
 | Safety | Staff act on a report | The action and its reason are recorded, and only staff can read them |
 | Account | A deletion completes | Discovery data is removed under the T14 rules |
 
@@ -395,7 +400,7 @@ Unblocking restores nothing.
 | 4 | Deleting and deactivating an account can both be undone. Cancelling a host's plans cannot. | T14 |
 | 5 | A photo is required (C6), so photo storage and the automatic check must work before anyone can use People, NOW or join anything. No service is chosen. | T2 |
 | 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. C17 limits this to each organizer's first event. Who checks, and how fast, is still open. | T12 |
-| 7 | [Apple's guideline 1.2](https://developer.apple.com/app-store/review/guidelines/) says that apps with user content must filter objectionable material before it is posted, and offer reporting with timely responses, blocking and contact details. [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) asks for effective moderation, reporting and blocking. C7 covers photos. Texts such as bios, posts and messages have no filter yet. | T12 |
+| 7 | [Apple's guideline 1.2](https://developer.apple.com/app-store/review/guidelines/) says that apps with user content must filter objectionable material before it is posted, and offer reporting with timely responses, blocking and contact details. [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) asks for effective moderation, reporting and blocking. C7 covers photos. C23 covers bios, posts and listings. Chats are not scanned, so Apple may ask how they are handled. The answer is reports, blocking and a 24-hour response (C22). | Settled by C7, C22 and C23 |
 
 ### Missing from the guide
 
@@ -448,8 +453,8 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T9 Communities | Who can create one? | Decided: C18. The guide's roles and text posts moved to T16. |
 | T10 Places | Paid provider, open data or a list made by the team? | Decided: C19. Letting people suggest places (proposed: not at launch, only reports of wrong entries) moved to T16. |
 | T11 Opportunities | Checked before publishing? | Decided: C20. Applying again and the closing time moved to T16. |
-| T12 Safety and staff | Which staff tool? Decided: C21. How fast? Decided: C22. How are texts such as bios and posts filtered? | **Asking now** |
-| T13 Notifications | Push at launch? Reminders? What can be muted? | Open |
+| T12 Safety and staff | Which staff tool? Decided: C21. How fast? Decided: C22. How are texts filtered? | Decided: C23 |
+| T13 Notifications | Push at launch? Reminders? What can be muted? | **Asking now** |
 | T14 Data and account endings | Keeping times, deleted authors, hosted plans and communities of a closed account | Open |
 | T15 Launch | Who are the reviewers, and who covers weekends? Which cities first? What must be there on day one so the app does not look empty? | Open |
 | T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage and photo check services after a price comparison | Open |

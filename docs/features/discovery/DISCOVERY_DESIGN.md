@@ -36,7 +36,7 @@ Each feature owns its tables. Another feature uses them only through a published
 | --- | --- |
 | Profiles | Discovery profile, interests, intents, languages, skills, areas |
 | Media | Profile photos and cover images, with the automatic check |
-| Safety | Blocks, reports, staff actions, and the shared rule for who may see whom |
+| Safety | Blocks, reports, staff actions, the banned word list, and the shared rule for who may see whom |
 | Connections | Requests and connections |
 | Notifications | Notification list, settings and the outbox |
 | Chat | Conversations, members, messages, live delivery |
@@ -91,7 +91,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 
 | Status | Example codes |
 | --- | --- |
-| 400 | `invalid_input`, `contact_details_not_allowed` |
+| 400 | `invalid_input`, `contact_details_not_allowed`, `text_not_allowed` |
 | 403 | `discovery_not_available`, `role_required` |
 | 404 | `not_found` for missing, hidden and blocked alike, and for a feature that is switched off |
 | 409 | `profile_incomplete`, `profile_hidden`, `request_already_waiting`, `request_closed`, `now_already_active`, `now_ended`, `activity_full`, `event_full`, `already_started`, `registration_closed`, `owner_must_transfer`, `listing_closed`, `already_applied` |
@@ -111,6 +111,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Profiles | `discovery_profiles` | One per user, area, bio, show-age flag, `visible_since` (empty means hidden) |
 | Profiles | `user_interests`, `user_intents`, `user_languages` | Unique per user and value |
 | Media | `media_files` | Owner, purpose, random storage key, size, type, check state |
+| Safety | `banned_words` | Unique word and language, active flag. Changed by staff only. |
 | Safety | `blocks` | Unique pair, no blocking oneself |
 | Safety | `reports` | Target type and id, reason, copied text, state |
 | Safety | `staff_actions` | Actor, target, action, reason, time. Rows cannot be changed. |
@@ -182,6 +183,8 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 **Places source.** A background job imports OpenStreetMap places for the launch cities and refreshes them on a schedule (C19). Requests from the app read only WeCan's own tables. Imported values and the team's corrections are stored apart, so a refresh never overwrites a correction, and the licence of each part stays clear. The import sits behind an interface, so another source can be added later. A decision record covers the licence and how the data is downloaded before D13.
 
 **Images.** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after an automatic content check passes (C7). Staff can remove it later after a report. The checking service gets the image only, without a name or account. It has a time limit and a daily budget. Storage and the check each sit behind an interface.
+
+**Text filter.** One Safety contract checks each public text before it is saved, after making letter case, spacing and Unicode forms the same (C23). It runs inside WeCan, matches whole words, and never logs the text. Chat does not call it.
 
 **Consent.** Becoming visible is recorded in the consent history with a new document type, `discovery`. Hiding is recorded as a withdrawal.
 
