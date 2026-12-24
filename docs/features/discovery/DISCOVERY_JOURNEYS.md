@@ -224,7 +224,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 - Maya starts an activity from the place page. The place is already filled in.
 - Maya reports wrong opening hours. Staff check the entry.
-- Maya allows approximate location, if that is offered (T2). Places are sorted by distance on the phone, and the position is not stored.
+- Maya allows approximate location, if that is offered (T10). Places are sorted by distance on the phone, and the position is not stored.
 
 **Edge cases**
 

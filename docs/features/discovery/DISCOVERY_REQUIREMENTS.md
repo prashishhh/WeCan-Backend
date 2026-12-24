@@ -43,6 +43,7 @@ Only the owner's own decisions are listed here, with their date.
 | C5 | Discovery setup happens when a person first needs it (T1). Before that they can look around Places, Events, Communities, Opportunities and public Activities. People and WE CAN NOW always need setup, and nobody appears to others until they choose to. | 2026-12-24 |
 | C6 | Setup requires a goal, interests, an area, a photo and a bio (T1). Languages and showing the age are optional. | 2026-12-24 |
 | C7 | Profile photos are not checked before they are shown (T2). A photo appears at once and can be reported afterwards. | 2026-12-24 |
+| C8 | A person's area is a city or municipality, chosen from a list (T2). Others see its name. | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -92,7 +93,7 @@ Nobody signs up as staff through the app. Someone without a WeCan account sees n
 | Display name, username | From the account | Yes |
 | Looking for | Required (C6), at least one intent | Yes |
 | Interests | Required (C6). 1 to 10 from a fixed list *(suggested)*. | Yes |
-| Area | Required (C6). One area from a list. City or municipality *(suggested)*. No GPS needed *(guide)*. | Name only |
+| Area | Required (C6). One city or municipality from a list (C8). No GPS needed *(guide)*. | Name only |
 | Bio | Required (C6). 20 to 300 characters *(suggested)*. | Yes |
 | Languages | Optional *(guide)*, up to 5 *(suggested)* | Yes |
 | Age | Shown only if the person allows it *(guide)* | A number of years |
@@ -396,8 +397,8 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | Topic | Questions | State |
 | --- | --- | --- |
 | T1 Overall journey and onboarding | When does Discovery setup happen, and what can a person see before it? Which fields are required? | Decided: C5, C6 |
-| T2 Profile and privacy | How are photos checked? Decided, see C7. City or district? Which storage service? Contact details in a bio? May the area be changed at any time? | **Asking now** |
-| T3 Dating | Does dating launch? If so: gender, who to meet, and extra safety rules | Open |
+| T2 Profile and privacy | How are photos checked, and how exact is an area? | Decided: C7, C8. The rest moved to T16. |
+| T3 Dating | Does dating launch? If so: gender, who to meet, and extra safety rules | **Asking now** |
 | T4 Connections and chat | One chat per pair or per context? Asking again after a decline? What closes a chat? | Open |
 | T5 People | Who sees whom, filters, daily limits | Open |
 | T6 WE CAN NOW | Who can see a session? How many invitations can be accepted? | Open |
@@ -410,3 +411,4 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Open |
 | T14 Data and account endings | Keeping times, deleted authors, hosted plans and communities of a closed account | Open |
 | T15 Launch | Which cities first? What must be there on day one so the app does not look empty? | Open |
+| T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage service after a price comparison | Open |

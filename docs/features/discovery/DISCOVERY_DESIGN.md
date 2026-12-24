@@ -199,7 +199,7 @@ All seven features must be finished before public launch (C2). The order below i
 | D3 | Connections, notifications and the outbox | F0-04 | D2 | T4, T13 |
 | D4 | Text chat with live updates | F0-04 | D3, decision record for SignalR | T4, T14 |
 | D5 | Feature switches, paging and saved items | F0-05 | D2 | — |
-| D6 | Photos and cover images. Built straight after D1, because setup requires a photo (C6). | F0-02 | D1, a storage service | T2 |
+| D6 | Photos and cover images. Built straight after D1, because setup requires a photo (C6). | F0-02 | D1, a storage service | T16 |
 | D7 | People | 1A-01 | D3 to D6 | T5 |
 | D8 | WE CAN NOW | 1A-02 | D7 | T6 |
 | D9 | Activities with group chat | 1A-03 | D4 to D6 | T7 |
