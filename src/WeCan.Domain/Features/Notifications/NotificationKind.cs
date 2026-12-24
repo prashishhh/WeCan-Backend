@@ -118,5 +118,11 @@ public enum NotificationKind
     CommunityCoverApproved = 37,
 
     /// <summary>Staff refused the cover of a community. Its owner and admins read why in the community.</summary>
-    CommunityCoverRefused = 38
+    CommunityCoverRefused = 38,
+
+    /// <summary>Staff took the place of a coming activity off the list. Only its host is told, and the plan stays.</summary>
+    ActivityPlaceHidden = 39,
+
+    /// <summary>Staff took the place of a coming event off the list. Only its organizer is told, and the plan stays.</summary>
+    EventPlaceHidden = 40
 }

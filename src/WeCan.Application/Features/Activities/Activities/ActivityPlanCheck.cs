@@ -83,7 +83,7 @@ public sealed class ActivityPlanCheck(PublicTextCheck texts, TimeProvider clock)
             ("costNote", cost)], cancellationToken) is { } refusal
             ? new Outcome<ActivityPlan>.Refused(refusal)
             : new Outcome<ActivityPlan>.Done(new ActivityPlan(title, description, category, area, time, place,
-                placeForEveryone, command.Capacity, joining, visibility, command.CommunityId, cost));
+                command.PlaceId, placeForEveryone, command.Capacity, joining, visibility, command.CommunityId, cost));
     }
 
     private static Outcome<ActivityPlan>.Refused Invalid(string field) => new(new Refusal.Invalid(field));

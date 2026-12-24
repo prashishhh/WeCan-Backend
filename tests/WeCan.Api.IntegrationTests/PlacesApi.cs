@@ -22,7 +22,7 @@ internal sealed class PlacesApi : IAsyncDisposable
         People = new ConnectionsApi(more: services => services
             .AddSingleton<IPlaceSource>(Source)
             .AddScoped<RefreshPlacesHandler>());
-        People.Switches.On.Add(DiscoveryFeature.Places);
+        People.Switches.On.UnionWith([DiscoveryFeature.Places, DiscoveryFeature.Activities, DiscoveryFeature.Events]);
     }
 
     public ConnectionsApi People { get; }

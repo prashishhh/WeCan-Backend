@@ -60,7 +60,7 @@ public sealed class EventPlanCheck(PublicTextCheck texts, TimeProvider clock)
         }
 
         // People have to know where to go.
-        if (venue is null && link is null)
+        if (venue is null && command.PlaceId is null && link is null)
         {
             return Invalid("venue");
         }
@@ -88,7 +88,8 @@ public sealed class EventPlanCheck(PublicTextCheck texts, TimeProvider clock)
         return await texts.FindAsync([("title", title), ("description", description), ("venue", venue)],
             cancellationToken) is { } refusal
             ? new Outcome<EventPlan>.Refused(refusal)
-            : new Outcome<EventPlan>.Done(new EventPlan(title, description, category, area, time, venue, link,
+            : new Outcome<EventPlan>.Done(new EventPlan(title, description, category, area, time, venue,
+                command.PlaceId, link,
                 command.Capacity, command.RegistrationEndsAt?.ToUniversalTime(), visibility, command.CommunityId));
     }
 

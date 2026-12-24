@@ -25,12 +25,16 @@ public sealed record PlanFilter
     /// <summary>Plans of this community, also those for its members when the caller is one.</summary>
     public Guid? CommunityId { get; private init; }
 
+    /// <summary>Plans at this place, where everybody may know that they are there.</summary>
+    public Guid? PlaceId { get; private init; }
+
     /// <summary>
     /// Checks what the app sent. Returns null for a text that cannot be a code, too many categories, or a range that
     /// ends before it starts. A repeated value counts once.
     /// </summary>
     public static PlanFilter? TryCreate(IEnumerable<string>? categories = null, string? areaCode = null,
-        DateTimeOffset? from = null, DateTimeOffset? to = null, Guid? communityId = null)
+        DateTimeOffset? from = null, DateTimeOffset? to = null, Guid? communityId = null,
+        Guid? placeId = null)
     {
         string[] wanted = [.. (categories ?? []).Distinct(StringComparer.Ordinal)];
         return wanted.Length <= CategoriesMax && wanted.All(DiscoveryProfileRules.IsChoiceCode)
@@ -41,7 +45,8 @@ public sealed record PlanFilter
                     AreaCode = areaCode,
                     From = from?.ToUniversalTime(),
                     To = to?.ToUniversalTime(),
-                    CommunityId = communityId
+                    CommunityId = communityId,
+                    PlaceId = placeId
                 }
                 : null;
     }

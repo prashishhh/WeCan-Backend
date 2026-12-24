@@ -1,6 +1,6 @@
 # Discovery D12 — events with registration
 
-Step D12 lets a person organize a free gathering for a wider audience. People register and get a seat, and the organizer writes them updates. It follows section 8 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C5, C17, C23, C25, C27 and C33. Cover images come with the second part of this step, and a venue from the list of [places](PLACES.md) with the second part of step D13.
+Step D12 lets a person organize a free gathering for a wider audience. People register and get a seat, and the organizer writes them updates. It follows section 8 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C5, C17, C23, C25, C27 and C33. Cover images come with the second part of this step.
 
 ## Operations
 
@@ -8,7 +8,7 @@ Step D12 lets a person organize a free gathering for a wider audience. People re
 | --- | --- | --- |
 | BrowseEvents | `GET /api/v1/events?category=&area=&from=&to=&community=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}`, the soonest first |
 | CreateEvent | `POST /api/v1/events` | 201 `{"eventId"}`, a draft |
-| GetEvent | `GET /api/v1/events/{eventId}` | 200 `{"card", "description", "venue", "onlineLink", "refusal", "newCover"}` |
+| GetEvent | `GET /api/v1/events/{eventId}` | 200 `{"card", "description", "venue", "placeId", "onlineLink", "refusal", "newCover"}` |
 | UpdateEvent | `PUT /api/v1/events/{eventId}` | 204 |
 | SetEventCover | `PUT /api/v1/events/{eventId}/cover`, a form with `file` | 204, the picture [waits for staff](PHOTOS.md#covers) |
 | RemoveEventCover | `DELETE /api/v1/events/{eventId}/cover` | 204 |
@@ -36,6 +36,7 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 | `startsAt`, `endsAt` | The start is in the future, at most 90 days ahead. The end is after it, at most 14 days later. |
 | `timeZone` | A name from the IANA list, such as `Asia/Kathmandu` |
 | `venue` | Up to 200 characters, for everyone to see. The app asks for a public place, never a private home. |
+| `placeId` | Optional, a [place](PLACES.md#plans-at-a-place) from the list, in the area of the event. Without a `venue`, its name and address are used. |
 | `onlineLink` | An `https` address of a named site, up to 500 characters, without a user name or password in it. Only the organizer and registered people read it. |
 | `capacity` | 1 to 1,000. The organizer takes no seat. |
 | `registrationEndsAt` | Optional, not after the start. Without it, registration ends at the start. |
@@ -130,6 +131,7 @@ registered → removed          by the organizer
 | `event_check_expired` | The organizer, when the start passed before staff decided | — |
 | `event_registered` | The person, as a confirmation | They give the seat back, or the event is cancelled |
 | `event_registration_removed` | The person, without a reason | — |
+| `event_place_hidden` | The organizer, when staff [hide the place](PLACES.md#plans-at-a-place) of a coming event | — |
 | `event_changed` | Everyone registered, when the area, the venue, the link or the time changes | The event is cancelled |
 | `event_updated` | Everyone registered, about the newest update only | They give the seat back |
 | `event_reminder` | The organizer and everyone registered, 24 hours before the start, or 2 hours before when it was published later than that | The event is cancelled |
@@ -168,7 +170,7 @@ The new role `wecan_events` in [tools/sql/events-role.sql](../../../tools/sql/ev
 | `PlanFilter` and `PlanSql` | One filter and one check of category, area and community, shared with Activities |
 | `OnlineLink` | An https address that is safe to show |
 
-The second part of step D13 adds a place, and step D15 the notifications on the phone and the list of a person's own events. A "verified" badge for organizers is not part of the launch, because there is no way yet to verify one.
+Step D15 adds the notifications on the phone and the list of a person's own events. A "verified" badge for organizers is not part of the launch, because there is no way yet to verify one.
 
 ## App review
 

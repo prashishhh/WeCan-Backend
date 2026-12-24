@@ -1,6 +1,6 @@
 # Discovery D13 — places to go
 
-Step D13 fills Places with public places in all of Nepal and gives the team the tools to correct them. It follows section 10 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C19, C29, C31 and C33. The data comes from OpenStreetMap, as [decision 0008](../../decisions/0008-openstreetmap-places.md) describes. The second part of this step links activities and events to places.
+Step D13 fills Places with public places in all of Nepal and gives the team the tools to correct them. It follows section 10 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C19, C29, C31 and C33. The data comes from OpenStreetMap, as [decision 0008](../../decisions/0008-openstreetmap-places.md) describes.
 
 ## Operations
 
@@ -98,7 +98,7 @@ A place joins the [waiting list](REPORT_REVIEW.md#the-waiting-list) as `place`, 
 
 - somebody reported it,
 - OpenStreetMap says something new in a field that the team corrected, or
-- OpenStreetMap lost it while the team had corrected it or somebody saved it. Other lost places only leave the list.
+- OpenStreetMap lost it while the team had corrected it, somebody saved it or a published plan takes place there. Other lost places only leave the list.
 
 | Decision | What changes | Open reports |
 | --- | --- | --- |
@@ -115,6 +115,18 @@ A place joins the [waiting list](REPORT_REVIEW.md#the-waiting-list) as `place`, 
 - A wrong value answers 400 `invalid_input` with `field`: `name`, `category`, `address`, `position`, `openingHours`, `facilities`, `reportCount` or `reason`. `position` also stands for one outside Nepal.
 - **The team enters only what it knows or checked itself.** Copying from Google Maps or another map or website is not allowed.
 
+## Plans at a place
+
+A host chooses a place for an [activity](ACTIVITIES.md) or an [event](EVENTS.md) with `placeId`.
+
+- The place has to be listed and in the area of the plan. Otherwise the answer is 400 `invalid_input` with the field `placeId`.
+- The plan keeps a text as well: what the host wrote, or the name and address of the place. This text stays when the place leaves the list, and then `placeId` is null in the answer.
+- The page of a place asks for its coming plans with `GET /api/v1/activities?place=` and `GET /api/v1/events?place=`. Both have pages and the other filters, and an empty list or a 404 of a feature that is switched off simply shows nothing there.
+- These lists hold public plans only. An activity whose meeting place only members see is never among them, not even for its members, and its answer names no `placeId` to others (C16). Plans for the members of a community or for invited people are left out.
+- When staff hide a place, the hosts of its coming plans get `activity_place_hidden` or `event_place_hidden` and decide what to do. The plans go on. Members hear of it when the host changes the place.
+- A draft whose place left the list cannot be published: 409 `place_not_listed`. The host chooses another one or writes the text alone.
+- Hiding a place and saving or publishing a plan there take turns, so either the plan is refused or its host is told (tested with both at once).
+
 ## Reports and saved items
 
 - The [report](SAFETY.md#reports) target `place` takes the reasons `incorrect_place_data`, `scam`, `unsafe_activity` and `objectionable_content`. It copies the name, address and opening hours. The reporter learns that it was reviewed.
@@ -122,7 +134,7 @@ A place joins the [waiting list](REPORT_REVIEW.md#the-waiting-list) as `place`, 
 
 ## Data
 
-Migration `037_area_shapes.sql` adds the outlines of the areas. Migration `038_places.sql` adds the tables below and widens reports, the waiting list and the record of staff. They change no existing data, and an older API version keeps working beside them.
+Migration `037_area_shapes.sql` adds the outlines of the areas. Migration `038_places.sql` adds the tables below and widens reports, the waiting list and the record of staff. Migration `039_places_in_plans.sql` adds the place to activities and events, and two notifications. They change no existing data, and an older API version keeps working beside them.
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
@@ -167,4 +179,4 @@ The import was tested with files that another program wrote, not with the real e
 
 ## Local testing
 
-After pulling, run `bash tools/local-db.sh reset`. It applies migrations 037 and 038, creates the role and adds ConnectionStrings__WeCanPlaces to `.env` without changing other values. Switch Places on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). Set `Places__SourceUrl` in `.env` to import the real places when the API starts, which downloads the whole extract, or leave it empty and add places as [staff](STAFF_ACCOUNTS.md#local-testing). Then use the Postman folder "24. Places".
+After pulling, run `bash tools/local-db.sh reset`. It applies migrations 037 to 039, creates the role and adds ConnectionStrings__WeCanPlaces to `.env` without changing other values. Switch Places on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). Set `Places__SourceUrl` in `.env` to import the real places when the API starts, which downloads the whole extract, or leave it empty and add places as [staff](STAFF_ACCOUNTS.md#local-testing). Then use the Postman folder "24. Places".

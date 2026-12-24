@@ -58,6 +58,15 @@ internal sealed class PostgresEvents(
             return new Outcome<Guid>.Refused(unknown);
         }
 
+        var place = await PlanSql.PlaceTextAsync(connection, transaction, new PlanPlace(plan.PlaceId, plan.AreaCode),
+            plan.Venue, current: null, cancellationToken);
+        if (place is Outcome<string?>.Refused notThere)
+        {
+            return new Outcome<Guid>.Refused(notThere.Reason);
+        }
+
+        plan = plan with { Venue = ((Outcome<string?>.Done)place).Value };
+
         if (await LimitEndsAsync(connection, transaction, userId, now, cancellationToken) is { } ends)
         {
             return new Outcome<Guid>.Refused(new Refusal.LimitReached(ends - now));
@@ -66,10 +75,10 @@ internal sealed class PostgresEvents(
         var id = Guid.CreateVersion7();
         await using (var command = new NpgsqlCommand("""
             INSERT INTO wecan.events (id, organizer_id, title, description, category_code, area_code, starts_at, ends_at,
-                                      time_zone, venue, online_link, capacity, registration_ends_at, visibility,
-                                      community_id, created_at, updated_at)
-            VALUES (@id, @user, @title, @description, @category, @area, @starts, @ends, @zone, @venue, @link, @capacity,
-                    @registration, @visibility, @community, @now, @now)
+                                      time_zone, venue, place_id, online_link, capacity, registration_ends_at,
+                                      visibility, community_id, created_at, updated_at)
+            VALUES (@id, @user, @title, @description, @category, @area, @starts, @ends, @zone, @venue, @placeId,
+                    @link, @capacity, @registration, @visibility, @community, @now, @now)
             """, connection, transaction))
         {
             command.Add("user", NpgsqlDbType.Uuid, userId);
@@ -111,13 +120,22 @@ internal sealed class PostgresEvents(
             return unknown;
         }
 
+        var place = await PlanSql.PlaceTextAsync(connection, transaction, new PlanPlace(plan.PlaceId, plan.AreaCode),
+            plan.Venue, item.Place, cancellationToken);
+        if (place is Outcome<string?>.Refused notThere)
+        {
+            return notThere.Reason;
+        }
+
+        plan = plan with { Venue = ((Outcome<string?>.Done)place).Value };
+
         var published = item.State is EventState.Published;
         var (moved, rescheduled) = await CompareAsync(connection, transaction, eventId, plan, cancellationToken);
         await using (var command = new NpgsqlCommand("""
             UPDATE wecan.events
             SET title = @title, description = @description, category_code = @category, area_code = @area,
-                starts_at = @starts, ends_at = @ends, time_zone = @zone, venue = @venue, online_link = @link,
-                capacity = @capacity, registration_ends_at = @registration, visibility = @visibility,
+                starts_at = @starts, ends_at = @ends, time_zone = @zone, venue = @venue, place_id = @placeId,
+                online_link = @link, capacity = @capacity, registration_ends_at = @registration, visibility = @visibility,
                 community_id = @community, updated_at = greatest(updated_at, @now),
                 reminder_at = CASE WHEN @rescheduled THEN @reminder ELSE reminder_at END
             WHERE id = @id
@@ -184,6 +202,11 @@ internal sealed class PostgresEvents(
             return Refused(new Refusal.Conflict(EventConflicts.NotInCommunity));
         }
 
+        if (!await PlanSql.IsPlaceListedAsync(connection, transaction, item.Place, cancellationToken))
+        {
+            return Refused(new Refusal.Conflict(EventConflicts.PlaceNotListed));
+        }
+
         // The database knows whether staff trust the organizer already. Otherwise the event waits for their check.
         var state = await OpenAsync(connection, transaction, eventId, now, cancellationToken)
             ? EventState.Published
@@ -234,7 +257,7 @@ internal sealed class PostgresEvents(
         CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand($"""
-            SELECT {EventSql.CardColumns}, e.description, e.venue,
+            SELECT {EventSql.CardColumns}, e.description, e.venue, wecan.shown_place(e.place_id),
                    CASE WHEN e.organizer_id = @user OR me.state = 1 THEN e.online_link END,
                    CASE WHEN e.organizer_id = @user THEN e.refusal END, {CoverSql.NewColumns}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
@@ -259,8 +282,9 @@ internal sealed class PostgresEvents(
         return await reader.IsDBNullAsync(0, cancellationToken)
             ? new Outcome<EventDetails>.Refused(new Refusal.NotFound())
             : new Outcome<EventDetails>.Done(new EventDetails(EventSql.ReadCard(reader, storage),
-                reader.GetString(Start), Text(Start + 1), Text(Start + 2), Text(Start + 3),
-                CoverSql.ReadNew(reader, Start + 4, storage)));
+                reader.GetString(Start), Text(Start + 1),
+                await reader.IsDBNullAsync(Start + 2, cancellationToken) ? null : reader.GetGuid(Start + 2),
+                Text(Start + 3), Text(Start + 4), CoverSql.ReadNew(reader, Start + 5, storage)));
 
         string? Text(int column) => reader.IsDBNull(column) ? null : reader.GetString(column);
     }
@@ -288,6 +312,7 @@ internal sealed class PostgresEvents(
                 WHERE e.state = {(short)EventState.Published} AND {listed}
                   AND e.starts_at > @now
                   AND (@area::text IS NULL OR e.area_code = @area)
+                  AND (@place::uuid IS NULL OR e.place_id = @place)
                   AND (cardinality(@categories) = 0 OR e.category_code = ANY(@categories))
                   AND (@from::timestamptz IS NULL OR e.starts_at >= @from)
                   AND (@to::timestamptz IS NULL OR e.starts_at < @to)
@@ -304,6 +329,7 @@ internal sealed class PostgresEvents(
         command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
         command.Add("area", NpgsqlDbType.Text, (object?)filter.AreaCode ?? DBNull.Value);
         command.Add("community", NpgsqlDbType.Uuid, (object?)filter.CommunityId ?? DBNull.Value);
+        command.Add("place", NpgsqlDbType.Uuid, (object?)filter.PlaceId ?? DBNull.Value);
         command.Add("categories", NpgsqlDbType.Array | NpgsqlDbType.Text, filter.Categories.ToArray());
         command.Add("from", NpgsqlDbType.TimestampTz, (object?)filter.From ?? DBNull.Value);
         command.Add("to", NpgsqlDbType.TimestampTz, (object?)filter.To ?? DBNull.Value);
@@ -478,6 +504,7 @@ internal sealed class PostgresEvents(
         command.Add("ends", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(plan.Time.EndsAt));
         command.Add("zone", NpgsqlDbType.Text, plan.Time.TimeZone);
         command.Add("venue", NpgsqlDbType.Text, (object?)plan.Venue ?? DBNull.Value);
+        command.Add("placeId", NpgsqlDbType.Uuid, (object?)plan.PlaceId ?? DBNull.Value);
         command.Add("link", NpgsqlDbType.Text, (object?)plan.OnlineLink?.Value ?? DBNull.Value);
         command.Add("capacity", NpgsqlDbType.Smallint, (short)plan.Capacity);
         command.Add("registration", NpgsqlDbType.TimestampTz,
@@ -492,13 +519,16 @@ internal sealed class PostgresEvents(
         NpgsqlTransaction transaction, Guid eventId, EventPlan plan, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand("""
-            SELECT area_code <> @area OR venue IS DISTINCT FROM @venue OR online_link IS DISTINCT FROM @link,
+            SELECT area_code <> @area OR venue IS DISTINCT FROM @venue
+                   OR (@placeId IS NOT NULL AND place_id IS DISTINCT FROM @placeId)
+                   OR online_link IS DISTINCT FROM @link,
                    starts_at <> @starts OR ends_at <> @ends
             FROM wecan.events WHERE id = @id
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, eventId);
         command.Add("area", NpgsqlDbType.Text, plan.AreaCode);
         command.Add("venue", NpgsqlDbType.Text, (object?)plan.Venue ?? DBNull.Value);
+        command.Add("placeId", NpgsqlDbType.Uuid, (object?)plan.PlaceId ?? DBNull.Value);
         command.Add("link", NpgsqlDbType.Text, (object?)plan.OnlineLink?.Value ?? DBNull.Value);
         command.Add("starts", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(plan.Time.StartsAt));
         command.Add("ends", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(plan.Time.EndsAt));

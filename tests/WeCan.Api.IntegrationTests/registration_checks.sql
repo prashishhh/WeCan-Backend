@@ -1597,10 +1597,11 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('area_at', 'show_places', 'begin_place_refresh', 'refresh_places',
-                                                'place_name')
+                                                'place_name', 'plan_place', 'shown_place', 'tell_hosts_of_hidden_place')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_places' AND f.proname IN ('begin_place_refresh', 'refresh_places', 'place_name'))
       AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('area_at', 'show_places'))
+      AND NOT (r.rolname IN ('wecan_activities', 'wecan_events') AND f.proname IN ('plan_place', 'shown_place'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Places function access: %', other;

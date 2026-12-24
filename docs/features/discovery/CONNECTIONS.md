@@ -66,10 +66,10 @@ A block, a request and an answer between the same two people take the same lock,
 | `connection_requested` | The person who was asked | The request | It is answered, cancelled or expires |
 | `connection_accepted` | The sender | The connection | — |
 | `now_invitation_received`, `now_invitation_accepted`, `now_ending` | See [WE CAN NOW](NOW.md#notifications) | The invitation or session | It is answered or over |
-| `activity_requested`, `activity_accepted`, `activity_declined`, `activity_changed`, `activity_cancelled`, `activity_reminder`, `activity_invited` | See [Activities](ACTIVITIES.md#notifications) | The activity | See there |
+| `activity_requested`, `activity_accepted`, `activity_declined`, `activity_changed`, `activity_cancelled`, `activity_reminder`, `activity_invited`, `activity_place_hidden` | See [Activities](ACTIVITIES.md#notifications) | The activity | See there |
 | `community_replied` | See [Communities](COMMUNITIES.md#notifications) | The post | See there |
 | `community_approved`, `community_refused`, `community_requested`, `community_accepted`, `community_invited`, `community_role_changed` | See [Communities](COMMUNITIES.md#notifications) | The community | See there |
-| `event_approved`, `event_refused`, `event_check_expired`, `event_registered`, `event_registration_removed`, `event_changed`, `event_updated`, `event_cancelled`, `event_reminder` | See [Events](EVENTS.md#notifications) | The event | See there |
+| `event_approved`, `event_refused`, `event_check_expired`, `event_registered`, `event_registration_removed`, `event_changed`, `event_updated`, `event_cancelled`, `event_reminder`, `event_place_hidden` | See [Events](EVENTS.md#notifications) | The event | See there |
 | `event_cover_approved`, `event_cover_refused`, `community_cover_approved`, `community_cover_refused` | The person whose [cover](PHOTOS.md#covers) was checked | The event or community | — |
 | `message_received` | The other person in a [chat](CHAT.md#notifications) | The chat | The chat is read to its end |
 | `report_reviewed` | A person whose [report](REPORT_REVIEW.md) was answered | The report | — |

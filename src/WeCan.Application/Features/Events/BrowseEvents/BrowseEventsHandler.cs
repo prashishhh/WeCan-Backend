@@ -23,8 +23,8 @@ public sealed class BrowseEventsHandler(FeatureGate gate, IEvents events, TimePr
             return new Outcome<Page<EventCard>>.Refused(refusal);
         }
 
-        if (PlanFilter.TryCreate(command.Categories, command.AreaCode, command.From, command.To, command.CommunityId)
-                is not { } filter
+        if (PlanFilter.TryCreate(command.Categories, command.AreaCode, command.From, command.To, command.CommunityId,
+                command.PlaceId) is not { } filter
             || PageRequest.TryCreate(command.Cursor, command.Limit) is not { } page)
         {
             return new Outcome<Page<EventCard>>.Refused(new Refusal.Invalid());

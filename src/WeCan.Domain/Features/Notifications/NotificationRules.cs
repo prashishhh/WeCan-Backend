@@ -50,6 +50,8 @@ public static class NotificationRules
         NotificationKind.EventCoverRefused => "event_cover_refused",
         NotificationKind.CommunityCoverApproved => "community_cover_approved",
         NotificationKind.CommunityCoverRefused => "community_cover_refused",
+        NotificationKind.ActivityPlaceHidden => "activity_place_hidden",
+        NotificationKind.EventPlaceHidden => "event_place_hidden",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notification kind.")
     };
 }

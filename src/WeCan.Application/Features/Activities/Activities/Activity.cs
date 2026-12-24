@@ -46,10 +46,11 @@ public sealed record ActivityCard(Guid Id, string Title, Choice Category, AreaCh
 /// <param name="CostNote">A note about costs, or null.</param>
 /// <param name="HasPlace">Whether the host named a meeting place.</param>
 /// <param name="MeetingPlace">The meeting place, or null when there is none or the viewer may not see it.</param>
+/// <param name="PlaceId">The listed place it names, or null when there is none or the viewer may not see it.</param>
 /// <param name="PlaceForEveryone">Whether everyone sees the meeting place.</param>
 /// <param name="ConversationId">The group chat, for the host and accepted members, otherwise null.</param>
 public sealed record ActivityDetails(ActivityCard Card, string Description, string? CostNote, bool HasPlace,
-    string? MeetingPlace, bool PlaceForEveryone, Guid? ConversationId)
+    string? MeetingPlace, Guid? PlaceId, bool PlaceForEveryone, Guid? ConversationId)
 {
     /// <summary>The stable code of who sees the meeting place.</summary>
     public string PlaceShownTo =>

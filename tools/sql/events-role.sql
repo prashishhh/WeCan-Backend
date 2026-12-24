@@ -18,9 +18,9 @@ GRANT EXECUTE ON FUNCTION wecan.profile_setup(uuid) TO wecan_events;
 
 GRANT SELECT, DELETE,
       INSERT (id, organizer_id, title, description, category_code, area_code, starts_at, ends_at, time_zone, venue,
-              online_link, capacity, registration_ends_at, visibility, community_id, created_at, updated_at),
-      UPDATE (title, description, category_code, area_code, starts_at, ends_at, time_zone, venue, online_link, capacity,
-              registration_ends_at, visibility, community_id, updated_at, reminder_at)
+              place_id, online_link, capacity, registration_ends_at, visibility, community_id, created_at, updated_at),
+      UPDATE (title, description, category_code, area_code, starts_at, ends_at, time_zone, venue, place_id, online_link,
+              capacity, registration_ends_at, visibility, community_id, updated_at, reminder_at)
     ON wecan.events TO wecan_events;
 GRANT SELECT, DELETE, INSERT (event_id, user_id, state, registered_at), UPDATE (state, registered_at, closed_at)
     ON wecan.event_registrations TO wecan_events;
@@ -34,6 +34,8 @@ GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_a
 
 -- An event can belong to a community. The role learns the name of one that a viewer may see, and nothing else of it.
 GRANT EXECUTE ON FUNCTION wecan.may_link_community(uuid, uuid) TO wecan_events;
+GRANT EXECUTE ON FUNCTION wecan.plan_place(uuid) TO wecan_events;
+GRANT EXECUTE ON FUNCTION wecan.shown_place(uuid) TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.community_link(uuid, uuid, uuid) TO wecan_events;
 
 -- What a card shows.
