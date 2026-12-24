@@ -182,7 +182,9 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Ranking.** Fixed, explainable weights kept in configuration. No machine learning, and no score in any answer.
 
-**Places source.** A background job imports OpenStreetMap places for the launch cities and refreshes them on a schedule (C19). Requests from the app read only WeCan's own tables. Imported values and the team's corrections are stored apart, so a refresh never overwrites a correction, and the licence of each part stays clear. The import sits behind an interface, so another source can be added later. A decision record covers the licence and how the data is downloaded before D13.
+**Open cities.** Each area has an "open" flag that staff set. The server checks it, so opening a city needs no new app version (C29).
+
+**Places source.** A background job imports OpenStreetMap places for each open city, starting with one (C29), and refreshes them on a schedule (C19). Requests from the app read only WeCan's own tables. Imported values and the team's corrections are stored apart, so a refresh never overwrites a correction, and the licence of each part stays clear. The import sits behind an interface, so another source can be added later. A decision record covers the licence and how the data is downloaded before D13.
 
 **Images.** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after an automatic content check passes (C7). Staff can remove it later after a report. The checking service gets the image only, without a name or account. It has a time limit and a daily budget. Storage and the check each sit behind an interface.
 

@@ -64,6 +64,7 @@ Only the owner's own decisions are listed here, with their date.
 | C26 | When a community's owner deletes or deactivates their account, the longest-serving admin becomes owner at once. With no admin, the community becomes read-only and closes after 30 days unless staff name an owner. An owner who returns is a normal member (T14). | 2026-12-24 |
 | C27 | When an account's deletion completes after 30 days, the person's posts, replies and messages are deleted too. Others see "Message deleted" in their place. Staff keep a copy of anything that was reported (T14). | 2026-12-24 |
 | C28 | Chats are kept for as long as the accounts exist, including NOW chats that closed for new messages (T14). | 2026-12-24 |
+| C29 | Discovery opens in one city first. Other cities follow later (T15). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -395,6 +396,7 @@ Unblocking restores nothing.
 | Safety | Staff act on a report | The action and its reason are recorded, and only staff can read them |
 | Account | A host with two coming activities asks to delete their account | Both are cancelled at once, and every member is told |
 | Account | That host cancels the deletion a week later | The account is back, and the activities stay cancelled |
+| Launch | Someone whose area is not open yet opens Discovery | They see that their city is not open yet *(suggested)*. Their account works as before. |
 | Account | A community owner with two admins deactivates their account | The longest-serving admin is owner at once and is told |
 | Account | The same, but the community has no admin | Members can read but not post. It closes after 30 days unless staff name an owner. |
 | Account | A deletion completes | Profile, photo, posts, replies and messages are gone. Others see "Message deleted", and other people's replies stay. |
@@ -439,7 +441,7 @@ How well each source covers cities in Nepal has not been tested.
 | Need | For | Status |
 | --- | --- | --- |
 | Flutter app screens for all seven features | Launch | Not started |
-| OpenStreetMap data for the launch cities | Places | Chosen (C19). To do: test how complete it is in Nepal, legal check of the licence, and choose how the data is downloaded. |
+| OpenStreetMap data for the launch city | Places | Chosen (C19). To do: test how complete it is in Nepal, legal check of the licence, and choose how the data is downloaded. |
 | Image storage and an automatic photo check | Photos and covers | Not chosen (T2) |
 | Push service and store accounts | Phone notifications, needed at launch (C24) | Waits for the app |
 | Official list of Nepal's areas with Nepali names | Area choice | To be sourced and checked |
@@ -467,5 +469,5 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T12 Safety and staff | Which staff tool? Decided: C21. How fast? Decided: C22. How are texts filtered? | Decided: C23 |
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Decided: C24 |
 | T14 Data and account endings | Hosted plans of a closed account? Decided: C25. Its communities? Decided: C26. Its messages and posts? Decided: C27. How long chats are kept? Decided: C28. | Decided: C25 to C28 |
-| T15 Launch | Who are the reviewers, and who covers weekends? Which cities first? What must be there on day one so the app does not look empty? | **Asking now** |
+| T15 Launch | Who are the reviewers, and who covers weekends? Which cities first? Decided: one city, C29. Which one? What must be there on day one so the app does not look empty? | **Asking now** |
 | T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage and photo check services after a price comparison | Open |
