@@ -562,9 +562,7 @@ public static class DependencyInjection
     public static IServiceCollection AddPeople(this IServiceCollection services, string connectionString)
     {
         var options = SecureConnectionString(connectionString);
-        // The list compares many people once. Compiling its query takes PostgreSQL longer than running it.
-        var people = new NpgsqlConnectionStringBuilder(options) { Options = "-c jit=off" }.ConnectionString;
-        services.AddKeyedSingleton(PeopleDatabase, (_, _) => NpgsqlDataSource.Create(people));
+        services.AddKeyedSingleton(PeopleDatabase, (_, _) => NpgsqlDataSource.Create(options));
         return services.AddScoped<IVisiblePeople, PostgresVisiblePeople>();
     }
 
@@ -1119,6 +1117,9 @@ public static class DependencyInjection
 
         options.IncludeErrorDetail = false;
         options.LogParameters = false;
+        // Every request reads a page or a row. PostgreSQL guesses the cost of several queries far too high, and
+        // would then spend longer on compiling them than on running them.
+        options.Options = $"{options.Options} -c jit=off".TrimStart();
         return options.ConnectionString;
     }
 }

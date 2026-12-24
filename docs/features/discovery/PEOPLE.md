@@ -9,7 +9,7 @@ Step D7 lets a person find others from all of Nepal and open their profile. From
 | BrowsePeople | `GET /api/v1/people?intent=&interest=&area=&minAge=&maxAge=&language=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}` |
 | GetPerson | `GET /api/v1/people/{userId}` | 200 `{"person": card, "bio", "interests", "languages", "photos"}` |
 
-Both need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. While People is [switched off](SHARED_PARTS.md#feature-switches), both answer 404.
+Both need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. One account opens up to 300 profiles an hour, counted across all servers, so nobody copies everybody; guesses count too, and after that the answer is 429 `rate_limited` with `Retry-After`. While People is [switched off](SHARED_PARTS.md#feature-switches), both answer 404.
 
 A **card** holds `userId`, `displayName`, `username`, `age`, `area`, `sameArea`, `distanceKm`, `intents`, `sharedInterests`, `photo` and `contact`.
 

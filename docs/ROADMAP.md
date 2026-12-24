@@ -15,7 +15,7 @@ This page lists the work that is planned but not built yet, so that nothing agre
 
 ## Module 2: Discovery
 
-Requirements and design approved by the owner on 2026-12-24. Phase 1 comes next. The owner decided on 2026-12-24 that all seven features launch together in the first public release: People, WE CAN NOW, Activities, Events, Communities, Places and Opportunities. The client's phases 1A, 1B and 1C order the internal work only.
+Requirements and design approved by the owner on 2026-12-24. All sixteen steps are built. What is still needed before launch is in the [launch checks](features/discovery/LAUNCH_CHECKS.md#before-launch). The owner decided on 2026-12-24 that all seven features launch together in the first public release: People, WE CAN NOW, Activities, Events, Communities, Places and Opportunities. The client's phases 1A, 1B and 1C order the internal work only.
 
 | Page | State |
 | --- | --- |
@@ -75,6 +75,7 @@ Items the earlier steps named as "before launch" or "later", collected here from
 | 1D | Moderation and impersonation review of usernames and display names | [PROFILE_STEPS.md](features/registration/PROFILE_STEPS.md) |
 | 1D, 1F | Before launch, verify: cleanup of expired drafts, trusted proxy configuration, capacity limits across replicas and telemetry redaction | [PROFILE_STEPS.md](features/registration/PROFILE_STEPS.md), [SHARED_LIMITS.md](features/registration/SHARED_LIMITS.md) |
 | 1F | Make the `X-Installation-Id` header required, after a minimum supported app version exists (breaking change for older builds) | [SHARED_LIMITS.md](features/registration/SHARED_LIMITS.md) |
+| D16 | Independent security review, named staff, documents, accounts for photos and phone alerts, first import of places | [LAUNCH_CHECKS.md](features/discovery/LAUNCH_CHECKS.md#before-launch) |
 | 1F, 2A | Set `Maximum Pool Size` per connection string so that all servers together stay under the database's `max_connections` | [SHARED_LIMITS.md](features/registration/SHARED_LIMITS.md) |
 | 2E | Every sign-in counts as a new device until installation binding exists, so the new-device email is sent on each sign-in | [MANAGE_DEVICES.md](features/login/MANAGE_DEVICES.md) |
 | 3A | WhatsApp: the budget alerts at 50%, 80% and 100% are log entries (event ids 4101, 4102); route them to monitoring that notifies someone, and check the real Nepal rate before launch | [WHATSAPP.md](features/registration/WHATSAPP.md), [decision 0004](decisions/0004-whatsapp-delivery.md) |

@@ -274,21 +274,25 @@ internal sealed class PostgresOpportunities(
             SELECT {OpportunitySql.CardColumns}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
-                SELECT l.id FROM wecan.opportunities l
-                WHERE l.state = {(short)OpportunityState.Published} AND l.closes_at > @now
-                  AND (@community::uuid IS NULL
-                       OR (l.community_id = @community
-                           AND EXISTS (SELECT FROM wecan.community_link(@user, l.publisher_id, l.community_id))))
-                  AND (@area::text IS NULL OR l.area_code = @area OR (@everywhere AND l.area_code IS NULL))
-                  AND (cardinality(@arrangements) = 0 OR l.arrangement = ANY(@arrangements))
-                  AND (cardinality(@categories) = 0 OR l.category_code = ANY(@categories))
-                  AND (@text::text IS NULL OR l.search_words @@ wecan.search_query(@text))
-                  AND (cardinality(@skills) = 0
-                       OR EXISTS (SELECT FROM wecan.opportunity_skills w
-                                  WHERE w.opportunity_id = l.id AND w.skill_code = ANY(@skills)))
-                  AND (@at::timestamptz IS NULL OR (l.published_at, l.id) < (@at, @after))
-                  AND (l.publisher_id = @user OR wecan.may_interact(@user, l.publisher_id))
-                ORDER BY l.published_at DESC, l.id DESC
+                SELECT i.id FROM (
+                    SELECT l.id, l.publisher_id, l.published_at FROM wecan.opportunities l
+                    WHERE l.state = {(short)OpportunityState.Published} AND l.closes_at > @now
+                      AND (@community::uuid IS NULL
+                           OR (l.community_id = @community
+                               AND EXISTS (SELECT FROM wecan.community_link(@user, l.publisher_id, l.community_id))))
+                      AND (@area::text IS NULL OR l.area_code = @area OR (@everywhere AND l.area_code IS NULL))
+                      AND (cardinality(@arrangements) = 0 OR l.arrangement = ANY(@arrangements))
+                      AND (cardinality(@categories) = 0 OR l.category_code = ANY(@categories))
+                      AND (@text::text IS NULL OR l.search_words @@ wecan.search_query(@text))
+                      AND (cardinality(@skills) = 0
+                           OR EXISTS (SELECT FROM wecan.opportunity_skills w
+                                      WHERE w.opportunity_id = l.id AND w.skill_code = ANY(@skills)))
+                      AND (@at::timestamptz IS NULL OR (l.published_at, l.id) < (@at, @after))
+                    ORDER BY l.published_at DESC, l.id DESC
+                    OFFSET 0
+                ) i
+                WHERE i.publisher_id = @user OR wecan.may_interact(@user, i.publisher_id)
+                ORDER BY i.published_at DESC, i.id DESC
                 LIMIT @limit
             ) f ON true
             LEFT JOIN wecan.opportunities l ON l.id = f.id

@@ -1748,3 +1748,28 @@ BEGIN
     END IF;
 END $$;
 ROLLBACK;
+
+-- Launch checks (step D16): a function that runs with the owner's rights names its own search path, so nobody can slip
+-- in an object of their own, and only the roles it was granted to may call it. No table is open to everybody.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    SELECT string_agg(f.proname, ', ' ORDER BY f.proname) INTO other
+    FROM pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
+    WHERE n.nspname = 'wecan' AND f.prosecdef
+      AND (has_function_privilege('public', f.oid, 'EXECUTE')
+           OR NOT EXISTS (SELECT FROM unnest(f.proconfig) c WHERE c LIKE 'search\_path=pg\_catalog, %pg\_temp'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'functions with the rights of the owner are not closed: %', other;
+    END IF;
+    SELECT string_agg(c.relname, ', ' ORDER BY c.relname) INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v', 'm', 'p')
+      AND has_table_privilege('public', c.oid, 'SELECT, INSERT, UPDATE, DELETE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'tables open to everybody: %', other;
+    END IF;
+END $$;
+ROLLBACK;

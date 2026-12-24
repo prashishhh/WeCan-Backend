@@ -56,7 +56,7 @@ public sealed class PeopleController(BrowsePeopleHandler browsePeopleHandler, Ge
     /// <summary>Opens one person's profile.</summary>
     [HttpGet("{userId:guid}", Name = "GetPerson")]
     [EndpointSummary("Open the profile of a person who chose to appear. Requires discovery:use.")]
-    [EndpointDescription("Everything is checked again, so a card seen earlier opens nothing that is hidden now. person.contact says whether to offer a request, an answer or nothing. A profile is reported with its userId, and a single photo with its id. Returns 404 not_found for a person who cannot be seen, whatever the reason, for the caller's own account, and while People is switched off, and 409 profile_incomplete as in the list.")]
+    [EndpointDescription("Everything is checked again, so a card seen earlier opens nothing that is hidden now. person.contact says whether to offer a request, an answer or nothing. A profile is reported with its userId, and a single photo with its id. Returns 404 not_found for a person who cannot be seen, whatever the reason, for the caller's own account, and while People is switched off, and 409 profile_incomplete as in the list. An account opens up to 300 profiles an hour; after that the answer is 429 rate_limited with Retry-After.")]
     [ProducesResponseType<PersonProfileResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetPersonAsync(Guid userId, CancellationToken cancellationToken) =>
         await getPersonHandler.HandleAsync(userId, cancellationToken) switch
@@ -64,6 +64,7 @@ public sealed class PeopleController(BrowsePeopleHandler browsePeopleHandler, Ge
             GetPersonResult.Found found => Ok(PersonProfileResponse.From(found.Person)),
             GetPersonResult.NotFound => DiscoveryProblems.Coded(this, StatusCodes.Status404NotFound, "not_found"),
             GetPersonResult.Incomplete incomplete => DiscoveryProblems.Incomplete(this, incomplete.Missing),
+            GetPersonResult.LimitReached limit => DiscoveryProblems.LimitReached(this, limit.RetryAfter),
             GetPersonResult.NotEligible => DiscoveryProblems.NotAvailable(this),
             GetPersonResult.Forbidden => Forbid(),
             _ => throw new InvalidOperationException("Unexpected profile outcome.")

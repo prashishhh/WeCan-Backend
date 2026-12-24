@@ -308,18 +308,22 @@ internal sealed class PostgresEvents(
             SELECT {EventSql.CardColumns}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
-                SELECT e.id FROM wecan.events e
-                WHERE e.state = {(short)EventState.Published} AND {listed}
-                  AND e.starts_at > @now
-                  AND (@area::text IS NULL OR e.area_code = @area)
-                  AND (@place::uuid IS NULL OR e.place_id = @place)
-                  AND (cardinality(@categories) = 0 OR e.category_code = ANY(@categories))
-                  AND (@text::text IS NULL OR e.search_words @@ wecan.search_query(@text))
-                  AND (@from::timestamptz IS NULL OR e.starts_at >= @from)
-                  AND (@to::timestamptz IS NULL OR e.starts_at < @to)
-                  AND (@at::timestamptz IS NULL OR (e.starts_at, e.id) > (@at, @after))
-                  AND (e.organizer_id = @user OR wecan.may_interact(@user, e.organizer_id))
-                ORDER BY e.starts_at, e.id
+                SELECT i.id FROM (
+                    SELECT e.id, e.organizer_id, e.starts_at FROM wecan.events e
+                    WHERE e.state = {(short)EventState.Published} AND {listed}
+                      AND e.starts_at > @now
+                      AND (@area::text IS NULL OR e.area_code = @area)
+                      AND (@place::uuid IS NULL OR e.place_id = @place)
+                      AND (cardinality(@categories) = 0 OR e.category_code = ANY(@categories))
+                      AND (@text::text IS NULL OR e.search_words @@ wecan.search_query(@text))
+                      AND (@from::timestamptz IS NULL OR e.starts_at >= @from)
+                      AND (@to::timestamptz IS NULL OR e.starts_at < @to)
+                      AND (@at::timestamptz IS NULL OR (e.starts_at, e.id) > (@at, @after))
+                    ORDER BY e.starts_at, e.id
+                    OFFSET 0
+                ) i
+                WHERE i.organizer_id = @user OR wecan.may_interact(@user, i.organizer_id)
+                ORDER BY i.starts_at, i.id
                 LIMIT @limit
             ) f ON true
             LEFT JOIN wecan.events e ON e.id = f.id

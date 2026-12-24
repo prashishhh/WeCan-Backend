@@ -5,6 +5,7 @@ using WeCan.Application.Features.People.VisiblePeople;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.Paging;
+using WeCan.Application.RateLimiting;
 using WeCan.Domain.Features.Discovery;
 using WeCan.Domain.Features.People;
 using WeCan.Domain.Features.Profiles;
@@ -53,14 +54,27 @@ public sealed class PeopleHandlerTests
         }
     }
 
+    private sealed class Limits(TimeSpan? wait) : ISharedRateLimits
+    {
+        public Task<TimeSpan?> TryAcquireAsync(SharedLimit limit, string partition,
+            CancellationToken cancellationToken) => Task.FromResult(wait);
+
+        public Task<SharedLimitUsage> AcquireAsync(SharedLimit limit, string partition,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task ResetAsync(SharedLimit limit, string partition, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+
     private static Task<BrowsePeopleResult> BrowseAsync(People people, BrowsePeopleCommand? command = null,
         CurrentCaller? caller = null, bool open = true) =>
         new BrowsePeopleHandler(caller ?? Caller, open ? new Switches(DiscoveryFeature.People) : new Switches(), people,
             Clock).HandleAsync(command ?? new BrowsePeopleCommand(), CancellationToken.None);
 
-    private static Task<GetPersonResult> OpenAsync(People people, CurrentCaller? caller = null, bool open = true) =>
+    private static Task<GetPersonResult> OpenAsync(People people, CurrentCaller? caller = null, bool open = true,
+        TimeSpan? wait = null) =>
         new GetPersonHandler(caller ?? Caller, open ? new Switches(DiscoveryFeature.People) : new Switches(), people,
-            Clock).HandleAsync(Other, CancellationToken.None);
+            new Limits(wait), Clock).HandleAsync(Other, CancellationToken.None);
 
     [Fact]
     public async Task TheFilterReachesTheListAsync()
@@ -110,6 +124,16 @@ public sealed class PeopleHandlerTests
         Assert.Equal(["bio"], Assert.IsType<GetPersonResult.Incomplete>(
             await OpenAsync(new People(new PersonReading.Incomplete([ProfileField.Bio])))).Missing);
         Assert.IsType<GetPersonResult.NotEligible>(await OpenAsync(new People(new PersonReading.NotEligible())));
+    }
+
+    [Fact]
+    public async Task ACopierIsStoppedBeforeAnythingIsReadAsync()
+    {
+        var people = new People(new PersonReading.NotFound());
+        var refused = Assert.IsType<GetPersonResult.LimitReached>(
+            await OpenAsync(people, wait: TimeSpan.FromMinutes(5)));
+        Assert.Equal(TimeSpan.FromMinutes(5), refused.RetryAfter);
+        Assert.Empty(people.Opened);
     }
 
     [Fact]

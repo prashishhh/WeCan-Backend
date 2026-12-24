@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7), [WE CAN NOW](NOW.md) (D8), [Activities](ACTIVITIES.md) (D9), [Communities](COMMUNITIES.md) (D11), [Events](EVENTS.md) (D12), [Places](PLACES.md) (D13), [Opportunities](OPPORTUNITIES.md) (D14), [phone alerts](PHONE_ALERTS.md), the [first screen with My Discovery](DISCOVERY_HOME.md) and the [search](SEARCH.md) (D15) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7), [WE CAN NOW](NOW.md) (D8), [Activities](ACTIVITIES.md) (D9), [Communities](COMMUNITIES.md) (D11), [Events](EVENTS.md) (D12), [Places](PLACES.md) (D13), [Opportunities](OPPORTUNITIES.md) (D14), [phone alerts](PHONE_ALERTS.md), the [first screen with My Discovery](DISCOVERY_HOME.md) and the [search](SEARCH.md) (D15) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The [launch checks](LAUNCH_CHECKS.md) (D16) looked at all of them together.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -197,7 +197,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Logs.** Bios, messages, posts, applications, report text and search words never appear in logs. The live connection's token is kept out of logged addresses.
 
-**Starting limits, per person (C33, the last two *(suggested)*):** 20 connection requests, 20 NOW invitations, 20 applications, 10 reports, 5 new activities, 3 new events, 3 new listings and 1 new community a day, 60 messages a minute, and 300 profile views an hour.
+**Starting limits, per person (C33, the last two *(suggested)*):** 20 connection requests, 20 NOW invitations, 20 applications, 10 reports, 5 new activities, 3 new events, 3 new listings and 1 new community a day, 60 messages a minute, and 300 [profile views](PEOPLE.md#operations) an hour.
 
 ## 7. Build order
 
@@ -235,7 +235,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | D13 | [Places](PLACES.md), linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |
 | D14 | [Opportunities](OPPORTUNITIES.md) | 1C-01 | D4, D6, D10 | T11 |
 | D15 | [Home and My Discovery](DISCOVERY_HOME.md) across all seven, shared [search](SEARCH.md), and [phone alerts](PHONE_ALERTS.md) with their settings (C24) | 1A-04, 1B-04 | D7 to D14 | T1 |
-| D16 | Launch checks: load, privacy, deletion, security review, all switches on | 1C-02 | D15, the finished admin dashboard | T15 |
+| D16 | [Launch checks](LAUNCH_CHECKS.md): load, privacy, deletion, security review, all switches on | 1C-02 | D15, the finished admin dashboard | T15 |
 
 **What could run side by side, if time gets short:** D5 and D10 after D2. D6 after D10, next to D3 and D4. D14 after D4 and D10.
 
@@ -253,7 +253,7 @@ Each operation has a success test and a denial test against real PostgreSQL. The
 - expiry is tested one second before and after each limit, with the cleanup job stopped;
 - the database roles are checked to have no more access than listed;
 - the OpenStreetMap import is tested with sample files, including broken and changed entries;
-- load tests aim for the guide's target, 95% of normal requests under 500 ms, under an agreed load.
+- load tests aim for the guide's target, 95% of normal requests under 500 ms, under an agreed load. [The results](LAUNCH_CHECKS.md#speed) are recorded.
 
 ## 9. Review before coding
 
