@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. Step D1, the [Discovery profile](DISCOVERY_PROFILE.md), exists. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1) and [Safety](SAFETY.md) (D2) exist. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -113,7 +113,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Media | `media_files` | Owner, purpose, random storage key, size, type, check state. A profile photo has a position from 1 to 4, unique per person (C35). |
 | Safety | `banned_words` | Unique word and language, active flag. Changed by staff only. |
 | Safety | `blocks` | Unique pair, no blocking oneself |
-| Safety | `reports` | Target type and id, reason, copied text, state |
+| Safety | `reports` | Target type and id, responsible person, reason, note, copied text, state. One open report per person and target. |
 | Safety | `staff_actions` | Actor, target, action, reason, time. Rows cannot be changed. |
 | Connections | `connections` | The two user ids in a fixed order. A partial unique index allows one pending or accepted row per pair. Declined rows are kept, because they decide whether a sender may ask again (C12). |
 | Notifications | `notifications`, `notification_settings` | Index on recipient and time |
@@ -220,7 +220,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | Step | Delivers | Guide's ticket | Needs steps | Needs topics |
 | --- | --- | --- | --- | --- |
 | D1 | [Discovery profile](DISCOVERY_PROFILE.md), onboarding, area and choice lists. Skills and categories come with the first feature that uses them. | F0-02 | — | T1, T2, T3 |
-| D2 | Block and report, and the shared visibility rules | F0-03 | D1 | T14 |
+| D2 | [Block and report](SAFETY.md), the banned word filter and the shared visibility rules | F0-03 | D1 | T14 |
 | D3 | Connections, notifications and the outbox | F0-04 | D2 | T4, T13 |
 | D4 | Text chat with live updates | F0-04 | D3, decision record for SignalR | T4, T14 |
 | D5 | Feature switches, paging and saved items | F0-05 | D2 | — |

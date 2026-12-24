@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Profiles.DiscoveryProfiles;
+using WeCan.Application.Features.Safety.PublicText;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Domain.Features.Profiles;
 
@@ -13,7 +14,7 @@ namespace WeCan.Application.Features.Profiles.SaveDiscoveryProfile;
 /// <para>Saving never makes a profile visible.</para>
 /// </remarks>
 public sealed class SaveDiscoveryProfileHandler(ICurrentCaller caller, IDiscoveryProfiles profiles,
-    IApprovedPhotos photos, TimeProvider clock)
+    IApprovedPhotos photos, IPublicTextFilter filter, TimeProvider clock)
 {
     /// <summary>Runs the operation for the current caller.</summary>
     public async Task<SaveDiscoveryProfileResult> HandleAsync(SaveDiscoveryProfileCommand command,
@@ -56,6 +57,11 @@ public sealed class SaveDiscoveryProfileHandler(ICurrentCaller caller, IDiscover
         if (Codes(command.Languages, DiscoveryProfileRules.LanguagesMax) is not { } languages)
         {
             return new SaveDiscoveryProfileResult.InvalidLanguages();
+        }
+
+        if (bio is not null && !await filter.AllowsAsync(bio.Value, cancellationToken))
+        {
+            return new SaveDiscoveryProfileResult.TextNotAllowed();
         }
 
         var answers = new DiscoveryProfileAnswers(intents, interests, command.AreaCode, bio, languages,

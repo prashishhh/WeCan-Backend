@@ -135,6 +135,27 @@ public sealed class SaveDiscoveryProfileTests
         }
     }
 
+    [Theory]
+    [InlineData("I enjoy trekking and good coffee, bitch.")]
+    [InlineData("I enjoy trekking and good coffee, B I T C H.")]
+    [InlineData("मलाई पदयात्रा र चिया मन पर्छ, मुजि।")]
+    public async Task ABannedWordIsRefusedAndNothingIsSavedAsync(string bio)
+    {
+        await using var api = new SignInApi();
+        var (client, _, _) = await DiscoveryProfileApi.SignedInAsync(api);
+        using (client)
+        {
+            using var saved = await SaveAsync(client, Answers());
+            await OkAsync(saved);
+            using var refused = await SaveAsync(client, Answers(("bio", bio), ("showAge", false)));
+            await AssertProblemAsync(refused, HttpStatusCode.BadRequest, "text_not_allowed");
+            using var read = await DiscoveryProfileApi.ReadAsync(client);
+            var profile = await OkAsync(read);
+            Assert.Equal(Bio, profile["bio"]!.GetValue<string>());
+            Assert.True(profile["showAge"]!.GetValue<bool>());
+        }
+    }
+
     [Fact]
     public async Task AnswersAndSearchTextAreNeverLoggedAsync()
     {

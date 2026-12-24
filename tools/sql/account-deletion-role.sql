@@ -70,3 +70,6 @@ GRANT SELECT (id, user_id, token_hash, credential_stamp, expires_at, used_at),
 
 -- Security events. The role cannot read, change or delete events.
 GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events TO wecan_account_deletion;
+
+-- Blocks in both directions are removed when a deletion completes (step D2). Reports stay for staff.
+GRANT SELECT (blocker_id, blocked_id), DELETE ON wecan.blocks TO wecan_account_deletion;

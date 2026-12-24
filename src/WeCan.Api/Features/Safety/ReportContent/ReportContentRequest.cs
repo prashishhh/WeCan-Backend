@@ -1,0 +1,17 @@
+using System.Text.Json.Serialization;
+
+namespace WeCan.Api.Features.Safety.ReportContent;
+
+/// <summary>A report to WeCan's staff. The reporting account is always the caller's own.</summary>
+/// <param name="TargetType">What is reported: profile.</param>
+/// <param name="TargetId">Its identifier. A profile is named by the person's user identifier.</param>
+/// <param name="Reason">
+/// harassment, impersonation, scam, unsafe_activity or objectionable_content.
+/// </param>
+/// <param name="Note">Optional words for the staff, up to 500 characters.</param>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ReportContentRequest(
+    [property: JsonRequired] string TargetType,
+    [property: JsonRequired] Guid TargetId,
+    [property: JsonRequired] string Reason,
+    string? Note = null);

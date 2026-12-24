@@ -6,6 +6,7 @@ using WeCan.Application.Features.Profiles.ListInterests;
 using WeCan.Application.Features.Profiles.ListLanguages;
 using WeCan.Application.Features.Profiles.SaveDiscoveryProfile;
 using WeCan.Application.Features.Profiles.SearchAreas;
+using WeCan.Application.Features.Safety.PublicText;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Domain.Features.Profiles;
 using Xunit;
@@ -29,6 +30,12 @@ public sealed class DiscoveryProfileHandlerTests
     private sealed class Photos(bool approved) : IApprovedPhotos
     {
         public Task<bool> AnyAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(approved);
+    }
+
+    private sealed class Filter : IPublicTextFilter
+    {
+        public Task<bool> AllowsAsync(string text, CancellationToken cancellationToken) =>
+            Task.FromResult(!text.Contains("banned", StringComparison.Ordinal));
     }
 
     private sealed class Profiles : IDiscoveryProfiles
@@ -81,7 +88,7 @@ public sealed class DiscoveryProfileHandlerTests
 
     private static Task<SaveDiscoveryProfileResult> SaveAsync(Profiles profiles, SaveDiscoveryProfileCommand command,
         CallerIdentity? caller = null) =>
-        new SaveDiscoveryProfileHandler(new CurrentCaller(caller ?? Caller), profiles, new Photos(false),
+        new SaveDiscoveryProfileHandler(new CurrentCaller(caller ?? Caller), profiles, new Photos(false), new Filter(),
             new RegistrationFakes.Clock()).HandleAsync(command, CancellationToken.None);
 
     private static Task<ChangeDiscoveryVisibilityResult> ChangeAsync(Profiles profiles, bool visible, Guid? document,
@@ -148,6 +155,8 @@ public sealed class DiscoveryProfileHandlerTests
         Assert.IsType<SaveDiscoveryProfileResult.InvalidBio>(await SaveAsync(profiles, Good with { Bio = "Short" }));
         Assert.IsType<SaveDiscoveryProfileResult.ContactDetails>(
             await SaveAsync(profiles, Good with { Bio = GoodBio + " 9841234567" }));
+        Assert.IsType<SaveDiscoveryProfileResult.TextNotAllowed>(
+            await SaveAsync(profiles, Good with { Bio = GoodBio + " banned" }));
         Assert.IsType<SaveDiscoveryProfileResult.Forbidden>(await SaveAsync(profiles, Good, Outsider));
         Assert.Empty(profiles.Saves);
     }

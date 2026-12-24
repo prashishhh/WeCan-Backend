@@ -62,6 +62,10 @@ using WeCan.Application.Features.Registration.SaveUsername;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.SuggestUsernames;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
+using WeCan.Application.Features.Safety.BlockUser;
+using WeCan.Application.Features.Safety.ListBlocks;
+using WeCan.Application.Features.Safety.ReportContent;
+using WeCan.Application.Features.Safety.UnblockUser;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Application.Features.Users.CancelAccountDeletion;
@@ -240,6 +244,14 @@ if (tokenServer)
     builder.Services.AddScoped<ListInterestsHandler>();
     builder.Services.AddScoped<ListLanguagesHandler>();
     builder.Services.AddScoped<SearchAreasHandler>();
+    // Blocks, reports and the banned-word filter, which every Discovery feature uses.
+    builder.Services.AddSafety(builder.Configuration.GetConnectionString("WeCanSafety") is { Length: > 0 } safety
+        ? safety
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanSafety."));
+    builder.Services.AddScoped<ListBlocksHandler>();
+    builder.Services.AddScoped<BlockUserHandler>();
+    builder.Services.AddScoped<UnblockUserHandler>();
+    builder.Services.AddScoped<ReportContentHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();

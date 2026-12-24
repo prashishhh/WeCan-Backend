@@ -32,6 +32,9 @@ using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
+using WeCan.Application.Features.Safety.Blocks;
+using WeCan.Application.Features.Safety.PublicText;
+using WeCan.Application.Features.Safety.Reports;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Application.Features.Users.AccountNames;
@@ -56,6 +59,9 @@ using WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
 using WeCan.Infrastructure.Features.Registration.SaveRegistrationConsents;
 using WeCan.Infrastructure.Features.Registration.StartRegistration;
 using WeCan.Infrastructure.Features.Registration.VerifyRegistrationOtp;
+using WeCan.Infrastructure.Features.Safety.Blocks;
+using WeCan.Infrastructure.Features.Safety.PublicText;
+using WeCan.Infrastructure.Features.Safety.Reports;
 using WeCan.Infrastructure.Features.Users.AccountDeactivation;
 using WeCan.Infrastructure.Features.Users.AccountDeletion;
 using WeCan.Infrastructure.Features.Users.AccountNames;
@@ -87,6 +93,7 @@ public static class DependencyInjection
     internal const string AccountDeletionDatabase = "account-deletion";
     internal const string AccountNamesDatabase = "account-names";
     internal const string DiscoveryProfileDatabase = "discovery-profile";
+    internal const string SafetyDatabase = "safety";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -386,6 +393,21 @@ public static class DependencyInjection
         services.AddScoped<IDiscoveryProfiles, PostgresDiscoveryProfiles>();
         services.AddSingleton<IApprovedPhotos, NoApprovedPhotos>();
         return services.AddScoped<IChoiceLists, PostgresChoiceLists>();
+    }
+
+    /// <summary>
+    /// Registers blocks, reports and the banned-word filter with their own database role, which changes blocks, adds
+    /// reports without being able to read them, and reads the banned words.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the Safety database role.</param>
+    public static IServiceCollection AddSafety(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(SafetyDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IBlocks, PostgresBlocks>();
+        services.AddScoped<IReports, PostgresReports>();
+        return services.AddSingleton<IPublicTextFilter, PostgresPublicTextFilter>();
     }
 
     /// <summary>

@@ -1,8 +1,9 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WeCan.Api.Features.Profiles;
+namespace WeCan.Api.Common;
 
-/// <summary>Error answers shared by the Discovery profile routes.</summary>
+/// <summary>Error answers shared by the routes of Discovery and its features.</summary>
 internal static class DiscoveryProblems
 {
     /// <summary>The account is not active, has no birth date or is under 18. The answer does not say which.</summary>
@@ -15,6 +16,14 @@ internal static class DiscoveryProblems
         var problem = Coded(controller, StatusCodes.Status409Conflict, "profile_incomplete");
         ((ProblemDetails)problem.Value!).Extensions["missing"] = missing;
         return problem;
+    }
+
+    /// <summary>A person used up a limit of their own. The header says when the next attempt is accepted.</summary>
+    public static ObjectResult LimitReached(ControllerBase controller, TimeSpan retryAfter)
+    {
+        controller.Response.Headers.RetryAfter =
+            Math.Max(1, (long)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+        return Coded(controller, StatusCodes.Status429TooManyRequests, "rate_limited");
     }
 
     /// <summary>Problem Details with a stable code.</summary>

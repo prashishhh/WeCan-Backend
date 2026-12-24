@@ -44,7 +44,7 @@ An active account with a recorded birth date and an age of 18 or over, by the UT
 - **`missing`** names the required answers that are still open, in the order the app asks for them: `intents`, `interests`, `area`, `bio`, `photo`.
 - **A visible profile stays complete.** Emptying a required answer returns 409 `profile_incomplete`. The person hides first.
 - **Contact details** are found in Nepali and full-width digits too, with spaces or dashes between them. The check stops ordinary mistakes. Someone who writes a number in words or names a social media account can still get past it, which reports and staff handle.
-- **Banned words** (C23) are checked from step D2, before any profile can be shown.
+- **Banned words** (C23) in the bio return 400 `text_not_allowed`, see [SAFETY.md](SAFETY.md#banned-words).
 
 ## Appearing and hiding
 
@@ -105,7 +105,7 @@ Apple's [App Review Guidelines](https://developer.apple.com/app-store/review/gui
 
 | Guideline | Here |
 | --- | --- |
-| 1.2 User-generated content: filtering, reporting, blocking and a published contact | No profile can be shown before these exist: blocking, reporting and the word filter come in D2, the staff check of photos in D6 |
+| 1.2 User-generated content: filtering, reporting, blocking and a published contact | No profile can be shown before these exist: [blocking, reporting and the word filter](SAFETY.md) (D2) and the staff check of photos (D6) |
 | 5.1.1 Collect only what is needed, with consent that can be withdrawn | Languages and showing the age are optional. Appearing is a separate choice, and hiding withdraws it at once. |
 | 5.1.1(v) Account deletion in the app | The deletion removes this data as well |
 | 5.1.2 and 5.1.5 Location only where it is needed | The person picks an area by name. The backend never asks for GPS or stores a position. |

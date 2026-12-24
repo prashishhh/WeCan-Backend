@@ -590,6 +590,7 @@ BEGIN
        OR has_column_privilege('wecan_account_deletion', 'wecan.discovery_profiles', 'area_code', 'SELECT')
        OR has_column_privilege('wecan_account_deletion', 'wecan.discovery_profiles', 'bio', 'UPDATE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.discovery_profiles', 'INSERT')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.blocks', 'INSERT, UPDATE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_logins', 'INSERT, UPDATE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'INSERT')
        OR has_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'expires_at', 'UPDATE')
@@ -608,7 +609,7 @@ BEGIN
       AND c.relname NOT IN ('users', 'user_sessions', 'deletion_cancellations', 'password_reset_tokens',
                             'session_selections', 'verification_challenges', 'user_profiles', 'user_claims',
                             'user_tokens', 'user_logins', 'apple_refresh_tokens', 'username_holds',
-                            'reactivation_choices', 'user_security_events', 'discovery_profiles')
+                            'reactivation_choices', 'user_security_events', 'discovery_profiles', 'blocks')
       AND (has_table_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -695,10 +696,67 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('can_use_discovery', 'lock_discovery_account', 'fold_area_name')
-      AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_discovery_profile')
+      AND r.rolname LIKE 'wecan\_%' AND (r.rolname NOT IN ('wecan_owner', 'wecan_discovery_profile', 'wecan_safety')
+           OR (r.rolname = 'wecan_safety' AND f.proname = 'fold_area_name'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Discovery function access: %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Safety role (step D2): changes blocks, adds reports without being able to read them, and reads the banned words. It
+-- reaches no contact, birth date or profile, and no other role reads a block, a report or the two visibility rules.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF NOT has_table_privilege('wecan_safety', 'wecan.blocks', 'DELETE')
+       OR NOT has_column_privilege('wecan_safety', 'wecan.reports', 'content_copy', 'INSERT')
+       OR has_any_column_privilege('wecan_safety', 'wecan.blocks', 'UPDATE')
+       OR has_column_privilege('wecan_safety', 'wecan.reports', 'content_copy', 'SELECT')
+       OR has_column_privilege('wecan_safety', 'wecan.reports', 'note', 'SELECT')
+       OR has_column_privilege('wecan_safety', 'wecan.reports', 'subject_id', 'SELECT')
+       OR has_column_privilege('wecan_safety', 'wecan.reports', 'status', 'INSERT')
+       OR has_any_column_privilege('wecan_safety', 'wecan.reports', 'UPDATE')
+       OR has_table_privilege('wecan_safety', 'wecan.reports', 'DELETE')
+       OR has_any_column_privilege('wecan_safety', 'wecan.banned_words', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_safety', 'wecan.users', 'email', 'SELECT')
+       OR has_column_privilege('wecan_safety', 'wecan.users', 'phone_number', 'SELECT')
+       OR has_any_column_privilege('wecan_safety', 'wecan.users', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_safety', 'wecan.user_profiles', 'full_name', 'SELECT')
+       OR has_column_privilege('wecan_safety', 'wecan.user_profiles', 'date_of_birth', 'SELECT')
+       OR has_any_column_privilege('wecan_safety', 'wecan.user_profiles', 'INSERT, UPDATE') THEN
+        RAISE EXCEPTION 'wecan_safety has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
+      AND c.relname NOT IN ('blocks', 'reports', 'banned_words', 'users', 'user_profiles')
+      AND (has_table_privilege('wecan_safety', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_safety', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_safety can reach %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relname IN ('blocks', 'reports', 'banned_words')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_safety', 'wecan_writer', 'wecan_migrator')
+      AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname = 'blocks')
+      AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to Safety tables: %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
+    WHERE n.nspname = 'wecan' AND f.proname IN ('lock_pair', 'may_interact', 'can_discover', 'profile_report_copy')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
+      AND NOT (r.rolname = 'wecan_safety' AND f.proname IN ('lock_pair', 'profile_report_copy'))
+      AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected Safety function access: %', other;
     END IF;
 END $$;
 ROLLBACK;
