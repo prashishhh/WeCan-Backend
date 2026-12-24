@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Proposed, updated 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page proposes how to build it. Nothing described here exists yet. No code, migration or API contract change starts before the owner approves these pages.
+**Ready for approval, updated 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page proposes how to build it. Nothing described here exists yet. No code, migration or API contract change starts before the owner approves these pages.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -61,7 +61,7 @@ Each feature owns its tables. Another feature uses them only through a published
 | `discovery:use` | Own Discovery profile, all seven features, saved items, notifications, blocks and reports |
 | `chat:use` | Reading and sending messages, and the live connection |
 
-Every operation has its own named policy. The acting person always comes from the token, never from the request. Staff routes use separate staff accounts and sign-in, never an app token (T12).
+Every operation has its own named policy. The acting person always comes from the token, never from the request. Staff routes use separate staff accounts and sign-in, never an app token (C21).
 
 ## 4. Proposed API
 
@@ -83,7 +83,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | Places | `GET /places` · `GET /places/{placeId}` · `GET /places/{placeId}/plans` |
 | Opportunities | `GET` and `POST /opportunities` · `GET` and `PUT /opportunities/{opportunityId}` · `POST /opportunities/{opportunityId}/publish`, `/close` · `GET` and `POST /opportunities/{opportunityId}/applications` · `POST /opportunities/{opportunityId}/applications/{applicationId}/accept`, `/decline`, `/withdraw` |
 | Shared | `GET /discovery/home` · `GET /discovery/search` · `GET /discovery/features` · `GET /discovery/mine` · `GET /saved` · `PUT` and `DELETE /saved/{type}/{id}` |
-| Staff | Report queue, content and account actions, place entries. Designed with T12. |
+| Staff | Report queue, content and account actions, place entries. Designed in detail with step D10. |
 
 **Lists.** The answer is `{"items": [], "nextCursor": null}`. The page size is 20 by default *(suggested)* and 50 at most *(guide)*. The cursor is opaque and the order has a tiebreaker.
 
@@ -186,7 +186,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Places source.** A background job imports OpenStreetMap places for all of Nepal (C29) and refreshes them on a schedule (C19). Requests from the app read only WeCan's own tables. Imported values and the team's corrections are stored apart, so a refresh never overwrites a correction, and the licence of each part stays clear. The import sits behind an interface, so another source can be added later. A decision record covers the licence and how the data is downloaded before D13.
 
-**Images.** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after staff approve it (C7). Until then only its owner and staff can open it. Staff can remove it later after a report. Storage sits behind an interface, and so does the check, so an automatic one can be added later.
+**Images.** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after staff approve it (C7). Until then only its owner and staff can open it. Staff can remove it later after a report. Storage is Cloudflare R2 (C34). It sits behind an interface, and so does the check, so an automatic one can be added later.
 
 **Text filter.** One Safety contract checks each public text before it is saved, after making letter case, spacing and Unicode forms the same (C23). It runs inside WeCan, matches whole words, and never logs the text. Chat does not call it.
 
@@ -196,7 +196,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Logs.** Bios, messages, posts, applications, report text and search words never appear in logs. The live connection's token is kept out of logged addresses.
 
-**Starting limits *(suggested)*, per person:** 20 connection requests, 20 NOW invitations, 20 applications, 10 reports, 5 new activities, 3 new events, 3 new listings and 1 new community a day, 60 messages a minute, and 300 profile views an hour.
+**Starting limits, per person (C33, the last two *(suggested)*):** 20 connection requests, 20 NOW invitations, 20 applications, 10 reports, 5 new activities, 3 new events, 3 new listings and 1 new community a day, 60 messages a minute, and 300 profile views an hour.
 
 ## 7. Build order
 
@@ -241,7 +241,7 @@ Each operation has a success test and a denial test against real PostgreSQL. The
 
 ## 9. Review before coding
 
-1. Decide the topics in [section 18 of the requirements](DISCOVERY_REQUIREMENTS.md#18-decisions-to-make), one at a time.
-2. Update these pages with each confirmed answer.
+1. Done: the topics in [section 18 of the requirements](DISCOVERY_REQUIREMENTS.md#18-decisions-to-make) are decided.
+2. Done: these pages hold each confirmed answer.
 3. The owner approves the requirements and this design.
 4. D1 gets its own short plan before any code.

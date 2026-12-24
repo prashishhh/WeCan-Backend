@@ -19,9 +19,9 @@ In documentation. No code starts before the owner approves the requirements and 
 
 | Page | State |
 | --- | --- |
-| [Requirements](features/discovery/DISCOVERY_REQUIREMENTS.md) | Draft. Decisions are being made [one topic at a time](features/discovery/DISCOVERY_REQUIREMENTS.md#18-decisions-to-make). |
-| [User journeys](features/discovery/DISCOVERY_JOURNEYS.md) | Draft |
-| [Design and build order](features/discovery/DISCOVERY_DESIGN.md#7-build-order), steps D1 to D16 | Draft |
+| [Requirements](features/discovery/DISCOVERY_REQUIREMENTS.md) | Ready for approval. The owner's decisions are in [section 2](features/discovery/DISCOVERY_REQUIREMENTS.md#2-confirmed-decisions). |
+| [User journeys](features/discovery/DISCOVERY_JOURNEYS.md) | Ready for approval |
+| [Design and build order](features/discovery/DISCOVERY_DESIGN.md#7-build-order), steps D1 to D16 | Ready for approval |
 
 Public launch waits for all seven. It also needs staff checks and report review, so the admin dashboard below must be ready before launch (owner, 2026-12-24). Its staff checks are built first, in step D10.
 

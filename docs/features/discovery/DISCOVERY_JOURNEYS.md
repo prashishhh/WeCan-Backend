@@ -1,6 +1,6 @@
 # Discovery user journeys
 
-**Draft under review, 2026-12-24.** These journeys follow the client's guide and the proposed rules in the [requirements](DISCOVERY_REQUIREMENTS.md). Steps that depend on an open decision name its topic, such as T1. The names are fictional examples, not real users or places.
+**Ready for approval, 2026-12-24.** These journeys follow the client's guide and the proposed rules in the [requirements](DISCOVERY_REQUIREMENTS.md). Confirmed decisions are named, such as C5. The names are fictional examples, not real users or places.
 
 Each journey has a first time, a returning visit, other paths and edge cases. "Setup" means filling in the Discovery profile.
 
@@ -229,7 +229,6 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 - Maya starts an activity from the place page. The place is already filled in.
 - Maya reports wrong opening hours. Staff check the entry.
-- Maya allows approximate location, if that is offered (T10). Places are sorted by distance on the phone, and the position is not stored.
 
 **Edge cases**
 
@@ -261,7 +260,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 **Other paths**
 
 - Priya withdraws before an answer.
-- The deadline passes. The listing closes, and waiting applications are answered or lapse (T11).
+- The deadline passes. The listing closes, and the publisher can still answer the applications that are waiting.
 - The publisher accepts several people.
 
 **Edge cases**

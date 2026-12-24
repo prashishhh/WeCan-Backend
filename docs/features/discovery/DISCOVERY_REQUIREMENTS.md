@@ -1,12 +1,12 @@
 # WeCan Discovery requirements
 
-**Status — Draft under review, updated 2026-12-24. Nothing here is built.** Only [section 2](#2-confirmed-decisions) is confirmed by the owner. Everything else is a proposal until its topic in [section 18](#18-decisions-to-make) is answered.
+**Status — Ready for approval, updated 2026-12-24. Nothing here is built.** [Section 2](#2-confirmed-decisions) and [section 19](#19-small-defaults) are confirmed by the owner. The rest is a proposal until the owner approves these pages as a whole.
 
 Discovery is Module 2. It helps a person find other people and things to do together. Three pages describe it:
 
 | Page | Says |
 | --- | --- |
-| This page | What the backend must do, and which decisions are open |
+| This page | What the backend must do, and which decisions are confirmed |
 | [User journeys](DISCOVERY_JOURNEYS.md) | What a person does, step by step, in each feature |
 | [Design](DISCOVERY_DESIGN.md) | Tables, routes, tests and the build order |
 
@@ -65,10 +65,11 @@ Only the owner's own decisions are listed here, with their date.
 | C27 | When an account's deletion completes after 30 days, the person's posts, replies and messages are deleted too. Others see "Message deleted" in their place. Staff keep a copy of anything that was reported (T14). | 2026-12-24 |
 | C28 | Chats are kept for as long as the accounts exist, including NOW chats that closed for new messages (T14). | 2026-12-24 |
 | C29 | Discovery opens in all of Nepal at launch (T15). This replaces an earlier answer of the same day, to open in one city first. | 2026-12-24 |
-| C30 | People shows people from the whole country, with how far away they are (T5). How that is worked out is a suggestion in [section 5](#5-people). | 2026-12-24 |
+| C30 | People shows people from the whole country, with how far away they are (T5). [Section 5](#5-people) says how it is worked out. | 2026-12-24 |
 | C31 | On launch day only Places is filled in advance. Events, communities, activities and opportunities start empty and grow with the people who join (T15). | 2026-12-24 |
 | C32 | The owner's own team does the daily staff checks after launch (T15). | 2026-12-24 |
 | C33 | The small defaults in [section 19](#19-small-defaults) and the values marked *(guide)* are approved (T16). | 2026-12-24 |
+| C34 | Photos are stored with Cloudflare R2, chosen for its cost (T16). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -82,7 +83,7 @@ Only the owner's own decisions are listed here, with their date.
 | Location access is an optional permission, asked when needed | Everything must work without GPS |
 | Consent history is versioned and can be withdrawn | Discovery consents use the same history |
 | Suspended, deactivated, pending-deletion, deleted and banned states | Each hides the person from Discovery at once |
-| Deletion can be cancelled for 30 days. Deactivation removes nothing. | Hosted and owned items need a rule (T14) |
+| Deletion can be cancelled for 30 days. Deactivation removes nothing. | Hosted plans and owned communities follow C25 and C26 |
 
 ## 3. Rules for every feature
 
@@ -175,7 +176,7 @@ Nothing can be invited or accepted after the end time, even when cleanup is late
 | Field | Rule |
 | --- | --- |
 | Title, description, category, area | Required |
-| Start, end, time zone | Required. The end is after the start and the start is in the future. |
+| Start, end, time zone | Required. The end is after the start and the start is in the future, at most 90 days ahead (C33). |
 | Meeting place | Optional public place, chosen from Places or typed *(suggested)*. Never a private home. Shown to accepted members only, unless the host shows it to everyone (C16). |
 | Capacity | Host included *(guide)*, 2 to 50 *(suggested)* |
 | Joining | Open, or the host approves *(guide)* |
@@ -254,7 +255,7 @@ An event is organized for a wider audience and has registrations instead of host
 - A correction by the team is kept when the OpenStreetMap data is refreshed *(suggested)*.
 - A place page shows its public activities and events. It never shows who is there or claims free seats.
 - Directions open the phone's own map app.
-- People can save a place and report a wrong entry. Suggesting a new place is open (T10).
+- People can save a place and report a wrong entry. Suggesting new places is not part of the launch.
 - Places are stored by WeCan, so the list works when OpenStreetMap cannot be reached. Only the refresh waits.
 
 **States:** draft, listed, needs checking, hidden.
@@ -277,7 +278,7 @@ An event is organized for a wider audience and has registrations instead of host
 - Accepting opens a private chat for those two. Declining opens nothing.
 - A closed or expired listing takes no applications. Existing chats stay open.
 - Requests for money, promises of income, loans and investments are refused by rule and can be reported.
-- Applying again after withdrawing or being declined is open (T11).
+- A person can apply again after withdrawing, but not after being declined.
 
 ## 12. Chat
 
@@ -422,7 +423,7 @@ Unblocking restores nothing.
 | 3 | A community owner must hand over before leaving, but Module 1 lets anyone delete their account at any time. An admin takes over, so neither rule blocks the other. | Settled by C26 |
 | 4 | Deleting and deactivating an account can both be undone. Cancelling a host's plans cannot. The owner accepts this (C25), and the app says so before the person confirms *(suggested)*. | Settled by C25 |
 | 5 | A photo is required (C6), so photo storage and the staff check must work before anyone can use People, NOW or join anything. People may wait up to 24 hours on their first day (C7), so some may not come back. | Accepted by the owner in C7. Numbers are watched after launch. |
-| 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. C17 limits this to each organizer's first event. Who checks, and how fast, is still open. | T12 |
+| 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. C17 limits this to each organizer's first event. The owner's team checks (C32), within 24 hours (C22). | Settled by C17, C22 and C32 |
 | 7 | [Apple's guideline 1.2](https://developer.apple.com/app-store/review/guidelines/) says that apps with user content must filter objectionable material before it is posted, and offer reporting with timely responses, blocking and contact details. [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) asks for effective moderation, reporting and blocking. C7 covers photos, checked by staff before they are shown. C23 covers bios, posts and listings. Chats are not scanned, so Apple may ask how they are handled. The answer is reports, blocking and a 24-hour response (C22). | Settled by C7, C22 and C23 |
 | 8 | The guide advises a pilot in a small area. The owner chose all of Nepal (C29), so some cities may show few people and plans at first. | Settled by C29 and C31. Empty lists therefore need helpful screens. |
 
@@ -430,12 +431,12 @@ Unblocking restores nothing.
 
 - Gender and "who I want to meet", without which dating cannot work. Not needed at launch (C9).
 - What a person can do before finishing a profile. Settled by C5.
-- Asking or applying again after a decline. Settled for connection requests by C12.
+- Asking or applying again after a decline. Settled for connection requests by C12, and for applications by C33.
 - Whether a chat survives the end of a connection, a session or a listing. Settled for NOW by C11.
-- Repeating activities and events, such as a weekly run.
-- How long messages, reports and old plans are kept. Settled for chats by C28. The guide asks for no fixed endless storage, so the limit is a setting that starts as "none" *(suggested)* and can be shortened later. Copies in reports and old plans wait for T16.
+- Repeating activities, such as a weekly run. Not at launch (C33). The same applies to events *(suggested)*.
+- How long messages, reports and old plans are kept. Settled for chats by C28. The guide asks for no fixed endless storage, so the limit is a setting that starts as "none" *(suggested)* and can be shortened later. Settled for report copies and old plans by C33.
 - What happens to hosted plans and communities when an account ends. Settled by C25 and C26.
-- Which languages the lists and app texts use.
+- Which languages the lists and app texts use. The lists carry English and Nepali names *(suggested)*. App texts belong to the Flutter app.
 
 ### Places sources compared (checked 2026-12-24)
 
@@ -465,7 +466,7 @@ The owner chose a check by staff instead of a paid or outside check (C7). The ch
 | --- | --- | --- |
 | Flutter app screens for all seven features | Launch | Not started |
 | OpenStreetMap data for all of Nepal | Places | Chosen (C19). To do: test how complete it is in Nepal, which matters more now that Places is the only content on day one (C31), legal check of the licence, and choose how the data is downloaded. |
-| Image storage | Photos and covers | Not chosen (T16) |
+| A Cloudflare account for image storage | Photos and covers | Chosen (C34). The account is needed before D6. |
 | Push service and store accounts | Phone notifications, needed at launch (C24) | Waits for the app |
 | Official list of Nepal's areas with Nepali names and the centre of each | Area choice | To be sourced and checked |
 | Named people to review reports every day, weekends included (C22) | Launch | The owner's team (C32). At least two named people are needed before launch. |
@@ -474,7 +475,7 @@ The owner chose a check by staff instead of a paid or outside check (C7). The ch
 
 ## 18. Decisions to make
 
-Topics are discussed one at a time, in this order. A confirmed answer moves to section 2.
+Every topic was decided on 2026-12-24. The answers are in section 2.
 
 | Topic | Questions | State |
 | --- | --- | --- |
@@ -493,7 +494,7 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Decided: C24 |
 | T14 Data and account endings | Hosted plans of a closed account? Decided: C25. Its communities? Decided: C26. Its messages and posts? Decided: C27. How long chats are kept? Decided: C28. | Decided: C25 to C28 |
 | T15 Launch | Who does the staff checks? Decided: the owner's team, C32. Where first? Decided: all of Nepal, C29. What must be there on day one? Decided: only places, C31. | Done. The names of at least two reviewers are needed before launch. |
-| T16 Small defaults | The list of small rules? Decided: C33. Who checks photos? Decided: staff, C7. Which service stores them? | **Asking now** |
+| T16 Small defaults | The list of small rules? Decided: C33. Who checks photos? Decided: staff, C7. Which service stores them? Decided: Cloudflare, C34. | Done |
 
 ## 19. Small defaults
 
