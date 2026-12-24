@@ -21,6 +21,7 @@ using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Login.Cleanup;
 using WeCan.Api.Features.Login.PasswordReset;
 using WeCan.Api.Features.Notifications.DispatchEvents;
+using WeCan.Api.Features.Now.KeepNowTime;
 using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Registration.Cleanup;
 using WeCan.Api.Features.Staff;
@@ -75,10 +76,23 @@ using WeCan.Application.Features.Media.RemoveProfilePhoto;
 using WeCan.Application.Features.Notifications.DispatchEvents;
 using WeCan.Application.Features.Notifications.ListNotifications;
 using WeCan.Application.Features.Notifications.MarkNotificationRead;
+using WeCan.Application.Features.Now.AcceptNowInvitation;
+using WeCan.Application.Features.Now.BrowseNowSessions;
+using WeCan.Application.Features.Now.CancelNowInvitation;
+using WeCan.Application.Features.Now.DeclineNowInvitation;
+using WeCan.Application.Features.Now.EndNowSession;
+using WeCan.Application.Features.Now.GetOwnNow;
+using WeCan.Application.Features.Now.KeepNowTime;
+using WeCan.Application.Features.Now.ListNowInvitations;
+using WeCan.Application.Features.Now.PauseNowSession;
+using WeCan.Application.Features.Now.ResumeNowSession;
+using WeCan.Application.Features.Now.SendNowInvitation;
+using WeCan.Application.Features.Now.StartNowSession;
 using WeCan.Application.Features.People.BrowsePeople;
 using WeCan.Application.Features.People.GetPerson;
 using WeCan.Application.Features.Profiles.ChangeDiscoveryVisibility;
 using WeCan.Application.Features.Profiles.GetDiscoveryProfile;
+using WeCan.Application.Features.Profiles.ListActivityCategories;
 using WeCan.Application.Features.Profiles.ListInterests;
 using WeCan.Application.Features.Profiles.ListLanguages;
 using WeCan.Application.Features.Profiles.SaveDiscoveryProfile;
@@ -311,6 +325,7 @@ if (tokenServer)
     builder.Services.AddScoped<SaveDiscoveryProfileHandler>();
     builder.Services.AddScoped<ChangeDiscoveryVisibilityHandler>();
     builder.Services.AddScoped<ListInterestsHandler>();
+    builder.Services.AddScoped<ListActivityCategoriesHandler>();
     builder.Services.AddScoped<ListLanguagesHandler>();
     builder.Services.AddScoped<SearchAreasHandler>();
     // Photos live in a private Cloudflare bucket. A folder takes its place on a developer's computer only; without
@@ -365,6 +380,21 @@ if (tokenServer)
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanPeople."));
     builder.Services.AddScoped<BrowsePeopleHandler>();
     builder.Services.AddScoped<GetPersonHandler>();
+    builder.Services.AddNow(builder.Configuration.GetConnectionString("WeCanNow") is { Length: > 0 } now
+        ? now
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanNow."));
+    builder.Services.AddScoped<AcceptNowInvitationHandler>();
+    builder.Services.AddScoped<BrowseNowSessionsHandler>();
+    builder.Services.AddScoped<CancelNowInvitationHandler>();
+    builder.Services.AddScoped<DeclineNowInvitationHandler>();
+    builder.Services.AddScoped<EndNowSessionHandler>();
+    builder.Services.AddScoped<GetOwnNowHandler>();
+    builder.Services.AddScoped<KeepNowTimeHandler>();
+    builder.Services.AddScoped<ListNowInvitationsHandler>();
+    builder.Services.AddScoped<PauseNowSessionHandler>();
+    builder.Services.AddScoped<ResumeNowSessionHandler>();
+    builder.Services.AddScoped<SendNowInvitationHandler>();
+    builder.Services.AddScoped<StartNowSessionHandler>();
     builder.Services.AddNotifications(builder.Configuration.GetConnectionString("WeCanNotifications") is { Length: > 0 } notifications
         ? notifications
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanNotifications."));
@@ -433,6 +463,7 @@ if (tokenServer)
         builder.Services.AddHostedService<AccountDeletionService>();
         builder.Services.AddHostedService<DiscoveryCleanupService>();
         builder.Services.AddHostedService<NotificationDispatchService>();
+        builder.Services.AddHostedService<NowTimeService>();
         builder.Services.AddHostedService<LiveDeliveryService>();
     }
 }

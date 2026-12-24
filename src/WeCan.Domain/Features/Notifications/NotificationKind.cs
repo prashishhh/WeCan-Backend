@@ -28,5 +28,14 @@ public enum NotificationKind
     PhotoApproved = 7,
 
     /// <summary>Staff refused a photo of the recipient. The subject is the photo, which holds why.</summary>
-    PhotoRefused = 8
+    PhotoRefused = 8,
+
+    /// <summary>Someone wants to join the recipient's WE CAN NOW session. The subject is the invitation.</summary>
+    NowInvitationReceived = 9,
+
+    /// <summary>Someone accepted the recipient's WE CAN NOW invitation. The subject is the invitation.</summary>
+    NowInvitationAccepted = 10,
+
+    /// <summary>The recipient's own WE CAN NOW session is about to end. The subject is the session.</summary>
+    NowEnding = 11
 }

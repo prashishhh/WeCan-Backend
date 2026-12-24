@@ -33,6 +33,8 @@ using WeCan.Infrastructure.Features.Moderation.WaitingList;
 using WeCan.Application.Failures;
 using WeCan.Application.Features.Chat.Conversations;
 using WeCan.Application.Features.Connections.Connections;
+using WeCan.Application.Features.Now.Invitations;
+using WeCan.Application.Features.Now.Sessions;
 using WeCan.Application.Features.People.VisiblePeople;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
 using WeCan.Application.Features.Discovery.SavedItems;
@@ -77,6 +79,8 @@ using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure.Failures;
 using WeCan.Infrastructure.Features.Chat.Conversations;
 using WeCan.Infrastructure.Features.Connections.Connections;
+using WeCan.Infrastructure.Features.Now.Invitations;
+using WeCan.Infrastructure.Features.Now.Sessions;
 using WeCan.Infrastructure.Features.People.VisiblePeople;
 using WeCan.Infrastructure.Features.Discovery.SavedItems;
 using WeCan.Infrastructure.Features.Discovery.Switches;
@@ -146,6 +150,7 @@ public static class DependencyInjection
     internal const string ModerationDatabase = "moderation";
     internal const string PhotoDatabase = "photos";
     internal const string PeopleDatabase = "people";
+    internal const string NowDatabase = "now";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -511,6 +516,21 @@ public static class DependencyInjection
         var people = new NpgsqlConnectionStringBuilder(options) { Options = "-c jit=off" }.ConnectionString;
         services.AddKeyedSingleton(PeopleDatabase, (_, _) => NpgsqlDataSource.Create(people));
         return services.AddScoped<IVisiblePeople, PostgresVisiblePeople>();
+    }
+
+    /// <summary>
+    /// Registers WE CAN NOW with its own database role, which keeps sessions and invitations and reads no contact, birth
+    /// date, block or message.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the WE CAN NOW database role.</param>
+    public static IServiceCollection AddNow(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(NowDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryCleanup, NowCleanup>();
+        services.AddScoped<INowInvitations, PostgresNowInvitations>();
+        return services.AddScoped<INowSessions, PostgresNowSessions>();
     }
 
     /// <summary>

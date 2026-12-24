@@ -274,6 +274,8 @@ internal sealed class PostgresAccountDeletions(
             DELETE FROM wecan.saved_items WHERE user_id = @user;
             DELETE FROM wecan.account_notices WHERE user_id = @user;
             DELETE FROM wecan.connections WHERE low_id = @user OR high_id = @user;
+            DELETE FROM wecan.now_invitations WHERE inviter_id = @user;
+            DELETE FROM wecan.now_sessions WHERE user_id = @user;
             DELETE FROM wecan.outbox_events WHERE recipient_id = @user OR actor_id = @user;
             DELETE FROM wecan.notifications WHERE user_id = @user OR actor_id = @user;
             UPDATE wecan.messages SET sender_id = NULL, text = NULL, client_message_id = NULL WHERE sender_id = @user;

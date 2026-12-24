@@ -93,7 +93,7 @@ Migration `030_people.sql` adds two views and two functions, and no table. It on
 | `wecan.visible_people` | What a stranger may read of those who chose to appear, with the age only when it is shown |
 | `wecan.shown_photos` | Approved photos |
 | `wecan.area_distances(area)` | Distances without the centres |
-| `wecan.profile_setup(account)` | Which parts of the setup are done, for every feature that needs it |
+| `wecan.profile_setup(account)` | Which parts of the setup are done, for every feature that needs it, such as [WE CAN NOW](NOW.md) |
 
 Nothing is stored about who looked at whom, so there is nothing to delete with an account. Logs never contain a filter or a person.
 
@@ -111,5 +111,4 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 030, cre
 
 ## Later
 
-- WE CAN NOW (step D8) starts from the same cards.
 - Step D15 adds people to the shared search.

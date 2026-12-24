@@ -16,5 +16,11 @@ public enum ReportTarget
     Message = 3,
 
     /// <summary>One approved photo of a profile.</summary>
-    Photo = 4
+    Photo = 4,
+
+    /// <summary>A WE CAN NOW session, for its note.</summary>
+    NowSession = 5,
+
+    /// <summary>A WE CAN NOW invitation, by the publisher who received it.</summary>
+    NowInvitation = 6
 }

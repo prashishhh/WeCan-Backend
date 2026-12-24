@@ -29,7 +29,7 @@ Two people have one private chat, however they met (C10). Each reason to be in c
 | Link | `metThrough` | Starts | Ends |
 | --- | --- | --- | --- |
 | Connection | `connection` | The request is accepted, in the same transaction | The connection is removed |
-| WE CAN NOW (step D8) | `now_invitation` | The invitation is accepted | 24 hours after the session (C11) |
+| [WE CAN NOW](NOW.md#the-chat) | `now_invitation` | The invitation is accepted | 24 hours after the session (C11) |
 | Application (step D14) | `application` | The application is accepted | Stays open |
 
 - `canSend` is false for a closed chat, and sending gives 409 `conversation_closed`. The answer never says why, so nobody learns of a block or a suspension.
@@ -110,6 +110,6 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 026, cre
 
 ## Later
 
-- Step D8 and step D14 call `wecan.open_private_chat` with their own link.
+- Step D14 calls `wecan.open_private_chat` with its own link.
 - Step D9 adds the group chat of an activity, which closes 7 days after its end.
 - Step D10 shows a reported message to staff.

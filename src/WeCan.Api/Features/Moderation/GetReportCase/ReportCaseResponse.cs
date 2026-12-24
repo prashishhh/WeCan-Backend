@@ -5,7 +5,7 @@ namespace WeCan.Api.Features.Moderation.GetReportCase;
 
 /// <summary>All reports about one record.</summary>
 /// <param name="CaseId">The case.</param>
-/// <param name="TargetType">The kind of record: profile, connection_request, message or photo.</param>
+/// <param name="TargetType">The kind of record: profile, connection_request, message, photo, now_session or now_invitation.</param>
 /// <param name="TargetId">The record.</param>
 /// <param name="Person">The person responsible for it.</param>
 /// <param name="Urgent">Whether it comes first.</param>
@@ -29,7 +29,7 @@ public sealed record ReportCaseResponse(Guid CaseId, string TargetType, Guid Tar
         [.. found.Reports.Select(report => new ReviewedReportResponse(report.Id, report.ReporterId,
             report.ReporterUsername, report.ReasonCode, report.Note,
             report.Copy is { } copy
-                ? new ReportedCopyResponse(copy.DisplayName, copy.Username, copy.Bio, copy.Introduction, copy.Text,
+                ? new ReportedCopyResponse(copy.DisplayName, copy.Username, copy.Bio, copy.Introduction, copy.Note, copy.Text,
                     copy.SentAt, copy.Photos ?? [])
                 : null,
             report.At))],
@@ -52,8 +52,9 @@ public sealed record ReviewedReportResponse(Guid ReportId, Guid ReporterId, stri
 /// <param name="Username">Their username.</param>
 /// <param name="Bio">The bio of a profile.</param>
 /// <param name="Introduction">The introduction of a connection request.</param>
+/// <param name="Note">The note of a WE CAN NOW session or invitation.</param>
 /// <param name="Text">The text of a message.</param>
 /// <param name="SentAt">When the message was sent, in UTC.</param>
 /// <param name="PhotoIds">The photos that were shown, or the one that was reported.</param>
 public sealed record ReportedCopyResponse(string? DisplayName, string? Username, string? Bio, string? Introduction,
-    string? Text, DateTimeOffset? SentAt, IReadOnlyList<Guid> PhotoIds);
+    string? Note, string? Text, DateTimeOffset? SentAt, IReadOnlyList<Guid> PhotoIds);

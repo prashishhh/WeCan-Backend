@@ -40,7 +40,7 @@ They answer only yes or no. A role that may call them cannot read a block, a bir
 
 | Member | Rule | Refused with |
 | --- | --- | --- |
-| `targetType` | `profile`, or `connection_request` for its [introduction](CONNECTIONS.md#reporting-an-introduction). `message` for a [chat message](CHAT.md#reporting-a-message). `photo` for [one photo](PHOTOS.md#reports) of a profile. Each feature adds its own type. | 400 `invalid_target` |
+| `targetType` | `profile`, or `connection_request` for its [introduction](CONNECTIONS.md#reporting-an-introduction). `message` for a [chat message](CHAT.md#reporting-a-message). `photo` for [one photo](PHOTOS.md#reports) of a profile. `now_session` and `now_invitation` for [WE CAN NOW](NOW.md#reports). Each feature adds its own type. | 400 `invalid_target` |
 | `targetId` | The person's user identifier, not the caller's own, or the identifier of the request or message | 400 `invalid_target`, 404 `not_found` |
 | `reason` | `harassment`, `impersonation`, `scam`, `unsafe_activity`, `objectionable_content`. `incorrect_place_data` will fit places only. | 400 `invalid_reason` |
 | `note` | Optional, up to 500 characters. Not checked for banned words, because it may quote what was said. | 400 `invalid_note` |

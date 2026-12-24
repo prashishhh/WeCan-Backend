@@ -22,6 +22,8 @@ public static class ReportCodes
         "connection_request" => ReportTarget.ConnectionRequest,
         "message" => ReportTarget.Message,
         "photo" => ReportTarget.Photo,
+        "now_session" => ReportTarget.NowSession,
+        "now_invitation" => ReportTarget.NowInvitation,
         _ => null
     };
 
@@ -44,6 +46,8 @@ public static class ReportCodes
         ReportTarget.ConnectionRequest => "connection_request",
         ReportTarget.Message => "message",
         ReportTarget.Photo => "photo",
+        ReportTarget.NowSession => "now_session",
+        ReportTarget.NowInvitation => "now_invitation",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown report target.")
     };
 }
