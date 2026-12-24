@@ -193,7 +193,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 *Owner*
 
-1. Creates a community with a name, rules, visibility and joining rule.
+1. Creates a community with a name, rules, visibility and joining rule, and waits for staff approval (decision C18).
 2. Answers requests and names admins or moderators.
 3. Links activities and events, and moderates posts.
 4. Hands over ownership before leaving.

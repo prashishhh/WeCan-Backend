@@ -128,7 +128,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Events | `events` | Status includes waiting for review (C17), capacity above zero, end after start, deadline not after the start, optional place and community |
 | Events | `event_registrations` | Unique event and user, status |
 | Events | `event_updates` | Organizer's text, time |
-| Communities | `communities` | One owner, scope, visibility, joining rule, status |
+| Communities | `communities` | One owner, scope, visibility, joining rule, status, including waiting for review (C18) |
 | Communities | `community_members` | Unique community and user, role, status |
 | Communities | `community_posts`, `community_replies` | Author, text, moderation state |
 | Places | `places` | Source, optional outside id (unique per source), last checked time, status |
@@ -143,6 +143,7 @@ The birth date stays in `user_profiles`. Discovery stores no copy and no calcula
 Activity, event     draft → published → completed
                                       ↘ cancelled
 Event (first one)   draft → waiting for review → published, or back to draft
+Community           draft → waiting for review → active → closed
 NOW session         active ⇄ paused or matched → ended or expired
 Connection          pending → accepted → removed
                             ↘ declined, cancelled, expired

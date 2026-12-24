@@ -53,6 +53,7 @@ Only the owner's own decisions are listed here, with their date.
 | C15 | A person accepts one WE CAN NOW invitation at a time. Accepting hides the session. They can show it again if the plan falls through (T6). | 2026-12-24 |
 | C16 | The host chooses who sees an activity's meeting place: only accepted members, which is the default, or everyone (T7). | 2026-12-24 |
 | C17 | Anyone with a finished profile can create events. Staff check a person's first event before it goes public. Later events appear at once (T8). | 2026-12-24 |
+| C18 | Anyone with a finished profile can start a community. Staff approve each one before it opens (T9). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -213,7 +214,7 @@ An event is organized for a wider audience and has registrations instead of host
 | Moderator | Moderate posts |
 | Member | Read, post, reply, leave, report |
 
-**Membership states:** pending, accepted, declined, left, removed, banned *(suggested)*. **Community states:** active, closed, removed by staff.
+**Membership states:** pending, accepted, declined, left, removed, banned *(suggested)*. **Community states:** draft, waiting for review, active, closed, removed by staff. Each new community waits for staff approval (C18). If refused, it returns to draft with the reason.
 
 - Members can write text posts and replies. There are no reels, likes or public feed.
 - Someone who is not a member never sees private posts or the member list, by search, link or identifier.
@@ -281,7 +282,7 @@ Text only. No photos, files, voice or calls.
 | NOW | Invitation received, invitation accepted, session about to end |
 | Activities | Join request, accepted, declined, changed, cancelled, reminder |
 | Events | Approved or refused by staff, registered, changed, organizer update, cancelled, reminder |
-| Communities | Join request, accepted, reply to own post, role changed |
+| Communities | Approved or refused by staff, join request, accepted, reply to own post, role changed |
 | Opportunities | Application received, accepted, declined, listing about to close |
 | Chat | New message, grouped per chat |
 | Safety | Result of an own report, action on own content |
@@ -359,6 +360,7 @@ Unblocking restores nothing.
 | Events | The same registration is sent three times | One registration, one seat |
 | Events | Two people take the last seat at once | One confirmed, one told it is full |
 | Events | Someone who is not registered asks for the online link | Not returned |
+| Communities | A new community waits for approval | Only its owner and staff see it, and nobody can join |
 | Communities | A non-member opens a private post by identifier | 404 |
 | Communities | A person with a pending request posts | Refused |
 | Communities | The only owner leaves while members remain | Refused until ownership moves |
@@ -425,8 +427,8 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T6 WE CAN NOW | Who can see a session? Decided: C14. How many invitations can be accepted? | Decided: C15 |
 | T7 Activities | Who sees the meeting place? | Decided: C16. Group size, how far ahead, inviting others and repeating plans (proposed: not at launch) moved to T16. |
 | T8 Events | Checked before or after publishing? Who can organize? | Decided: C17. Organizer updates moved to T16. |
-| T9 Communities | Who can create one? Which roles at launch? Posts only? | **Asking now** |
-| T10 Places | Paid provider, open data or a list made by the team? Can people suggest places? | Open |
+| T9 Communities | Who can create one? | Decided: C18. The guide's roles and text posts moved to T16. |
+| T10 Places | Paid provider, open data or a list made by the team? Can people suggest places? | **Asking now** |
 | T11 Opportunities | Applying again, closing time, who can publish | Open |
 | T12 Safety and staff | Who reviews, how fast, with which tool? How are texts such as bios and posts filtered? What moves forward from the admin dashboard? | Open |
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Open |
