@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using WeCan.Api.Common;
 using WeCan.Api.Features.Registration.ResendRegistrationOtp;
 using WeCan.Api.Features.Registration.StartRegistration;
 using WeCan.Api.Features.Registration.VerifyRegistrationOtp;

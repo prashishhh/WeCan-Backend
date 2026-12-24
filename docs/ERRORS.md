@@ -1,6 +1,6 @@
 # Unhandled errors
 
-Expected outcomes, such as a wrong code or a taken username, are answered by the controllers with their own Problem Details codes. This page covers everything else: exceptions nobody handled. [GlobalExceptionHandler](../src/WeCan.Api/GlobalExceptionHandler.cs) answers them all.
+Expected outcomes, such as a wrong code or a taken username, are answered by the controllers with their own Problem Details codes. This page covers everything else: exceptions nobody handled. [GlobalExceptionHandler](../src/WeCan.Api/Common/GlobalExceptionHandler.cs) answers them all.
 
 ## What the client sees
 

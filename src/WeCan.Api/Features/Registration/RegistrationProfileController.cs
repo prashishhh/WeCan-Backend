@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using WeCan.Api.Common;
 using WeCan.Api.Features.Registration.CheckUsernameAvailability;
 using WeCan.Api.Features.Registration.GetRegistrationProgress;
 using WeCan.Api.Features.Registration.SavePersonalDetails;

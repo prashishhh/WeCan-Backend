@@ -1,4 +1,4 @@
-namespace WeCan.Api;
+namespace WeCan.Api.Common;
 
 internal static class Policies
 {

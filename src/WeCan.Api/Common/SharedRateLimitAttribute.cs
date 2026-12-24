@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using WeCan.Application.RateLimiting;
 
-namespace WeCan.Api;
+namespace WeCan.Api.Common;
 
 /// <summary>
 /// Applies rate limits shared by every API server, on top of the per-server limits. It runs before model

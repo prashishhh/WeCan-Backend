@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using WeCan.Api.Common;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Infrastructure.Identity;
 using Xunit;
@@ -195,7 +196,7 @@ public sealed class GlobalExceptionHandlerTests
             JsonNode.Parse(await response.Content.ReadAsStringAsync())!["code"]!.GetValue<string>());
     }
 
-    private const string HandlerCategory = "WeCan.Api.GlobalExceptionHandler";
+    private const string HandlerCategory = "WeCan.Api.Common.GlobalExceptionHandler";
 
     private static async Task<string> AssertSanitizedProblemAsync(HttpResponseMessage response, string code)
     {

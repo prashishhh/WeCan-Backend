@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WeCan.Api.Common;
 using WeCan.Api.Features.Login.ListSessions;
 using WeCan.Application.Features.Login.ListSessions;
 using WeCan.Application.Features.Login.SignOutCurrentSession;

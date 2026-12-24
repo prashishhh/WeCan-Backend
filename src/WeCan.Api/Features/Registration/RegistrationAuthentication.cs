@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
+using WeCan.Api.Common;
 using WeCan.Application.Features.Registration;
 
 namespace WeCan.Api.Features.Registration;
