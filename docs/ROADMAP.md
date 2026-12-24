@@ -15,13 +15,13 @@ This page lists the work that is planned but not built yet, so that nothing agre
 
 ## Module 2: Discovery
 
-In documentation. No code starts before the owner approves the requirements and design. The owner decided on 2026-12-24 that all seven features launch together in the first public release: People, WE CAN NOW, Activities, Events, Communities, Places and Opportunities. The client's phases 1A, 1B and 1C order the internal work only.
+Requirements and design approved by the owner on 2026-12-24. Phase 1 comes next. The owner decided on 2026-12-24 that all seven features launch together in the first public release: People, WE CAN NOW, Activities, Events, Communities, Places and Opportunities. The client's phases 1A, 1B and 1C order the internal work only.
 
 | Page | State |
 | --- | --- |
-| [Requirements](features/discovery/DISCOVERY_REQUIREMENTS.md) | Ready for approval. The owner's decisions are in [section 2](features/discovery/DISCOVERY_REQUIREMENTS.md#2-confirmed-decisions). |
-| [User journeys](features/discovery/DISCOVERY_JOURNEYS.md) | Ready for approval |
-| [Design and build order](features/discovery/DISCOVERY_DESIGN.md#7-build-order), steps D1 to D16 | Ready for approval |
+| [Requirements](features/discovery/DISCOVERY_REQUIREMENTS.md) | Approved. The owner's decisions are in [section 2](features/discovery/DISCOVERY_REQUIREMENTS.md#2-confirmed-decisions). |
+| [User journeys](features/discovery/DISCOVERY_JOURNEYS.md) | Approved |
+| [Design and build order](features/discovery/DISCOVERY_DESIGN.md#7-build-order), steps D1 to D16 | Approved |
 
 The work is built in six phases. None of them is a public release on its own.
 

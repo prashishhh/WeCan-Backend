@@ -1,6 +1,6 @@
 # Discovery user journeys
 
-**Ready for approval, 2026-12-24.** These journeys follow the client's guide and the proposed rules in the [requirements](DISCOVERY_REQUIREMENTS.md). Confirmed decisions are named, such as C5. The names are fictional examples, not real users or places.
+**Approved, 2026-12-24.** These journeys follow the client's guide and the rules in the [requirements](DISCOVERY_REQUIREMENTS.md). Confirmed decisions are named, such as C5. The names are fictional examples, not real users or places.
 
 Each journey has a first time, a returning visit, other paths and edge cases. "Setup" means filling in the Discovery profile.
 

@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Ready for approval, updated 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page proposes how to build it. Nothing described here exists yet. No code, migration or API contract change starts before the owner approves these pages.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page proposes how to build it. Nothing described here exists yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -258,5 +258,5 @@ Each operation has a success test and a denial test against real PostgreSQL. The
 
 1. Done: the topics in [section 18 of the requirements](DISCOVERY_REQUIREMENTS.md#18-decisions-to-make) are decided.
 2. Done: these pages hold each confirmed answer.
-3. The owner approves the requirements and this design.
+3. Done: the owner approved the requirements and this design on 2026-12-24.
 4. D1 gets its own short plan before any code.

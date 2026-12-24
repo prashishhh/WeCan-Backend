@@ -1,6 +1,6 @@
 # WeCan Discovery requirements
 
-**Status — Ready for approval, updated 2026-12-24. Nothing here is built.** [Section 2](#2-confirmed-decisions) and [section 19](#19-small-defaults) are confirmed by the owner. The rest is a proposal until the owner approves these pages as a whole.
+**Status — Approved by the owner on 2026-12-24. Nothing here is built yet.** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
 
 Discovery is Module 2. It helps a person find other people and things to do together. Three pages describe it:
 
@@ -12,7 +12,7 @@ Discovery is Module 2. It helps a person find other people and things to do toge
 
 The source is the client's "WE CAN Discovery Build Guide", version 1.0 of 24 December 2026, called "the guide" here. The guide is itself a proposal. Work follows the [coding standard](../../CODING_STANDARD.md) and [feature template](../../FEATURE_TEMPLATE.md).
 
-**How to read the rules.** A value marked *(guide)* comes from the client's guide. A value marked *(suggested)* fills a gap in the guide. C33 confirmed the *(guide)* values and every default listed in section 19. A *(suggested)* rule that is not in that list is still a proposal, approved with these pages as a whole. "T5" points to a topic in section 18.
+**How to read the rules.** A value marked *(guide)* comes from the client's guide. A value marked *(suggested)* fills a gap in the guide. C33 confirmed the *(guide)* values and every default listed in section 19. A *(suggested)* rule that is not in that list was approved with these pages as a whole. "T5" points to a topic in section 18.
 
 ## 1. Scope
 
