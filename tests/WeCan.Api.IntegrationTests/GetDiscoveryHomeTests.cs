@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using WeCan.Domain.Features.Discovery;
 using Xunit;
 using static WeCan.Api.IntegrationTests.ConnectionsApi;
@@ -11,7 +12,9 @@ namespace WeCan.Api.IntegrationTests;
 [Collection(RegistrationDocuments.Name)]
 public sealed class GetDiscoveryHomeTests
 {
-    private const string Area = "np-kathmandu-kathmandu";
+    /// <summary>Two areas that no other test uses, because all tests share one database.</summary>
+    private const string Area = "np-manang-narpa-bhumi";
+    private const string Elsewhere = "np-manang-neshyang";
 
     private static readonly string[] Lists =
         ["people", "activities", "events", "communities", "places", "opportunities"];
@@ -24,10 +27,10 @@ public sealed class GetDiscoveryHomeTests
         people.Switches.On.UnionWith(Enum.GetValues<DiscoveryFeature>());
         await places.RefreshAsync(PlacesApi.Cafe(1));
         using var asha = await PeopleApi.PersonAsync(people, ("areaCode", Area));
-        using var bikash = await PeopleApi.PersonAsync(people, ("areaCode", "np-kaski-pokhara"));
+        using var bikash = await PeopleApi.PersonAsync(people, ("areaCode", Elsewhere));
 
         var walk = await ActivitiesApi.PublishedAsync(people, bikash.Client, ("areaCode", Area));
-        var elsewhere = await ActivitiesApi.PublishedAsync(people, bikash.Client);
+        var elsewhere = await ActivitiesApi.PublishedAsync(people, bikash.Client, ("areaCode", Elsewhere));
         var cleanUp = await EventsApi.PublishedAsync(people, bikash.Client, ("areaCode", Area));
         var local = await CommunitiesApi.OpenedByStaffAsync(people, bikash.Client, ("areaCode", Area));
         people.Api.Registration.Clock.Advance(TimeSpan.FromMinutes(1));
@@ -51,18 +54,41 @@ public sealed class GetDiscoveryHomeTests
         Assert.DoesNotContain(asha.Id, Ids(home, "people", "userId"));
         Assert.Equal([walk], Ids(home, "activities", "activityId"));
         Assert.Equal([cleanUp], Ids(home, "events", "eventId"));
-        Assert.Equal([global, local], Ids(home, "communities", "communityId").Intersect([global, local]));
-        Assert.Equal("Himalayan Java", Assert.Single(home["places"]!.AsArray())!["name"]!.GetValue<string>());
-        Assert.Equal([remote, onSite], Ids(home, "opportunities", "opportunityId").Intersect([remote, onSite]));
+        Assert.Empty(home["places"]!.AsArray());
+        await AssertNewestAsync(home, Area, asha.Id, [local, global], [onSite, remote]);
 
         // Looking at another area changes the lists and not the saved area.
-        var other = await OpenedHomeAsync(asha.Client, "?area=np-kaski-pokhara");
+        var other = await OpenedHomeAsync(asha.Client, $"?area={Elsewhere}");
         Assert.Equal(Area, other["area"]!["code"]!.GetValue<string>());
-        Assert.Contains(elsewhere, Ids(other, "activities", "activityId"));
-        Assert.DoesNotContain(walk, Ids(other, "activities", "activityId"));
-        Assert.DoesNotContain(local, Ids(other, "communities", "communityId"));
-        Assert.Contains(global, Ids(other, "communities", "communityId"));
-        Assert.Empty(other["places"]!.AsArray());
+        Assert.Equal([elsewhere], Ids(other, "activities", "activityId"));
+        Assert.Empty(other["events"]!.AsArray());
+        await AssertNewestAsync(other, Elsewhere, asha.Id, [global], [remote]);
+        var city = await OpenedHomeAsync(asha.Client, "?area=np-kathmandu-kathmandu");
+        Assert.Equal("Himalayan Java", Assert.Single(city["places"]!.AsArray())!["name"]!.GetValue<string>());
+    }
+
+    /// <summary>
+    /// Communities and listings without an area belong to every area, also those of other tests. The home has to show the
+    /// newest six of all that fit, and the given ones have to be among those that fit.
+    /// </summary>
+    private static async Task AssertNewestAsync(JsonObject home, string area, Guid viewer, Guid[] communities,
+        Guid[] opportunities)
+    {
+        var allCommunities = await StaffApi.OwnerScalarAsync<Guid[]>("""
+            SELECT ARRAY(SELECT id FROM wecan.communities
+                         WHERE state = 3 AND visibility < 3 AND coalesce(area_code, $1) = $1
+                         ORDER BY opened_at DESC, id DESC)
+            """, area);
+        var allOpportunities = await StaffApi.OwnerScalarAsync<Guid[]>("""
+            SELECT ARRAY(SELECT id FROM wecan.opportunities
+                         WHERE state = 3 AND closes_at > $3 AND coalesce(area_code, $1) = $1
+                           AND wecan.may_interact($2, publisher_id)
+                         ORDER BY published_at DESC, id DESC)
+            """, area, viewer, new DateTime(2027, 1, 1, 10, 2, 0, DateTimeKind.Utc));
+        Assert.Empty(communities.Except(allCommunities));
+        Assert.Empty(opportunities.Except(allOpportunities));
+        Assert.Equal(allCommunities.Take(6), Ids(home, "communities", "communityId"));
+        Assert.Equal(allOpportunities.Take(6), Ids(home, "opportunities", "opportunityId"));
     }
 
     [Fact]
