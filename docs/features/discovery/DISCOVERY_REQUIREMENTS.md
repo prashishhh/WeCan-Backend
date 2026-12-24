@@ -12,7 +12,7 @@ Discovery is Module 2. It helps a person find other people and things to do toge
 
 The source is the client's "WE CAN Discovery Build Guide", version 1.0 of 24 December 2026, called "the guide" here. The guide is itself a proposal. Work follows the [coding standard](../../CODING_STANDARD.md) and [feature template](../../FEATURE_TEMPLATE.md).
 
-**How to read the rules.** A value marked *(guide)* comes from the client's guide. A value marked *(suggested)* fills a gap in the guide. Neither is confirmed. "T5" points to a topic in section 18.
+**How to read the rules.** A value marked *(guide)* comes from the client's guide. A value marked *(suggested)* fills a gap in the guide. C33 confirmed the *(guide)* values and every default listed in section 19. A *(suggested)* rule that is not in that list is still a proposal, approved with these pages as a whole. "T5" points to a topic in section 18.
 
 ## 1. Scope
 
@@ -68,6 +68,7 @@ Only the owner's own decisions are listed here, with their date.
 | C30 | People shows people from the whole country, with how far away they are (T5). How that is worked out is a suggestion in [section 5](#5-people). | 2026-12-24 |
 | C31 | On launch day only Places is filled in advance. Events, communities, activities and opportunities start empty and grow with the people who join (T15). | 2026-12-24 |
 | C32 | The owner's own team does the daily staff checks after launch (T15). | 2026-12-24 |
+| C33 | The small defaults in [section 19](#19-small-defaults) and the values marked *(guide)* are approved (T16). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -444,6 +445,18 @@ Unblocking restores nothing.
 
 How well each source covers cities in Nepal has not been tested.
 
+### Photo services compared (checked 2026-12-24)
+
+| Service | Price | Note |
+| --- | --- | --- |
+| [Amazon Rekognition](https://aws.amazon.com/rekognition/pricing/) (check) | About $1 per 1,000 photos. 1,000 a month free for the first 12 months. | WeCan already plans to use Amazon for email |
+| [Google Cloud Vision](https://cloud.google.com/vision/pricing) (check) | $1.50 per 1,000 photos. The first 1,000 each month are free. | |
+| [Azure AI Content Safety](https://azure.microsoft.com/en-us/pricing/details/content-safety/) (check) | 5,000 photos a month free. The paid price could not be read. | |
+| [Amazon S3](https://www.vantage.sh/blog/cloudflare-r2-aws-s3-comparison) (storage) | About $0.023 per GB stored a month and $0.09 per GB delivered | United States prices from a 2024 article. To be checked again for the chosen region. |
+| [Cloudflare R2](https://developers.cloudflare.com/r2/pricing) (storage) | $0.0185 per GB stored a month, 10 GB free. Delivery is free. | A second provider to manage |
+
+How well each check judges real profile photos has not been tested.
+
 ### Outside dependencies
 
 | Need | For | Status |
@@ -478,11 +491,11 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Decided: C24 |
 | T14 Data and account endings | Hosted plans of a closed account? Decided: C25. Its communities? Decided: C26. Its messages and posts? Decided: C27. How long chats are kept? Decided: C28. | Decided: C25 to C28 |
 | T15 Launch | Who does the staff checks? Decided: the owner's team, C32. Where first? Decided: all of Nepal, C29. What must be there on day one? Decided: only places, C31. | Done. The names of at least two reviewers are needed before launch. |
-| T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage and photo check services after a price comparison | **Asking now** |
+| T16 Small defaults | The list of small rules? Decided: C33. Which services store and check photos? | **Asking now** |
 
-## 19. Small defaults to approve
+## 19. Small defaults
 
-**Proposed, not confirmed (T16).** These are the smaller rules in one list, so they can be approved together. Each one can be changed on its own. Approving the list also accepts the values marked *(guide)* in the sections above.
+**Confirmed on 2026-12-24 (C33).** These are the smaller rules in one list. Each one can still be changed on its own. Where a section above differs, this list wins.
 
 | Topic | Default |
 | --- | --- |
