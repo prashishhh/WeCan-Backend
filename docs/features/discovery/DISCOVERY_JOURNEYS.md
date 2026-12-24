@@ -244,7 +244,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 *Publisher*
 
 1. Creates a listing with a category, skills, work arrangement and deadline.
-2. Publishes it and gets a notification for each application.
+2. Sends it for a staff check. It appears once approved (decision C20), and each application gives a notification.
 3. Reads the applications and accepts or declines each one.
 4. Closes the listing when the place is filled.
 

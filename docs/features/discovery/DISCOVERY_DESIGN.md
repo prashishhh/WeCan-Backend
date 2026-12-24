@@ -132,7 +132,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Communities | `community_members` | Unique community and user, role, status |
 | Communities | `community_posts`, `community_replies` | Author, text, moderation state |
 | Places | `places`, `place_corrections` | Source, optional outside id (unique per source), last checked time, status. Team corrections are kept apart. |
-| Opportunities | `opportunities`, `opportunity_skills` | Work arrangement, closing time, status |
+| Opportunities | `opportunities`, `opportunity_skills` | Work arrangement, closing time, status, including waiting for review (C20) |
 | Opportunities | `opportunity_applications` | Unique listing and applicant, introduction, status |
 
 The birth date stays in `user_profiles`. Discovery stores no copy and no calculated age. No table holds a person's coordinates.
@@ -149,7 +149,7 @@ Connection          pending → accepted → removed
                             ↘ declined, cancelled, expired
 Community member    pending → accepted → left, removed
                             ↘ declined
-Listing             draft → published → closed or expired
+Listing             draft → waiting for review → published → closed or expired
 Application         pending → accepted, declined, withdrawn
 ```
 

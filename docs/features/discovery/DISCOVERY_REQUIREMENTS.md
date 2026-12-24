@@ -55,6 +55,7 @@ Only the owner's own decisions are listed here, with their date.
 | C17 | Anyone with a finished profile can create events. Staff check a person's first event before it goes public. Later events appear at once (T8). | 2026-12-24 |
 | C18 | Anyone with a finished profile can start a community. Staff approve each one before it opens (T9). | 2026-12-24 |
 | C19 | Places come from OpenStreetMap, and the WeCan team fills gaps and corrects entries (T10). | 2026-12-24 |
+| C20 | Staff check every opportunity before it goes public (T11). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -254,7 +255,7 @@ An event is organized for a wider audience and has registrations instead of host
 | Work arrangement | In person, remote or both. In person needs an area. |
 | Deadline | Optional. Without one, the listing closes after 60 days *(suggested)*. |
 
-**Listing states:** draft, published, closed, expired, removed by staff. **Application states:** pending, accepted, declined, withdrawn.
+**Listing states:** draft, waiting for review, published, closed, expired, removed by staff. Every listing waits for a staff check (C20). If refused, it returns to draft with the reason. Changing the text of a published listing sends it back for a check *(suggested)*. **Application states:** pending, accepted, declined, withdrawn.
 
 - One application per person per listing, even when the app retries.
 - Only the publisher reads applications. Applicants never see each other or their number.
@@ -286,7 +287,7 @@ Text only. No photos, files, voice or calls.
 | Activities | Join request, accepted, declined, changed, cancelled, reminder |
 | Events | Approved or refused by staff, registered, changed, organizer update, cancelled, reminder |
 | Communities | Approved or refused by staff, join request, accepted, reply to own post, role changed |
-| Opportunities | Application received, accepted, declined, listing about to close |
+| Opportunities | Approved or refused by staff, application received, accepted, declined, listing about to close |
 | Chat | New message, grouped per chat |
 | Safety | Result of an own report, action on own content |
 
@@ -371,6 +372,7 @@ Unblocking restores nothing.
 | Places | OpenStreetMap cannot be reached during a refresh | Stored places stay as they were, and nothing is made up |
 | Places | A refresh changes an entry that the team corrected | The correction stays, and staff see the difference |
 | Places | A place is hidden by staff after activities used it | The activities stay, with the place name as text |
+| Opportunities | A new listing waits for its check | Only the publisher and staff see it, and nobody can apply |
 | Opportunities | An application is sent twice | One application |
 | Opportunities | An applicant asks for another person's application | 404 |
 | Opportunities | Someone applies after the deadline | Refused |
@@ -386,7 +388,7 @@ Unblocking restores nothing.
 | # | Conflict | Topic |
 | --- | --- | --- |
 | 1 | The guide recommends launching People, NOW and Activities first. C2 replaces this. Launch now waits for all seven, so it comes later, and more has to be reviewed by staff from day one. | Settled by C2 |
-| 2 | The [roadmap](../../ROADMAP.md) puts the admin dashboard last. Staff review, organizer checks and place entries are needed before launch. | T12 |
+| 2 | The [roadmap](../../ROADMAP.md) puts the admin dashboard last. Staff must review reports, first events (C17), communities (C18), opportunities (C20) and place entries (C19) from the first day. | T12 |
 | 3 | A community owner must hand over before leaving, but Module 1 lets anyone delete their account at any time. | T14 |
 | 4 | Deleting and deactivating an account can both be undone. Cancelling a host's plans cannot. | T14 |
 | 5 | A photo is required (C6), so photo storage and the automatic check must work before anyone can use People, NOW or join anything. No service is chosen. | T2 |
@@ -443,8 +445,8 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T8 Events | Checked before or after publishing? Who can organize? | Decided: C17. Organizer updates moved to T16. |
 | T9 Communities | Who can create one? | Decided: C18. The guide's roles and text posts moved to T16. |
 | T10 Places | Paid provider, open data or a list made by the team? | Decided: C19. Letting people suggest places (proposed: not at launch, only reports of wrong entries) moved to T16. |
-| T11 Opportunities | Checked before publishing? Applying again, closing time | **Asking now** |
-| T12 Safety and staff | Who reviews, how fast, with which tool? How are texts such as bios and posts filtered? What moves forward from the admin dashboard? | Open |
+| T11 Opportunities | Checked before publishing? | Decided: C20. Applying again and the closing time moved to T16. |
+| T12 Safety and staff | Which staff tool, and what moves forward from the admin dashboard? Who reviews, and how fast? How are texts such as bios and posts filtered? | **Asking now** |
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Open |
 | T14 Data and account endings | Keeping times, deleted authors, hosted plans and communities of a closed account | Open |
 | T15 Launch | Which cities first? What must be there on day one so the app does not look empty? | Open |
