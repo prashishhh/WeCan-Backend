@@ -40,6 +40,7 @@ GRANT EXECUTE ON FUNCTION wecan.community_link(uuid, uuid, uuid) TO wecan_events
 GRANT SELECT (id, username) ON wecan.users TO wecan_events;
 GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_events;
 GRANT SELECT ON wecan.shown_photos TO wecan_events;
+GRANT SELECT ON wecan.covers TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_events;
 GRANT SELECT ON wecan.area_choices TO wecan_events;
 GRANT SELECT ON wecan.activity_categories TO wecan_events;

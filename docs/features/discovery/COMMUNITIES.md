@@ -8,8 +8,10 @@ Step D11 lets a person open a group around a topic, with members, roles and a ch
 | --- | --- | --- |
 | BrowseCommunities | `GET /api/v1/communities?category=&area=&scope=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}`, the newest first |
 | CreateCommunity | `POST /api/v1/communities` | 201 `{"communityId"}`, a draft |
-| GetCommunity | `GET /api/v1/communities/{communityId}` | 200 `{"card", "description", "rules", "owner", "refusal", "waitingRequests", "closesAt"}` |
+| GetCommunity | `GET /api/v1/communities/{communityId}` | 200 `{"card", "description", "rules", "owner", "refusal", "waitingRequests", "closesAt", "newCover"}` |
 | UpdateCommunity | `PUT /api/v1/communities/{communityId}` | 204 |
+| SetCommunityCover | `PUT /api/v1/communities/{communityId}/cover`, a form with `file` | 204, the picture [waits for staff](PHOTOS.md#covers) |
+| RemoveCommunityCover | `DELETE /api/v1/communities/{communityId}/cover` | 204 |
 | SubmitCommunity | `POST /api/v1/communities/{communityId}/publish` | 204 |
 | CloseCommunity | `POST /api/v1/communities/{communityId}/close` | 204 |
 | JoinCommunity | `POST /api/v1/communities/{communityId}/join` | 200 `{"status"}`: `accepted` or `pending` |
@@ -29,6 +31,8 @@ Step D11 lets a person open a group around a topic, with members, roles and a ch
 | CreateCommunityReply | `POST /api/v1/communities/posts/{postId}/replies` `{"clientReplyId", "text"}` | 201 `{"replyId"}` |
 | DeleteCommunityReply | `DELETE /api/v1/communities/replies/{replyId}` | 204 |
 | MarkCommunityRead | `PUT /api/v1/communities/{communityId}/read` `{"postId"}` | 204 |
+
+The card holds `cover` with the links to the approved [cover](PHOTOS.md#covers), or null. `newCover` is one that waits or was refused, with `state`, `refusal` and `links`, for the owner and admins only.
 
 All need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. While Communities is [switched off](SHARED_PARTS.md#feature-switches), every route answers 404. Lists have [pages](SAFETY.md#lists-in-pages).
 
@@ -154,6 +158,7 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 | `type` | Told | Taken back when |
 | --- | --- | --- |
 | `community_approved`, `community_refused` | The owner | — |
+| `community_cover_approved`, `community_cover_refused` | The owner or admin who added the cover | — |
 | `community_requested` | The owner and every admin, once while anybody waits | Nobody waits any more, or the person loses the role |
 | `community_accepted` | The person | — |
 | `community_invited` | The invited person | It is answered or taken back |
@@ -164,7 +169,7 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 
 ## Reports and saved items
 
-- The [report](SAFETY.md#reports) target `community` is for everyone but its owner. It copies the owner's public profile with the name, description and rules. "Hide content" by [staff](REPORT_REVIEW.md) closes the community and shows it to nobody, its members included.
+- The [report](SAFETY.md#reports) target `community` is for everyone but its owner. It copies the owner's public profile with the name, description, rules and cover. "Hide content" by [staff](REPORT_REVIEW.md) closes the community and shows it to nobody, its members included.
 - The targets `community_post` and `community_reply` are for everyone who can read the text but its author. The report copies the text, its time and the name of the community. "Hide content" deletes the text.
 - A community can be [saved](SHARED_PARTS.md#saved-items). The list shows its name and area while the person may see it.
 

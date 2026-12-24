@@ -35,6 +35,7 @@ using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Login.StartPasswordReset;
 using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
+using WeCan.Application.Features.Media.Covers;
 using WeCan.Application.Features.Media.Images;
 using WeCan.Application.Features.Media.ProfilePhotos;
 using WeCan.Application.Features.Media.Storage;
@@ -97,6 +98,7 @@ using WeCan.Infrastructure.Features.Login.PasswordReset;
 using WeCan.Infrastructure.Features.Login.Sessions;
 using WeCan.Infrastructure.Features.Login.SignIn;
 using WeCan.Infrastructure.Features.Login.SignInMethods;
+using WeCan.Infrastructure.Features.Media.Covers;
 using WeCan.Infrastructure.Features.Media.Images;
 using WeCan.Infrastructure.Features.Media.ProfilePhotos;
 using WeCan.Infrastructure.Features.Media.Storage;
@@ -688,6 +690,7 @@ public static class DependencyInjection
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(PhotoDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IProfilePhotos, PostgresProfilePhotos>();
+        services.AddScoped<ICovers, PostgresCovers>();
         services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();
         if (R2Options.Create(r2["AccountId"], r2["Bucket"], r2["AccessKeyId"], r2["SecretAccessKey"]) is { } bucket)
         {

@@ -28,6 +28,9 @@ public abstract record DecisionOutcome
     /// <summary>The new photo would replace the only one that shows the person's face.</summary>
     public sealed record MainPhotoNeedsFace : DecisionOutcome;
 
+    /// <summary>A cover cannot be refused because it does not show the person.</summary>
+    public sealed record WrongRefusal : DecisionOutcome;
+
     /// <summary>Only a manager with a recent code takes a ban back.</summary>
     public sealed record BanStays : DecisionOutcome;
 }

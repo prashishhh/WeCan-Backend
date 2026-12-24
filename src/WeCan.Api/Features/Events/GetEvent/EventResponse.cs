@@ -1,3 +1,4 @@
+using WeCan.Api.Features.Media;
 using WeCan.Application.Features.Events.Events;
 
 namespace WeCan.Api.Features.Events.GetEvent;
@@ -8,10 +9,12 @@ namespace WeCan.Api.Features.Events.GetEvent;
 /// <param name="Venue">Where it takes place. Null for one that is only online.</param>
 /// <param name="OnlineLink">The link, for the organizer and registered people, otherwise null.</param>
 /// <param name="Refusal">What staff wrote when they refused it, for its organizer, otherwise null.</param>
+/// <param name="NewCover">A cover that waits for staff or was refused, for the organizer, otherwise null.</param>
 public sealed record EventResponse(EventCardResponse Card, string Description, string? Venue, string? OnlineLink,
-    string? Refusal)
+    string? Refusal, NewCoverResponse? NewCover)
 {
     /// <summary>Maps the application's event to the contract.</summary>
     internal static EventResponse From(EventDetails details) => new(EventCardResponse.From(details.Card),
-        details.Description, details.Venue, details.OnlineLink, details.Refusal);
+        details.Description, details.Venue, details.OnlineLink, details.Refusal,
+        NewCoverResponse.From(details.NewCover));
 }

@@ -30,7 +30,8 @@ public sealed record ReportCaseResponse(Guid CaseId, string TargetType, Guid Tar
             report.ReporterUsername, report.ReasonCode, report.Note,
             report.Copy is { } copy
                 ? new ReportedCopyResponse(copy.DisplayName, copy.Username, copy.Bio, copy.Introduction, copy.Note,
-                    copy.Title, copy.Description, copy.Details, copy.Text, copy.SentAt, copy.Photos ?? [])
+                    copy.Title, copy.Description, copy.Details, copy.Text, copy.SentAt, copy.Photos ?? [],
+                    copy.Cover)
                 : null,
             report.At))],
         [.. photos.Select(ReviewedPhotoResponse.From)]);
@@ -59,5 +60,7 @@ public sealed record ReviewedReportResponse(Guid ReportId, Guid ReporterId, stri
 /// <param name="Text">The text of a message.</param>
 /// <param name="SentAt">When the message was sent, in UTC.</param>
 /// <param name="PhotoIds">The photos that were shown, or the one that was reported.</param>
+/// <param name="CoverId">The cover of an event or community that was shown, also in photos, or null.</param>
 public sealed record ReportedCopyResponse(string? DisplayName, string? Username, string? Bio, string? Introduction,
-    string? Note, string? Title, string? Description, string? Details, string? Text, DateTimeOffset? SentAt, IReadOnlyList<Guid> PhotoIds);
+    string? Note, string? Title, string? Description, string? Details, string? Text, DateTimeOffset? SentAt,
+    IReadOnlyList<Guid> PhotoIds, Guid? CoverId);

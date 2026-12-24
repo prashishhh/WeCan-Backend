@@ -47,6 +47,7 @@ GRANT SELECT (low_id, high_id, status) ON wecan.connections TO wecan_communities
 GRANT SELECT (id, username) ON wecan.users TO wecan_communities;
 GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_communities;
 GRANT SELECT ON wecan.shown_photos TO wecan_communities;
+GRANT SELECT ON wecan.covers TO wecan_communities;
 GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_communities;
 GRANT SELECT ON wecan.area_choices TO wecan_communities;
 GRANT SELECT ON wecan.activity_categories TO wecan_communities;

@@ -46,6 +46,10 @@ public static class NotificationRules
         NotificationKind.EventUpdated => "event_updated",
         NotificationKind.EventCancelled => "event_cancelled",
         NotificationKind.EventReminder => "event_reminder",
+        NotificationKind.EventCoverApproved => "event_cover_approved",
+        NotificationKind.EventCoverRefused => "event_cover_refused",
+        NotificationKind.CommunityCoverApproved => "community_cover_approved",
+        NotificationKind.CommunityCoverRefused => "community_cover_refused",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notification kind.")
     };
 }

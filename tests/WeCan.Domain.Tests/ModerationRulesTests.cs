@@ -39,6 +39,7 @@ public sealed class ModerationRulesTests
         AssertCodes(Enum.GetValues<PhotoState>(), PhotoRules.Code);
         AssertCodes(Enum.GetValues<PhotoRefusal>(), PhotoRules.Code);
         AssertCodes(Enum.GetValues<PhotoSize>(), PhotoRules.Code);
+        AssertCodes(Enum.GetValues<PhotoPurpose>(), PhotoRules.Code);
         Assert.Throws<ArgumentOutOfRangeException>(() => ModerationRules.Code((RestrictionKind)9));
     }
 
@@ -51,6 +52,15 @@ public sealed class ModerationRulesTests
         Assert.Null(PhotoRules.Refusal("Unclear"));
         Assert.Null(PhotoRules.Refusal(null));
         Assert.Null(PhotoRules.Size("../large"));
+    }
+
+    [Fact]
+    public void ACoverDoesNotHaveToShowAPerson()
+    {
+        Assert.All(Enum.GetValues<PhotoRefusal>(), refusal => Assert.True(PhotoRules.Fits(refusal, PhotoPurpose.Profile)));
+        Assert.False(PhotoRules.Fits(PhotoRefusal.NotYourself, PhotoPurpose.EventCover));
+        Assert.False(PhotoRules.Fits(PhotoRefusal.NotYourself, PhotoPurpose.CommunityCover));
+        Assert.True(PhotoRules.Fits(PhotoRefusal.Unclear, PhotoPurpose.EventCover));
     }
 
     [Theory]

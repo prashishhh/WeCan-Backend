@@ -1215,9 +1215,11 @@ BEGIN
     END IF;
     SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'wecan' AND c.relname IN ('media_files', 'media_removals')
+    WHERE n.nspname = 'wecan' AND c.relname IN ('media_files', 'media_removals', 'covers')
       AND r.rolname LIKE 'wecan\_%'
-      AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_photos')
+      AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator')
+      AND NOT (r.rolname = 'wecan_photos' AND c.relname <> 'covers')
+      AND NOT (r.rolname IN ('wecan_events', 'wecan_communities') AND c.relname = 'covers')
       AND NOT (r.rolname IN ('wecan_moderation', 'wecan_account_deletion') AND c.relname = 'media_files')
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
@@ -1227,9 +1229,13 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('main_photo', 'lock_photos', 'remove_photo', 'is_reported_photo',
-                                                'remove_media_files', 'hide_without_photo')
-      AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_photos')
-      AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('main_photo', 'lock_photos', 'remove_photo'))
+                                                'remove_media_files', 'hide_without_photo', 'shown_cover', 'cover_subject',
+                                                'lock_cover_subject', 'end_covers')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
+      AND NOT (r.rolname = 'wecan_photos' AND f.proname IN ('main_photo', 'lock_photos', 'remove_photo',
+                                                            'is_reported_photo', 'lock_cover_subject'))
+      AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('main_photo', 'lock_photos', 'remove_photo',
+                                                                'cover_subject'))
       AND NOT (r.rolname IN ('wecan_discovery_profile', 'wecan_people', 'wecan_connections', 'wecan_chat', 'wecan_now',
                                  'wecan_activities', 'wecan_communities', 'wecan_events')
                AND f.proname = 'main_photo')
@@ -1448,7 +1454,7 @@ BEGIN
             AND (has_table_privilege('wecan_communities', c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')
                  OR has_any_column_privilege('wecan_communities', c.oid, 'INSERT, UPDATE')))
            OR (c.relname NOT IN ('communities', 'community_members', 'community_posts', 'community_replies',
-                                 'connections', 'users', 'user_profiles', 'shown_photos', 'area_choices',
+                                 'connections', 'users', 'user_profiles', 'shown_photos', 'covers', 'area_choices',
                                  'activity_categories')
                AND has_any_column_privilege('wecan_communities', c.oid, 'SELECT')));
     IF other IS NOT NULL THEN
@@ -1519,7 +1525,7 @@ BEGIN
             AND (has_table_privilege('wecan_events', c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')
                  OR has_any_column_privilege('wecan_events', c.oid, 'INSERT, UPDATE')))
            OR (c.relname NOT IN ('events', 'event_registrations', 'event_updates', 'users', 'user_profiles',
-                                 'shown_photos', 'area_choices', 'activity_categories')
+                                 'shown_photos', 'covers', 'area_choices', 'activity_categories')
                AND has_any_column_privilege('wecan_events', c.oid, 'SELECT')));
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'wecan_events can reach %', other;

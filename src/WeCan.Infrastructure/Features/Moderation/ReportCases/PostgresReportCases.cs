@@ -57,7 +57,9 @@ internal sealed class PostgresReportCases(
         }
 
         var reports = await ReportsAsync(connection, caseId, cancellationToken);
-        var photos = reports.SelectMany(report => report.Copy?.Photos ?? []).Distinct().ToArray();
+        var photos = reports.SelectMany(report => report.Copy is { } copy
+            ? copy.Cover is { } cover ? [.. copy.Photos ?? [], cover] : copy.Photos ?? []
+            : []).Distinct().ToArray();
         return found with
         {
             Reports = reports,

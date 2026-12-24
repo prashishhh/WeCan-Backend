@@ -48,6 +48,7 @@ public abstract record DecisionResult
         DecisionOutcome.AlreadyRestricted => new AlreadyRestricted(),
         DecisionOutcome.NotRestricted => new NotRestricted(),
         DecisionOutcome.MainPhotoNeedsFace => new MainPhotoNeedsFace(),
+        DecisionOutcome.WrongRefusal => new Invalid("refusal"),
         _ => throw new InvalidOperationException("Unexpected decision outcome.")
     };
 }

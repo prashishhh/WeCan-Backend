@@ -106,5 +106,17 @@ public enum NotificationKind
     EventCancelled = 33,
 
     /// <summary>An event is about to start.</summary>
-    EventReminder = 34
+    EventReminder = 34,
+
+    /// <summary>Staff approved the cover of an event. The subject is the event.</summary>
+    EventCoverApproved = 35,
+
+    /// <summary>Staff refused the cover of an event. The one who added it reads why in the event.</summary>
+    EventCoverRefused = 36,
+
+    /// <summary>Staff approved the cover of a community. The subject is the community.</summary>
+    CommunityCoverApproved = 37,
+
+    /// <summary>Staff refused the cover of a community. Its owner and admins read why in the community.</summary>
+    CommunityCoverRefused = 38
 }

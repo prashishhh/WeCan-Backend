@@ -110,7 +110,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Profiles | `interests`, `languages`, `skills`, `categories` | Unique code, labels, active flag |
 | Profiles | `discovery_profiles` | One per user, area, bio, show-age flag, `visible_since` (empty means hidden) |
 | Profiles | `user_interests`, `user_intents`, `user_languages` | Unique per user and value |
-| Media | `media_files` | Owner, purpose, random storage key, size, type, check state. A profile photo has a position from 1 to 4, unique per person (C35). |
+| Media | `media_files` | Owner, purpose, random storage key, size, type, check state. A profile photo has a position from 1 to 4, unique per person (C35). A cover names its event or community instead. |
 | Safety | `banned_words` | Unique word and language, active flag. Changed by staff only. |
 | Safety | `blocks` | Unique pair, no blocking oneself |
 | Safety | `reports` | Target type and id, responsible person, reason, note, copied text, state. One open report per person and target. |
@@ -224,13 +224,13 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | D3 | [Connections, notifications and the outbox](CONNECTIONS.md) | F0-04 | D2 | T4, T13 |
 | D4 | [Text chat with live updates](CHAT.md) | F0-04 | D3, decision record for SignalR | T4, T14 |
 | D5 | [Feature switches and saved items](SHARED_PARTS.md) | F0-05 | D2 | — |
-| D6 | [Photos](PHOTOS.md) with the staff photo check (C7). Cover images join with D12. Built early, because setup requires an approved photo (C6). | F0-02 | D1, D10, a storage service | T16 |
+| D6 | [Photos](PHOTOS.md) with the staff photo check (C7). [Cover images](PHOTOS.md#covers) joined with D12. Built early, because setup requires an approved photo (C6). | F0-02 | D1, D10, a storage service | T16 |
 | D7 | [People](PEOPLE.md) | 1A-01 | D3 to D6 | T5 |
 | D8 | [WE CAN NOW](NOW.md) | 1A-02 | D7 | T6 |
 | D9 | [Activities with group chat](ACTIVITIES.md) | 1A-03 | D4 to D6 | T7 |
 | D10 | [Staff accounts and sign-in](STAFF_ACCOUNTS.md) (part 1), then [report review](REPORT_REVIEW.md) (part 2): one waiting list, content and account actions and the banned words, with two roles: staff, and manager for bans (C37) | F0-03 | D2 | T12 |
 | D11 | [Communities](COMMUNITIES.md), with community activities | 1B-01 | D9, D10 | T9 |
-| D12 | [Events](EVENTS.md), with community events | 1B-02 | D10, D11 | T8 |
+| D12 | [Events](EVENTS.md), with community events, and [cover images](PHOTOS.md#covers) | 1B-02 | D10, D11 | T8 |
 | D13 | Places, linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |
 | D14 | Opportunities | 1C-01 | D4, D6, D10 | T11 |
 | D15 | Home, shared search and My Discovery across all seven, and phone notifications with their settings (C24) | 1A-04, 1B-04 | D7 to D14 | T1 |

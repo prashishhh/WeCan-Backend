@@ -8,8 +8,10 @@ Step D12 lets a person organize a free gathering for a wider audience. People re
 | --- | --- | --- |
 | BrowseEvents | `GET /api/v1/events?category=&area=&from=&to=&community=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}`, the soonest first |
 | CreateEvent | `POST /api/v1/events` | 201 `{"eventId"}`, a draft |
-| GetEvent | `GET /api/v1/events/{eventId}` | 200 `{"card", "description", "venue", "onlineLink", "refusal"}` |
+| GetEvent | `GET /api/v1/events/{eventId}` | 200 `{"card", "description", "venue", "onlineLink", "refusal", "newCover"}` |
 | UpdateEvent | `PUT /api/v1/events/{eventId}` | 204 |
+| SetEventCover | `PUT /api/v1/events/{eventId}/cover`, a form with `file` | 204, the picture [waits for staff](PHOTOS.md#covers) |
+| RemoveEventCover | `DELETE /api/v1/events/{eventId}/cover` | 204 |
 | PublishEvent | `POST /api/v1/events/{eventId}/publish` | 200 `{"status"}`: `published` or `waiting_for_check` |
 | CancelEvent | `POST /api/v1/events/{eventId}/cancel` | 204 |
 | RegisterForEvent | `PUT /api/v1/events/{eventId}/registration` | 204 |
@@ -18,6 +20,8 @@ Step D12 lets a person organize a free gathering for a wider audience. People re
 | RemoveEventRegistration | `DELETE /api/v1/events/{eventId}/registrations/{userId}` | 204 |
 | ListEventUpdates | `GET /api/v1/events/{eventId}/updates?cursor=&limit=` | 200 `{"items": [{"updateId", "text", "sentAt"}], "nextCursor"}`, the newest first |
 | SendEventUpdate | `POST /api/v1/events/{eventId}/updates` `{"clientUpdateId", "text"}` | 201 `{"updateId"}` |
+
+The card holds `cover` with the links to the approved [cover](PHOTOS.md#covers), or null. `newCover` is one that waits or was refused, with `state`, `refusal` and `links`, for the organizer only.
 
 All need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. While Events is [switched off](SHARED_PARTS.md#feature-switches), every route answers 404. Lists have [pages](SAFETY.md#lists-in-pages).
 
@@ -122,6 +126,7 @@ registered → removed          by the organizer
 | `type` | Told | Taken back when |
 | --- | --- | --- |
 | `event_approved`, `event_refused` | The organizer | — |
+| `event_cover_approved`, `event_cover_refused` | The organizer | — |
 | `event_check_expired` | The organizer, when the start passed before staff decided | — |
 | `event_registered` | The person, as a confirmation | They give the seat back, or the event is cancelled |
 | `event_registration_removed` | The person, without a reason | — |
@@ -138,12 +143,12 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 
 ## Reports and saved items
 
-- The [report](SAFETY.md#reports) target `event` is for everyone but the organizer. It copies the organizer's public profile with the title, description, venue, link and last 10 updates. "Hide content" by [staff](REPORT_REVIEW.md) cancels the event and shows it to nobody, its organizer included.
+- The [report](SAFETY.md#reports) target `event` is for everyone but the organizer. It copies the organizer's public profile with the title, description, venue, link, last 10 updates and cover. "Hide content" by [staff](REPORT_REVIEW.md) cancels the event and shows it to nobody, its organizer included.
 - An event can be [saved](SHARED_PARTS.md#saved-items). The list shows its title, area and start while the person may see it.
 
 ## Data
 
-Migration `035_events.sql` adds the tables below, functions and a trigger, and widens notifications, reports and the check by staff. It changes no existing data, and an older API version keeps working beside it.
+Migration `035_events.sql` adds the tables below, functions and a trigger, and widens notifications, reports and the check by staff. Migration `036_covers.sql` adds [covers](PHOTOS.md#covers). They change no existing data, and an older API version keeps working beside them.
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
@@ -173,4 +178,4 @@ Step D13 adds a place, and step D15 the notifications on the phone and the list 
 
 ## Local testing
 
-After pulling, run `bash tools/local-db.sh reset`. It applies migration 035, creates the role and adds ConnectionStrings__WeCanEvents to `.env` without changing other values. Switch Events on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). An organizer and a guest, each with an approved [photo](PHOTOS.md#local-testing), and a [staff account](STAFF_ACCOUNTS.md#local-testing) are needed. Then use the Postman folder "23. Events".
+After pulling, run `bash tools/local-db.sh reset`. It applies migrations 035 and 036, creates the role and adds ConnectionStrings__WeCanEvents to `.env` without changing other values. Switch Events on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). An organizer and a guest, each with an approved [photo](PHOTOS.md#local-testing), and a [staff account](STAFF_ACCOUNTS.md#local-testing) are needed. Then use the Postman folder "23. Events".

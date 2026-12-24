@@ -11,6 +11,7 @@ using WeCan.Domain.Features.Events;
 using WeCan.Domain.Features.Notifications;
 using WeCan.Domain.Features.Plans;
 using WeCan.Domain.Features.Safety;
+using WeCan.Infrastructure.Features.Media.Covers;
 using WeCan.Infrastructure.Features.Plans;
 using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Registration;
@@ -235,7 +236,7 @@ internal sealed class PostgresEvents(
         await using var command = dataSource.CreateCommand($"""
             SELECT {EventSql.CardColumns}, e.description, e.venue,
                    CASE WHEN e.organizer_id = @user OR me.state = 1 THEN e.online_link END,
-                   CASE WHEN e.organizer_id = @user THEN e.refusal END
+                   CASE WHEN e.organizer_id = @user THEN e.refusal END, {CoverSql.NewColumns}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
                 SELECT e.id FROM wecan.events e
@@ -243,6 +244,7 @@ internal sealed class PostgresEvents(
                 WHERE e.id = @id AND {EventSql.Visible}) f ON true
             LEFT JOIN wecan.events e ON e.id = f.id
             {EventSql.CardJoins}
+            {CoverSql.NewOf("e.id", "e.organizer_id = @user")}
             """);
         command.Add("user", NpgsqlDbType.Uuid, userId);
         command.Add("id", NpgsqlDbType.Uuid, eventId);
@@ -257,7 +259,8 @@ internal sealed class PostgresEvents(
         return await reader.IsDBNullAsync(0, cancellationToken)
             ? new Outcome<EventDetails>.Refused(new Refusal.NotFound())
             : new Outcome<EventDetails>.Done(new EventDetails(EventSql.ReadCard(reader, storage),
-                reader.GetString(Start), Text(Start + 1), Text(Start + 2), Text(Start + 3)));
+                reader.GetString(Start), Text(Start + 1), Text(Start + 2), Text(Start + 3),
+                CoverSql.ReadNew(reader, Start + 4, storage)));
 
         string? Text(int column) => reader.IsDBNull(column) ? null : reader.GetString(column);
     }

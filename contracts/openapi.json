@@ -8618,7 +8618,7 @@
           "PhotoChecks"
         ],
         "summary": "Staff: open a photo that waits for its check.",
-        "description": "Shows the person\u0027s other photos beside it, to compare the face. Returns 404 not_found for a photo that was refused or taken away, and for one that only somebody else on the team may check.",
+        "description": "Shows the person\u0027s other photos beside it, to compare the face. purpose says whether it is a profile photo or a cover, and cover names the event or community. Returns 404 not_found for a photo that was refused or taken away, and for one that only somebody else on the team may check.",
         "operationId": "GetPhotoCheck",
         "parameters": [
           {
@@ -8724,7 +8724,7 @@
           "PhotoChecks"
         ],
         "summary": "Staff: approve a waiting photo.",
-        "description": "showsFace says whether it shows the person\u0027s own face; the first photo of a profile has to. A photo that it replaces is taken away. The person gets a notification. Returns 409 main_photo_needs_face when it would replace the only photo with a face: refuse it instead. Returns 400 invalid_input without showsFace, and 404 not_found for a photo that does not wait any more.",
+        "description": "showsFace says whether it shows the person\u0027s own face; the first photo of a profile has to, and a cover does not: send false. An earlier cover is taken away. A photo that it replaces is taken away. The person gets a notification. Returns 409 main_photo_needs_face when it would replace the only photo with a face: refuse it instead. Returns 400 invalid_input without showsFace, and 404 not_found for a photo that does not wait any more.",
         "operationId": "ApprovePhoto",
         "parameters": [
           {
@@ -8858,7 +8858,7 @@
           "PhotoChecks"
         ],
         "summary": "Staff: refuse a waiting photo.",
-        "description": "Nobody else ever sees it. The person gets a notification and reads the refusal beside the photo: not_yourself, unclear, objectionable or contact_details. For a picture that is illegal or very serious, open the account afterwards and suspend it. Returns 400 invalid_input for another code, and 404 not_found for a photo that does not wait any more.",
+        "description": "Nobody else ever sees it. The person gets a notification and reads the refusal beside the photo: not_yourself, unclear, objectionable or contact_details. not_yourself is for profile photos only. For a picture that is illegal or very serious, open the account afterwards and suspend it. Returns 400 invalid_input for another code, and 404 not_found for a photo that does not wait any more.",
         "operationId": "RefusePhoto",
         "parameters": [
           {
@@ -8982,7 +8982,7 @@
           "PhotoChecks"
         ],
         "summary": "Staff: take an approved photo away.",
-        "description": "The rest of the profile stays, but it is hidden when no approved photo with a face is left. caseId closes a report about this person with it. The person gets a notification with the broken rule, never who reported it. Returns 400 invalid_input with the field, and 404 not_found for a photo that others do not see.",
+        "description": "The rest of the profile stays, but it is hidden when no approved photo with a face is left. caseId closes a report about this person, or about the event or community of a cover, with it. The person gets a notification with the broken rule, never who reported it. Returns 400 invalid_input with the field, and 404 not_found for a photo that others do not see.",
         "operationId": "RemovePhoto",
         "parameters": [
           {
@@ -17533,6 +17533,488 @@
           }
         }
       }
+    },
+    "/api/v1/events/{eventId}/cover": {
+      "put": {
+        "tags": [
+          "EventCover"
+        ],
+        "summary": "Give an event a cover. Requires discovery:use.",
+        "description": "Only the organizer can. Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side. The picture waits for staff, and the approved cover stays until then. Read the event again for newCover. Returns 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found, 409 event_closed when the event is over, 429 rate_limited after 20 uploads in a day, profile photos included, and 503 photos_unavailable.",
+        "operationId": "SetEventCover",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "File": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "EventCover"
+        ],
+        "summary": "Remove the cover of an event. Requires discovery:use.",
+        "description": "Only the organizer can. Also takes away one that waits for its check. Repeating it changes nothing. Returns 404 not_found, and 409 event_closed when the event is over.",
+        "operationId": "RemoveEventCover",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/communities/{communityId}/cover": {
+      "put": {
+        "tags": [
+          "CommunityCover"
+        ],
+        "summary": "Give a community a cover. Requires discovery:use.",
+        "description": "Its owner and admins can; other members get 403 role_required. Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side. The picture waits for staff, and the approved cover stays until then. Read the community again for newCover. Returns 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found, 409 community_closed when the community is over, 429 rate_limited after 20 uploads in a day, profile photos included, and 503 photos_unavailable.",
+        "operationId": "SetCommunityCover",
+        "parameters": [
+          {
+            "name": "communityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "File": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "CommunityCover"
+        ],
+        "summary": "Remove the cover of a community. Requires discovery:use.",
+        "description": "Its owner and admins can; other members get 403 role_required. Also takes away one that waits for its check. Repeating it changes nothing. Returns 404 not_found, and 409 community_closed when the community is over.",
+        "operationId": "RemoveCommunityCover",
+        "parameters": [
+          {
+            "name": "communityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -19997,7 +20479,8 @@
           "details",
           "text",
           "sentAt",
-          "photoIds"
+          "photoIds",
+          "coverId"
         ],
         "type": "object",
         "properties": {
@@ -20068,6 +20551,13 @@
               "null",
               "string"
             ]
+          },
+          "coverId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -20464,6 +20954,8 @@
           "photo",
           "replaces",
           "uploadedAt",
+          "purpose",
+          "cover",
           "others"
         ],
         "type": "object",
@@ -20490,6 +20982,19 @@
             "items": {
               "$ref": "#/components/schemas/ReviewedPhotoResponse"
             }
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CoveredItemResponse"
+              }
+            ]
           }
         }
       },
@@ -21748,7 +22253,8 @@
           "mine",
           "role",
           "openedAt",
-          "newPosts"
+          "newPosts",
+          "cover"
         ],
         "type": "object",
         "properties": {
@@ -21819,6 +22325,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoLinksResponse"
+              }
+            ]
           }
         }
       },
@@ -21951,7 +22467,8 @@
           "owner",
           "refusal",
           "waitingRequests",
-          "closesAt"
+          "closesAt",
+          "newCover"
         ],
         "type": "object",
         "properties": {
@@ -21995,6 +22512,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "newCover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NewCoverResponse"
+              }
+            ]
           }
         }
       },
@@ -22429,7 +22956,8 @@
           "visibility",
           "status",
           "mine",
-          "community"
+          "community",
+          "cover"
         ],
         "type": "object",
         "properties": {
@@ -22502,6 +23030,16 @@
               },
               {
                 "$ref": "#/components/schemas/PlanCommunityResponse"
+              }
+            ]
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoLinksResponse"
               }
             ]
           }
@@ -22653,7 +23191,8 @@
           "description",
           "venue",
           "onlineLink",
-          "refusal"
+          "refusal",
+          "newCover"
         ],
         "type": "object",
         "properties": {
@@ -22679,6 +23218,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "newCover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NewCoverResponse"
+              }
             ]
           }
         }
@@ -22762,6 +23311,44 @@
           "updateId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CoveredItemResponse": {
+        "required": [
+          "id",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "NewCoverResponse": {
+        "required": [
+          "state",
+          "refusal",
+          "links"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "refusal": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "links": {
+            "$ref": "#/components/schemas/PhotoLinksResponse"
           }
         }
       }
@@ -22902,6 +23489,9 @@
       "name": "SignInMethods"
     },
     {
+      "name": "EventCover"
+    },
+    {
       "name": "EventRegistrations"
     },
     {
@@ -22924,6 +23514,9 @@
     },
     {
       "name": "Communities"
+    },
+    {
+      "name": "CommunityCover"
     },
     {
       "name": "CommunityMembers"

@@ -7,6 +7,7 @@ using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Communities;
 using WeCan.Domain.Features.Safety;
+using WeCan.Infrastructure.Features.Media.Covers;
 using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Registration;
 
@@ -234,7 +235,7 @@ internal sealed class PostgresCommunities(
                    CASE WHEN me.role >= 3
                         THEN (SELECT count(*)::int FROM wecan.community_members w
                               WHERE w.community_id = c.id AND w.state = 1) END,
-                   c.read_only_at, {GroupPersonSql.Columns("h.user_id")}
+                   c.read_only_at, {CoverSql.NewColumns}, {GroupPersonSql.Columns("h.user_id")}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
                 SELECT c.id FROM wecan.communities c
@@ -244,6 +245,7 @@ internal sealed class PostgresCommunities(
             {CommunitySql.CardJoins}
             LEFT JOIN wecan.community_members h ON h.community_id = c.id AND h.role = 4
             {GroupPersonSql.Joins("h.user_id")}
+            {CoverSql.NewOf("c.id", "me.state = 2 AND me.role >= 3")}
             """);
         command.Add("user", NpgsqlDbType.Uuid, userId);
         command.Add("id", NpgsqlDbType.Uuid, communityId);
@@ -256,16 +258,17 @@ internal sealed class PostgresCommunities(
         const int Start = CommunitySql.CardWidth;
         return await reader.IsDBNullAsync(0, cancellationToken)
             ? new Outcome<CommunityDetails>.Refused(new Refusal.NotFound())
-            : new Outcome<CommunityDetails>.Done(new CommunityDetails(CommunitySql.ReadCard(reader),
+            : new Outcome<CommunityDetails>.Done(new CommunityDetails(CommunitySql.ReadCard(reader, storage),
                 reader.GetString(Start), reader.GetString(Start + 1),
-                await reader.IsDBNullAsync(Start + 5, cancellationToken)
-                    ? null : GroupPersonSql.Read(reader, Start + 5, storage),
+                await reader.IsDBNullAsync(Start + 8, cancellationToken)
+                    ? null : GroupPersonSql.Read(reader, Start + 8, storage),
                 await reader.IsDBNullAsync(Start + 2, cancellationToken) ? null : reader.GetString(Start + 2),
                 await reader.IsDBNullAsync(Start + 3, cancellationToken) ? null : reader.GetInt32(Start + 3),
                 await reader.IsDBNullAsync(Start + 4, cancellationToken)
                     ? null
                     : await reader.GetFieldValueAsync<DateTimeOffset>(Start + 4, cancellationToken)
-                        + CommunityRules.ReadOnlyFor));
+                        + CommunityRules.ReadOnlyFor,
+                CoverSql.ReadNew(reader, Start + 5, storage)));
     }
 
     // The page is chosen first, so the details are read only for the communities it shows. The first row says that the
@@ -424,8 +427,7 @@ internal sealed class PostgresCommunities(
             : null;
     }
 
-    private static async Task<List<CommunityCard>?> ReadCardsAsync(NpgsqlCommand command,
-        CancellationToken cancellationToken)
+    private async Task<List<CommunityCard>?> ReadCardsAsync(NpgsqlCommand command, CancellationToken cancellationToken)
     {
         List<CommunityCard>? items = null;
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -434,7 +436,7 @@ internal sealed class PostgresCommunities(
             items ??= [];
             if (!await reader.IsDBNullAsync(0, cancellationToken))
             {
-                items.Add(CommunitySql.ReadCard(reader));
+                items.Add(CommunitySql.ReadCard(reader, storage));
             }
         }
 

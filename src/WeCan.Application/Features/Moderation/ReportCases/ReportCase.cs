@@ -72,5 +72,7 @@ public sealed record ReviewedReport(Guid Id, Guid ReporterId, string? ReporterUs
 /// <param name="Text">The text of a message.</param>
 /// <param name="SentAt">When the message was sent.</param>
 /// <param name="Photos">The photos of a profile that were shown, or the one that was reported.</param>
+/// <param name="Cover">The cover of an event or community that was shown.</param>
 public sealed record ReportedCopy(string? DisplayName, string? Username, string? Bio, string? Introduction,
-    string? Note, string? Title, string? Description, string? Details, string? Text, DateTimeOffset? SentAt, IReadOnlyList<Guid>? Photos);
+    string? Note, string? Title, string? Description, string? Details, string? Text, DateTimeOffset? SentAt,
+    IReadOnlyList<Guid>? Photos, Guid? Cover);

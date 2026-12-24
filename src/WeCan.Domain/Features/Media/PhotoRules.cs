@@ -46,6 +46,21 @@ public static class PhotoRules
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unknown photo state.")
     };
 
+    /// <summary>The stable code of a purpose.</summary>
+    public static string Code(PhotoPurpose purpose) => purpose switch
+    {
+        PhotoPurpose.Profile => "profile",
+        PhotoPurpose.EventCover => "event_cover",
+        PhotoPurpose.CommunityCover => "community_cover",
+        _ => throw new ArgumentOutOfRangeException(nameof(purpose), purpose, "Unknown photo purpose.")
+    };
+
+    /// <summary>
+    /// Whether a picture for this purpose can be refused for this reason. A cover does not have to show a person.
+    /// </summary>
+    public static bool Fits(PhotoRefusal refusal, PhotoPurpose purpose) =>
+        purpose is PhotoPurpose.Profile || refusal is not PhotoRefusal.NotYourself;
+
     /// <summary>The stable code of a refusal.</summary>
     public static string Code(PhotoRefusal refusal) => refusal switch
     {

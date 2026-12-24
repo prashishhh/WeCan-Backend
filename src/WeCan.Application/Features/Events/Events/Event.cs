@@ -1,3 +1,5 @@
+using WeCan.Application.Features.Media.Covers;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Profiles.GroupPeople;
@@ -23,10 +25,11 @@ namespace WeCan.Application.Features.Events.Events;
 /// <param name="IsRegistered">Whether the viewer has a seat.</param>
 /// <param name="IsOrganizer">Whether the viewer organizes it.</param>
 /// <param name="Community">The community it belongs to, when the viewer sees that one, or null.</param>
+/// <param name="Cover">Where to open the approved cover, or null without one.</param>
 public sealed record EventCard(Guid Id, string Title, Choice Category, AreaChoice Area, DateTimeOffset StartsAt,
     DateTimeOffset EndsAt, string TimeZone, GroupPerson Organizer, bool IsOnline, int Capacity, int Registered,
     DateTimeOffset RegistrationEndsAt, EventVisibility Visibility, EventState State, bool IsRegistered,
-    bool IsOrganizer, PlanCommunity? Community)
+    bool IsOrganizer, PlanCommunity? Community, PhotoLinks? Cover)
 {
     /// <summary>The stable code of the visibility.</summary>
     public string VisibilityCode => EventCodes.Code(Visibility);
@@ -44,5 +47,6 @@ public sealed record EventCard(Guid Id, string Title, Choice Category, AreaChoic
 /// <param name="Venue">Where it takes place, or null for one that is only online.</param>
 /// <param name="OnlineLink">The link, for the organizer and registered people only, otherwise null.</param>
 /// <param name="Refusal">What staff wrote when they refused it, for the organizer only, otherwise null.</param>
+/// <param name="NewCover">A cover that waits or was refused, for the organizer only, otherwise null.</param>
 public sealed record EventDetails(EventCard Card, string Description, string? Venue, string? OnlineLink,
-    string? Refusal);
+    string? Refusal, NewCover? NewCover);

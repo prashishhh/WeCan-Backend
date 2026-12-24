@@ -92,19 +92,19 @@ internal static class ModerationSql
     /// <summary>A locked case.</summary>
     /// <param name="SubjectId">The person it is about.</param>
     /// <param name="IsOpen">False when it was decided already.</param>
-    internal sealed record LockedCase(Guid SubjectId, bool IsOpen);
+    internal sealed record LockedCase(Guid SubjectId, Guid TargetId, bool IsOpen);
 
     /// <summary>Locks a case that an action answers, or returns null when there is none.</summary>
     public static async Task<LockedCase?> LockCaseAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
         Guid caseId, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand(
-            "SELECT subject_id, closed_at IS NULL FROM wecan.report_cases WHERE id = @case FOR UPDATE", connection,
-            transaction);
+            "SELECT subject_id, target_id, closed_at IS NULL FROM wecan.report_cases WHERE id = @case FOR UPDATE",
+            connection, transaction);
         command.Add("case", NpgsqlDbType.Uuid, caseId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? new LockedCase(reader.GetGuid(0), reader.GetBoolean(1)) : null;
+            ? new LockedCase(reader.GetGuid(0), reader.GetGuid(1), reader.GetBoolean(2)) : null;
     }
 
     /// <summary>Tells a person that something of theirs was decided. The notification names the record itself.</summary>
