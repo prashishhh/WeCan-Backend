@@ -202,6 +202,21 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 All seven features must be finished before public launch (C2). The order below is only for building. Unfinished features stay switched off. Steps are named D1 to D16, because "1A" already means a registration step here and something else in the guide. Large steps may be split into several pull requests, each with its page, tests, OpenAPI change and Postman folder.
 
+### Phases
+
+The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phases are built in order, and each step is planned briefly, built and reviewed before the next. All six are finished before launch.
+
+| Phase | Delivers | Steps |
+| --- | --- | --- |
+| 1 Foundation | Discovery profile, block and report, feature switches and saved items | D1, D2, D5 |
+| 2 Contact | Connection requests, notifications and chat | D3, D4 |
+| 3 Staff and photos | Staff sign-in and checks, then photos | D10, D6 |
+| 4 Meeting people | People, WE CAN NOW and Activities | D7, D8, D9 |
+| 5 Groups, places and opportunities | Communities, Events, Places and Opportunities | D11, D12, D13, D14 |
+| 6 Finish and launch | Home, search, My Discovery, phone notifications and launch checks | D15, D16 |
+
+### Steps
+
 | Step | Delivers | Guide's ticket | Needs steps | Needs topics |
 | --- | --- | --- | --- | --- |
 | D1 | Discovery profile, onboarding, area and choice lists | F0-02 | — | T1, T2, T3 |
@@ -221,7 +236,7 @@ All seven features must be finished before public launch (C2). The order below i
 | D15 | Home, shared search and My Discovery across all seven, and phone notifications (C24) | 1A-04, 1B-04 | D7 to D14 | T1 |
 | D16 | Launch checks: load, privacy, deletion, security review, all switches on | 1C-02 | D15, the finished admin dashboard | T15 |
 
-**What can run side by side:** D5 and D10 after D2. D6 after D10, next to D3 and D4. D14 after D4 and D10.
+**What could run side by side, if time gets short:** D5 and D10 after D2. D6 after D10, next to D3 and D4. D14 after D4 and D10.
 
 **Critical path:** D1 → D2 → D3 → D4 → D9 → D11 → D12 → D15 → D16.
 

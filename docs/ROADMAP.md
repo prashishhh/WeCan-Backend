@@ -23,6 +23,17 @@ In documentation. No code starts before the owner approves the requirements and 
 | [User journeys](features/discovery/DISCOVERY_JOURNEYS.md) | Ready for approval |
 | [Design and build order](features/discovery/DISCOVERY_DESIGN.md#7-build-order), steps D1 to D16 | Ready for approval |
 
+The work is built in six phases. None of them is a public release on its own.
+
+| Phase | Delivers | Steps |
+| --- | --- | --- |
+| 1 Foundation | Discovery profile, block and report, feature switches and saved items | D1, D2, D5 |
+| 2 Contact | Connection requests, notifications and chat | D3, D4 |
+| 3 Staff and photos | Staff sign-in and checks, then photos | D10, D6 |
+| 4 Meeting people | People, WE CAN NOW and Activities | D7, D8, D9 |
+| 5 Groups, places and opportunities | Communities, Events, Places and Opportunities | D11, D12, D13, D14 |
+| 6 Finish and launch | Home, search, My Discovery, phone notifications and launch checks | D15, D16 |
+
 Public launch waits for all seven. It also needs staff checks and report review, so the admin dashboard below must be ready before launch (owner, 2026-12-24). Its staff checks are built first, in step D10.
 
 ## Admin dashboard and 5E (deferred, built last)
