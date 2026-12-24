@@ -82,7 +82,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 *Suman*
 
-1. Opens NOW and chooses socializing, coffee, 90 minutes and an area.
+1. Opens NOW and chooses socializing, coffee, 90 minutes, an area, and who can see it: people nearby or only connections (decision C14).
 2. Sees a preview of the card and starts the session.
 3. Gets Riya's invitation, looks at their profile and accepts.
 4. They agree on a public café in the chat.

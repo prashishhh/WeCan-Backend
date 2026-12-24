@@ -121,7 +121,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Chat | `conversation_links` | Why a private chat is allowed: connection, NOW invitation or application, with its start and end |
 | Chat | `conversation_members`, `messages` | Unique member. Unique conversation, sender and client message id. |
 | Discovery | `saved_items` | Unique user, type and id. Checked again on every read. |
-| Now | `now_sessions` | A partial unique index allows one open session per user. Length at most 2 hours. |
+| Now | `now_sessions` | Audience is people nearby or connections (C14). A partial unique index allows one open session per user. Length at most 2 hours. |
 | Now | `now_invitations` | Unique session and sender |
 | Activities | `activities` | Capacity, end after start, optional place and community |
 | Activities | `activity_members` | Unique activity and user, role, status |

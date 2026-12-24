@@ -49,6 +49,7 @@ Only the owner's own decisions are listed here, with their date.
 | C11 | A chat opened by WE CAN NOW closes for new messages 24 hours after the session ends, unless the two people connect (T4). Old messages stay readable. | 2026-12-24 |
 | C12 | After a declined connection request, the sender can ask that person once more, after 30 days. A second decline is final for that sender (T4). The person who declined can still send a request. | 2026-12-24 |
 | C13 | A person who finished setup but stays hidden can browse People. They must appear in People before sending a connection request (T5). | 2026-12-24 |
+| C14 | A person chooses who sees each WE CAN NOW session: people nearby, or only their connections (T6). "Nearby" means eligible adults in the same city or municipality who finished setup and share a goal. | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -139,7 +140,7 @@ Setup opens the first time a person taps People or NOW, or tries to join, regist
 | --- | --- |
 | Length | 30, 60, 90 or 120 minutes, starting now *(guide)* |
 | Per person | One session at a time, even from two phones *(guide)* |
-| Contents | Intents, optional category, short note of up to 140 characters *(suggested)*, area, audience |
+| Contents | Intents, optional category, short note of up to 140 characters *(suggested)*, area, and audience: people nearby or connections only (C14) |
 | Pause | Hides the session and stops new invitations. Waiting ones cannot be accepted while paused *(guide)*. The end time does not move *(suggested)*. |
 | Invitation | One per person per session *(guide)*. The visitor invites and the publisher accepts. |
 | Accepting | Opens a private chat for those two. It does not connect them *(guide)*. Several can be accepted *(suggested)*. |
@@ -337,6 +338,7 @@ Unblocking restores nothing.
 | People | A request is declined | No chat, and no notification to the sender |
 | People | Someone declined twice by the same person asks a third time | Refused with the same answer as for a person who cannot be contacted |
 | People | A 14-day-old request is accepted while cleanup is late | Refused as expired |
+| NOW | A stranger opens a connections-only session by identifier | 404 |
 | NOW | Two phones start a session at the same moment | One active session |
 | NOW | A session ended a second ago | Not listed, and inviting or accepting is refused |
 | NOW | Two people write 24 hours after their session ended, without connecting | Refused. Old messages stay readable. |
@@ -411,7 +413,7 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T3 Dating | Does dating launch? | Decided: C9 |
 | T4 Connections and chat | One chat per pair or per context? Decided: C10. When does a NOW chat close? Decided: C11. Asking again after a decline? Decided: C12. | Done. Smaller rules moved to T16. |
 | T5 People | Can hidden people browse? | Decided: C13. Filters and daily limits moved to T16. |
-| T6 WE CAN NOW | Who can see a session? How many invitations can be accepted? | **Asking now** |
+| T6 WE CAN NOW | Who can see a session? Decided: C14. How many invitations can be accepted? | **Asking now** |
 | T7 Activities | Group size, how far ahead, repeating plans, inviting others | Open |
 | T8 Events | Who can organize? Checked before or after publishing? Organizer updates? | Open |
 | T9 Communities | Who can create one? Which roles at launch? Posts only? | Open |
