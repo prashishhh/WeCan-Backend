@@ -5,8 +5,9 @@ using WeCan.Domain.Features.Safety;
 namespace WeCan.Application.Features.Moderation.ContentChecks;
 
 /// <summary>
-/// The check of content before others see it: every community (decision C18) and the first event of an organizer (decision C17), and later listings. The
-/// owning feature sends a copy, and learns the decision through the database in the same transaction.
+/// The check of content before others see it: every community (decision C18), the first event of an organizer (decision
+/// C17) and every listing (decision C20). The owning feature sends a copy, and learns the decision through the database in
+/// the same transaction.
 /// </summary>
 public interface IContentChecks
 {
@@ -58,6 +59,10 @@ public sealed record ContentCheck(Guid Id, ReportTarget Target, Guid TargetId, R
 /// <param name="Venue">Where it takes place.</param>
 /// <param name="OnlineLink">The link that registered people get.</param>
 /// <param name="Capacity">How many people can register.</param>
+/// <param name="WorkArrangement">The code of where the people of a listing work together.</param>
+/// <param name="Skills">The English names of the skills that a listing looks for.</param>
+/// <param name="ClosesAt">When a listing closes, in UTC, or null for the usual time.</param>
 public sealed record CheckedContent(string Title, string Description, string? Rules, string? Category, string? Scope,
     string? Area, string? Visibility, string? Joining, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt,
-    string? TimeZone, string? Venue, string? OnlineLink, int? Capacity);
+    string? TimeZone, string? Venue, string? OnlineLink, int? Capacity, string? WorkArrangement,
+    IReadOnlyList<string>? Skills, DateTimeOffset? ClosesAt);

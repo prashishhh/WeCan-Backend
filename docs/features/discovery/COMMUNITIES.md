@@ -129,7 +129,7 @@ pending, accepted, invited → left     by the person
 
 ## The check by staff
 
-Every new community waits for staff (C18). It is in their [waiting list](REPORT_REVIEW.md#the-waiting-list) as `content_check` with `targetType` `community`. The same operations serve the [first event](EVENTS.md#the-check-of-a-first-event) of an organizer.
+Every new community waits for staff (C18). It is in their [waiting list](REPORT_REVIEW.md#the-waiting-list) as `content_check` with `targetType` `community`. The same operations serve the [first event](EVENTS.md#the-check-of-a-first-event) of an organizer and every [opportunity](OPPORTUNITIES.md#the-check-by-staff).
 
 | Operation | Route | Who | Answer |
 | --- | --- | --- | --- |
@@ -193,7 +193,7 @@ The new role `wecan_communities` in [tools/sql/communities-role.sql](../../../to
 
 | Part | Use |
 | --- | --- |
-| `wecan.content_checks` with `send_check`, `withdraw_check` and `decide_check` | The check of a first [event](EVENTS.md) and of every opportunity (D14). Each adds its target type and what opens it. |
+| `wecan.content_checks` with `send_check`, `withdraw_check` and `decide_check` | The check of a first [event](EVENTS.md) and of every [opportunity](OPPORTUNITIES.md). Each adds its target type and what opens it. |
 | `wecan.may_link_community`, `wecan.community_link` and `PlanCommunity` | Who may make a plan for a community, and which viewer reads its name. [Events](EVENTS.md) use the same. |
 | `GroupPerson` with `GroupPersonSql` | How a person is named in a group, with the photo and username only when the reader may see them |
 

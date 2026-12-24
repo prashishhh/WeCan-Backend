@@ -40,5 +40,8 @@ public enum ReportTarget
     Event = 11,
 
     /// <summary>A listed place, by anyone. It belongs to nobody, so the report is about no person.</summary>
-    Place = 12
+    Place = 12,
+
+    /// <summary>A listing that was published, by anyone but its publisher.</summary>
+    Opportunity = 13
 }

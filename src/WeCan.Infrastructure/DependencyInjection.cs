@@ -53,6 +53,7 @@ using WeCan.Application.Features.Notifications.NotificationList;
 using WeCan.Application.Features.Now.Invitations;
 using WeCan.Application.Features.Now.Sessions;
 using WeCan.Application.Features.People.VisiblePeople;
+using WeCan.Application.Features.Opportunities.Opportunities;
 using WeCan.Application.Features.Places.Places;
 using WeCan.Application.Features.Places.RefreshPlaces;
 using WeCan.Application.Features.Plans.KeepPlanTime;
@@ -119,6 +120,7 @@ using WeCan.Infrastructure.Features.Notifications.NotificationList;
 using WeCan.Infrastructure.Features.Now.Invitations;
 using WeCan.Infrastructure.Features.Now.Sessions;
 using WeCan.Infrastructure.Features.People.VisiblePeople;
+using WeCan.Infrastructure.Features.Opportunities;
 using WeCan.Infrastructure.Features.Places;
 using WeCan.Infrastructure.Features.Places.OpenStreetMap;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
@@ -185,7 +187,12 @@ public static class DependencyInjection
 
     /// <summary>The key of the data source of Events.</summary>
     internal const string EventsDatabase = "events";
+
+    /// <summary>The key of the data source of Places.</summary>
     internal const string PlacesDatabase = "places";
+
+    /// <summary>The key of the data source of Opportunities.</summary>
+    internal const string OpportunitiesDatabase = "opportunities";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -604,6 +611,22 @@ public static class DependencyInjection
         services.AddScoped<IEventRegistrations, PostgresEventRegistrations>();
         services.AddScoped<IEventUpdates, PostgresEventUpdates>();
         return services.AddScoped<IEvents, PostgresEvents>();
+    }
+
+    /// <summary>
+    /// Registers Opportunities with their own database role, which keeps listings and reads no contact, birth date, block
+    /// or message.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the Opportunities database role.</param>
+    public static IServiceCollection AddOpportunities(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(OpportunitiesDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryCleanup, OpportunityCleanup>();
+        services.AddScoped<ISavableItems, SavableOpportunities>();
+        services.AddScoped<IPlanTimes, PostgresOpportunities>();
+        return services.AddScoped<IOpportunities, PostgresOpportunities>();
     }
 
     /// <summary>

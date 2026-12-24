@@ -47,7 +47,7 @@ A person saves an activity, community, event, place or opportunity to find it ag
 
 ### Adding a type
 
-The step that builds a feature implements `ISavableItems` for its own type: it returns the cards of the items the viewer may see now. Nothing else changes. [Activities](ACTIVITIES.md), [communities](COMMUNITIES.md), [events](EVENTS.md) and [places](PLACES.md) do so. Saving a type without its feature answers 404.
+The step that builds a feature implements `ISavableItems` for its own type: it returns the cards of the items the viewer may see now. Nothing else changes. [Activities](ACTIVITIES.md), [communities](COMMUNITIES.md), [events](EVENTS.md), [places](PLACES.md) and [opportunities](OPPORTUNITIES.md) do so.
 
 ## Data
 

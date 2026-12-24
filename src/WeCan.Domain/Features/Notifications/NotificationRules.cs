@@ -52,6 +52,10 @@ public static class NotificationRules
         NotificationKind.CommunityCoverRefused => "community_cover_refused",
         NotificationKind.ActivityPlaceHidden => "activity_place_hidden",
         NotificationKind.EventPlaceHidden => "event_place_hidden",
+        NotificationKind.OpportunityApproved => "opportunity_approved",
+        NotificationKind.OpportunityRefused => "opportunity_refused",
+        NotificationKind.OpportunityCheckExpired => "opportunity_check_expired",
+        NotificationKind.OpportunityClosing => "opportunity_closing",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notification kind.")
     };
 }

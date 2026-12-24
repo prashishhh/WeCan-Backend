@@ -51,6 +51,7 @@ done
 "${sql[@]}" -f tools/sql/communities-role.sql
 "${sql[@]}" -f tools/sql/events-role.sql
 "${sql[@]}" -f tools/sql/places-role.sql
+"${sql[@]}" -f tools/sql/opportunities-role.sql
 "${sql[@]}" -f tests/WeCan.Api.IntegrationTests/registration_checks.sql
 # A copy without any staff account, because the first manager can only be created while there is no other one.
 "${sql[@]}" -c "CREATE DATABASE first_manager TEMPLATE postgres"
@@ -86,6 +87,7 @@ export WECAN_TEST_ACTIVITIES="Host=$cluster;Port=5432;Database=postgres;Username
 export WECAN_TEST_COMMUNITIES="Host=$cluster;Port=5432;Database=postgres;Username=wecan_communities"
 export WECAN_TEST_EVENTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_events"
 export WECAN_TEST_PLACES="Host=$cluster;Port=5432;Database=postgres;Username=wecan_places"
+export WECAN_TEST_OPPORTUNITIES="Host=$cluster;Port=5432;Database=postgres;Username=wecan_opportunities"
 export WECAN_TEST_STAFF="Host=$cluster;Port=5432;Database=postgres;Username=wecan_staff"
 export WECAN_TEST_TOKEN_CLIENTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_token_clients;$idle"
 export WECAN_TEST_ACCOUNTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_accounts"

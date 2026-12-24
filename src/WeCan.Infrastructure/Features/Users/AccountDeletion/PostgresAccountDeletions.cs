@@ -279,6 +279,7 @@ internal sealed class PostgresAccountDeletions(
             DELETE FROM wecan.activities WHERE host_id = @user;
             DELETE FROM wecan.event_registrations WHERE user_id = @user;
             DELETE FROM wecan.events WHERE organizer_id = @user;
+            DELETE FROM wecan.opportunities WHERE publisher_id = @user;
             DELETE FROM wecan.now_sessions WHERE user_id = @user;
             DELETE FROM wecan.content_checks WHERE owner_id = @user;
             DELETE FROM wecan.communities c USING wecan.community_members m

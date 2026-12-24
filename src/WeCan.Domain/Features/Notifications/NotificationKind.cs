@@ -124,5 +124,17 @@ public enum NotificationKind
     ActivityPlaceHidden = 39,
 
     /// <summary>Staff took the place of a coming event off the list. Only its organizer is told, and the plan stays.</summary>
-    EventPlaceHidden = 40
+    EventPlaceHidden = 40,
+
+    /// <summary>Staff approved a listing, and others can find it.</summary>
+    OpportunityApproved = 41,
+
+    /// <summary>Staff refused a listing. Its publisher reads why in the listing.</summary>
+    OpportunityRefused = 42,
+
+    /// <summary>A listing was to close before staff decided about it.</summary>
+    OpportunityCheckExpired = 43,
+
+    /// <summary>A listing is about to close.</summary>
+    OpportunityClosing = 44
 }

@@ -33,7 +33,7 @@ All open reports about one record are one **case**, so a record that ten people 
 - Urgent items come first, then the longest waiting. Harassment and unsafe activity make a case urgent, and one urgent report is enough. The owner may choose other reasons.
 - `dueAt` is 24 hours after the first report (C22). The dashboard marks what is close to it.
 - The list shows 50 items and counts the rest in `waiting`.
-- [Photos and covers](PHOTOS.md#the-check-by-staff) are in the same list as `photo`, new [communities](COMMUNITIES.md#the-check-by-staff) and first [events](EVENTS.md#the-check-of-a-first-event) as `content_check`, and communities that lost their owner as `ownerless_community`. [Places](PLACES.md#the-work-of-the-team) are there as `place`, and are decided on their own page. Listings join it with their step, through the view `wecan.staff_queue`.
+- [Photos and covers](PHOTOS.md#the-check-by-staff) are in the same list as `photo`, new [communities](COMMUNITIES.md#the-check-by-staff), first [events](EVENTS.md#the-check-of-a-first-event) and every [listing](OPPORTUNITIES.md#the-check-by-staff) as `content_check`, and communities that lost their owner as `ownerless_community`. [Places](PLACES.md#the-work-of-the-team) are there as `place`, and are decided on their own page. The view `wecan.staff_queue` puts all of them together.
 
 ## Reviewing a case
 
@@ -45,7 +45,7 @@ A case shows each report with its reason, note and reporter, and a copy of the t
 | Remove the content | The text is gone and the case is closed | `content_removed`, with the rule | `report_reviewed` |
 | Warn, suspend or ban, with `caseId` | The case is closed by the action | Told as described below | `report_reviewed` |
 
-What removing means: a profile loses its bio and is hidden until the person writes a new one and shows it again. A connection request loses its introduction. A message shows as deleted, and open chats learn it at once. A [photo](PHOTOS.md#reports) is taken away. An activity or event is cancelled and a community closed, and nobody sees either any more. A post or reply of a community loses its text.
+What removing means: a profile loses its bio and is hidden until the person writes a new one and shows it again. A connection request loses its introduction. A message shows as deleted, and open chats learn it at once. A [photo](PHOTOS.md#reports) is taken away. An activity or event is cancelled, a community or listing closed, and nobody sees it any more. A post or reply of a community loses its text.
 
 To remove the content and act on the account as well, remove first and then send the action with the same `caseId`.
 
@@ -120,6 +120,5 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 028, cre
 
 ## Later
 
-- Step D14 adds listings to the waiting list and to what can be removed.
 - The dashboard website, statistics, appeals and support recovery follow the [roadmap](../../ROADMAP.md#admin-dashboard-and-5e-deferred-built-last).
 - To be decided by the owner: which reasons are urgent, the longest suspension by staff, and how a banned person is recognized who deletes the account and signs up again.
