@@ -59,6 +59,15 @@ Items the earlier steps named as "before launch" or "later", collected here from
 
 ## Before launch (Phase 6)
 
+Module 1 (registration, login and account lifecycle, Phases 1 to 5D) is complete in code. Phase 6 is mostly setup for going live, done a few weeks before launch, because it depends on the final hosting. These slow items start early, alongside the next module:
+
+- Apple Developer Program enrollment for the company (D-U-N-S number first).
+- Amazon SES production access request (AWS reviews it).
+- Buying the domain for the API, the `auth.` subdomain and email sending.
+- Drafting the terms and privacy documents.
+
+The rest of Phase 6:
+
 - Amazon SES for production email, with spending limits.
 - Hosting, a managed key store for signing keys, and the `auth.` subdomain.
 - Age assurance method, launch countries, published terms and privacy documents.
