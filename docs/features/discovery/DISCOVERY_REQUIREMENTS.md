@@ -1,196 +1,408 @@
 # WeCan Discovery requirements
 
-**Status — Proposed for owner review, 2026-12-24. Nothing here is built. Rules marked "Proposed" are defaults that wait for the owner's answer in [section 13](#13-open-questions).**
+**Status — Draft under review, updated 2026-12-24. Nothing here is built.** Only [section 2](#2-confirmed-decisions) is confirmed by the owner. Everything else is a proposal until its topic in [section 18](#18-decisions-to-make) is answered.
 
-Discovery is Module 2. It helps a person find other people and things to do together. This page says what the backend must do. The [design](DISCOVERY_DESIGN.md) says how, with routes, tables and the build order.
+Discovery is Module 2. It helps a person find other people and things to do together. Three pages describe it:
 
-It is based on the client's "WE CAN Discovery Build Guide", version 1.0 of 24 December 2026, which is itself a proposal. Where that guide names a technology, this repository's stack and [coding standard](../../CODING_STANDARD.md) apply instead. The owner confirmed on 2026-12-24 that the stack and architecture stay the same.
+| Page | Says |
+| --- | --- |
+| This page | What the backend must do, and which decisions are open |
+| [User journeys](DISCOVERY_JOURNEYS.md) | What a person does, step by step, in each feature |
+| [Design](DISCOVERY_DESIGN.md) | Tables, routes, tests and the build order |
+
+The source is the client's "WE CAN Discovery Build Guide", version 1.0 of 24 December 2026, called "the guide" here. The guide is itself a proposal. Work follows the [coding standard](../../CODING_STANDARD.md) and [feature template](../../FEATURE_TEMPLATE.md).
+
+**How to read the rules.** A value marked *(guide)* comes from the client's guide. A value marked *(suggested)* fills a gap in the guide. Neither is confirmed. "T5" points to a topic in section 18.
 
 ## 1. Scope
 
-| Part | Contents | State |
+| Feature | A person's question | Main action |
 | --- | --- | --- |
-| Foundation | Discovery profile, block and report, connection requests, notifications, text chat, search base, photos | This page |
-| First release | People, WE CAN NOW, Activities | This page (Proposed as the whole first release) |
-| Later | Communities, free Events, Places, then Opportunities | Not specified yet. Each gets its own requirements before work starts. |
+| People | Who would I like to meet? | Send a connection request |
+| WE CAN NOW | Who is free right now? | Invite |
+| Activities | What can I do with others? | Join, or ask to join |
+| Events | What organized gatherings can I attend? | Register for free |
+| Communities | Which ongoing groups fit me? | Join, or ask to join |
+| Places | Where can I go? | Save, get directions, see what is on there |
+| Opportunities | Who can I work or learn with? | Express interest |
 
-**Not included:** live maps of people, exact distances, venue check-in, swiping, payments, paid tickets, video calls, fitness or health data, compatibility percentages, and a business portal.
+All seven share one account, profile, area, block list, notification list and chat system.
 
-### Three ideas that stay separate
+**Out of scope:** payments, paid tickets, wearables, Fit 01, medical and fitness data, video calls and machine-learning recommendations. The guide's other exclusions also stay out: subscriptions, public live maps of people, exact distance to a person, required venue check-in, required swiping, compatibility percentages, automated face checks, a business self-service portal, QR check-in, waitlists, a paid job board, lending, fundraising and investment listings, and a reels or social feed.
 
-| Idea | Time | Who | Example |
-| --- | --- | --- | --- |
-| NOW | Short, minutes to 2 hours | One person's availability | "Free for coffee now" |
-| Activity | Planned date and time | A host and a small group | Four people play badminton on Saturday |
-| Event (later) | Planned date and time | An organizer and registrants | A club meetup next month |
+## 2. Confirmed decisions
 
-## 2. What Module 1 already provides
+Only the owner's own decisions are listed here, with their date.
 
-| Need | Already in place |
+| # | Decision | Date |
+| --- | --- | --- |
+| C1 | The current stack and architecture stay: .NET 10, PostgreSQL and Clean Architecture. The guide's technology choices do not apply. | 2026-12-24 |
+| C2 | All seven features launch together in the first public release. The guide's phases 1A, 1B and 1C may order the internal work only. None of the seven is deferred. | 2026-12-24 |
+| C3 | Payments, paid ticketing, wearables, Fit 01, medical data, video calls, machine-learning recommendations and the other features the guide excludes stay out of scope. | 2026-12-24 |
+| C4 | Requirements and design are written and approved before any code, migration or API contract change. | 2026-12-24 |
+
+**Decisions from Module 1 that apply here:**
+
+| Module 1 rule | Effect on Discovery |
 | --- | --- |
-| Account and sign-in | WeCan accounts, access tokens and device sessions, checked on every request |
-| Adults only | Sign-up refuses anyone under 18, and the birth date is private |
-| Public name | Display name and username, with their change rules |
-| Account states | Active, suspended, deactivated, pending deletion, deleted and banned |
-| Abuse limits | Request limits shared by all servers |
-| Consent history | Versioned documents and recorded decisions |
-
-Everything else in this page is new.
+| Accounts are for people aged 18 or over, by the server's UTC date, and the birth date is private | No second age question. Every feature is for adults. |
+| Display name and username with their change rules | Discovery shows these names and has no name fields of its own |
+| The full name is never published automatically | Discovery never shows it |
+| Interests and location preferences wait for onboarding or feature use | They are asked here |
+| Skipping optional onboarding must not block an account | A person without a Discovery profile keeps a working account |
+| Location access is an optional permission, asked when needed | Everything must work without GPS |
+| Consent history is versioned and can be withdrawn | Discovery consents use the same history |
+| Suspended, deactivated, pending-deletion, deleted and banned states | Each hides the person from Discovery at once |
+| Deletion can be cancelled for 30 days. Deactivation removes nothing. | Hosted and owned items need a rule (T14) |
 
 ## 3. Rules for every feature
 
-1. **Eligible person.** Only an active account with a recorded birth date and an age of 18 or over, by the server's UTC date, can use Discovery or appear in it. Accounts from before registration that lack a birth date are refused.
-2. **Hidden first.** Nobody appears to others until they turn their Discovery profile on. They can turn it off at any time, with immediate effect.
-3. **Consent before contact.** Private messages open only after the other person accepts a connection request or a NOW invitation. Sending a request never opens a chat.
-4. **Blocking wins** over every other rule, on every screen and route.
-5. **No precise location.** No GPS is collected. People choose an area from a list. Coordinates, distances and "last seen" are never stored or returned.
-6. **The server decides.** Age, visibility, capacity, expiry and permissions are checked when a list is read and again when an action is taken. Values from the app are never trusted for this.
-7. **No silent disclosure.** A hidden, blocked, suspended or missing person gives the same 404 answer. Nobody is told that they were blocked.
-8. **Account changes apply at once.** A deactivated, suspended, banned or pending-deletion account disappears from Discovery immediately. When a deletion completes, the person's Discovery data is removed too.
+1. **Eligible person.** Only an active account with a recorded birth date and an age of 18 or over can use Discovery or appear in it. Old accounts without a birth date are refused.
+2. **Hidden first.** Nobody appears in People or NOW until they turn that on. Turning it off works immediately.
+3. **Consent before contact.** A request, invitation or application never opens a private chat. Only the other person's acceptance does.
+4. **Blocking wins** over every other rule, in every list, detail, link, invitation and message.
+5. **No precise personal location.** For People and NOW, the backend stores and shows only an area name. No coordinates, distance, movement or last-seen place.
+6. **The server decides.** Age, visibility, membership, capacity and expiry are checked when a list is read and again when an action is taken.
+7. **Same answer for hidden and missing.** A hidden, blocked, suspended or missing record gives the same 404. Nobody is told that they were blocked.
+8. **Every record has one owner, a visibility and a lifecycle.** The app never sets a status directly.
+9. **Real content only.** No invented people, places, ratings or listings in production.
+10. **Times** are stored in UTC and shown in local time. Nepal is UTC+05:45. Activities and events also store their time zone.
 
-## 4. Discovery profile
+### Permissions at a glance
+
+| Action | Visitor without a profile | Discovery profile | Member or participant | Host, organizer or owner | Staff |
+| --- | --- | --- | --- | --- | --- |
+| Browse Places, Events, Communities, Opportunities and public Activities | Depends on T1 | Yes | Yes | Yes | Yes |
+| Browse People and NOW | No | Yes | — | — | For review only |
+| Send requests, join, register, apply | No | Yes | — | — | No |
+| Create an activity, event, community or opportunity | No | Yes | — | — | No |
+| Read a group's private content | No | No | Yes | Yes | Only for a report |
+| Accept, decline or remove others | No | No | No | Own records only | No |
+| Hide content or suspend an account | No | No | No | No | Yes, with a recorded reason |
+
+Nobody signs up as staff through the app. Someone without a WeCan account sees nothing.
+
+## 4. Discovery profile and onboarding
 
 | Field | Rule | Shown to others |
 | --- | --- | --- |
-| Display name and username | From the account, changed under the existing rules | Yes |
-| Bio | Optional, up to 300 characters, any script. Proposed: links, email addresses and phone numbers are refused. | Yes |
-| Interests | Proposed: 1 to 10 from a fixed list | Yes |
-| Looking for | At least one intent from the list below | Yes |
-| Area | Required. One city or municipality from a list, Nepal first (Proposed) | Yes, as a name only |
-| Languages | Optional, up to 5 from a fixed list | Yes |
-| Age | Off until the person allows it | Only when allowed, as a number of years |
-| Photo | Optional (Proposed) | Yes, after screening |
-| Birth date, full name, email, phone | Never editable here | Never |
+| Display name, username | From the account | Yes |
+| Looking for | At least one intent *(suggested)* | Yes |
+| Interests | 1 to 10 from a fixed list *(suggested)* | Yes |
+| Area | One area from a list. City or municipality *(suggested)*. No GPS needed *(guide)*. | Name only |
+| Bio | Optional, up to 300 characters *(suggested)* | Yes |
+| Languages | Optional *(guide)*, up to 5 *(suggested)* | Yes |
+| Age | Shown only if the person allows it *(guide)* | A number of years |
+| Photo | Optional *(suggested)* | After screening |
+| Birth date, full name, email, phone | Never shown | Never |
 
-**Intents:** friendship, socializing, activities, study, fitness, exploration and professional networking. Dating is not offered (Proposed). Choosing friendship never means that a person agreed to dating.
+**Intents (guide):** friendship, dating, socializing, activities, study, fitness, exploration and professional networking. Dating needs a separate, mutual opt-in, and choosing friendship never means agreeing to dating. Whether dating launches at all is open (T3).
 
-A profile can be turned on only when its required fields are filled. Removing a required field from a visible profile is refused, so the person turns the profile off first.
+"Fitness" is only an interest in exercising with others. No fitness or health data is collected.
 
-## 5. Block and report
+When onboarding happens and what it requires is the first open decision (T1). A person cannot become visible until the required fields are filled.
 
-**Block.** One tap, no reason asked. From that moment, in both directions:
+## 5. People
 
-- neither person finds or opens the other's profile, NOW session or activities;
-- a pending request or invitation between them is cancelled, and an existing connection ends;
-- their private chat closes for new messages;
-- in a group chat both belong to, each stops seeing the other's new messages. Neither is removed from the activity, but a host can remove a member.
+- The list shows eligible, visible people with at least one compatible intent. Filters: intent, interests, area, age range and language.
+- An age filter returns only people who show their age, so a filter can never reveal a hidden age.
+- Order: shared interests 35%, compatible intent 30%, area 20%, freshness 15% *(guide)*. The score is never shown.
+- An empty result offers a wider area. It never says how many people live there.
+- Opening a profile checks everything again, so an old card cannot open a hidden profile.
 
-Unblocking restores nothing. The two people start again with a new request.
-
-**Report.** A person can report a profile, a message, a NOW session or an activity, with a reason: harassment, impersonation, scam, unsafe activity, objectionable content or other, and an optional note of up to 1,000 characters. The reported person is not told. Reporting does not block automatically, but the answer lets the app offer it.
-
-A report keeps a copy of the reported text, so evidence survives an edit or removal. Only authorized staff can read reports. **Staff review must exist before public launch**, although the full admin dashboard comes last (see step D10 in the design).
-
-## 6. Connection requests
+### Connection requests
 
 | Rule | Value |
 | --- | --- |
-| Intro message | Optional, up to 200 characters |
-| Pending time | 14 days, then expired |
-| Per pair | One pending request or one connection between two people, whoever sent it |
-| Both ask each other | The second person is shown the request already waiting. It is never accepted silently. |
-| Answers | The receiver accepts or declines. The sender can cancel. |
-| After a decline | The sender gets no notification and can ask again after 30 days (Proposed) |
-| Daily limit | 20 new requests per person per day (Proposed) |
-| Remove a connection | Either person can, at any time. The chat becomes read-only (Proposed). |
+| Introduction | Optional, up to 200 characters *(suggested)* |
+| Expiry | 14 days *(guide)* |
+| Per pair | One pending request or one connection *(guide)* |
+| Both ask each other | The second person sees the waiting request. It is never accepted silently *(guide)*. |
+| After a decline | No notification to the sender. They can ask again after 30 days *(suggested)*. |
+| Removing a connection | Either person, at any time. The chat becomes read-only *(suggested)*. |
 
-## 7. Notifications
+**States:** pending, accepted, declined, cancelled, expired, removed.
 
-- Each person has a list of notifications in the app, with an unread count, for: request received, request accepted, NOW invitation received and accepted, activity join requested, accepted, declined, changed and cancelled, and new message.
-- A notification refers to a record and never copies a message's text.
-- A person's own actions, and anything from someone they blocked, create no notification.
-- Read notifications are removed after 90 days (Proposed).
-- Phone push notifications wait for the Flutter app. They will be opt-in and will show no private text on the lock screen.
-
-## 8. Text chat
-
-- Text only, up to 2,000 characters per message. No photos, voice, files or calls.
-- A private chat has exactly two people. It opens from an accepted connection or an accepted NOW invitation, and a pair has only one private chat.
-- A group chat belongs to one activity. Only accepted members can read or write.
-- A message sent twice because of a weak network is stored once.
-- A chat from a NOW invitation stays open after the session ends, until one person leaves or blocks the other (Proposed). It does not make the two people connected.
-- A member who leaves or is removed cannot read new messages. The chat closes for new messages 7 days after the activity ends (Proposed).
-- Messages arrive live while the app is open. After a lost connection, the app reads what it missed from the API.
-
-## 9. People
-
-- The list shows eligible, visible people who share at least one chosen intent. It can be filtered by intent, interests, area, age range and language.
-- An age filter returns only people who show their age, so that a filter can never reveal a hidden age.
-- The order is simple and explainable: shared interests 35%, shared intents 30%, area 20%, recently active 15%. The score is never shown.
-- An empty result says so and offers a wider area. It never says how many people live in an area.
-- Opening a profile checks everything again, so an old card in the app cannot open a hidden or blocked profile.
-
-## 10. WE CAN NOW
+## 6. WE CAN NOW
 
 | Rule | Value |
 | --- | --- |
-| Length | 30, 60, 90 or 120 minutes, starting now |
-| Per person | One session at a time, even when two phones start one together |
-| Contents | One to three intents, an optional category, an optional note of up to 140 characters, an area |
-| Pause | Hides the session and stops new invitations. The end time does not move. Waiting invitations cannot be accepted until it resumes. |
-| End | At any time, or by itself at the end time |
-| Invitation | One per person per session, with an optional note of up to 200 characters |
-| Accepting | Opens a private chat. Several invitations can be accepted. |
+| Length | 30, 60, 90 or 120 minutes, starting now *(guide)* |
+| Per person | One session at a time, even from two phones *(guide)* |
+| Contents | Intents, optional category, short note of up to 140 characters *(suggested)*, area, audience |
+| Pause | Hides the session and stops new invitations. Waiting ones cannot be accepted while paused *(guide)*. The end time does not move *(suggested)*. |
+| Invitation | One per person per session *(guide)*. The visitor invites and the publisher accepts. |
+| Accepting | Opens a private chat for those two. It does not connect them *(guide)*. Several can be accepted *(suggested)*. |
 
-Nothing can be invited or accepted after the end time, even when the background cleanup is late. The app can offer "make this an activity", which fills in a form and creates nothing until the person confirms.
+**Session states:** active, paused, ended, expired. **Invitation states:** pending, accepted, declined, cancelled, expired.
 
-## 11. Activities
+Nothing can be invited or accepted after the end time, even when cleanup is late. The app can offer "make this an activity", which fills in a form and shares nothing until the person confirms.
+
+## 7. Activities
 
 | Field | Rule |
 | --- | --- |
-| Title | Required, 3 to 80 characters |
-| Description | Required, up to 1,000 characters |
-| Category and area | Required, from lists |
-| Meeting place | Optional public place as text. The app warns against private home addresses. |
-| Start and end | Required, with a time zone. Starts in the future, within 90 days, and lasts up to 24 hours (Proposed). |
-| Capacity | 2 to 50 people, the host included (Proposed) |
-| Joining | Open, or the host approves |
-| Visibility | Public, or invite-only and never listed |
-| Cost | Optional text for information. The app takes no money. |
+| Title, description, category, area | Required |
+| Start, end, time zone | Required. The end is after the start and the start is in the future. |
+| Meeting place | Optional public place, chosen from Places or typed *(suggested)*. Never a private home. |
+| Capacity | Host included *(guide)*, 2 to 50 *(suggested)* |
+| Joining | Open, or the host approves *(guide)* |
+| Visibility | Public, invite-only *(guide)*, or members of one community |
+| Cost note | Information only. The app takes no money. |
 
-- **Activity states:** draft, published, completed, cancelled. A draft is visible only to its host.
-- **Member states:** pending, accepted, declined, withdrawn, removed. The host counts as an accepted member.
-- A pending request holds no seat. When two people are accepted for the last seat at once, exactly one gets it.
-- Nobody can join after the start.
-- A change of time, area or place notifies every member, who can leave without a reason.
+**Activity states:** draft, published, completed, cancelled. "Full" and "in progress" are worked out from the numbers and the time. **Member states:** pending, accepted, declined, withdrawn, removed.
+
+- A pending request holds no seat. Two approvals for the last seat give exactly one member.
+- Nobody joins after the start.
+- A change of time or place notifies every member, who can leave without a reason.
 - Capacity cannot go below the number of accepted members.
-- A cancelled activity notifies its members, accepts no changes and leaves every list.
-- When a host's account is suspended or deletion is requested, their future activities are cancelled. A deactivated host's future activities are cancelled too (Proposed).
+- A cancelled activity is read-only and leaves every list.
+- Accepted members share a group chat.
 
-## 12. Acceptance scenarios
+## 8. Events
 
-| Scenario | Expected result |
+An event is organized for a wider audience and has registrations instead of host-approved members.
+
+| Field | Rule |
 | --- | --- |
-| A suspended account, or one without a birth date, opens Discovery | 403, no data |
-| A person never turned their profile on | They appear nowhere, and their profile link gives 404 |
-| A person hides their profile while someone has their card open | The next open or request gives 404 |
-| A blocks B, and B opens A's profile, sends a request or sends a message | Same answer as a person who does not exist. No hint of a block. |
-| A and B send each other a request at the same moment | One pending request, accepted only by an explicit answer |
-| A request is declined | No chat exists. No notification to the sender. |
-| A request is 14 days old and the cleanup job is late | It can no longer be accepted |
-| The same message is sent three times with one client id | One message |
-| Someone asks for the live messages of a chat they are not in | Refused, and nothing is delivered |
-| A chat member is blocked while both are online | New messages stop at once in both directions |
-| Two phones start a NOW session at the same moment | One active session |
-| A NOW session ended a second ago | It is not listed, and inviting or accepting is refused |
-| Two people are approved for the last seat at once | One accepted, one told that the activity is full |
-| An activity member is removed | They can no longer read or write in its chat |
-| An account's deletion completes | Profile, connections, requests, NOW sessions and notifications are gone, and its messages show no author |
-| A feature is switched off | Its routes give 404, and nothing from it appears elsewhere |
+| Title, category, description, organizer | Required |
+| Start, end, time zone, area | Required |
+| Venue | A place, or an online link shown only to registered people *(guide)* |
+| Capacity and registration deadline | Capacity required. The deadline is optional and not after the start *(suggested)*. |
+| Cover image | Optional, screened first |
+| Price | Always free |
 
-## 13. Open questions
+**Event states:** draft, published, completed, cancelled. **Registration states:** confirmed, cancelled. A review step before publishing is open (T8).
 
-Work on a step can start once the questions it depends on are answered. The proposed answer is used until then only for planning.
+- One registration per person. Repeating it uses no second seat, and capacity is never exceeded.
+- The organizer sees registered people's display names only, never contact details.
+- A cancelled event notifies everyone registered and stops registration.
+- A "verified" badge appears only after staff verified the organizer.
+- The guide gives events no group chat. The organizer can send an update to everyone registered *(suggested)*.
 
-| # | Question | Proposed answer | Needed for | Who decides |
-| --- | --- | --- | --- | --- |
-| 1 | Is the area a city or municipality, or a district? | City or municipality, as in the guide's examples. Search can widen to the district. | D1 | Owner |
-| 2 | Is dating included? | Not in the first release. It would also need gender and "who I want to meet", which the guide does not cover. | D1 | Client |
-| 3 | Can a person ask again after a decline? | Yes, after 30 days | D3 | Owner |
-| 4 | What happens to the chat when a connection is removed? | It becomes read-only | D4 | Owner |
-| 5 | Can two people keep chatting after a NOW session ends? | Yes, until one leaves or blocks | D4 | Owner |
-| 6 | Is a photo required to appear in People? | No | D6, D7 | Owner |
-| 7 | Is the first release only People, NOW and Activities? | Yes | After D9 | Client |
-| 8 | Who reviews reports, and how fast? | No proposal. A named person is needed. | Before launch | Client |
-| 9 | How long are chats and reports kept? | Chats until both people have deleted their accounts. Reports for 12 months after they are closed. Needs a legal check. | D2, D4 | Owner, with legal advice |
-| 10 | Which storage service holds photos? | Compare prices when D6 is planned | D6 | Owner |
+## 9. Communities
+
+| Field | Rule |
+| --- | --- |
+| Name, description, category, rules | Required |
+| Scope | Local, regional or global *(guide)*. A local one needs an area. |
+| Visibility | Public, private (listed, content for members only) or invite-only (never listed) |
+| Joining | Open, or by approval |
+| Cover image | Optional, screened first |
+
+| Role | Can do |
+| --- | --- |
+| Owner | Everything, including roles, transfer and closing the community |
+| Admin | Edit details, answer requests, remove members, moderate posts |
+| Moderator | Moderate posts |
+| Member | Read, post, reply, leave, report |
+
+**Membership states:** pending, accepted, declined, left, removed, banned *(suggested)*. **Community states:** active, closed, removed by staff.
+
+- Members can write text posts and replies. There are no reels, likes or public feed.
+- Someone who is not a member never sees private posts or the member list, by search, link or identifier.
+- Removed members lose access at once.
+- The owner must hand over before leaving a community that has other members *(guide)*. Account deletion conflicts with this rule (T14).
+- Members can link activities and events. A link never makes a private community visible.
+
+## 10. Places
+
+| Field | Rule |
+| --- | --- |
+| Name, category, address, area | Required |
+| Position | Public venues only, when the source allows it |
+| Source and last checked date | Required and shown |
+| Opening hours, facilities, photos | Only when the source provides them legally |
+| Ratings and prices | Only if licensed and labelled |
+
+- Entries come from a licensed provider or are checked by staff. Nothing is scraped or invented.
+- A place page shows its public activities and events. It never shows who is there or claims free seats.
+- Directions open the phone's own map app.
+- People can save a place and report a wrong entry. Suggesting a new place is open (T10).
+- When a provider is down, saved and stored places still work and the app says that the rest is unavailable.
+
+**States:** draft, listed, needs checking, hidden.
+
+## 11. Opportunities
+
+**Categories (guide):** project collaboration, creative partnership, study, skill exchange, volunteering and networking.
+
+| Field | Rule |
+| --- | --- |
+| Title, category, description | Required |
+| Skills | From a list, up to 10 *(suggested)* |
+| Work arrangement | In person, remote or both. In person needs an area. |
+| Deadline | Optional. Without one, the listing closes after 60 days *(suggested)*. |
+
+**Listing states:** draft, published, closed, expired, removed by staff. **Application states:** pending, accepted, declined, withdrawn.
+
+- One application per person per listing, even when the app retries.
+- Only the publisher reads applications. Applicants never see each other or their number.
+- Accepting opens a private chat for those two. Declining opens nothing.
+- A closed or expired listing takes no applications. Existing chats stay open.
+- Requests for money, promises of income, loans and investments are refused by rule and can be reported.
+- Applying again after withdrawing or being declined is open (T11).
+
+## 12. Chat
+
+Text only. No photos, files, voice or calls.
+
+| Chat | Opens when | Members | New messages stop when |
+| --- | --- | --- | --- |
+| Private | A connection request, NOW invitation or application is accepted | Exactly two | One blocks or leaves. Other endings are open (T4). |
+| Activity group | An activity is published | Accepted members | A member leaves or is removed, or 7 days after the end *(suggested)* |
+
+- The guide ties a chat to its context, such as one NOW invitation. Whether two people get one chat overall or one per context is open (T4).
+- A message has up to 2,000 characters *(suggested)*. The same message sent twice because of a weak network is stored once.
+- Communities have posts, not chat. Events have organizer updates, not chat.
+- Messages arrive live while the app is open. After a lost connection the app reads what it missed.
+
+## 13. Notifications
+
+| Feature | Notifies about |
+| --- | --- |
+| People | Request received, request accepted |
+| NOW | Invitation received, invitation accepted, session about to end |
+| Activities | Join request, accepted, declined, changed, cancelled, reminder |
+| Events | Registered, changed, organizer update, cancelled, reminder |
+| Communities | Join request, accepted, reply to own post, role changed |
+| Opportunities | Application received, accepted, declined, listing about to close |
+| Chat | New message, grouped per chat |
+| Safety | Result of an own report, action on own content |
+
+A notification refers to a record and never copies message text. Nothing arrives from a blocked person. Push notifications are opt-in and need the Flutter app (T13).
+
+## 14. Safety
+
+**Block.** No reason asked, and the other person is not told. In both directions, at once:
+
+- neither finds or opens the other's profile, sessions, activities, events or listings;
+- pending requests, invitations and applications between them are cancelled, and a connection ends;
+- their private chat closes for new messages;
+- in a shared group or community, each stops seeing the other's messages and posts. Neither is removed, but the host or admin can remove a member.
+
+Unblocking restores nothing.
+
+**Report.** Any profile, message, session, activity, event, community, post, place or listing can be reported. Reasons *(guide)*: harassment, impersonation, scam, unsafe activity, objectionable content and incorrect place data. A report keeps a copy of the reported text. Only authorized staff can read it. The reported person never learns who reported them.
+
+**Staff** can hide content, warn, suspend and lift a suspension. Every action records who, when and why. The guide requires a staffed review before launch (T12).
+
+## 15. How the seven features work together
+
+| From | To | What happens | Privacy rule |
+| --- | --- | --- | --- |
+| People | Chat | An accepted request opens a chat | Both people agreed |
+| People | Activities | A host can invite connections to an invite-only activity | Only existing connections |
+| NOW | Activities | "Make this an activity" fills in the form | Nobody is added or named automatically |
+| NOW | People | After meeting, either can send a normal connection request | A NOW chat never connects them |
+| NOW | Places | The app suggests public places in the area | Never shows that a person is at a place |
+| Activities, Events | Places | A plan can use a place, and the place lists its public plans | Private plans never appear |
+| Communities | Activities, Events | Members can create plans for everyone or for members only | Member-only plans never appear outside |
+| Activities | People | Co-members can open each other's profile and send a request | A hidden profile shows only the display name |
+| Events | People | Registering never adds a person to People | Other registered people are not listed |
+| Opportunities | Communities | A community can share a listing with members *(suggested)* | Applicants stay private |
+| Any | Saved, My Discovery | One list of saved items, and one of a person's own requests, plans, groups and applications | Checked again on each read |
+
+**Keeping similar things apart:**
+
+| | NOW | Activity | Event | Community | Opportunity |
+| --- | --- | --- | --- | --- | --- |
+| Time | Minutes, up to 2 hours | One date | One date | Ongoing | Until closed |
+| Who | One person | Host and small group | Organizer and registrants | Members | Publisher and applicants |
+| Example | Coffee now | Badminton on Saturday | A meetup for 30 people | Photography club | Photographer wanted |
+
+## 16. Acceptance scenarios
+
+| Feature | Scenario | Expected result |
+| --- | --- | --- |
+| All | A suspended account, or one without a birth date, opens Discovery | 403, no data |
+| All | GPS permission is refused | Everything works with a chosen area |
+| All | A blocks B, and B uses an old card, link or identifier | Same 404 as a missing record |
+| All | A feature is switched off before launch | Its routes give 404, and no other feature shows its content |
+| Onboarding | A person closes the app half-way | Saved answers are kept and they stay hidden |
+| Onboarding | A person turns visibility on with a required field missing | Refused, with the missing fields named |
+| People | A friendship-only person browses | People who chose only dating never appear, if dating launches |
+| People | Two people send each other a request at the same moment | One pending request, accepted only by an explicit answer |
+| People | A request is declined | No chat, and no notification to the sender |
+| People | A 14-day-old request is accepted while cleanup is late | Refused as expired |
+| NOW | Two phones start a session at the same moment | One active session |
+| NOW | A session ended a second ago | Not listed, and inviting or accepting is refused |
+| NOW | The publisher pauses while an invitation is being accepted | Either accepted before the pause, or refused. Never both. |
+| Activities | Two people are approved for the last seat | One accepted, one told it is full |
+| Activities | A member is removed | No access to new messages |
+| Activities | The host cancels | Every member is told, and it leaves every list |
+| Events | The same registration is sent three times | One registration, one seat |
+| Events | Two people take the last seat at once | One confirmed, one told it is full |
+| Events | Someone who is not registered asks for the online link | Not returned |
+| Communities | A non-member opens a private post by identifier | 404 |
+| Communities | A person with a pending request posts | Refused |
+| Communities | The only owner leaves while members remain | Refused until ownership moves |
+| Communities | A member-only event is at a public place | It does not appear on the place page or in search |
+| Places | The provider times out | Stored places work, and nothing is made up |
+| Places | A place is hidden by staff after activities used it | The activities stay, with the place name as text |
+| Opportunities | An application is sent twice | One application |
+| Opportunities | An applicant asks for another person's application | 404 |
+| Opportunities | Someone applies after the deadline | Refused |
+| Chat | Someone subscribes to a chat they are not in | Refused, nothing delivered |
+| Chat | A member is blocked while both are online | New messages stop at once in both directions |
+| Safety | Staff act on a report | The action and its reason are recorded, and only staff can read them |
+| Account | A deletion completes | Discovery data is removed under the T14 rules |
+
+## 17. Gaps, conflicts and outside dependencies
+
+### Conflicts
+
+| # | Conflict | Topic |
+| --- | --- | --- |
+| 1 | The guide recommends launching People, NOW and Activities first. C2 replaces this. Launch now waits for all seven, so it comes later, and more has to be reviewed by staff from day one. | Settled by C2 |
+| 2 | The [roadmap](../../ROADMAP.md) puts the admin dashboard last. Staff review, organizer checks and place entries are needed before launch. | T12 |
+| 3 | A community owner must hand over before leaving, but Module 1 lets anyone delete their account at any time. | T14 |
+| 4 | Deleting and deactivating an account can both be undone. Cancelling a host's plans cannot. | T14 |
+| 5 | The guide leaves cover images optional but names an image store. Without photo storage, profiles, events and communities have no pictures. | T2 |
+| 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. | T8, T12 |
+
+### Missing from the guide
+
+- Gender and "who I want to meet", without which dating cannot work.
+- What a person can do before finishing a profile.
+- Asking or applying again after a decline.
+- Whether a chat survives the end of a connection, a session or a listing.
+- Repeating activities and events, such as a weekly run.
+- How long messages, reports and old plans are kept.
+- What happens to hosted plans and communities when an account ends.
+- Which languages the lists and app texts use.
+
+### Outside dependencies
+
+| Need | For | Status |
+| --- | --- | --- |
+| Flutter app screens for all seven features | Launch | Not started |
+| Places data source, its terms and cost | Places | Not chosen (T10) |
+| Image storage and screening | Photos and covers | Not chosen (T2) |
+| Push service and store accounts | Push | Waits for the app (T13) |
+| Official list of Nepal's areas with Nepali names | Area choice | To be sourced and checked |
+| Named people to review reports | Launch | Not named (T12) |
+| Legal and privacy review, updated terms and privacy policy | Launch | Not started |
+| Hosting that keeps live connections open | Chat | Hosting not chosen |
+
+## 18. Decisions to make
+
+Topics are discussed one at a time, in this order. A confirmed answer moves to section 2.
+
+| Topic | Questions | State |
+| --- | --- | --- |
+| T1 Overall journey and onboarding | When does Discovery setup happen? What can a person see before it? What is required to become visible? | **Asking now** |
+| T2 Profile and privacy | City or district? Is a photo needed? Which storage service? Contact details in a bio? May the area be changed at any time? | Open |
+| T3 Dating | Does dating launch? If so: gender, who to meet, and extra safety rules | Open |
+| T4 Connections and chat | One chat per pair or per context? Asking again after a decline? What closes a chat? | Open |
+| T5 People | Who sees whom, filters, daily limits | Open |
+| T6 WE CAN NOW | Who can see a session? How many invitations can be accepted? | Open |
+| T7 Activities | Group size, how far ahead, repeating plans, inviting others | Open |
+| T8 Events | Who can organize? Checked before or after publishing? Organizer updates? | Open |
+| T9 Communities | Who can create one? Which roles at launch? Posts only? | Open |
+| T10 Places | Paid provider, open data or a list made by the team? Can people suggest places? | Open |
+| T11 Opportunities | Applying again, closing time, who can publish | Open |
+| T12 Safety and staff | Who reviews, how fast, with which tool? What moves forward from the admin dashboard? | Open |
+| T13 Notifications | Push at launch? Reminders? What can be muted? | Open |
+| T14 Data and account endings | Keeping times, deleted authors, hosted plans and communities of a closed account | Open |
+| T15 Launch | Which cities first? What must be there on day one so the app does not look empty? | Open |

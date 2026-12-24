@@ -15,10 +15,15 @@ This page lists the work that is planned but not built yet, so that nothing agre
 
 ## Module 2: Discovery
 
-Proposed, waiting for the owner's review. People, WE CAN NOW and Activities come first, on a shared foundation. See the [requirements](features/discovery/DISCOVERY_REQUIREMENTS.md) and the [design with the build order](features/discovery/DISCOVERY_DESIGN.md#7-build-order).
+In documentation. No code starts before the owner approves the requirements and design. The owner decided on 2026-12-24 that all seven features launch together in the first public release: People, WE CAN NOW, Activities, Events, Communities, Places and Opportunities. The client's phases 1A, 1B and 1C order the internal work only.
 
-- **Report review for staff** must exist before public launch, so a small part of the admin work below moves forward (step D10).
-- **Later, each with its own requirements:** Communities, free Events, Places, then Opportunities.
+| Page | State |
+| --- | --- |
+| [Requirements](features/discovery/DISCOVERY_REQUIREMENTS.md) | Draft. Decisions are being made [one topic at a time](features/discovery/DISCOVERY_REQUIREMENTS.md#18-decisions-to-make). |
+| [User journeys](features/discovery/DISCOVERY_JOURNEYS.md) | Draft |
+| [Design and build order](features/discovery/DISCOVERY_DESIGN.md#7-build-order), steps D1 to D16 | Draft |
+
+Public launch waits for all seven. It also needs staff review of reports, so step D10 proposes moving a part of the admin work below forward.
 
 ## Admin dashboard and 5E (deferred, built last)
 
