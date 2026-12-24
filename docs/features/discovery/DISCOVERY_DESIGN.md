@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7), [WE CAN NOW](NOW.md) (D8), [Activities](ACTIVITIES.md) (D9) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7), [WE CAN NOW](NOW.md) (D8), [Activities](ACTIVITIES.md) (D9), [Communities](COMMUNITIES.md) without posts (D11) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -79,11 +79,11 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | [NOW](NOW.md#operations) | `GET` and `POST /now/sessions` · `GET /now/me` · `POST /now/sessions/{sessionId}/pause`, `/resume` (also after a match), `/end`, `/invitations` · `GET /now/invitations` · `POST /now/invitations/{invitationId}/accept`, `/decline`, `/cancel` |
 | [Activities](ACTIVITIES.md#operations) | `GET` and `POST /activities` · `GET` and `PUT /activities/{activityId}` · `POST /activities/{activityId}/publish`, `/cancel`, `/join`, `/leave`, `/invitations` · `GET /activities/{activityId}/members` · `POST /activities/{activityId}/members/{userId}/accept`, `/decline`, `/remove` |
 | Events | `GET` and `POST /events` · `GET` and `PUT /events/{eventId}` · `POST /events/{eventId}/publish`, `/cancel`, `/updates` · `PUT` and `DELETE /events/{eventId}/registration` · `GET /events/{eventId}/registrations` |
-| Communities | `GET` and `POST /communities` · `GET` and `PUT /communities/{communityId}` · `POST /communities/{communityId}/join`, `/leave`, `/transfer`, `/close`, `/invitations` · `GET /communities/{communityId}/members` · `POST /communities/{communityId}/members/{userId}/accept`, `/decline`, `/remove` · `PUT /communities/{communityId}/members/{userId}/role` · `GET` and `POST /communities/{communityId}/posts` · `GET` and `POST /communities/{communityId}/posts/{postId}/replies` · `DELETE` for a post and a reply |
+| [Communities](COMMUNITIES.md#operations) | `GET` and `POST /communities` · `GET` and `PUT /communities/{communityId}` · `POST /communities/{communityId}/publish`, `/join`, `/leave`, `/transfer`, `/close`, `/invitations` · `GET /communities/{communityId}/members` · `POST /communities/{communityId}/members/{userId}/accept`, `/decline`, `/remove` · `PUT /communities/{communityId}/members/{userId}/role` · `GET` and `POST /communities/{communityId}/posts` · `GET` and `POST /communities/{communityId}/posts/{postId}/replies` · `DELETE` for a post and a reply |
 | Places | `GET /places` · `GET /places/{placeId}` · `GET /places/{placeId}/plans` |
 | Opportunities | `GET` and `POST /opportunities` · `GET` and `PUT /opportunities/{opportunityId}` · `POST /opportunities/{opportunityId}/publish`, `/close` · `GET` and `POST /opportunities/{opportunityId}/applications` · `POST /opportunities/{opportunityId}/applications/{applicationId}/accept`, `/decline`, `/withdraw` |
 | Shared | `GET /discovery/home` · `GET /discovery/search` · `GET /discovery/features` · `GET /discovery/mine` · `GET /saved` · `PUT` and `DELETE /saved/{type}/{id}` |
-| Staff | [Sign-in and the team](STAFF_ACCOUNTS.md#operations), [waiting list, reports, accounts and banned words](REPORT_REVIEW.md#operations), [photos](PHOTOS.md#operations). Place entries come with step D13. |
+| Staff | [Sign-in and the team](STAFF_ACCOUNTS.md#operations), [waiting list, reports, accounts and banned words](REPORT_REVIEW.md#operations), [photos](PHOTOS.md#operations), [new communities and those without an owner](COMMUNITIES.md#the-check-by-staff). Place entries come with step D13. |
 
 **Lists.** The answer is `{"items": [], "nextCursor": null}`. The page size is 20 by default *(suggested)* and 50 at most *(guide)*. The cursor is opaque and the order has a tiebreaker.
 
@@ -224,12 +224,12 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | D3 | [Connections, notifications and the outbox](CONNECTIONS.md) | F0-04 | D2 | T4, T13 |
 | D4 | [Text chat with live updates](CHAT.md) | F0-04 | D3, decision record for SignalR | T4, T14 |
 | D5 | [Feature switches and saved items](SHARED_PARTS.md) | F0-05 | D2 | — |
-| D6 | [Photos](PHOTOS.md) with the staff photo check (C7). Cover images join with D11 and D12. Built early, because setup requires an approved photo (C6). | F0-02 | D1, D10, a storage service | T16 |
+| D6 | [Photos](PHOTOS.md) with the staff photo check (C7). Cover images join with D12. Built early, because setup requires an approved photo (C6). | F0-02 | D1, D10, a storage service | T16 |
 | D7 | [People](PEOPLE.md) | 1A-01 | D3 to D6 | T5 |
 | D8 | [WE CAN NOW](NOW.md) | 1A-02 | D7 | T6 |
 | D9 | [Activities with group chat](ACTIVITIES.md) | 1A-03 | D4 to D6 | T7 |
 | D10 | [Staff accounts and sign-in](STAFF_ACCOUNTS.md) (part 1), then [report review](REPORT_REVIEW.md) (part 2): one waiting list, content and account actions and the banned words, with two roles: staff, and manager for bans (C37) | F0-03 | D2 | T12 |
-| D11 | Communities, with community activities | 1B-01 | D9, D10 | T9 |
+| D11 | [Communities](COMMUNITIES.md), with community activities | 1B-01 | D9, D10 | T9 |
 | D12 | Events, with community events | 1B-02 | D10, D11 | T8 |
 | D13 | Places, linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |
 | D14 | Opportunities | 1C-01 | D4, D6, D10 | T11 |

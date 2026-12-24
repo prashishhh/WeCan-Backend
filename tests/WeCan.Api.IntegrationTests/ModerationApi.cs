@@ -75,7 +75,7 @@ internal static class ModerationApi
     public static Task LinkAsync(Person staff, Guid userId) =>
         OwnerAsync("UPDATE wecan.staff_accounts SET app_user_id = $2 WHERE id = $1", staff.Id, userId);
 
-    /// <summary>Closes the cases and photo checks that other tests left, so a test sees only its own.</summary>
+    /// <summary>Closes everything that other tests left waiting for staff, so a test sees only its own.</summary>
     public static async Task EmptyQueueAsync()
     {
         await OwnerAsync("UPDATE wecan.reports SET status = 2, closed_at = created_at WHERE status = 1");
@@ -85,6 +85,8 @@ internal static class ModerationApi
             UPDATE wecan.media_files SET state = 4, position = NULL, replaces_id = NULL, removed_at = uploaded_at
             WHERE state = 1
             """);
+        await OwnerAsync("SELECT wecan.withdraw_check(target_type, target_id) FROM wecan.content_checks");
+        await OwnerAsync("SELECT wecan.close_community(id, read_only_at) FROM wecan.communities WHERE state = 4");
     }
 
     /// <summary>Runs one part of the hourly tidying, as the background service does.</summary>

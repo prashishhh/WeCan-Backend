@@ -58,5 +58,23 @@ public enum NotificationKind
     ActivityReminder = 17,
 
     /// <summary>A host invited the recipient.</summary>
-    ActivityInvited = 18
+    ActivityInvited = 18,
+
+    /// <summary>Staff opened the recipient's community. The subject is the community, as for the kinds below.</summary>
+    CommunityApproved = 19,
+
+    /// <summary>Staff refused the recipient's community, which holds why.</summary>
+    CommunityRefused = 20,
+
+    /// <summary>People ask to join a community the recipient manages. One notification stays until nobody waits.</summary>
+    CommunityRequested = 21,
+
+    /// <summary>The recipient's request was accepted.</summary>
+    CommunityAccepted = 22,
+
+    /// <summary>Somebody invited the recipient to a community.</summary>
+    CommunityInvited = 23,
+
+    /// <summary>The recipient has another role, or became the owner.</summary>
+    CommunityRoleChanged = 24
 }

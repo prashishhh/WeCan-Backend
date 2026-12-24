@@ -31,17 +31,23 @@ public interface IStaffActionRecord
 /// <param name="Word">The banned word it added or removed.</param>
 /// <param name="PhotoId">The photo it was about.</param>
 /// <param name="Refusal">Why the photo was refused.</param>
+/// <param name="Record">What kind of record it was about, when that is neither a case nor a photo.</param>
+/// <param name="RecordId">That record.</param>
 /// <param name="Reason">Why.</param>
 /// <param name="At">When.</param>
 public sealed record RecordedAction(Guid Id, StaffActionKind Kind, Guid? StaffId, string? StaffName,
     string? SubjectStaffName, Guid? SubjectUserId, string? SubjectUsername, Guid? CaseId, ReportReason? Rule,
-    DateTimeOffset? EndsAt, string? Word, Guid? PhotoId, PhotoRefusal? Refusal, string? Reason, DateTimeOffset At)
+    DateTimeOffset? EndsAt, string? Word, Guid? PhotoId, PhotoRefusal? Refusal, ReportTarget? Record,
+    Guid? RecordId, string? Reason, DateTimeOffset At)
 {
     /// <summary>The stable code of the action.</summary>
     public string KindCode => StaffRules.Code(Kind);
 
     /// <summary>The stable code of the rule, or null.</summary>
     public string? RuleCode => Rule is { } rule ? ReportCodes.Code(rule) : null;
+
+    /// <summary>The stable code of the kind of record, or null.</summary>
+    public string? RecordTypeCode => Record is { } record ? ReportCodes.Code(record) : null;
 
     /// <summary>The stable code of the refusal, or null.</summary>
     public string? RefusalCode => Refusal is { } refusal ? PhotoRules.Code(refusal) : null;

@@ -13,7 +13,8 @@ public static class ReportRules
     public static bool Fits(ReportTarget target, ReportReason reason) => target switch
     {
         ReportTarget.Profile or ReportTarget.ConnectionRequest or ReportTarget.Message
-            or ReportTarget.Photo or ReportTarget.NowSession or ReportTarget.NowInvitation or ReportTarget.Activity =>
+            or ReportTarget.Photo or ReportTarget.NowSession or ReportTarget.NowInvitation or ReportTarget.Activity
+            or ReportTarget.Community =>
             reason is not ReportReason.IncorrectPlaceData,
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown report target.")
     };

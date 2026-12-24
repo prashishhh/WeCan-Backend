@@ -19,7 +19,8 @@ internal static class ModerationSql
 {
     /// <summary>What a decision is recorded with, besides who, why and when.</summary>
     internal sealed record Details(Guid? UserId = null, Guid? CaseId = null, ReportReason? Rule = null,
-        DateTimeOffset? EndsAt = null, string? Word = null, Guid? PhotoId = null, PhotoRefusal? Refusal = null);
+        DateTimeOffset? EndsAt = null, string? Word = null, Guid? PhotoId = null, PhotoRefusal? Refusal = null,
+        ReportTarget? Record = null, Guid? RecordId = null);
 
     /// <summary>
     /// Whether this member of the team may decide about this person. Asked inside each decision, so a staff account
@@ -41,8 +42,9 @@ internal static class ModerationSql
     {
         await using var command = new NpgsqlCommand("""
             INSERT INTO wecan.staff_actions (id, staff_id, kind, reason, created_at, subject_user_id, case_id, rule,
-                                             ends_at, word, photo_id, refusal)
-            VALUES (@id, @staff, @kind, @reason, @now, @user, @case, @rule, @ends, @word, @photo, @refusal)
+                                             ends_at, word, photo_id, refusal, record_type, record_id)
+            VALUES (@id, @staff, @kind, @reason, @now, @user, @case, @rule, @ends, @word, @photo, @refusal,
+                    @type, @record)
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, Guid.CreateVersion7());
         command.Add("staff", NpgsqlDbType.Uuid, decision.StaffId);
@@ -57,6 +59,8 @@ internal static class ModerationSql
         command.Add("word", NpgsqlDbType.Text, (object?)details.Word ?? DBNull.Value);
         command.Add("photo", NpgsqlDbType.Uuid, (object?)details.PhotoId ?? DBNull.Value);
         command.Add("refusal", NpgsqlDbType.Smallint, details.Refusal is { } refusal ? (short)refusal : DBNull.Value);
+        command.Add("type", NpgsqlDbType.Smallint, details.Record is { } record ? (short)record : DBNull.Value);
+        command.Add("record", NpgsqlDbType.Uuid, (object?)details.RecordId ?? DBNull.Value);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 

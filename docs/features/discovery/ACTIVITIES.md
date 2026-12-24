@@ -1,6 +1,6 @@
 # Discovery D9 — activities with a group chat
 
-Step D9 lets a person plan something for a small group, find the plans of others and talk with the group. It follows section 7 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C5, C16, C23, C25, C27 and C33. Activities of a community come with step D11, and a meeting place from the list of places with step D13.
+Step D9 lets a person plan something for a small group, find the plans of others and talk with the group. It follows section 7 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C5, C16, C23, C25, C27 and C33. Activities of a community come with part 2 of step D11, and a meeting place from the list of places with step D13.
 
 ## Operations
 

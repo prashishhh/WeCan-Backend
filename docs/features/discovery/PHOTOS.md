@@ -142,5 +142,5 @@ Run the Postman folder "16. Staff accounts" up to "Sign in" first. The folder "1
 
 ## Later
 
-- Steps D11 and D12 add cover images of communities and events, with the same check.
+- Step D12 adds cover images of communities and events, with the same check.
 - An automatic check, when the number of photos asks for it.

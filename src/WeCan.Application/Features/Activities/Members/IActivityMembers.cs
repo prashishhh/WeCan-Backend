@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Activities.Activities;
+using WeCan.Application.Features.Profiles.GroupPeople;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Activities;

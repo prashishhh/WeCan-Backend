@@ -10,5 +10,11 @@ public enum QueueItemKind : short
     ReportCase = 1,
 
     /// <summary>A photo that waits for its check.</summary>
-    Photo = 2
+    Photo = 2,
+
+    /// <summary>A community, and later an event or a listing, that waits for its check (decisions C17, C18, C20).</summary>
+    ContentCheck = 3,
+
+    /// <summary>A read-only community that needs an owner (decision C26).</summary>
+    OwnerlessCommunity = 4
 }

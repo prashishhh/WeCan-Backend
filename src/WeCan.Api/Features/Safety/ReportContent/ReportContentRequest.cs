@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace WeCan.Api.Features.Safety.ReportContent;
 
 /// <summary>A report to WeCan's staff. The reporting account is always the caller's own.</summary>
-/// <param name="TargetType">What is reported: profile, connection_request, message, photo, now_session, now_invitation or activity.</param>
+/// <param name="TargetType">What is reported: profile, connection_request, message, photo, now_session, now_invitation, activity or community.</param>
 /// <param name="TargetId">Its identifier. A profile is named by the person's user identifier.</param>
 /// <param name="Reason">
 /// harassment, impersonation, scam, unsafe_activity or objectionable_content.

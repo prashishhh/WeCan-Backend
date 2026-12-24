@@ -25,5 +25,8 @@ public enum ReportTarget
     NowInvitation = 6,
 
     /// <summary>An activity, by anyone but its host.</summary>
-    Activity = 7
+    Activity = 7,
+
+    /// <summary>A community that was open, by anyone but its owner.</summary>
+    Community = 8
 }

@@ -86,6 +86,9 @@ public static class StaffRules
         StaffActionKind.PhotoApproved => "photo_approved",
         StaffActionKind.PhotoRefused => "photo_refused",
         StaffActionKind.PhotoRemoved => "photo_removed",
+        StaffActionKind.ContentApproved => "content_approved",
+        StaffActionKind.ContentRefused => "content_refused",
+        StaffActionKind.CommunityOwnerNamed => "community_owner_named",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown staff action.")
     };
 

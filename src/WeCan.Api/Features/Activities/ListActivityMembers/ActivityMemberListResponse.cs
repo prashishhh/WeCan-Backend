@@ -1,3 +1,4 @@
+using WeCan.Api.Features.Profiles;
 using WeCan.Application.Features.Activities.Members;
 using WeCan.Application.Paging;
 

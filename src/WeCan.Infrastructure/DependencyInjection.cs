@@ -14,6 +14,8 @@ using WeCan.Application.Failures;
 using WeCan.Application.Features.Activities.Activities;
 using WeCan.Application.Features.Activities.Members;
 using WeCan.Application.Features.Chat.Conversations;
+using WeCan.Application.Features.Communities.Communities;
+using WeCan.Application.Features.Communities.Members;
 using WeCan.Application.Features.Connections.Connections;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
 using WeCan.Application.Features.Discovery.SavedItems;
@@ -35,7 +37,9 @@ using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Features.Moderation.Accounts;
 using WeCan.Application.Features.Moderation.ActionRecord;
 using WeCan.Application.Features.Moderation.BannedWords;
+using WeCan.Application.Features.Moderation.ContentChecks;
 using WeCan.Application.Features.Moderation.Notices;
+using WeCan.Application.Features.Moderation.OwnerlessCommunities;
 using WeCan.Application.Features.Moderation.Photos;
 using WeCan.Application.Features.Moderation.ReportCases;
 using WeCan.Application.Features.Moderation.WaitingList;
@@ -73,6 +77,8 @@ using WeCan.Infrastructure.Failures;
 using WeCan.Infrastructure.Features.Activities.Activities;
 using WeCan.Infrastructure.Features.Activities.Members;
 using WeCan.Infrastructure.Features.Chat.Conversations;
+using WeCan.Infrastructure.Features.Communities.Communities;
+using WeCan.Infrastructure.Features.Communities.Members;
 using WeCan.Infrastructure.Features.Connections.Connections;
 using WeCan.Infrastructure.Features.Discovery.SavedItems;
 using WeCan.Infrastructure.Features.Discovery.Switches;
@@ -89,7 +95,9 @@ using WeCan.Infrastructure.Features.Media.Storage;
 using WeCan.Infrastructure.Features.Moderation.Accounts;
 using WeCan.Infrastructure.Features.Moderation.ActionRecord;
 using WeCan.Infrastructure.Features.Moderation.BannedWords;
+using WeCan.Infrastructure.Features.Moderation.ContentChecks;
 using WeCan.Infrastructure.Features.Moderation.Notices;
+using WeCan.Infrastructure.Features.Moderation.OwnerlessCommunities;
 using WeCan.Infrastructure.Features.Moderation.Photos;
 using WeCan.Infrastructure.Features.Moderation.ReportCases;
 using WeCan.Infrastructure.Features.Moderation.WaitingList;
@@ -157,6 +165,7 @@ public static class DependencyInjection
     internal const string PeopleDatabase = "people";
     internal const string NowDatabase = "now";
     internal const string ActivitiesDatabase = "activities";
+    internal const string CommunitiesDatabase = "communities";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -542,6 +551,22 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers Communities with their own database role, which keeps communities and their members and reads no
+    /// contact, message or report.
+    /// </summary>
+    /// <param name="services">The services to add to.</param>
+    /// <param name="connectionString">Connection string for the Communities database role.</param>
+    public static IServiceCollection AddCommunities(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(CommunitiesDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryCleanup, CommunityCleanup>();
+        services.AddScoped<ISavableItems, SavableCommunities>();
+        services.AddScoped<ICommunityMembers, PostgresCommunityMembers>();
+        return services.AddScoped<ICommunities, PostgresCommunities>();
+    }
+
+    /// <summary>
     /// Registers WE CAN NOW with its own database role, which keeps sessions and invitations and reads no contact, birth
     /// date, block or message.
     /// </summary>
@@ -678,6 +703,9 @@ public static class DependencyInjection
         services.AddScoped<IWaitingList, PostgresWaitingList>();
         services.AddScoped<IReportCases, PostgresReportCases>();
         services.AddScoped<IPhotoChecks, PostgresPhotoChecks>();
+        services.AddScoped<IContentChecks, PostgresContentChecks>();
+        services.AddScoped<IOwnerlessCommunities, PostgresOwnerlessCommunities>();
+        services.AddScoped<IDiscoveryCleanup, ContentCheckCleanup>();
         services.AddScoped<IAccountReviews, PostgresAccountReviews>();
         services.AddScoped<IAccountRestrictions, PostgresAccountRestrictions>();
         services.AddScoped<IStaffActionRecord, PostgresStaffActionRecord>();

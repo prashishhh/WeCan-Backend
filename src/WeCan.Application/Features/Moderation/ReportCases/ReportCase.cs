@@ -66,9 +66,9 @@ public sealed record ReviewedReport(Guid Id, Guid ReporterId, string? ReporterUs
 /// <param name="Bio">The bio of a profile.</param>
 /// <param name="Introduction">The introduction of a connection request.</param>
 /// <param name="Note">The note of a WE CAN NOW session or invitation.</param>
-/// <param name="Title">The title of an activity.</param>
+/// <param name="Title">The title of an activity, or the name of a community.</param>
 /// <param name="Description">Its description.</param>
-/// <param name="Details">Its meeting place and note about costs.</param>
+/// <param name="Details">The meeting place and note about costs of an activity, or the rules of a community.</param>
 /// <param name="Text">The text of a message.</param>
 /// <param name="SentAt">When the message was sent.</param>
 /// <param name="Photos">The photos of a profile that were shown, or the one that was reported.</param>

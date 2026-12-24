@@ -1,0 +1,56 @@
+using WeCan.Application.Features.Moderation.Decisions;
+using WeCan.Application.Features.Moderation.ReportCases;
+using WeCan.Domain.Features.Safety;
+
+namespace WeCan.Application.Features.Moderation.ContentChecks;
+
+/// <summary>
+/// The check of content before others see it: every community (decision C18), and later first events and listings. The
+/// owning feature sends a copy, and learns the decision through the database in the same transaction.
+/// </summary>
+public interface IContentChecks
+{
+    /// <summary>Something that waits for its check, or null when nothing does or somebody else has to look at it.</summary>
+    Task<ContentCheck?> FindAsync(Guid staffId, Guid checkId, CancellationToken cancellationToken);
+
+    /// <summary>Opens the content to others, or gives it back to its owner with the reason, and tells them.</summary>
+    /// <param name="checkId">The check.</param>
+    /// <param name="approve">Whether it opens.</param>
+    /// <param name="decision">Who and when. The reason of a refusal is what the owner reads.</param>
+    /// <param name="cancellationToken">Cancels the decision before it commits.</param>
+    Task<DecisionOutcome> DecideAsync(Guid checkId, bool approve, StaffDecision decision,
+        CancellationToken cancellationToken);
+
+    /// <summary>Removes checks that were decided before a moment, with their copies. Returns their number.</summary>
+    Task<int> RemoveDecidedAsync(DateTimeOffset decidedBefore, CancellationToken cancellationToken);
+}
+
+/// <summary>Content to check.</summary>
+/// <param name="Id">The check.</param>
+/// <param name="Target">What it is.</param>
+/// <param name="TargetId">The record.</param>
+/// <param name="Owner">Whose it is.</param>
+/// <param name="Content">What they sent.</param>
+/// <param name="SentAt">Since when it waits.</param>
+/// <param name="Refused">How often the same record was refused before.</param>
+public sealed record ContentCheck(Guid Id, ReportTarget Target, Guid TargetId, ReviewedPerson Owner,
+    CheckedContent Content, DateTimeOffset SentAt, int Refused)
+{
+    /// <summary>The stable code of what it is.</summary>
+    public string TargetCode => ReportCodes.Code(Target);
+}
+
+/// <summary>
+/// The copied content. Which members are set depends on what it is. The names match the members that the owning feature
+/// writes.
+/// </summary>
+/// <param name="Title">Its name or title.</param>
+/// <param name="Description">Its description.</param>
+/// <param name="Rules">The rules of a community.</param>
+/// <param name="Category">The English name of its category.</param>
+/// <param name="Scope">The code of whom a community is for.</param>
+/// <param name="Area">The English name of its city or municipality with the district, or empty.</param>
+/// <param name="Visibility">The code of who finds it.</param>
+/// <param name="Joining">The code of how people join.</param>
+public sealed record CheckedContent(string Title, string Description, string? Rules, string? Category, string? Scope,
+    string? Area, string? Visibility, string? Joining);

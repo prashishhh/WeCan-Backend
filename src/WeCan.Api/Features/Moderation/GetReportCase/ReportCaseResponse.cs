@@ -5,7 +5,7 @@ namespace WeCan.Api.Features.Moderation.GetReportCase;
 
 /// <summary>All reports about one record.</summary>
 /// <param name="CaseId">The case.</param>
-/// <param name="TargetType">The kind of record: profile, connection_request, message, photo, now_session, now_invitation or activity.</param>
+/// <param name="TargetType">The kind of record: profile, connection_request, message, photo, now_session, now_invitation, activity or community.</param>
 /// <param name="TargetId">The record.</param>
 /// <param name="Person">The person responsible for it.</param>
 /// <param name="Urgent">Whether it comes first.</param>
@@ -53,9 +53,9 @@ public sealed record ReviewedReportResponse(Guid ReportId, Guid ReporterId, stri
 /// <param name="Bio">The bio of a profile.</param>
 /// <param name="Introduction">The introduction of a connection request.</param>
 /// <param name="Note">The note of a WE CAN NOW session or invitation.</param>
-/// <param name="Title">The title of an activity.</param>
+/// <param name="Title">The title of an activity, or the name of a community.</param>
 /// <param name="Description">Its description.</param>
-/// <param name="Details">Its meeting place and note about costs.</param>
+/// <param name="Details">The meeting place and note about costs of an activity, or the rules of a community.</param>
 /// <param name="Text">The text of a message.</param>
 /// <param name="SentAt">When the message was sent, in UTC.</param>
 /// <param name="PhotoIds">The photos that were shown, or the one that was reported.</param>

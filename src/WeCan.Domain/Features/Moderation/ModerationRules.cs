@@ -21,6 +21,9 @@ public static class ModerationRules
     /// <summary>The most past actions and cases that the view of an account shows.</summary>
     public const int HistoryShown = 50;
 
+    /// <summary>The most members that staff see when they look for a new owner.</summary>
+    public const int CandidatesShown = 50;
+
     /// <summary>
     /// How many months the note and the copied text of a report are kept after its case is closed (requirements
     /// section 19).
@@ -64,6 +67,8 @@ public static class ModerationRules
     {
         QueueItemKind.ReportCase => "report_case",
         QueueItemKind.Photo => "photo",
+        QueueItemKind.ContentCheck => "content_check",
+        QueueItemKind.OwnerlessCommunity => "ownerless_community",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown queue item.")
     };
 

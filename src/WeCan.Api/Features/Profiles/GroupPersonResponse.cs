@@ -1,7 +1,7 @@
 using WeCan.Api.Features.Media;
-using WeCan.Application.Features.Activities.Activities;
+using WeCan.Application.Features.Profiles.GroupPeople;
 
-namespace WeCan.Api.Features.Activities;
+namespace WeCan.Api.Features.Profiles;
 
 /// <summary>A person who hosts a plan or takes part in a group.</summary>
 /// <param name="UserId">Their user identifier.</param>

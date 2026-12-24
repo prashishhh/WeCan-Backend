@@ -49,5 +49,14 @@ public enum StaffActionKind : short
     PhotoRefused = 15,
 
     /// <summary>A photo was removed after it had been approved.</summary>
-    PhotoRemoved = 16
+    PhotoRemoved = 16,
+
+    /// <summary>Content passed its check and is open to others.</summary>
+    ContentApproved = 17,
+
+    /// <summary>Content did not pass its check. The reason is what its owner was told.</summary>
+    ContentRefused = 18,
+
+    /// <summary>A member became the owner of a community that had none.</summary>
+    CommunityOwnerNamed = 19
 }

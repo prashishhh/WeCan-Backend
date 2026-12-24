@@ -20,6 +20,9 @@ public abstract record Refusal
     /// </summary>
     public sealed record NotFound : Refusal;
 
+    /// <summary>The caller sees the group, but their role in it does not allow this.</summary>
+    public sealed record RoleRequired : Refusal;
+
     /// <summary>A value breaks its rules.</summary>
     /// <param name="Field">The field, as the contract names it, or null when the request has only one.</param>
     public sealed record Invalid(string? Field = null) : Refusal;

@@ -46,3 +46,12 @@ GRANT SELECT, UPDATE (state, position, shows_face, refusal, replaces_id, decided
 GRANT EXECUTE ON FUNCTION wecan.lock_photos(uuid) TO wecan_moderation;
 GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_moderation;
 GRANT EXECUTE ON FUNCTION wecan.remove_photo(uuid, timestamptz) TO wecan_moderation;
+
+-- The check of content before others see it, and communities without an owner (step D11). The role reads a copy. Opening,
+-- refusing and naming an owner go through functions.
+GRANT SELECT, DELETE ON wecan.content_checks TO wecan_moderation;
+GRANT EXECUTE ON FUNCTION wecan.decide_check(uuid, boolean, text, uuid, timestamptz) TO wecan_moderation;
+GRANT SELECT (id, state, name, description, rules, former_owner_id, read_only_at)
+    ON wecan.communities TO wecan_moderation;
+GRANT SELECT (community_id, user_id, role, state, joined_at) ON wecan.community_members TO wecan_moderation;
+GRANT EXECUTE ON FUNCTION wecan.name_community_owner(uuid, uuid, timestamptz) TO wecan_moderation;
