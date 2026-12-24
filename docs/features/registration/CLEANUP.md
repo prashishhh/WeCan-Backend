@@ -16,6 +16,8 @@ The API runs a cleanup pass when it starts and then every 15 minutes (`Registrat
 | Provider sign-in ticket | 1 hour after its 5-minute expiry | Expired tickets are never valid again ([GOOGLE_SIGN_IN.md](../login/GOOGLE_SIGN_IN.md)). |
 | Sign-up handoff code | 1 hour after its 2-minute expiry, or with its draft | Expired codes are never valid again. |
 | Link offer | 1 hour after its 5-minute expiry | Expired offers are never valid again ([PROVIDER_LINKING.md](../login/PROVIDER_LINKING.md)). |
+| Deletion choice | 1 hour after its 5-minute expiry | Expired choices are never valid again ([ACCOUNT_DELETION.md](../users/ACCOUNT_DELETION.md)). |
+| Apple refresh token of an Apple ID linked to no account | 25 hours after it was kept | A new person's token waits as long as a sign-up could still finish. The role sees only the Apple subject and time, never the token. |
 
 Each batch removes at most 1,000 rows in its own short transaction, and a pass stops after 100 batches per kind of record, so a backlog never holds long locks. Each batch first tries a transaction-level advisory lock (`wecan:registration-cleanup`). A server that finds it taken stops its pass, so several servers never repeat each other's work, and a lock can never be left behind. A failed pass is logged with the exception type only and retried at the next interval; it never stops the API. The cleanup pool holds at most two connections. `RegistrationCleanup:Enabled=false` turns the job off; only the test hosts use it, and production must leave it unset.
 

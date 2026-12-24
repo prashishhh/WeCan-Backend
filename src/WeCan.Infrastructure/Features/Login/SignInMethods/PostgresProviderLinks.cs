@@ -26,7 +26,7 @@ namespace WeCan.Infrastructure.Features.Login.SignInMethods;
 internal sealed class PostgresProviderLinks(
     [FromKeyedServices(DependencyInjection.ProviderLinksDatabase)] NpgsqlDataSource dataSource) : IProviderLinks
 {
-    private const string AccountLock = "wecan:account-logins:";
+    internal const string AccountLock = "wecan:account-logins:";
     private const string IdentityLock = "wecan:provider-identity:";
 
     public async Task<LinkOfferOutcome> AcceptOfferAsync(Guid userId, byte[] offerVerifier, byte[] requestBinding,

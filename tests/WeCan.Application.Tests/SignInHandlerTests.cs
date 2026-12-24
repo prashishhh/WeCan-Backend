@@ -165,7 +165,6 @@ public sealed class SignInHandlerTests
     [Theory]
     [InlineData(AccountStatus.Suspended)]
     [InlineData(AccountStatus.Deactivated)]
-    [InlineData(AccountStatus.PendingDeletion)]
     [InlineData(AccountStatus.Deleted)]
     [InlineData(AccountStatus.Banned)]
     public async Task OnlyActiveAccountsSignInAsync(AccountStatus status)

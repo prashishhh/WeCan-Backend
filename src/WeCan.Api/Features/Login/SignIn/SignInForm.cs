@@ -34,6 +34,14 @@ public sealed class SignInForm
     [FromForm(Name = "provider")]
     public string? Provider { get; init; }
 
+    /// <summary>
+    /// On the page of an account pending deletion: the single-use token that proves the sign-in was just accepted.
+    /// Posted with <c>action</c> <c>keep-account</c> to cancel the deletion and continue, or <c>keep-deletion</c> to
+    /// stop and leave the deletion as it is.
+    /// </summary>
+    [FromForm(Name = "deletion")]
+    public string? Deletion { get; init; }
+
     /// <summary>On the device-limit page: the session chosen to sign out.</summary>
     [FromForm(Name = "session")]
     public Guid? Session { get; init; }

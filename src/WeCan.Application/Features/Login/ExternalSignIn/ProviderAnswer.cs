@@ -8,7 +8,12 @@ namespace WeCan.Application.Features.Login.ExternalSignIn;
 /// <param name="Email">The provider's <c>email</c> claim, or null.</param>
 /// <param name="EmailVerified">Whether the provider's <c>email_verified</c> claim is true.</param>
 /// <param name="RequestBinding">The digest of the authorization request that started the sign-in.</param>
-public sealed record ProviderAnswer(string? Subject, string? Email, bool EmailVerified, byte[] RequestBinding)
+/// <param name="RefreshToken">
+/// The refresh token from the provider's token response, or null. Kept for Apple only, encrypted, so that WeCan's
+/// access can be revoked when the account is deleted.
+/// </param>
+public sealed record ProviderAnswer(string? Subject, string? Email, bool EmailVerified, byte[] RequestBinding,
+    string? RefreshToken = null)
 {
     /// <summary>Keeps the identifier and address out of any log line that formats the answer.</summary>
     public override string ToString() => nameof(ProviderAnswer);

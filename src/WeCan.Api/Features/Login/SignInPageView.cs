@@ -146,6 +146,37 @@ internal static class SignInPageView
         return End(page);
     }
 
+    /// <summary>
+    /// Renders the choice shown after a correct sign-in to an account pending deletion: keep the account, or leave the
+    /// deletion as it is. Signing in alone never cancels a deletion.
+    /// </summary>
+    /// <param name="action">Where the form posts: the authorization endpoint, without a query string.</param>
+    /// <param name="parameters">The authorization request's parameters, repeated as hidden fields.</param>
+    /// <param name="antiforgeryField">The anti-forgery form field name.</param>
+    /// <param name="antiforgeryToken">The anti-forgery request token.</param>
+    /// <param name="cancelToken">The single-use token for this choice.</param>
+    /// <param name="deletesAt">When the deletion completes.</param>
+    public static string RenderDeletionChoice(string action, IEnumerable<KeyValuePair<string, string>> parameters,
+        string antiforgeryField, string antiforgeryToken, string cancelToken, DateTimeOffset deletesAt)
+    {
+        var html = HtmlEncoder.Default;
+        var page = Start(html, "This account will be deleted", message: null);
+        page.Append("<p>You asked to delete this WeCan account. It will be deleted on <strong>")
+            .Append(Date(deletesAt)).Append("</strong>.</p>\n")
+            .Append("<p>Keep the account to cancel the deletion and sign in. Otherwise nothing changes.</p>\n")
+            .Append("<form method=\"post\" action=\"").Append(html.Encode(action)).Append("\">\n");
+        foreach (var (name, value) in parameters)
+        {
+            Hidden(page, html, name, value);
+        }
+
+        Hidden(page, html, antiforgeryField, antiforgeryToken);
+        Hidden(page, html, "deletion", cancelToken);
+        page.Append("<button type=\"submit\" name=\"action\" value=\"keep-account\">Keep my account</button>\n")
+            .Append("<button type=\"submit\" name=\"action\" value=\"keep-deletion\" class=\"secondary\">Continue with deletion</button>\n");
+        return End(page);
+    }
+
     private static StringBuilder Start(HtmlEncoder html, string title, string? message)
     {
         var page = new StringBuilder(2048);

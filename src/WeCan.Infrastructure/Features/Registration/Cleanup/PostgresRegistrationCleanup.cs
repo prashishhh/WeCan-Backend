@@ -40,7 +40,14 @@ internal sealed class PostgresRegistrationCleanup(
         Batch("rate_limit_counters", "key_verifier", "window_end < statement_timestamp() - @grace"),
         Batch("external_sign_in_tickets", "id", "expires_at < statement_timestamp() - @grace"),
         Batch("registration_handoffs", "id", "expires_at < statement_timestamp() - @grace"),
-        Batch("provider_link_offers", "id", "expires_at < statement_timestamp() - @grace")
+        Batch("provider_link_offers", "id", "expires_at < statement_timestamp() - @grace"),
+        Batch("deletion_cancellations", "id", "expires_at < statement_timestamp() - @grace"),
+        // An Apple token waits for its identity's sign-up for as long as a draft lives; then only linked ones stay.
+        Batch("apple_refresh_tokens", "provider_key", """
+            updated_at < statement_timestamp() - @unlinked AND NOT EXISTS (
+                SELECT FROM wecan.user_logins l
+                WHERE l.login_provider = 'Apple' AND l.provider_key = wecan.apple_refresh_tokens.provider_key)
+            """)
     ];
 
     public async Task<CleanupReport?> PurgeAsync(CancellationToken cancellationToken)
@@ -72,7 +79,7 @@ internal sealed class PostgresRegistrationCleanup(
 
     private static CleanupReport Report(int[] removed) =>
         new(removed[0], removed[1], removed[2], removed[3], removed[4], removed[5], removed[6], removed[7],
-            removed[8], removed[9]);
+            removed[8], removed[9], removed[10], removed[11]);
 
     private static string Batch(string table, string key, string expired) => $"""
         DELETE FROM wecan.{table} WHERE {key} IN (
@@ -98,6 +105,7 @@ internal sealed class PostgresRegistrationCleanup(
         command.Add("grace", NpgsqlDbType.Interval, RegistrationRetention.Grace);
         command.Add("sends", NpgsqlDbType.Interval, RegistrationRetention.SendHistory);
         command.Add("events", NpgsqlDbType.Interval, RegistrationRetention.SecurityEvents);
+        command.Add("unlinked", NpgsqlDbType.Interval, PendingRegistration.Lifetime + RegistrationRetention.Grace);
         command.Add("batch", NpgsqlDbType.Integer, RegistrationRetention.BatchSize);
         var removed = await command.ExecuteNonQueryAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

@@ -22,15 +22,16 @@ internal sealed class PostgresPasswordResetRequests(
     [FromKeyedServices(DependencyInjection.PasswordResetDatabase)] NpgsqlDataSource dataSource)
     : IPasswordResetRequests
 {
-    // Only a confirmed contact of an active account. Both columns are unique, so at most one account matches.
+    // Only a confirmed contact of an active account, or of one pending deletion, whose owner may need a new password
+    // to sign in and keep it. Both columns are unique, so at most one account matches.
     private const string ByEmail = """
         SELECT id, email AS address FROM wecan.users
-        WHERE normalized_email = @lookup AND email_confirmed AND status = 1
+        WHERE normalized_email = @lookup AND email_confirmed AND status IN (1, 4)
         """;
 
     private const string ByPhone = """
         SELECT id, phone_number AS address FROM wecan.users
-        WHERE phone_number = @lookup AND phone_number_confirmed AND status = 1
+        WHERE phone_number = @lookup AND phone_number_confirmed AND status IN (1, 4)
         """;
 
     private static readonly string EmailRequest = RequestFor(ByEmail);

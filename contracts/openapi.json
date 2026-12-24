@@ -5,6 +5,76 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/account/deletion": {
+      "post": {
+        "tags": [
+          "AccountDeletion"
+        ],
+        "summary": "Delete your account. Requires account:delete.",
+        "description": "Schedules the deletion of the caller\u0027s account for 30 days from now and signs out every device, this one included, at once. The device making the request must have signed in within the last 10 minutes, or the answer is 403 recent_sign_in_required and the app signs in again first. Until deletesAt the person can sign in and choose to keep the account on the sign-in page; signing in alone does not cancel. Then the profile, contacts, credentials and links are removed, the email address and phone number become free for a new sign-up, and the username stays unavailable for 90 more days. appleAccess tells whether WeCan\u0027s access to a linked Apple ID was revoked with Apple (revoked), could not be (not_revoked: the app shows how to stop using Sign in with Apple in the Apple ID settings) or no Apple ID is linked (null). The account\u0027s email gets a notice with the date. An inactive account gets 403.",
+        "operationId": "RequestAccountDeletion",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/me": {
       "get": {
         "tags": [
@@ -1963,6 +2033,9 @@
                   "provider": {
                     "type": "string"
                   },
+                  "deletion": {
+                    "type": "string"
+                  },
                   "session": {
                     "type": "string",
                     "format": "uuid"
@@ -2216,6 +2289,25 @@
   },
   "components": {
     "schemas": {
+      "AccountDeletionResponse": {
+        "required": [
+          "deletesAt",
+          "appleAccess"
+        ],
+        "type": "object",
+        "properties": {
+          "deletesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appleAccess": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CheckUsernameAvailabilityResponse": {
         "required": [
           "username",
@@ -2938,6 +3030,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "AccountDeletion"
+    },
     {
       "name": "Users"
     },

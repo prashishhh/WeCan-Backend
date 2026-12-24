@@ -20,13 +20,14 @@ internal sealed class PostgresPasswordResetVerifications(
     [FromKeyedServices(DependencyInjection.PasswordResetDatabase)] NpgsqlDataSource dataSource)
     : IPasswordResetVerifications
 {
-    // A live recovery code of an active account. Ended, expired and used-up codes are not matched.
+    // A live recovery code of an active account or one pending deletion. Ended, expired and used-up codes are not
+    // matched.
     private const string LiveCode = """
         SELECT c.code_verifier, c.user_id
         FROM wecan.verification_challenges c
         JOIN wecan.users u ON u.id = c.user_id
         WHERE c.id = @reset AND c.purpose = @purpose AND c.invalidated_at IS NULL AND c.expires_at > @now
-          AND u.status = 1
+          AND u.status IN (1, 4)
         FOR UPDATE OF c
         """;
 

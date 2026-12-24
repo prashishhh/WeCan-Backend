@@ -32,6 +32,10 @@ namespace WeCan.Application.Features.Login.SignIn;
 /// account must still have the address the provider confirmed. A wrong password leaves the offer for another try
 /// until it expires.
 /// </para>
+/// <para>
+/// A correct password for an account pending deletion starts no session: the page offers the choice to keep the
+/// account, handled by <c>CancelAccountDeletionHandler</c>.
+/// </para>
 /// </remarks>
 public sealed class SignInHandler(
     ISharedRateLimits limits,
@@ -95,6 +99,10 @@ public sealed class SignInHandler(
 
                 return await admission.AdmitAsync(matched.UserId, command.Device, replacing: null,
                     matched.CredentialStamp, cancellationToken);
+            case PasswordCheck.Matched { Status: AccountStatus.PendingDeletion } pending:
+                // Admission offers the choice to keep the account; no session starts and nothing is linked.
+                return await admission.AdmitAsync(pending.UserId, command.Device, replacing: null,
+                    pending.CredentialStamp, cancellationToken);
             case PasswordCheck.Matched matched:
                 await events.RecordAsync(LoginEvents.Refused, matched.UserId, clock.GetUtcNow(), cancellationToken);
                 return new SignInResult.AccountUnavailable();

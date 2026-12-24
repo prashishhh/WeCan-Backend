@@ -11,7 +11,8 @@ using Xunit;
 namespace WeCan.Api.IntegrationTests;
 
 /// <summary>
-/// Stands in for Apple's servers: discovery, signing keys and the token endpoint, answered from memory. Every request
+/// Stands in for Apple's servers: discovery, signing keys, the token endpoint and the revocation endpoint, answered
+/// from memory. Every request
 /// the server sends to Apple reaches this handler instead of the network.
 /// </summary>
 /// <remarks>
@@ -29,6 +30,7 @@ internal sealed class FakeApple : IDisposable
     public const string AuthorizationEndpoint = Issuer + "/auth/authorize";
     private const string TokenEndpoint = Issuer + "/auth/token";
     private const string KeysEndpoint = Issuer + "/auth/keys";
+    private const string RevocationEndpoint = Issuer + "/auth/revoke";
 
     private readonly RSA key = RSA.Create(2048);
     private readonly ECDsa clientKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -63,6 +65,15 @@ internal sealed class FakeApple : IDisposable
 
     /// <summary>Every address the server called, in order.</summary>
     public ConcurrentQueue<string> Calls { get; } = new();
+
+    /// <summary>The last refresh token issued for each Apple subject.</summary>
+    public ConcurrentDictionary<string, string> RefreshTokens { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The tokens the server revoked, with the type hint it sent.</summary>
+    public ConcurrentQueue<(string Token, string? Hint)> Revoked { get; } = new();
+
+    /// <summary>When set, the revocation endpoint answers with a server error, as during an outage at Apple.</summary>
+    public bool RevocationFails { get; set; }
 
     /// <summary>A person at Apple, as the identity token describes them. Apple may share no address at all.</summary>
     public sealed record Person(string Subject, string? Email, bool PrivateRelay = false);
@@ -109,7 +120,7 @@ internal sealed class FakeApple : IDisposable
                 ["issuer"] = Issuer,
                 ["authorization_endpoint"] = AuthorizationEndpoint,
                 ["token_endpoint"] = TokenEndpoint,
-                ["revocation_endpoint"] = Issuer + "/auth/revoke",
+                ["revocation_endpoint"] = RevocationEndpoint,
                 ["jwks_uri"] = KeysEndpoint,
                 ["response_types_supported"] = new JsonArray("code"),
                 ["response_modes_supported"] = new JsonArray("query", "fragment", "form_post"),
@@ -141,6 +152,11 @@ internal sealed class FakeApple : IDisposable
         {
             Interlocked.Increment(ref tokenRequests);
             return await TokenAsync(request, cancellationToken);
+        }
+
+        if (request.Method == HttpMethod.Post && address == RevocationEndpoint)
+        {
+            return await RevokeAsync(request, cancellationToken);
         }
 
         throw new InvalidOperationException($"The test reached an unexpected address: {address}");
@@ -187,14 +203,42 @@ internal sealed class FakeApple : IDisposable
             claims["nonce"] = nonce;
         }
 
+        var refreshToken = "apple-refresh-" + Guid.NewGuid().ToString("N");
+        RefreshTokens[approval.Person.Subject] = refreshToken;
         return Json(new JsonObject
         {
             ["access_token"] = "apple-access-" + Guid.NewGuid().ToString("N"),
             ["token_type"] = "Bearer",
             ["expires_in"] = 3600,
-            ["refresh_token"] = "apple-refresh-" + Guid.NewGuid().ToString("N"),
+            ["refresh_token"] = refreshToken,
             ["id_token"] = Sign(claims)
         });
+    }
+
+    // Revokes as Apple does: the same client assertion as the token endpoint, then the token, answered with 200 and
+    // no body.
+    private async Task<HttpResponseMessage> RevokeAsync(HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        var form = QueryHelpers.ParseQuery(await request.Content!.ReadAsStringAsync(cancellationToken));
+        if (form["client_id"] != ClientId || !await AssertionIsValidAsync(form["client_secret"].ToString()))
+        {
+            return Error(HttpStatusCode.BadRequest, "invalid_client");
+        }
+
+        if (RevocationFails)
+        {
+            return Error(HttpStatusCode.ServiceUnavailable, "temporarily_unavailable");
+        }
+
+        if (string.IsNullOrEmpty(form["token"]))
+        {
+            return Error(HttpStatusCode.BadRequest, "invalid_request");
+        }
+
+        Revoked.Enqueue((form["token"].ToString(),
+            form.TryGetValue("token_type_hint", out var hint) ? hint.ToString() : null));
+        return new HttpResponseMessage(HttpStatusCode.OK);
     }
 
     // Checks the client assertion as Apple does: ES256 with the registered key identifier, issued by the team for the

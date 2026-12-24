@@ -11,6 +11,7 @@ using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration;
+using WeCan.Application.Features.Users.AccountDeletion;
 using Xunit;
 
 namespace WeCan.Api.IntegrationTests;
@@ -56,6 +57,7 @@ internal sealed class RegistrationApi : IAsyncDisposable
         services.AddSingleton<INewDeviceEmailSender>(Sender);
         services.AddSingleton<IPasswordResetEmailSender>(Sender);
         services.AddSingleton<ISignInMethodEmailSender>(Sender);
+        services.AddSingleton<IAccountDeletionEmailSender>(Sender);
         services.AddSingleton<IPhoneCodeSender>(PhoneSender);
         services.AddSingleton(new PhoneDeliverySettings(true, PhoneBudget));
         services.AddSingleton<TimeProvider>(Clock);
@@ -82,8 +84,18 @@ internal sealed class RegistrationApi : IAsyncDisposable
 
     internal sealed class RecordingSender
         : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
-            ISignInMethodEmailSender
+            ISignInMethodEmailSender, IAccountDeletionEmailSender
     {
+        public ConcurrentQueue<(string Email, DeletionNotice Notice, DateTimeOffset DeletesAt)> DeletionNotices { get; } =
+            new();
+
+        public Task<bool> SendDeletionNoticeAsync(string email, DeletionNotice notice, DateTimeOffset deletesAt,
+            CancellationToken cancellationToken)
+        {
+            DeletionNotices.Enqueue((email, notice, deletesAt));
+            return Task.FromResult(Available);
+        }
+
         public ConcurrentQueue<(string Email, string Provider, bool Linked)> SignInMethodChanges { get; } = new();
 
         public Task<bool> SendSignInMethodChangedAsync(string email, string providerName, bool linked,
