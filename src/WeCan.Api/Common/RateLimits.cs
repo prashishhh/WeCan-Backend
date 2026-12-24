@@ -55,6 +55,13 @@ internal static class RateLimits
     public const string Discovery = "discovery";
     public const int DiscoveryPerAccountPerMinute = 120;
 
+    /// <summary>
+    /// Chat requests per account, all its routes and new live connections together. A quick exchange reads and marks
+    /// once for each message, so the budget is wider than the limit on sending, which the database counts.
+    /// </summary>
+    public const string Chat = "chat";
+    public const int ChatPerAccountPerMinute = 300;
+
     /// <summary>Forgot-password codes one client address may request per hour, across all servers.</summary>
     public const int PasswordResetSendsPerHour = 10;
 

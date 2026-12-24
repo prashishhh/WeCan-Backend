@@ -164,7 +164,7 @@ public sealed class ReportContentTests
             foreach (var (call, code) in new (Func<Task<HttpResponseMessage>>, string)[]
             {
                 (() => ReportAsync(client, userId), "invalid_target"),
-                (() => ReportAsync(client, target, targetType: "message"), "invalid_target"),
+                (() => ReportAsync(client, target, targetType: "unknown"), "invalid_target"),
                 (() => ReportAsync(client, target, "bored"), "invalid_reason"),
                 (() => ReportAsync(client, target, "incorrect_place_data"), "invalid_reason"),
                 (() => ReportAsync(client, target, note: new string('a', 501)), "invalid_note")

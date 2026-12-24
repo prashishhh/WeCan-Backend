@@ -94,7 +94,7 @@ public sealed class ConnectionRequestsController(ListConnectionRequestsHandler l
     /// <summary>Accepts a received request.</summary>
     [HttpPost("{requestId:guid}/accept", Name = "AcceptConnectionRequest")]
     [EndpointSummary("Accept a connection request you received. Requires discovery:use.")]
-    [EndpointDescription("Connects the two people and tells the sender. Accepting again gives the same answer. Returns 409 request_closed when the request was declined, cancelled or expired, and 404 not_found for any other request.")]
+    [EndpointDescription("Connects the two people, opens their chat and tells the sender. Accepting again gives the same answer. Returns 409 request_closed when the request was declined, cancelled or expired, and 404 not_found for any other request.")]
     [ProducesResponseType<AcceptConnectionRequestResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -103,7 +103,8 @@ public sealed class ConnectionRequestsController(ListConnectionRequestsHandler l
         await acceptConnectionRequestHandler.HandleAsync(requestId, cancellationToken) switch
         {
             // The connection keeps the identifier of its request.
-            AcceptConnectionRequestResult.Accepted => Ok(new AcceptConnectionRequestResponse(requestId)),
+            AcceptConnectionRequestResult.Accepted accepted =>
+                Ok(new AcceptConnectionRequestResponse(requestId, accepted.ConversationId)),
             AcceptConnectionRequestResult.Closed => Coded(StatusCodes.Status409Conflict, "request_closed"),
             AcceptConnectionRequestResult.NotFound => Coded(StatusCodes.Status404NotFound, "not_found"),
             AcceptConnectionRequestResult.NotEligible => DiscoveryProblems.NotAvailable(this),

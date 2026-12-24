@@ -17,8 +17,8 @@ public sealed class CancelConnectionRequestHandler(ICurrentCaller caller, IConne
             return new CancelConnectionRequestResult.Forbidden();
         }
 
-        return await connections.CloseAsync(account.UserId, requestId, RequestAction.Cancel, clock.GetUtcNow(),
-            cancellationToken) switch
+        return (await connections.CloseAsync(account.UserId, requestId, RequestAction.Cancel, clock.GetUtcNow(),
+            cancellationToken)).Outcome switch
         {
             RequestClosing.Done => new CancelConnectionRequestResult.Cancelled(),
             RequestClosing.Closed => new CancelConnectionRequestResult.Closed(),

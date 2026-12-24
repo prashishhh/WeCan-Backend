@@ -20,6 +20,7 @@ public static class ReportCodes
     {
         "profile" => ReportTarget.Profile,
         "connection_request" => ReportTarget.ConnectionRequest,
+        "message" => ReportTarget.Message,
         _ => null
     };
 }

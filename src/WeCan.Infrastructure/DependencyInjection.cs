@@ -9,6 +9,7 @@ using Npgsql;
 using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
 using WeCan.Application.Failures;
+using WeCan.Application.Features.Chat.Conversations;
 using WeCan.Application.Features.Connections.Connections;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
 using WeCan.Application.Features.Discovery.SavedItems;
@@ -23,6 +24,7 @@ using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Login.StartPasswordReset;
 using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
+using WeCan.Application.Features.Live;
 using WeCan.Application.Features.Notifications.NotificationList;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Profiles.DiscoveryProfiles;
@@ -47,6 +49,7 @@ using WeCan.Application.Features.Users.AppleNotifications;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure.Failures;
+using WeCan.Infrastructure.Features.Chat.Conversations;
 using WeCan.Infrastructure.Features.Connections.Connections;
 using WeCan.Infrastructure.Features.Discovery.SavedItems;
 using WeCan.Infrastructure.Features.Discovery.Switches;
@@ -56,6 +59,7 @@ using WeCan.Infrastructure.Features.Login.PasswordReset;
 using WeCan.Infrastructure.Features.Login.Sessions;
 using WeCan.Infrastructure.Features.Login.SignIn;
 using WeCan.Infrastructure.Features.Login.SignInMethods;
+using WeCan.Infrastructure.Features.Live;
 using WeCan.Infrastructure.Features.Notifications.NotificationList;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Profiles.DiscoveryProfiles;
@@ -106,6 +110,7 @@ public static class DependencyInjection
     internal const string DiscoveryDatabase = "discovery";
     internal const string ConnectionsDatabase = "connections";
     internal const string NotificationsDatabase = "notifications";
+    internal const string ChatDatabase = "chat";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -466,6 +471,20 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers text chat and the signals of the live connection with their own database role, which adds and reads
+    /// messages but cannot change one, open a chat or add a member.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the chat database role.</param>
+    public static IServiceCollection AddChat(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(ChatDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddSingleton<ILiveSignals, PostgresLiveSignals>();
+        return services.AddScoped<IConversations, PostgresConversations>();
+    }
+
+    /// <summary>
     /// Registers password reset with its own database role, which counts sends and stores codes for a contact,
     /// finds the active account with that confirmed contact, changes only its password columns and ends its reset
     /// tokens, codes and device sessions. The same role adds a first password to a Google or Apple account, which it
@@ -559,7 +578,8 @@ public static class DependencyInjection
                     .RegisterScopes(OpenIddictConstants.Scopes.OfflineAccess, TokenServerSettings.ProfileReadScope,
                         TokenServerSettings.ManageSessionsScope, TokenServerSettings.ManageSignInMethodsScope,
                         TokenServerSettings.DeleteAccountScope, TokenServerSettings.DeactivateAccountScope,
-                        TokenServerSettings.EditProfileScope, TokenServerSettings.UseDiscoveryScope)
+                        TokenServerSettings.EditProfileScope, TokenServerSettings.UseDiscoveryScope,
+                        TokenServerSettings.UseChatScope)
                     .SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
                     .SetRefreshTokenLifetime(TimeSpan.FromDays(30))
                     // A used refresh token still works for 30 seconds, so a response lost on a mobile network does

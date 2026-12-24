@@ -50,11 +50,12 @@ public sealed class ConnectionHandlerTests
             return Task.FromResult(sending ?? new RequestSending.Sent(Guid.NewGuid(), now));
         }
 
-        public Task<RequestClosing> CloseAsync(Guid userId, Guid requestId, RequestAction action, DateTimeOffset now,
+        public Task<RequestAnswer> CloseAsync(Guid userId, Guid requestId, RequestAction action, DateTimeOffset now,
             CancellationToken cancellationToken)
         {
             Calls.Add(action.ToString());
-            return Task.FromResult(closing);
+            return Task.FromResult(new RequestAnswer(closing,
+                action is RequestAction.Accept && closing is RequestClosing.Done ? Other : null));
         }
 
         public Task<RequestClosing> RemoveAsync(Guid userId, Guid connectionId, DateTimeOffset now,

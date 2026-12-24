@@ -1,6 +1,6 @@
 # Discovery D3 — connections and notifications
 
-Step D3 lets two people connect by request, and adds the notification list that every later feature uses. It follows sections 8, 13 and 14 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C12, C13, C24, C27 and C33. No chat opens yet: step D4 adds it to an accepted request.
+Step D3 lets two people connect by request, and adds the notification list that every later feature uses. It follows sections 8, 13 and 14 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C12, C13, C24, C27 and C33. An accepted request opens the [chat](CHAT.md) of the two people.
 
 ## Operations
 
@@ -8,10 +8,10 @@ Step D3 lets two people connect by request, and adds the notification list that 
 | --- | --- | --- |
 | SendConnectionRequest | `POST /api/v1/connections/requests` `{"userId", "introduction"}` | 201 `{"requestId", "expiresAt"}` |
 | ListConnectionRequests | `GET /api/v1/connections/requests?direction=received` or `sent` | 200 `{"items": [{"requestId", "person", "introduction", "sentAt", "expiresAt"}], "nextCursor"}` |
-| AcceptConnectionRequest | `POST /api/v1/connections/requests/{requestId}/accept` | 200 `{"connectionId"}` |
+| AcceptConnectionRequest | `POST /api/v1/connections/requests/{requestId}/accept` | 200 `{"connectionId", "conversationId"}` |
 | DeclineConnectionRequest | `POST /api/v1/connections/requests/{requestId}/decline` | 204 |
 | CancelConnectionRequest | `POST /api/v1/connections/requests/{requestId}/cancel` | 204 |
-| ListConnections | `GET /api/v1/connections` | 200 `{"items": [{"connectionId", "person", "connectedAt"}], "nextCursor"}` |
+| ListConnections | `GET /api/v1/connections` | 200 `{"items": [{"connectionId", "person", "conversationId", "connectedAt"}], "nextCursor"}` |
 | RemoveConnection | `DELETE /api/v1/connections/{connectionId}` | 204 |
 | ListNotifications | `GET /api/v1/notifications` | 200 `{"items": [...], "unreadCount", "nextCursor"}` |
 | MarkNotificationRead | `PUT /api/v1/notifications/{notificationId}/read` | 204 |
@@ -55,7 +55,7 @@ pending → accepted → removed
 
 ## Blocking
 
-A block ends the connection, cancels a waiting request and removes the notifications between the two people, all in the transaction of the block. A database trigger does this, so no way of adding a block can forget it. It calls `wecan.end_contact`, and each later step adds its own links to that function: chats, invitations and applications.
+A block ends the connection, closes the chat, cancels a waiting request and removes the notifications between the two people, all in the transaction of the block. A database trigger does this, so no way of adding a block can forget it. It calls `wecan.end_contact`, and each later step adds its own links to that function: invitations and applications.
 
 A block, a request and an answer between the same two people take the same lock, so a block always wins (tested with both sent at once). Unblocking restores nothing.
 
@@ -65,6 +65,7 @@ A block, a request and an answer between the same two people take the same lock,
 | --- | --- | --- | --- |
 | `connection_requested` | The person who was asked | The request | It is answered, cancelled or expires |
 | `connection_accepted` | The sender | The connection | — |
+| `message_received` | The other person in a [chat](CHAT.md#notifications) | The chat | The chat is read to its end |
 
 - A notification names a record and never holds its text. The name in `actor` is the current one.
 - One about a blocked, suspended or deleted person is not listed or counted.
@@ -80,7 +81,7 @@ Phone notifications (C24), their settings and the devices they go to arrive with
 2. Every two seconds a background service turns the waiting events into notifications and removes them, in one transaction. A restart or an outage only delays them.
 3. Events are handled in their order by one server at a time, so taking something back always comes after it. Each event makes at most one notification (tested with three servers at once).
 
-A feature uses `Outbox.AddAsync` and `Outbox.WithdrawAsync` in its adapter, adds its kind to `NotificationKind`, and widens the two CHECK constraints in its migration. An action with many recipients adds one event for each.
+A feature uses `Outbox.AddAsync` and `Outbox.WithdrawAsync` in its adapter, adds its kind to `NotificationKind`, and widens the two CHECK constraints in its migration. Making notifications also tells the connected phones of the people concerned, see [the live connection](CHAT.md#the-live-connection). An action with many recipients adds one event for each.
 
 ## Regular tidying
 
@@ -119,6 +120,5 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 025, cre
 
 ## Later
 
-- Step D4 opens the chat of an accepted request and closes it when the connection ends.
 - Step D7 adds the person's card and photo to these lists.
 - Step D15 sends the important types to the phone.

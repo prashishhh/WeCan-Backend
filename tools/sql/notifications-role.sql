@@ -13,3 +13,6 @@ GRANT EXECUTE ON FUNCTION wecan.may_interact(uuid, uuid) TO wecan_notifications;
 GRANT SELECT, DELETE ON wecan.outbox_events TO wecan_notifications;
 GRANT SELECT, INSERT, DELETE, UPDATE (read_at) ON wecan.notifications TO wecan_notifications;
 GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_notifications;
+
+-- Tells the phones that are connected to read their new notifications (step D4).
+GRANT EXECUTE ON FUNCTION wecan.signal_live(text, uuid, uuid[]) TO wecan_notifications;

@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | NestJS, TypeScript | ASP.NET Core on .NET 10, with the current four projects |
 | `src/modules/...` folders | `Features/<Feature>/<Operation>/` as in the coding standard |
-| Socket.IO | SignalR, which is part of ASP.NET Core. Recorded as a decision before step D4. |
+| Socket.IO | SignalR, which is part of ASP.NET Core. See [decision 0005](../../decisions/0005-live-updates.md). |
 | Redis for cache, limits and jobs | PostgreSQL and background services, as in Module 1. Redis only if measurements show a need. |
 | PostGIS | Not needed while people choose an area. Venue coordinates are stored as plain numbers first. PostGIS is reviewed in D13 if nearby search needs it. |
 | `snake_case` JSON | `camelCase` JSON, as in the current contract |
@@ -75,7 +75,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | People | `GET /people` · `GET /people/{userId}` |
 | Connections | `POST` and `GET /connections/requests` · `POST /connections/requests/{requestId}/accept`, `/decline`, `/cancel` · `GET /connections` · `DELETE /connections/{connectionId}` |
 | Notifications | `GET /notifications` · `PUT /notifications/{notificationId}/read` · `GET` and `PUT /notifications/settings` · `PUT` and `DELETE /notifications/devices/{installationId}` |
-| Chat | `GET /conversations` · `GET` and `POST /conversations/{conversationId}/messages` · `POST /conversations/{conversationId}/leave` · live connection at `/live` |
+| Chat | `GET /conversations` · `GET /conversations/{conversationId}` · `PUT /conversations/{conversationId}/read` · `GET` and `POST /conversations/{conversationId}/messages` · `POST /conversations/{conversationId}/leave` · live connection at `/live` |
 | NOW | `GET` and `POST /now/sessions` · `GET /now/me` · `POST /now/sessions/{sessionId}/pause`, `/resume` (also after a match), `/end`, `/invitations` · `GET /now/invitations` · `POST /now/invitations/{invitationId}/accept`, `/decline`, `/cancel` |
 | Activities | `GET` and `POST /activities` · `GET` and `PUT /activities/{activityId}` · `POST /activities/{activityId}/publish`, `/cancel`, `/join`, `/leave`, `/invitations` · `GET /activities/{activityId}/members` · `POST /activities/{activityId}/members/{userId}/accept`, `/decline`, `/remove` |
 | Events | `GET` and `POST /events` · `GET` and `PUT /events/{eventId}` · `POST /events/{eventId}/publish`, `/cancel`, `/updates` · `PUT` and `DELETE /events/{eventId}/registration` · `GET /events/{eventId}/registrations` |
@@ -172,11 +172,11 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Outbox.** An action and its event are saved in one transaction. A background service then creates the notification and the live update. Repeating an event is safe, because each event is for one person and creates at most one notification. A cancelled event with many registrations is handled in batches.
 
-**Live updates.** SignalR only delivers. PostgreSQL holds the truth, and the app reads what it missed after a reconnect.
+**Live updates.** SignalR only tells the app what to read again. PostgreSQL holds the truth, and the app reads what it missed after a reconnect. See [decision 0005](../../decisions/0005-live-updates.md).
 
-- Permission is checked on connecting, on joining a chat and on every send.
+- Permission is checked on connecting, before every signal, and on every read and send.
 - Signing out a device, suspending an account, blocking someone or leaving a chat stops delivery at once.
-- One server needs nothing more. A second server needs a shared channel between them, which is part of the D4 decision record.
+- Several servers need nothing more, because the signals travel through PostgreSQL.
 
 **Search.** Each feature searches its own records with PostgreSQL text search, in English and Nepali. The shared search asks each feature for its first few results and never copies private records into one index.
 
@@ -222,7 +222,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | D1 | [Discovery profile](DISCOVERY_PROFILE.md), onboarding, area and choice lists. Skills and categories come with the first feature that uses them. | F0-02 | — | T1, T2, T3 |
 | D2 | [Block and report](SAFETY.md), the banned word filter and the shared visibility rules | F0-03 | D1 | T14 |
 | D3 | [Connections, notifications and the outbox](CONNECTIONS.md) | F0-04 | D2 | T4, T13 |
-| D4 | Text chat with live updates | F0-04 | D3, decision record for SignalR | T4, T14 |
+| D4 | [Text chat with live updates](CHAT.md) | F0-04 | D3, decision record for SignalR | T4, T14 |
 | D5 | [Feature switches and saved items](SHARED_PARTS.md) | F0-05 | D2 | — |
 | D6 | Photos and cover images, with the staff photo check (C7). Built early, because setup requires an approved photo (C6). | F0-02 | D1, D10, a storage service | T16 |
 | D7 | People | 1A-01 | D3 to D6 | T5 |

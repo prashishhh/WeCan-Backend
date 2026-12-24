@@ -11,12 +11,15 @@ public sealed record ConnectionListResponse(IReadOnlyList<ConnectionResponse> It
     /// <summary>Maps the application's page to the contract.</summary>
     internal static ConnectionListResponse From(Page<ConnectedPerson> page) => new(
         [.. page.Items.Select(item =>
-            new ConnectionResponse(item.Id, PersonResponse.From(item.Person), item.ConnectedAt))],
+            new ConnectionResponse(item.Id, PersonResponse.From(item.Person), item.ConversationId,
+                item.ConnectedAt))],
         page.Next?.Encode());
 }
 
 /// <summary>One connection.</summary>
 /// <param name="ConnectionId">Its identifier, which is the one of the request it came from.</param>
 /// <param name="Person">The other person.</param>
+/// <param name="ConversationId">The chat of the two people, opened with chat:use.</param>
 /// <param name="ConnectedAt">When the request was accepted, in UTC.</param>
-public sealed record ConnectionResponse(Guid ConnectionId, PersonResponse Person, DateTimeOffset ConnectedAt);
+public sealed record ConnectionResponse(Guid ConnectionId, PersonResponse Person, Guid ConversationId,
+    DateTimeOffset ConnectedAt);

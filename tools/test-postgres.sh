@@ -40,6 +40,7 @@ done
 "${sql[@]}" -f tools/sql/safety-role.sql
 "${sql[@]}" -f tools/sql/discovery-role.sql
 "${sql[@]}" -f tools/sql/connections-role.sql
+"${sql[@]}" -f tools/sql/chat-role.sql
 "${sql[@]}" -f tools/sql/notifications-role.sql
 "${sql[@]}" -f tests/WeCan.Api.IntegrationTests/registration_checks.sql
 export WECAN_TEST_BLOCKLIST="$cluster/synthetic-blocklist"
@@ -59,6 +60,7 @@ export WECAN_TEST_ACCOUNT_NAMES="Host=$cluster;Port=5432;Database=postgres;Usern
 export WECAN_TEST_DISCOVERY_PROFILE="Host=$cluster;Port=5432;Database=postgres;Username=wecan_discovery_profile"
 export WECAN_TEST_SAFETY="Host=$cluster;Port=5432;Database=postgres;Username=wecan_safety"
 export WECAN_TEST_DISCOVERY="Host=$cluster;Port=5432;Database=postgres;Username=wecan_discovery"
+export WECAN_TEST_CHAT="Host=$cluster;Port=5432;Database=postgres;Username=wecan_chat"
 export WECAN_TEST_CONNECTIONS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_connections"
 export WECAN_TEST_NOTIFICATIONS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_notifications"
 export WECAN_TEST_TOKEN_CLIENTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_token_clients"

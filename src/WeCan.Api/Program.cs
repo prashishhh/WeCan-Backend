@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +16,7 @@ using Microsoft.OpenApi;
 using WeCan.Api.Common;
 using WeCan.Api;
 using WeCan.Api.Features.Discovery.CleanUpDiscovery;
+using WeCan.Api.Features.Live;
 using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Login.Cleanup;
 using WeCan.Api.Features.Login.PasswordReset;
@@ -23,6 +25,12 @@ using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Registration.Cleanup;
 using WeCan.Api.Features.Users.CompleteAccountDeletions;
 using WeCan.Api.Features.Users.GetCurrentUser;
+using WeCan.Application.Features.Chat.GetConversation;
+using WeCan.Application.Features.Chat.LeaveConversation;
+using WeCan.Application.Features.Chat.ListConversations;
+using WeCan.Application.Features.Chat.MarkConversationRead;
+using WeCan.Application.Features.Chat.ReadMessages;
+using WeCan.Application.Features.Chat.SendMessage;
 using WeCan.Application.Features.Connections.AcceptConnectionRequest;
 using WeCan.Application.Features.Connections.CancelConnectionRequest;
 using WeCan.Application.Features.Connections.DeclineConnectionRequest;
@@ -293,12 +301,26 @@ if (tokenServer)
     builder.Services.AddScoped<ListNotificationsHandler>();
     builder.Services.AddScoped<MarkNotificationReadHandler>();
     builder.Services.AddScoped<DispatchEventsHandler>();
+    // Text chat, and the live connection that tells an open app what to read again (decision 0005).
+    builder.Services.AddChat(builder.Configuration.GetConnectionString("WeCanChat") is { Length: > 0 } chat
+        ? chat
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanChat."));
+    builder.Services.AddScoped<ListConversationsHandler>();
+    builder.Services.AddScoped<GetConversationHandler>();
+    builder.Services.AddScoped<ReadMessagesHandler>();
+    builder.Services.AddScoped<SendMessageHandler>();
+    builder.Services.AddScoped<MarkConversationReadHandler>();
+    builder.Services.AddScoped<LeaveConversationHandler>();
+    builder.Services.AddSingleton<LiveConnections>();
+    // The app only listens, so anything larger than a keep-alive or a handshake is refused.
+    builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 1024);
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();
         builder.Services.AddHostedService<AccountDeletionService>();
         builder.Services.AddHostedService<DiscoveryCleanupService>();
         builder.Services.AddHostedService<NotificationDispatchService>();
+        builder.Services.AddHostedService<LiveDeliveryService>();
     }
 }
 
@@ -343,14 +365,8 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
-    options.AddPolicy(RateLimits.Discovery, context => RateLimitPartition.GetFixedWindowLimiter(
-        context.User.FindFirst("sub")?.Value ?? "unverified",
-        _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = RateLimits.DiscoveryPerAccountPerMinute,
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0
-        }));
+    options.AddPolicy(RateLimits.Discovery, context => PerAccount(context, RateLimits.DiscoveryPerAccountPerMinute));
+    options.AddPolicy(RateLimits.Chat, context => PerAccount(context, RateLimits.ChatPerAccountPerMinute));
     options.OnRejected = async (context, _) =>
     {
         SetRetryAfter(context.HttpContext.Response, context.Lease);
@@ -508,6 +524,8 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAssertion(context => HasScope(context.User, Policies.ReadOwnProfile)))
     .AddPolicy(Policies.UseDiscovery, policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(context => HasScope(context.User, Policies.UseDiscovery)))
+    .AddPolicy(Policies.UseChat, policy => policy.RequireAuthenticatedUser()
+        .RequireAssertion(context => HasScope(context.User, Policies.UseChat)))
     .AddPolicy(Policies.ManageOwnSessions, policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(context => HasScope(context.User, Policies.ManageOwnSessions)))
     .AddPolicy(Policies.ManageOwnSignInMethods, policy => policy.RequireAuthenticatedUser()
@@ -581,6 +599,17 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
+if (tokenServer)
+{
+    // WebSockets only: one request, checked once, whose server keeps it, so no sticky routing is needed. The token is
+    // accepted in the header alone and never in the address, and the connection ends when the token does.
+    app.MapHub<LiveHub>(LiveHub.Route, options =>
+    {
+        options.Transports = HttpTransportType.WebSockets;
+        options.CloseOnAuthenticationExpiration = true;
+    }).RequireRateLimiting(RateLimits.Chat);
+}
+
 app.Run();
 
 // A scope claim holds space-separated scopes; each is compared exactly.
@@ -602,6 +631,16 @@ static RateLimitPartition<string> PerClientAddress(HttpContext context, int perm
         {
             PermitLimit = permitsPerHour,
             Window = TimeSpan.FromHours(1),
+            QueueLimit = 0
+        });
+
+// Fixed window of one minute per account.
+static RateLimitPartition<string> PerAccount(HttpContext context, int permitsPerMinute) =>
+    RateLimitPartition.GetFixedWindowLimiter(context.User.FindFirst("sub")?.Value ?? "unverified",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = permitsPerMinute,
+            Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         });
 

@@ -1,0 +1,17 @@
+using WeCan.Application.Features.Chat.Conversations;
+
+namespace WeCan.Api.Features.Chat;
+
+/// <summary>One message.</summary>
+/// <param name="MessageId">Its identifier, which a report names.</param>
+/// <param name="Sequence">Its place in the chat, starting at 1 and without gaps.</param>
+/// <param name="SenderId">Who wrote it, or null when that account was deleted.</param>
+/// <param name="Text">What was written, or null when the sender's account was deleted.</param>
+/// <param name="SentAt">When the server stored it, in UTC.</param>
+public sealed record MessageResponse(Guid MessageId, long Sequence, Guid? SenderId, string? Text,
+    DateTimeOffset SentAt)
+{
+    /// <summary>Maps the application's message to the contract.</summary>
+    internal static MessageResponse From(Message message) =>
+        new(message.Id, message.Sequence, message.SenderId, message.Text, message.SentAt);
+}

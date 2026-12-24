@@ -10,5 +10,8 @@ public enum NotificationKind
     ConnectionRequested = 1,
 
     /// <summary>Someone accepted the recipient's request. The subject is the connection.</summary>
-    ConnectionAccepted = 2
+    ConnectionAccepted = 2,
+
+    /// <summary>Someone wrote in a chat. The subject is the chat, which has one notification until it is read.</summary>
+    MessageReceived = 3
 }

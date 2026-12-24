@@ -23,4 +23,7 @@ internal static class Policies
 
     /// <summary>A WeCan access token may use Discovery as its own account, starting with its own profile.</summary>
     public const string UseDiscovery = "discovery:use";
+
+    /// <summary>A WeCan access token may read and write in its own account's chats and hold the live connection.</summary>
+    public const string UseChat = "chat:use";
 }

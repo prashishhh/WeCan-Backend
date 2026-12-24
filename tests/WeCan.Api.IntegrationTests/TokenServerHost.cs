@@ -45,6 +45,7 @@ internal static class TokenServerHost
                 Environment.GetEnvironmentVariable("WECAN_TEST_DISCOVERY_PROFILE")!,
             ["ConnectionStrings:WeCanSafety"] = Environment.GetEnvironmentVariable("WECAN_TEST_SAFETY")!,
             ["ConnectionStrings:WeCanDiscovery"] = Environment.GetEnvironmentVariable("WECAN_TEST_DISCOVERY")!,
+            ["ConnectionStrings:WeCanChat"] = Environment.GetEnvironmentVariable("WECAN_TEST_CHAT")!,
             ["ConnectionStrings:WeCanConnections"] = Environment.GetEnvironmentVariable("WECAN_TEST_CONNECTIONS")!,
             ["ConnectionStrings:WeCanNotifications"] = Environment.GetEnvironmentVariable("WECAN_TEST_NOTIFICATIONS")!
         };

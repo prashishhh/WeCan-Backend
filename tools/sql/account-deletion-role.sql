@@ -81,3 +81,9 @@ GRANT SELECT (user_id), DELETE ON wecan.saved_items TO wecan_account_deletion;
 GRANT SELECT (low_id, high_id), DELETE ON wecan.connections TO wecan_account_deletion;
 GRANT SELECT (recipient_id, actor_id), DELETE ON wecan.outbox_events TO wecan_account_deletion;
 GRANT SELECT (user_id, actor_id), DELETE ON wecan.notifications TO wecan_account_deletion;
+
+-- A person's messages lose their text and author when a deletion completes, and a chat goes with its last member (step
+-- D4). The role cannot read a message.
+GRANT SELECT (sender_id), UPDATE (sender_id, text, client_message_id) ON wecan.messages TO wecan_account_deletion;
+GRANT SELECT (conversation_id, user_id), DELETE ON wecan.conversation_members TO wecan_account_deletion;
+GRANT SELECT (id, low_id, high_id), DELETE ON wecan.conversations TO wecan_account_deletion;

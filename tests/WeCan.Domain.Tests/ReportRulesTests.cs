@@ -17,7 +17,7 @@ public sealed class ReportRulesTests
         Assert.Null(ReportCodes.ParseReason("Harassment"));
         Assert.Null(ReportCodes.ParseReason(null));
         Assert.Equal(ReportTarget.Profile, ReportCodes.ParseTarget("profile"));
-        Assert.Null(ReportCodes.ParseTarget("message"));
+        Assert.Null(ReportCodes.ParseTarget("unknown"));
     }
 
     [Fact]

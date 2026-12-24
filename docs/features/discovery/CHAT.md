@@ -1,0 +1,115 @@
+# Discovery D4 — text chat and live updates
+
+Step D4 opens a chat when a connection request is accepted, and tells an open app what to read again. It follows sections 12 and 13 of the [requirements](DISCOVERY_REQUIREMENTS.md), decisions C10, C11, C23, C24, C27 and C33, and [decision 0005](../../decisions/0005-live-updates.md). Text only: no photos, files, voice or calls.
+
+## Operations
+
+| Operation | Route | Answer |
+| --- | --- | --- |
+| ListConversations | `GET /api/v1/conversations` | 200 `{"items": [conversation], "nextCursor"}`, the last active first |
+| GetConversation | `GET /api/v1/conversations/{conversationId}` | 200 conversation |
+| ReadMessages | `GET /api/v1/conversations/{conversationId}/messages?before=` or `after=` | 200 `{"items": [message], "hasMore"}` |
+| SendMessage | `POST /api/v1/conversations/{conversationId}/messages` `{"clientMessageId", "text"}` | 200 message |
+| MarkConversationRead | `PUT /api/v1/conversations/{conversationId}/read` `{"sequence"}` | 204 |
+| LeaveConversation | `POST /api/v1/conversations/{conversationId}/leave` | 204 |
+
+- A **conversation** holds `conversationId`, `person`, `metThrough`, `lastMessage`, `unreadCount`, `canSend`, `closesAt` and `lastActivityAt`.
+- A **message** holds `messageId`, `sequence`, `senderId`, `text` and `sentAt`.
+
+All operations need the scope `chat:use` and an account that may [use Discovery](DISCOVERY_PROFILE.md#who-may-use-it), and share a limit of 300 requests a minute. A chat the caller is not in gives the same 404 `not_found` as one that does not exist.
+
+## When a chat is open
+
+Two people have one private chat, however they met (C10). Each reason to be in contact is a link, and the chat accepts messages while all of this is true:
+
+- at least one link has not ended,
+- neither person left,
+- both accounts are active and neither blocked the other.
+
+| Link | `metThrough` | Starts | Ends |
+| --- | --- | --- | --- |
+| Connection | `connection` | The request is accepted, in the same transaction | The connection is removed |
+| WE CAN NOW (step D8) | `now_invitation` | The invitation is accepted | 24 hours after the session (C11) |
+| Application (step D14) | `application` | The application is accepted | Stays open |
+
+- `canSend` is false for a closed chat, and sending gives 409 `conversation_closed`. The answer never says why, so nobody learns of a block or a suspension.
+- A closed chat stays readable for both, and its messages can be reported.
+- `closesAt` is set when every open link has an end.
+- Accepting a new request reopens the same chat with everything written before. Unblocking alone reopens nothing.
+
+## Leaving
+
+The chat disappears for the person who left, and closes for both. The other person keeps what was written. Leaving does not end a connection: a person who wants both removes the connection too. The chat returns when the two agree to be in contact again.
+
+## Sending once and in order
+
+- The app creates a random `clientMessageId` for each message and repeats it on every attempt. A repeated message is stored once and gives the first answer, also when the chat closed in between.
+- Every message gets the next `sequence` of its chat, without gaps. The chat is locked while a message is added, so two at the same moment cannot share a number (tested with 20 at once).
+- A block, a leaving member and a message take turns on that lock, so a block always wins (tested with both sent at once).
+- One person sends at most 60 messages a minute (C33), counted across all servers. The next one gives 429 `rate_limited` with `Retry-After`.
+- A text has up to 2,000 characters, keeps its line breaks, and holds no control or direction-changing characters. Otherwise it gives 400 `invalid_message`.
+- The [banned-word filter](SAFETY.md#banned-words) does not run on chats (C23). A person reports a message instead.
+
+## Reading
+
+| App wants | Call |
+| --- | --- |
+| The newest messages | no `before` or `after` |
+| Older ones, while scrolling up | `before` = the lowest `sequence` it has |
+| What it missed | `after` = the highest `sequence` it has, until `hasMore` is false |
+
+The items are always in the order they were written. MarkConversationRead moves the place the caller has read up to, never backwards. The other person is not told. Sending a message marks the chat as read.
+
+## Notifications
+
+A new message adds one `message_received` notification for the other person, whose `subjectId` is the chat. Later messages add no more until the chat was read to its end, which takes the notification back. It holds no text. Sending it to the phone comes with step D15.
+
+## The live connection
+
+The app opens a SignalR connection to `/api/v1/live` while it is in the foreground, with its access token in the `Authorization` header, WebSockets only and negotiation skipped.
+
+| Message from the server | Meaning | The app |
+| --- | --- | --- |
+| `changed` `{"kind": "conversation", "id"}` | Something in this chat changed | Reads messages after its last `sequence`, and the chat |
+| `changed` `{"kind": "notifications", "id": null}` | The notification list changed | Reads the list |
+| `refresh` | Signals may have been missed | Reads everything it shows |
+
+- After every connect the app reads what it shows, in this order: connect first, then read. Nothing falls between the two.
+- It ignores a `kind` it does not know.
+- No text and no name ever passes through this connection.
+- It ends with its token, after 15 minutes at most. The app connects again with a new one.
+- A device that was signed out hears nothing from that moment.
+- An account has at most 10 connections on one server. The oldest is closed first.
+
+## Reporting a message
+
+The other member of a chat reports a message with `targetType` `message`, also after a block or when the chat is closed. The report keeps a copy of that one message with its sender and time. For everyone else, including its sender, the message does not exist. Nobody at WeCan reads a chat otherwise.
+
+## Data
+
+Migration `026_chat.sql` adds the tables and functions, and opens a chat for every connection that exists already. It only adds and widens. An older API version keeps working beside it, but a request accepted by that version gets no chat, so all servers are updated together.
+
+| Data | Purpose | Seen by | Kept until |
+| --- | --- | --- | --- |
+| Conversation, links and members | Knowing who may write to whom | The two people | Both accounts are deleted |
+| Message: sender, text, time | The chat itself | The two people | The sender's account is deleted |
+
+When an account is deleted for good, its messages lose their text and author and leave empty places, so the other person's own messages stay readable (C27). `person` is then null. With the second account the whole chat goes.
+
+Texts are never written to a log.
+
+## Database role
+
+`wecan_chat` (ConnectionStrings__WeCanChat) adds and reads messages. It cannot change or delete one, open a chat, add a member, or give a chat a reason to stay open: only the role of the feature where both people agreed can. It learns that two people may not deal with each other as part of one yes or no. The API requires it while the token server is on. The grants are in [chat-role.sql](../../../tools/sql/chat-role.sql), and [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts them.
+
+The connection string must lead to PostgreSQL directly and not through a pooler in transaction mode, because one connection per server listens for signals.
+
+## Local testing
+
+After pulling, run `bash tools/local-db.sh reset`. It applies migration 026, creates the role and adds its connection string to `.env` without changing other values. The app must ask for the scope `chat:use` when signing in. Nobody can be connected before step D6 adds photos, so a real chat can be opened only from then on. The Postman collection's folder "15. Chat" shows the list and the refusals that work today.
+
+## Later
+
+- Step D8 and step D14 call `wecan.open_private_chat` with their own link.
+- Step D9 adds the group chat of an activity, which closes 7 days after its end.
+- Step D10 shows a reported message to staff.

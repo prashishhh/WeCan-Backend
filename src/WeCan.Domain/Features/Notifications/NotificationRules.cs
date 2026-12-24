@@ -14,6 +14,7 @@ public static class NotificationRules
     {
         NotificationKind.ConnectionRequested => "connection_requested",
         NotificationKind.ConnectionAccepted => "connection_accepted",
+        NotificationKind.MessageReceived => "message_received",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notification kind.")
     };
 }

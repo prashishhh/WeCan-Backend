@@ -14,8 +14,11 @@ public interface IConnections
     Task<RequestSending> SendAsync(Guid userId, Guid otherId, Introduction? introduction, DateTimeOffset now,
         CancellationToken cancellationToken);
 
-    /// <summary>Accepts or declines a request the caller received, or cancels one the caller sent.</summary>
-    Task<RequestClosing> CloseAsync(Guid userId, Guid requestId, RequestAction action, DateTimeOffset now,
+    /// <summary>
+    /// Accepts or declines a request the caller received, or cancels one the caller sent. Accepting opens the chat of the
+    /// two people in the same transaction.
+    /// </summary>
+    Task<RequestAnswer> CloseAsync(Guid userId, Guid requestId, RequestAction action, DateTimeOffset now,
         CancellationToken cancellationToken);
 
     /// <summary>Ends a connection of the caller. Repeating it changes nothing.</summary>
@@ -79,8 +82,9 @@ public sealed record WaitingRequest(Guid Id, PersonName Person, string? Introduc
 /// <summary>One connection of the caller.</summary>
 /// <param name="Id">The connection, which keeps the identifier of its request.</param>
 /// <param name="Person">The other person.</param>
+/// <param name="ConversationId">The chat of the two people.</param>
 /// <param name="ConnectedAt">When the request was accepted.</param>
-public sealed record ConnectedPerson(Guid Id, PersonName Person, DateTimeOffset ConnectedAt);
+public sealed record ConnectedPerson(Guid Id, PersonName Person, Guid ConversationId, DateTimeOffset ConnectedAt);
 
 /// <summary>The outcome of sending a request, in the database.</summary>
 public abstract record RequestSending
@@ -117,6 +121,11 @@ public abstract record RequestSending
     /// <summary>The account may not use Discovery. Nothing changed.</summary>
     public sealed record NotEligible : RequestSending;
 }
+
+/// <summary>What became of a request that was accepted, declined or cancelled.</summary>
+/// <param name="Outcome">Whether it is as wanted.</param>
+/// <param name="ConversationId">The chat of the two people when the request is accepted, otherwise null.</param>
+public sealed record RequestAnswer(RequestClosing Outcome, Guid? ConversationId = null);
 
 /// <summary>The outcome of answering, cancelling or ending, in the database.</summary>
 public enum RequestClosing

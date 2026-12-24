@@ -103,7 +103,8 @@ internal static class DiscoveryProfileApi
     /// <summary>
     /// Asserts that a route refuses a caller without a token, without the scope, suspended or without a birth date.
     /// </summary>
-    public static async Task AssertClosedAsync(SignInApi api, Func<HttpClient, Task<HttpResponseMessage>> call)
+    public static async Task AssertClosedAsync(SignInApi api, Func<HttpClient, Task<HttpResponseMessage>> call,
+        string scope = Scope)
     {
         using var anonymous = api.Registration.Host.CreateClient();
         using var unauthenticated = await call(anonymous);
@@ -116,7 +117,7 @@ internal static class DiscoveryProfileApi
             Assert.Equal(HttpStatusCode.Forbidden, unscoped.StatusCode);
         }
 
-        var (client, _, userId) = await SignedInAsync(api);
+        var (client, _, userId) = await SignedInAsync(api, scope);
         using (client)
         {
             await api.Registration.ExecuteAsync(

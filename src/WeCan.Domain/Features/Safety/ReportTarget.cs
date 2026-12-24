@@ -10,5 +10,8 @@ public enum ReportTarget
     Profile = 1,
 
     /// <summary>A connection request, by the person who received it.</summary>
-    ConnectionRequest = 2
+    ConnectionRequest = 2,
+
+    /// <summary>A chat message, by another member of the chat.</summary>
+    Message = 3
 }

@@ -129,6 +129,15 @@ internal sealed class PostgresNotifications(
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        if (events.Count > 0)
+        {
+            await using var signal = new NpgsqlCommand("SELECT wecan.signal_live('notifications', NULL, @people)",
+                connection, transaction);
+            signal.Add("people", NpgsqlDbType.Array | NpgsqlDbType.Uuid,
+                events.Select(item => item.RecipientId).Distinct().ToArray());
+            await signal.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
         return events.Count;
     }
