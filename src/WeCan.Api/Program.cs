@@ -21,6 +21,10 @@ using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Registration.Cleanup;
 using WeCan.Api.Features.Users.CompleteAccountDeletions;
 using WeCan.Api.Features.Users.GetCurrentUser;
+using WeCan.Application.Features.Discovery.ListDiscoveryFeatures;
+using WeCan.Application.Features.Discovery.ListSavedItems;
+using WeCan.Application.Features.Discovery.RemoveSavedItem;
+using WeCan.Application.Features.Discovery.SaveItem;
 using WeCan.Application.Features.Login.AddPassword;
 using WeCan.Application.Features.Login.CheckSession;
 using WeCan.Application.Features.Login.CompleteAppleSignIn;
@@ -252,6 +256,14 @@ if (tokenServer)
     builder.Services.AddScoped<BlockUserHandler>();
     builder.Services.AddScoped<UnblockUserHandler>();
     builder.Services.AddScoped<ReportContentHandler>();
+    // The feature switches and saved items that the seven Discovery features share.
+    builder.Services.AddDiscovery(builder.Configuration.GetConnectionString("WeCanDiscovery") is { Length: > 0 } shared
+        ? shared
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanDiscovery."));
+    builder.Services.AddScoped<ListDiscoveryFeaturesHandler>();
+    builder.Services.AddScoped<ListSavedItemsHandler>();
+    builder.Services.AddScoped<SaveItemHandler>();
+    builder.Services.AddScoped<RemoveSavedItemHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();

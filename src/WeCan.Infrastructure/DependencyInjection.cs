@@ -9,6 +9,8 @@ using Npgsql;
 using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
 using WeCan.Application.Failures;
+using WeCan.Application.Features.Discovery.SavedItems;
+using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Application.Features.Login.AddPassword;
 using WeCan.Application.Features.Login.Cleanup;
 using WeCan.Application.Features.Login.CompletePasswordReset;
@@ -42,6 +44,8 @@ using WeCan.Application.Features.Users.AppleNotifications;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure.Failures;
+using WeCan.Infrastructure.Features.Discovery.SavedItems;
+using WeCan.Infrastructure.Features.Discovery.Switches;
 using WeCan.Infrastructure.Features.Login.AddPassword;
 using WeCan.Infrastructure.Features.Login.ExternalSignIn;
 using WeCan.Infrastructure.Features.Login.PasswordReset;
@@ -94,6 +98,7 @@ public static class DependencyInjection
     internal const string AccountNamesDatabase = "account-names";
     internal const string DiscoveryProfileDatabase = "discovery-profile";
     internal const string SafetyDatabase = "safety";
+    internal const string DiscoveryDatabase = "discovery";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -408,6 +413,21 @@ public static class DependencyInjection
         services.AddScoped<IBlocks, PostgresBlocks>();
         services.AddScoped<IReports, PostgresReports>();
         return services.AddSingleton<IPublicTextFilter, PostgresPublicTextFilter>();
+    }
+
+    /// <summary>
+    /// Registers what the features of Discovery share: the switches that open each one, and saved items. Their database
+    /// role reads the switches without being able to change them.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the shared Discovery database role.</param>
+    public static IServiceCollection AddDiscovery(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(DiscoveryDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddSingleton<IFeatureSwitches, PostgresFeatureSwitches>();
+        services.AddScoped<IDiscoveryAccess, PostgresDiscoveryAccess>();
+        return services.AddScoped<ISavedItems, PostgresSavedItems>();
     }
 
     /// <summary>

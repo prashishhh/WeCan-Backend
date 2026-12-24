@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1) and [Safety](SAFETY.md) (D2) exist. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -223,7 +223,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | D2 | [Block and report](SAFETY.md), the banned word filter and the shared visibility rules | F0-03 | D1 | T14 |
 | D3 | Connections, notifications and the outbox | F0-04 | D2 | T4, T13 |
 | D4 | Text chat with live updates | F0-04 | D3, decision record for SignalR | T4, T14 |
-| D5 | Feature switches, paging and saved items | F0-05 | D2 | — |
+| D5 | [Feature switches and saved items](SHARED_PARTS.md) | F0-05 | D2 | — |
 | D6 | Photos and cover images, with the staff photo check (C7). Built early, because setup requires an approved photo (C6). | F0-02 | D1, D10, a storage service | T16 |
 | D7 | People | 1A-01 | D3 to D6 | T5 |
 | D8 | WE CAN NOW | 1A-02 | D7 | T6 |

@@ -73,3 +73,6 @@ GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events
 
 -- Blocks in both directions are removed when a deletion completes (step D2). Reports stay for staff.
 GRANT SELECT (blocker_id, blocked_id), DELETE ON wecan.blocks TO wecan_account_deletion;
+
+-- Saved items are removed when a deletion completes (step D5).
+GRANT SELECT (user_id), DELETE ON wecan.saved_items TO wecan_account_deletion;

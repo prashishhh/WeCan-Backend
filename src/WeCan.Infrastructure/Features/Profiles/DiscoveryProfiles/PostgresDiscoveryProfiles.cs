@@ -58,7 +58,7 @@ internal sealed class PostgresDiscoveryProfiles(
         now = RegistrationSql.Truncate(now);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (!await LockAccountAsync(connection, transaction, userId, cancellationToken))
+        if (!await DiscoveryAccountSql.LockAsync(connection, transaction, userId, cancellationToken))
         {
             return new ProfileSave.NotEligible();
         }
@@ -124,7 +124,7 @@ internal sealed class PostgresDiscoveryProfiles(
         now = RegistrationSql.Truncate(now);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (!await LockAccountAsync(connection, transaction, userId, cancellationToken))
+        if (!await DiscoveryAccountSql.LockAsync(connection, transaction, userId, cancellationToken))
         {
             return new VisibilityChange.NotEligible();
         }
@@ -179,7 +179,7 @@ internal sealed class PostgresDiscoveryProfiles(
         now = RegistrationSql.Truncate(now);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (!await LockAccountAsync(connection, transaction, userId, cancellationToken))
+        if (!await DiscoveryAccountSql.LockAsync(connection, transaction, userId, cancellationToken))
         {
             return new VisibilityChange.NotEligible();
         }
@@ -204,15 +204,6 @@ internal sealed class PostgresDiscoveryProfiles(
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new VisibilityChange.Done();
-    }
-
-    private static async Task<bool> LockAccountAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
-        Guid userId, CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand("SELECT wecan.lock_discovery_account(@user)", connection,
-            transaction);
-        command.Add("user", NpgsqlDbType.Uuid, userId);
-        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
     /// <summary>A locked profile, with the document it is shown under, or null while it is hidden.</summary>

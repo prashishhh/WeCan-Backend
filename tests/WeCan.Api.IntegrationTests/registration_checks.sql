@@ -591,6 +591,8 @@ BEGIN
        OR has_column_privilege('wecan_account_deletion', 'wecan.discovery_profiles', 'bio', 'UPDATE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.discovery_profiles', 'INSERT')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.blocks', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.saved_items', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.saved_items', 'item_id', 'SELECT')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_logins', 'INSERT, UPDATE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'INSERT')
        OR has_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'expires_at', 'UPDATE')
@@ -609,7 +611,8 @@ BEGIN
       AND c.relname NOT IN ('users', 'user_sessions', 'deletion_cancellations', 'password_reset_tokens',
                             'session_selections', 'verification_challenges', 'user_profiles', 'user_claims',
                             'user_tokens', 'user_logins', 'apple_refresh_tokens', 'username_holds',
-                            'reactivation_choices', 'user_security_events', 'discovery_profiles', 'blocks')
+                            'reactivation_choices', 'user_security_events', 'discovery_profiles', 'blocks',
+                            'saved_items')
       AND (has_table_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -696,8 +699,8 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('can_use_discovery', 'lock_discovery_account', 'fold_area_name')
-      AND r.rolname LIKE 'wecan\_%' AND (r.rolname NOT IN ('wecan_owner', 'wecan_discovery_profile', 'wecan_safety')
-           OR (r.rolname = 'wecan_safety' AND f.proname = 'fold_area_name'))
+      AND r.rolname LIKE 'wecan\_%' AND (r.rolname NOT IN ('wecan_owner', 'wecan_discovery_profile', 'wecan_safety', 'wecan_discovery')
+           OR (r.rolname IN ('wecan_safety', 'wecan_discovery') AND f.proname = 'fold_area_name'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Discovery function access: %', other;
@@ -757,6 +760,46 @@ BEGIN
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Safety function access: %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Shared Discovery role (step D5): reads the feature switches without changing them, and keeps saved items. It reaches
+-- nothing else, and no other role reads what a person saved. Every feature ships switched off.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF NOT has_column_privilege('wecan_discovery', 'wecan.feature_switches', 'is_on', 'SELECT')
+       OR NOT has_table_privilege('wecan_discovery', 'wecan.saved_items', 'DELETE')
+       OR has_any_column_privilege('wecan_discovery', 'wecan.feature_switches', 'INSERT, UPDATE')
+       OR has_table_privilege('wecan_discovery', 'wecan.feature_switches', 'DELETE')
+       OR has_any_column_privilege('wecan_discovery', 'wecan.saved_items', 'UPDATE') THEN
+        RAISE EXCEPTION 'wecan_discovery has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
+      AND c.relname NOT IN ('feature_switches', 'saved_items')
+      AND (has_table_privilege('wecan_discovery', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_discovery', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_discovery can reach %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relname IN ('feature_switches', 'saved_items')
+      AND r.rolname LIKE 'wecan\_%'
+      AND r.rolname NOT IN ('wecan_owner', 'wecan_discovery', 'wecan_writer', 'wecan_migrator')
+      AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname = 'saved_items')
+      AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to shared Discovery tables: %', other;
+    END IF;
+    IF (SELECT count(*) FROM wecan.feature_switches WHERE NOT is_on) <> 7 THEN
+        RAISE EXCEPTION 'a Discovery feature is missing or ships switched on';
     END IF;
 END $$;
 ROLLBACK;

@@ -3,6 +3,7 @@ using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Safety.Reports;
 using WeCan.Domain.Features.Safety;
+using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Registration;
 
 namespace WeCan.Infrastructure.Features.Safety.Reports;
@@ -21,7 +22,7 @@ internal sealed class PostgresReports(
         var now = RegistrationSql.Truncate(report.At);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (!await SafetySql.LockAccountAsync(connection, transaction, report.ReporterId, cancellationToken))
+        if (!await DiscoveryAccountSql.LockAsync(connection, transaction, report.ReporterId, cancellationToken))
         {
             return new ReportFiling.NotEligible();
         }

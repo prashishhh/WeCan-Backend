@@ -270,6 +270,7 @@ internal sealed class PostgresAccountDeletions(
             DELETE FROM wecan.user_logins WHERE user_id = @user;
             DELETE FROM wecan.discovery_profiles WHERE user_id = @user;
             DELETE FROM wecan.blocks WHERE blocker_id = @user OR blocked_id = @user;
+            DELETE FROM wecan.saved_items WHERE user_id = @user;
             DELETE FROM wecan.user_profiles WHERE user_id = @user;
             DELETE FROM wecan.user_claims WHERE user_id = @user;
             DELETE FROM wecan.user_tokens WHERE user_id = @user;

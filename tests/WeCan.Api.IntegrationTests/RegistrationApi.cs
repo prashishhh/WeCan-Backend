@@ -210,6 +210,8 @@ internal sealed class RegistrationApi : IAsyncDisposable
         private DateTimeOffset now = start;
         public void Advance(TimeSpan by) => now += by;
         public override DateTimeOffset GetUtcNow() => now;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => now.UtcTicks;
     }
 
     public static string NewAddress(string prefix = "Person") => $"{prefix}.{Guid.NewGuid():N}@Example.COM";
