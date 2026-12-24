@@ -10,7 +10,7 @@ This page lists the work that is planned but not built yet, so that nothing agre
 | 5A | Apple server-to-server notifications (consent revoked, Apple ID deleted) | Built, in review |
 | 5B | Deactivate and reactivate: every device signed out, nothing deleted, explicit reactivation at sign-in ([ACCOUNT_DEACTIVATION.md](features/users/ACCOUNT_DEACTIVATION.md)) | Built, in review |
 | 5C | Display name change every 14 days, username change every 30 days with a 30-day hold on the old name ([NAME_CHANGES.md](features/users/NAME_CHANGES.md)) | Built, in review |
-| 5D | Set a password on an account made with Google or Apple, so that its provider can be removed | Planned |
+| 5D | Set a password on an account made with Google or Apple, so that its provider can be removed ([ADD_PASSWORD.md](features/login/ADD_PASSWORD.md)) | Built, in review |
 | 5E | Suspend, ban, appeals and support recovery | **Deferred** to the admin work below |
 
 ## Admin dashboard and 5E (deferred, built last)
@@ -58,6 +58,15 @@ Items the earlier steps named as "before launch" or "later", collected here from
 | Housekeeping | Delete old local branches on the Mac (`feature/registration-identity`, `feature/start-registration` and merged feature branches) | — |
 
 ## Before launch (Phase 6)
+
+Module 1 (registration, login and account lifecycle, Phases 1 to 5D) is complete in code. Phase 6 is mostly setup for going live, done a few weeks before launch, because it depends on the final hosting. These slow items start early, alongside the next module:
+
+- Apple Developer Program enrollment for the company (D-U-N-S number first).
+- Amazon SES production access request (AWS reviews it).
+- Buying the domain for the API, the `auth.` subdomain and email sending.
+- Drafting the terms and privacy documents.
+
+The rest of Phase 6:
 
 - Amazon SES for production email, with spending limits.
 - Hosting, a managed key store for signing keys, and the `auth.` subdomain.

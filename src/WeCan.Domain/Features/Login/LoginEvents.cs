@@ -54,6 +54,14 @@ public static class LoginEvents
     public const string PasswordChangedNotified = "password.changed_notified";
 
     /// <summary>
+    /// A first password was added to an account made with Google or Apple. Nobody was signed out. Records no address.
+    /// </summary>
+    public const string PasswordAdded = "password.added";
+
+    /// <summary>A password-added notice was accepted by the email provider. Records no address.</summary>
+    public const string PasswordAddedNotified = "password.added_notified";
+
+    /// <summary>
     /// Google or Apple confirmed a person, and the sign-in returned to its authorization request. Holds the account
     /// identifier when the provider identity is linked to one. Records no provider identifier or address.
     /// </summary>

@@ -90,18 +90,4 @@ public sealed class UnlinkSignInMethodTests
             "SELECT count(*) FROM wecan.user_security_events WHERE user_id IN ($1, $2) AND event_type = $3",
             userId, googleUser, LoginEvents.ProviderUnlinked));
     }
-
-    // Signs in with Google, asking for the scope, and returns a client that sends the access token.
-    private static async Task<HttpClient> GoogleManagerAsync(GoogleSignInApi api, FakeGoogle.Person person)
-    {
-        using var browser = api.Browser();
-        using var signedIn = await api.SignInAsync(browser, person,
-            ("scope", "profile:read sign-in-methods:manage offline_access"));
-        using var redeemed = await SignInApi.RedeemAsync(browser, SignInApi.ReturnParameters(signedIn)["code"]);
-        Assert.Equal(HttpStatusCode.OK, redeemed.StatusCode);
-        var client = api.Registration.Host.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",
-            (await RegistrationApi.ReadObjectAsync(redeemed))["access_token"]!.GetValue<string>());
-        return client;
-    }
 }

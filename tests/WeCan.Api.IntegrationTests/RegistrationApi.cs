@@ -170,6 +170,15 @@ internal sealed class RegistrationApi : IAsyncDisposable
             return Task.FromResult(Available);
         }
 
+        public ConcurrentQueue<(string Email, DateTimeOffset AddedAt)> PasswordAdded { get; } = new();
+
+        public Task<bool> SendPasswordAddedAsync(string email, DateTimeOffset addedAt,
+            CancellationToken cancellationToken)
+        {
+            PasswordAdded.Enqueue((email, addedAt));
+            return Task.FromResult(Available);
+        }
+
         /// <summary>The code most recently sent to an address, compared without case.</summary>
         public string LastCodeFor(string email) => Sent.Last(sent =>
             string.Equals(sent.Email, email, StringComparison.OrdinalIgnoreCase)).Code;

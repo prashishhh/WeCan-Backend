@@ -16,6 +16,7 @@ using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Registration;
 using WeCan.Api.Features.Users;
 using WeCan.Api.Features.Users.GetCurrentUser;
+using WeCan.Application.Features.Login.AddPassword;
 using WeCan.Application.Features.Login.CheckSession;
 using WeCan.Application.Features.Login.CompleteAppleSignIn;
 using WeCan.Application.Features.Login.CompleteGoogleSignIn;
@@ -167,6 +168,8 @@ if (tokenServer)
     builder.Services.AddScoped<StartPasswordResetHandler>();
     builder.Services.AddScoped<VerifyPasswordResetOtpHandler>();
     builder.Services.AddScoped<CompletePasswordResetHandler>();
+    // Adding a first password to a Google or Apple account runs on the same role, the only one that writes passwords.
+    builder.Services.AddScoped<AddPasswordHandler>();
     builder.Services.AddScoped<SendPasswordResetCodeHandler>();
     builder.Services.AddHostedService<PasswordResetDeliveryService>();
     // Google and Apple sign-in run on the server through the OpenIddict client, so their secrets never reach the app.

@@ -1,14 +1,17 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WeCan.Api.Features.Login.AddPassword;
 using WeCan.Api.Features.Login.ListSignInMethods;
+using WeCan.Application.Features.Login.AddPassword;
 using WeCan.Application.Features.Login.ListSignInMethods;
 using WeCan.Application.Features.Login.UnlinkSignInMethod;
+using WeCan.Application.Features.Registration.CompleteRegistration;
 
 namespace WeCan.Api.Features.Login;
 
 /// <summary>
-/// The ways the caller's own account signs in: see its password and linked providers, and remove a Google or Apple
-/// link.
+/// The ways the caller's own account signs in: see its password and linked providers, remove a Google or Apple
+/// link, and add a first password to an account made with Google or Apple.
 /// </summary>
 /// <remarks>
 /// Only a WeCan access token with the <c>sign-in-methods:manage</c> scope reaches these operations, and only for its
@@ -24,8 +27,8 @@ namespace WeCan.Api.Features.Login;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
-public sealed class SignInMethodsController(ListSignInMethodsHandler list, UnlinkSignInMethodHandler unlink)
-    : ControllerBase
+public sealed class SignInMethodsController(ListSignInMethodsHandler list, UnlinkSignInMethodHandler unlink,
+    AddPasswordHandler addPassword) : ControllerBase
 {
     [HttpGet(Name = "ListSignInMethods")]
     [EndpointSummary("List how your account signs in. Requires sign-in-methods:manage.")]
@@ -57,6 +60,38 @@ public sealed class SignInMethodsController(ListSignInMethodsHandler list, Unlin
             UnlinkSignInMethodResult.Forbidden => Forbid(),
             _ => throw new InvalidOperationException("Unexpected unlink outcome.")
         };
+
+    [HttpPost("password", Name = "AddPassword")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(4096)]
+    [EndpointSummary("Add a password to an account made with Google or Apple. Requires sign-in-methods:manage.")]
+    [EndpointDescription("Adds a first password, so the account can also sign in with its email address or phone number, and can then remove Google or Apple. Same rules as sign-up: 15–128 characters, not on the blocked-password list (400 password_too_short, password_too_long or password_blocked). The device making the request must have signed in within the last 10 minutes (403 recent_sign_in_required). An account that already has a password gets 409 password_already_set and changes it with Forgot password instead; one with no email address or phone number to sign in with gets 409 sign_in_contact_required. Devices stay signed in, and the account's email gets a notice.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> AddPasswordAsync(AddPasswordRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return await addPassword.HandleAsync(request.Password, cancellationToken) switch
+        {
+            AddPasswordResult.Added => NoContent(),
+            AddPasswordResult.Rejected rejected => CodedProblem(StatusCodes.Status400BadRequest,
+                rejected.Problem switch
+                {
+                    PasswordProblem.TooShort => "password_too_short",
+                    PasswordProblem.TooLong => "password_too_long",
+                    PasswordProblem.Blocked => "password_blocked",
+                    _ => "invalid_input"
+                }),
+            AddPasswordResult.RecentSignInRequired => CodedProblem(StatusCodes.Status403Forbidden,
+                "recent_sign_in_required"),
+            AddPasswordResult.AlreadySet => CodedProblem(StatusCodes.Status409Conflict, "password_already_set"),
+            AddPasswordResult.NoSignInContact => CodedProblem(StatusCodes.Status409Conflict,
+                "sign_in_contact_required"),
+            AddPasswordResult.Forbidden => Forbid(),
+            _ => throw new InvalidOperationException("Unexpected password addition outcome.")
+        };
+    }
 
     private ObjectResult CodedProblem(int status, string code)
     {

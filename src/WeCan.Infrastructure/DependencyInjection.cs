@@ -9,6 +9,7 @@ using Npgsql;
 using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
 using WeCan.Application.Failures;
+using WeCan.Application.Features.Login.AddPassword;
 using WeCan.Application.Features.Login.Cleanup;
 using WeCan.Application.Features.Login.CompletePasswordReset;
 using WeCan.Application.Features.Login.ExternalSignIn;
@@ -34,6 +35,7 @@ using WeCan.Application.Features.Users.AppleNotifications;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure.Failures;
+using WeCan.Infrastructure.Features.Login.AddPassword;
 using WeCan.Infrastructure.Features.Login.ExternalSignIn;
 using WeCan.Infrastructure.Features.Login.PasswordReset;
 using WeCan.Infrastructure.Features.Login.Sessions;
@@ -365,7 +367,8 @@ public static class DependencyInjection
     /// <summary>
     /// Registers password reset with its own database role, which counts sends and stores codes for a contact,
     /// finds the active account with that confirmed contact, changes only its password columns and ends its reset
-    /// tokens, codes and device sessions. Requires <see cref="AddTokenServer"/>, <see cref="AddDeviceSessions"/>,
+    /// tokens, codes and device sessions. The same role adds a first password to a Google or Apple account, which it
+    /// can tell has none only through <c>wecan.user_has_password</c>. Requires <see cref="AddTokenServer"/>, <see cref="AddDeviceSessions"/>,
     /// <see cref="AddRegistration"/> and <see cref="AddInfrastructure"/>, whose Identity rules check the new password.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -376,6 +379,7 @@ public static class DependencyInjection
         services.AddKeyedSingleton(PasswordResetDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IPasswordResetRequests, PostgresPasswordResetRequests>();
         services.AddScoped<IPasswordResetVerifications, PostgresPasswordResetVerifications>();
+        services.AddScoped<IPasswordAdditions, PostgresPasswordAdditions>();
         return services.AddScoped<IPasswordResetCompletions, PostgresPasswordResetCompletions>();
     }
 
