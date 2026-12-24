@@ -40,6 +40,7 @@ Only the owner's own decisions are listed here, with their date.
 | C2 | All seven features launch together in the first public release. The guide's phases 1A, 1B and 1C may order the internal work only. None of the seven is deferred. | 2026-12-24 |
 | C3 | Payments, paid ticketing, wearables, Fit 01, medical data, video calls, machine-learning recommendations and the other features the guide excludes stay out of scope. | 2026-12-24 |
 | C4 | Requirements and design are written and approved before any code, migration or API contract change. | 2026-12-24 |
+| C5 | Discovery setup happens when a person first needs it (T1). Before that they can look around Places, Events, Communities, Opportunities and public Activities. People and WE CAN NOW always need setup, and nobody appears to others until they choose to. | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -72,7 +73,7 @@ Only the owner's own decisions are listed here, with their date.
 
 | Action | Visitor without a profile | Discovery profile | Member or participant | Host, organizer or owner | Staff |
 | --- | --- | --- | --- | --- | --- |
-| Browse Places, Events, Communities, Opportunities and public Activities | Depends on T1 | Yes | Yes | Yes | Yes |
+| Browse Places, Events, Communities, Opportunities and public Activities | Yes | Yes | Yes | Yes | Yes |
 | Browse People and NOW | No | Yes | — | — | For review only |
 | Send requests, join, register, apply | No | Yes | — | — | No |
 | Create an activity, event, community or opportunity | No | Yes | — | — | No |
@@ -100,7 +101,7 @@ Nobody signs up as staff through the app. Someone without a WeCan account sees n
 
 "Fitness" is only an interest in exercising with others. No fitness or health data is collected.
 
-When onboarding happens and what it requires is the first open decision (T1). A person cannot become visible until the required fields are filled.
+Setup opens the first time a person taps People or NOW, or tries to join, register, apply or create (C5). Which fields it requires is still open (T1). A person cannot become visible until the required fields are filled.
 
 ## 5. People
 
@@ -364,7 +365,7 @@ Unblocking restores nothing.
 ### Missing from the guide
 
 - Gender and "who I want to meet", without which dating cannot work.
-- What a person can do before finishing a profile.
+- What a person can do before finishing a profile. Settled by C5.
 - Asking or applying again after a decline.
 - Whether a chat survives the end of a connection, a session or a listing.
 - Repeating activities and events, such as a weekly run.
@@ -391,7 +392,7 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 
 | Topic | Questions | State |
 | --- | --- | --- |
-| T1 Overall journey and onboarding | When does Discovery setup happen? What can a person see before it? What is required to become visible? | **Asking now** |
+| T1 Overall journey and onboarding | When does Discovery setup happen, and what can a person see before it? Decided, see C5. Which fields are required? | **Asking now** |
 | T2 Profile and privacy | City or district? Is a photo needed? Which storage service? Contact details in a bio? May the area be changed at any time? | Open |
 | T3 Dating | Does dating launch? If so: gender, who to meet, and extra safety rules | Open |
 | T4 Connections and chat | One chat per pair or per context? Asking again after a decline? What closes a chat? | Open |

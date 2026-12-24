@@ -6,7 +6,7 @@ Each journey has a first time, a returning visit, other paths and edge cases. "S
 
 ## 1. First-time Discovery onboarding
 
-This journey is written for the recommended answer to T1: look around first, set up when needed. It changes if the owner chooses another answer.
+The order is confirmed: look around first, set up when needed (decision C5). The required fields in step 5 are still open (T1).
 
 **Asha has just signed up and signed in.**
 
