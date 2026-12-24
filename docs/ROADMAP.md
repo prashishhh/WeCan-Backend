@@ -23,9 +23,11 @@ In documentation. No code starts before the owner approves the requirements and 
 | [User journeys](features/discovery/DISCOVERY_JOURNEYS.md) | Draft |
 | [Design and build order](features/discovery/DISCOVERY_DESIGN.md#7-build-order), steps D1 to D16 | Draft |
 
-Public launch waits for all seven. It also needs staff review of reports, so step D10 proposes moving a part of the admin work below forward.
+Public launch waits for all seven. It also needs staff checks and report review, so the admin dashboard below must be ready before launch (owner, 2026-12-24). Its staff checks are built first, in step D10.
 
 ## Admin dashboard and 5E (deferred, built last)
+
+"Last" means the last large part before launch, not after it. The staff checks that Discovery needs come first, and statistics follow.
 
 Agreed direction, to be planned in detail when the work starts:
 

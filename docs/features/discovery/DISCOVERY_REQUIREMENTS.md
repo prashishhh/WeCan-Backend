@@ -56,6 +56,7 @@ Only the owner's own decisions are listed here, with their date.
 | C18 | Anyone with a finished profile can start a community. Staff approve each one before it opens (T9). | 2026-12-24 |
 | C19 | Places come from OpenStreetMap, and the WeCan team fills gaps and corrects entries (T10). | 2026-12-24 |
 | C20 | Staff check every opportunity before it goes public (T11). | 2026-12-24 |
+| C21 | The admin dashboard will be ready before the public launch, and staff use it for all checks and reports (T12). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -388,7 +389,7 @@ Unblocking restores nothing.
 | # | Conflict | Topic |
 | --- | --- | --- |
 | 1 | The guide recommends launching People, NOW and Activities first. C2 replaces this. Launch now waits for all seven, so it comes later, and more has to be reviewed by staff from day one. | Settled by C2 |
-| 2 | The [roadmap](../../ROADMAP.md) puts the admin dashboard last. Staff must review reports, first events (C17), communities (C18), opportunities (C20) and place entries (C19) from the first day. | T12 |
+| 2 | The [roadmap](../../ROADMAP.md) puts the admin dashboard last. Staff must review reports, first events (C17), communities (C18), opportunities (C20) and place entries (C19) from the first day. C21 settles this: the dashboard is finished before launch, and its staff checks are built first. | Settled by C21 |
 | 3 | A community owner must hand over before leaving, but Module 1 lets anyone delete their account at any time. | T14 |
 | 4 | Deleting and deactivating an account can both be undone. Cancelling a host's plans cannot. | T14 |
 | 5 | A photo is required (C6), so photo storage and the automatic check must work before anyone can use People, NOW or join anything. No service is chosen. | T2 |
@@ -446,7 +447,7 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T9 Communities | Who can create one? | Decided: C18. The guide's roles and text posts moved to T16. |
 | T10 Places | Paid provider, open data or a list made by the team? | Decided: C19. Letting people suggest places (proposed: not at launch, only reports of wrong entries) moved to T16. |
 | T11 Opportunities | Checked before publishing? | Decided: C20. Applying again and the closing time moved to T16. |
-| T12 Safety and staff | Which staff tool, and what moves forward from the admin dashboard? Who reviews, and how fast? How are texts such as bios and posts filtered? | **Asking now** |
+| T12 Safety and staff | Which staff tool? Decided: C21. How fast, and who reviews? How are texts such as bios and posts filtered? | **Asking now** |
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Open |
 | T14 Data and account endings | Keeping times, deleted authors, hosted plans and communities of a closed account | Open |
 | T15 Launch | Which cities first? What must be there on day one so the app does not look empty? | Open |

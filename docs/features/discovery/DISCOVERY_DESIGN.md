@@ -212,13 +212,13 @@ All seven features must be finished before public launch (C2). The order below i
 | D13 | Places, linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |
 | D14 | Opportunities | 1C-01 | D4, D6, D10 | T11 |
 | D15 | Home, shared search and My Discovery across all seven | 1A-04, 1B-04 | D7 to D14 | T1 |
-| D16 | Launch checks: load, privacy, deletion, security review, all switches on | 1C-02 | D15 | T15 |
+| D16 | Launch checks: load, privacy, deletion, security review, all switches on | 1C-02 | D15, the finished admin dashboard | T15 |
 
 **What can run side by side:** D6 with D2. D5 and D10 after D2. D14 after D4 and D10.
 
 **Critical path:** D1 → D2 → D3 → D4 → D9 → D11 → D12 → D15 → D16.
 
-D10 moves a part of the [admin dashboard](../../ROADMAP.md#admin-dashboard-and-5e-deferred-built-last) forward. Statistics and the rest can still come last.
+D10 is the first part of the [admin dashboard](../../ROADMAP.md#admin-dashboard-and-5e-deferred-built-last), which is a separate website. The owner wants the whole dashboard ready before launch (C21). Its statistics and other parts can be built any time before D16.
 
 ## 8. Testing
 
