@@ -1,0 +1,39 @@
+using WeCan.Application.Paging;
+using WeCan.Domain.Features.People;
+
+namespace WeCan.Application.Features.People.VisiblePeople;
+
+/// <summary>The people who chose to appear, as one caller may see them.</summary>
+/// <remarks>
+/// Whoever is hidden, suspended, or blocked either way is left out before anything is ordered or counted, so no page is
+/// shorter because of them.
+/// </remarks>
+public interface IVisiblePeople
+{
+    /// <summary>
+    /// The people who fit the filter, the best fitting first, or null when the account may not use Discovery.
+    /// </summary>
+    Task<RankedPage<PersonCard>?> BrowseAsync(Guid userId, PeopleFilter filter, RankedRequest page,
+        DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Opens the profile of one person and checks everything again.</summary>
+    Task<PersonReading> OpenAsync(Guid userId, Guid otherId, DateTimeOffset now, CancellationToken cancellationToken);
+}
+
+/// <summary>The outcome of opening a profile, in the database.</summary>
+public abstract record PersonReading
+{
+    private PersonReading() { }
+
+    /// <summary>The profile.</summary>
+    public sealed record Found(PersonProfile Person) : PersonReading;
+
+    /// <summary>
+    /// The person does not exist, is the caller, is hidden or not active, or is blocked either way. The reason is never
+    /// told apart.
+    /// </summary>
+    public sealed record NotFound : PersonReading;
+
+    /// <summary>The account may not use Discovery.</summary>
+    public sealed record NotEligible : PersonReading;
+}

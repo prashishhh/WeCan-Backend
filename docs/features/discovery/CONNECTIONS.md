@@ -16,7 +16,7 @@ Step D3 lets two people connect by request, and adds the notification list that 
 | ListNotifications | `GET /api/v1/notifications` | 200 `{"items": [...], "unreadCount", "nextCursor"}` |
 | MarkNotificationRead | `PUT /api/v1/notifications/{notificationId}/read` | 204 |
 
-`person` holds `userId`, `displayName` and `username`. All operations need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. Lists have [pages](SAFETY.md#lists-in-pages).
+`person` holds `userId`, `displayName`, `username` and `photo`, the links to the main [photo](PHOTOS.md#opening-a-photo). All operations need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. Lists have [pages](SAFETY.md#lists-in-pages).
 
 ## Sending a request
 
@@ -123,5 +123,4 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 025, cre
 
 ## Later
 
-- Step D7 adds the person's card and photo to these lists.
 - Step D15 sends the important types to the phone.

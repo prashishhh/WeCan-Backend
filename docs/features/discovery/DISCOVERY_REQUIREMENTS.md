@@ -1,6 +1,6 @@
 # WeCan Discovery requirements
 
-**Status — Approved by the owner on 2026-12-24. Built so far: the [Discovery profile](DISCOVERY_PROFILE.md), [Safety](SAFETY.md), [connections and notifications](CONNECTIONS.md), [chat](CHAT.md), [staff accounts](STAFF_ACCOUNTS.md), [report review](REPORT_REVIEW.md), [photos](PHOTOS.md), and the [feature switches and saved items](SHARED_PARTS.md).** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
+**Status — Approved by the owner on 2026-12-24. Built so far: the [Discovery profile](DISCOVERY_PROFILE.md), [Safety](SAFETY.md), [connections and notifications](CONNECTIONS.md), [chat](CHAT.md), [staff accounts](STAFF_ACCOUNTS.md), [report review](REPORT_REVIEW.md), [photos](PHOTOS.md), [People](PEOPLE.md), and the [feature switches and saved items](SHARED_PARTS.md).** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
 
 Discovery is Module 2. It helps a person find other people and things to do together. Three pages describe it:
 

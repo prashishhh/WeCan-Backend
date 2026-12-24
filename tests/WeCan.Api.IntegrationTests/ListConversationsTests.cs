@@ -30,6 +30,7 @@ public sealed class ListConversationsTests
         var chats = await ItemsAsync(ListChatsAsync(asha.Client));
         Assert.Equal([first, second], chats.Select(chat => chat!["conversationId"]!.GetValue<Guid>()));
         Assert.Equal(bikash.Id, chats[0]!["person"]!["userId"]!.GetValue<Guid>());
+        Assert.NotNull(chats[0]!["person"]!["photo"]!["small"]);
         Assert.Equal("Anyone?", chats[0]!["lastMessage"]!["text"]!.GetValue<string>());
         Assert.Equal(2, chats[0]!["unreadCount"]!.GetValue<int>());
         Assert.Equal(["connection"], Strings(chats[0]!["metThrough"]));
@@ -44,6 +45,12 @@ public sealed class ListConversationsTests
             ["conversationId"]!.GetValue<Guid>());
         Assert.Equal(first, (await ItemsAsync(ConnectionsApi.ListAsync(bikash.Client)))[0]!["conversationId"]!
             .GetValue<Guid>());
+
+        // A closed chat keeps the name and shows no photo any more.
+        await DoneAsync(BlockAsync(bikash.Client, asha.Id));
+        var closed = await ChatAsync(asha.Client, first);
+        Assert.Equal(bikash.Id, closed["person"]!["userId"]!.GetValue<Guid>());
+        Assert.Null(closed["person"]!["photo"]);
     }
 
     [Fact]

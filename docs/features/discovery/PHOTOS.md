@@ -136,8 +136,11 @@ Run the Postman folder "16. Staff accounts" up to "Sign in" first. The folder "1
 2. Create an R2 API token with "Object Read & Write" for this bucket only.
 3. Set `R2__AccountId`, `R2__Bucket`, `R2__AccessKeyId` and `R2__SecretAccessKey` in the server's secrets, and leave `PhotoStorage__Folder` empty. The API refuses a folder outside development.
 
+## Where others see them
+
+[People](PEOPLE.md) shows the main photo on a card and all approved ones on the profile. The lists of requests, connections and open chats show the main one.
+
 ## Later
 
-- Step D7 shows the main photo in People and in the lists of connections.
 - Steps D11 and D12 add cover images of communities and events, with the same check.
 - An automatic check, when the number of photos asks for it.

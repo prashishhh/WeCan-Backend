@@ -20,3 +20,7 @@ GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_a
     ON wecan.outbox_events TO wecan_chat;
 GRANT SELECT (id, username) ON wecan.users TO wecan_chat;
 GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_chat;
+
+-- The main photo beside a person's name (step D7).
+GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_chat;
+GRANT SELECT ON wecan.shown_photos TO wecan_chat;

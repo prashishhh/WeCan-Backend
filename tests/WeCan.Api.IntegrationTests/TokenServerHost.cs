@@ -51,6 +51,7 @@ internal static class TokenServerHost
             ["ConnectionStrings:WeCanStaff"] = Environment.GetEnvironmentVariable("WECAN_TEST_STAFF")!,
             ["ConnectionStrings:WeCanModeration"] = Environment.GetEnvironmentVariable("WECAN_TEST_MODERATION")!,
             ["ConnectionStrings:WeCanPhotos"] = Environment.GetEnvironmentVariable("WECAN_TEST_PHOTOS")!,
+            ["ConnectionStrings:WeCanPeople"] = Environment.GetEnvironmentVariable("WECAN_TEST_PEOPLE")!,
             ["Staff:DashboardUrl"] = "https://staff.wecan.test"
         };
         foreach (var (key, value) in overrides)

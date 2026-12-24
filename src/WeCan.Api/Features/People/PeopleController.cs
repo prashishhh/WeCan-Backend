@@ -1,0 +1,68 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using WeCan.Api.Common;
+using WeCan.Api.Features.Login;
+using WeCan.Api.Features.People.BrowsePeople;
+using WeCan.Api.Features.People.GetPerson;
+using WeCan.Application.Features.People.BrowsePeople;
+using WeCan.Application.Features.People.GetPerson;
+
+namespace WeCan.Api.Features.People;
+
+/// <summary>Finding other people and opening their profile.</summary>
+/// <remarks>
+/// Somebody who hid, was suspended or blocked the caller looks like a person who does not exist, in the list and by
+/// identifier.
+/// </remarks>
+[ApiController]
+[Route("api/v1/people")]
+[RequiresTokenServer]
+[Authorize(Policy = Policies.UseDiscovery)]
+[EnableRateLimiting(RateLimits.Discovery)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
+public sealed class PeopleController(BrowsePeopleHandler browsePeopleHandler, GetPersonHandler getPersonHandler)
+    : ControllerBase
+{
+    /// <summary>Lists people.</summary>
+    [HttpGet(Name = "BrowsePeople")]
+    [EndpointSummary("Browse people who chose to appear. Requires discovery:use.")]
+    [EndpointDescription("The best fitting first, from all of Nepal. A hidden caller can browse too. intent, interest and language can be repeated and find people with at least one of the values; without intent, the caller's own count. area takes one area code. minAge and maxAge, 18–120, find only people who show their age. limit: 1–50, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page, and after 1,000 people. An empty list never says why: offer the person a wider filter. A wrong value returns 400 invalid_input. Returns 404 not_found while People is switched off.")]
+    [ProducesResponseType<PeopleListResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<IActionResult> BrowsePeopleAsync([FromQuery] BrowsePeopleQuery query,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return await browsePeopleHandler.HandleAsync(query.ToCommand(), cancellationToken) switch
+        {
+            BrowsePeopleResult.Found found => Ok(PeopleListResponse.From(found.Page)),
+            BrowsePeopleResult.Invalid =>
+                DiscoveryProblems.Coded(this, StatusCodes.Status400BadRequest, "invalid_input"),
+            BrowsePeopleResult.NotFound => DiscoveryProblems.Coded(this, StatusCodes.Status404NotFound, "not_found"),
+            BrowsePeopleResult.NotEligible => DiscoveryProblems.NotAvailable(this),
+            BrowsePeopleResult.Forbidden => Forbid(),
+            _ => throw new InvalidOperationException("Unexpected people list outcome.")
+        };
+    }
+
+    /// <summary>Opens one person's profile.</summary>
+    [HttpGet("{userId:guid}", Name = "GetPerson")]
+    [EndpointSummary("Open the profile of a person who chose to appear. Requires discovery:use.")]
+    [EndpointDescription("Everything is checked again, so a card seen earlier opens nothing that is hidden now. person.contact says whether to offer a request, an answer or nothing. A profile is reported with its userId, and a single photo with its id. Returns 404 not_found for a person who cannot be seen, whatever the reason, for the caller's own account, and while People is switched off.")]
+    [ProducesResponseType<PersonProfileResponse>(StatusCodes.Status200OK, "application/json")]
+    public async Task<IActionResult> GetPersonAsync(Guid userId, CancellationToken cancellationToken) =>
+        await getPersonHandler.HandleAsync(userId, cancellationToken) switch
+        {
+            GetPersonResult.Found found => Ok(PersonProfileResponse.From(found.Person)),
+            GetPersonResult.NotFound => DiscoveryProblems.Coded(this, StatusCodes.Status404NotFound, "not_found"),
+            GetPersonResult.NotEligible => DiscoveryProblems.NotAvailable(this),
+            GetPersonResult.Forbidden => Forbid(),
+            _ => throw new InvalidOperationException("Unexpected profile outcome.")
+        };
+}

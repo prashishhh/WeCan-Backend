@@ -75,6 +75,8 @@ using WeCan.Application.Features.Media.RemoveProfilePhoto;
 using WeCan.Application.Features.Notifications.DispatchEvents;
 using WeCan.Application.Features.Notifications.ListNotifications;
 using WeCan.Application.Features.Notifications.MarkNotificationRead;
+using WeCan.Application.Features.People.BrowsePeople;
+using WeCan.Application.Features.People.GetPerson;
 using WeCan.Application.Features.Profiles.ChangeDiscoveryVisibility;
 using WeCan.Application.Features.Profiles.GetDiscoveryProfile;
 using WeCan.Application.Features.Profiles.ListInterests;
@@ -358,6 +360,11 @@ if (tokenServer)
     builder.Services.AddScoped<CancelConnectionRequestHandler>();
     builder.Services.AddScoped<ListConnectionsHandler>();
     builder.Services.AddScoped<RemoveConnectionHandler>();
+    builder.Services.AddPeople(builder.Configuration.GetConnectionString("WeCanPeople") is { Length: > 0 } people
+        ? people
+        : throw new InvalidOperationException("Configure ConnectionStrings:WeCanPeople."));
+    builder.Services.AddScoped<BrowsePeopleHandler>();
+    builder.Services.AddScoped<GetPersonHandler>();
     builder.Services.AddNotifications(builder.Configuration.GetConnectionString("WeCanNotifications") is { Length: > 0 } notifications
         ? notifications
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanNotifications."));

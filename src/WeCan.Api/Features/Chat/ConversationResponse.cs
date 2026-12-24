@@ -1,3 +1,4 @@
+using WeCan.Api.Features.Media;
 using WeCan.Application.Features.Chat.Conversations;
 
 namespace WeCan.Api.Features.Chat;
@@ -18,7 +19,8 @@ public sealed record ConversationResponse(Guid ConversationId, ConversationPerso
     /// <summary>Maps the application's chat to the contract.</summary>
     internal static ConversationResponse From(Conversation chat) => new(chat.Id,
         chat.Person is { } person
-            ? new ConversationPersonResponse(person.UserId, person.DisplayName, person.Username)
+            ? new ConversationPersonResponse(person.UserId, person.DisplayName, person.Username,
+                person.Photo is { } photo ? PhotoLinksResponse.From(photo) : null)
             : null,
         chat.MetThrough, chat.LastMessage is { } message ? MessageResponse.From(message) : null, chat.UnreadCount,
         chat.CanSend, chat.ClosesAt, chat.LastActivityAt);
@@ -28,4 +30,6 @@ public sealed record ConversationResponse(Guid ConversationId, ConversationPerso
 /// <param name="UserId">Their user identifier.</param>
 /// <param name="DisplayName">Their display name.</param>
 /// <param name="Username">Their username.</param>
-public sealed record ConversationPersonResponse(Guid UserId, string DisplayName, string Username);
+/// <param name="Photo">Where to open their main photo, or null while canSend is false or they have none.</param>
+public sealed record ConversationPersonResponse(Guid UserId, string DisplayName, string Username,
+    PhotoLinksResponse? Photo);

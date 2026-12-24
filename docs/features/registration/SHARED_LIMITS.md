@@ -38,4 +38,14 @@ With nothing configured, no forwarded header is believed at all, not even from l
 
 Apply [010](../../../src/WeCan.Infrastructure/Migrations/010_shared_rate_limits.sql) after 009, create `wecan_limits` with [limits-role.sql](../../../tools/sql/limits-role.sql), add the new cleanup grant from [cleanup-role.sql](../../../tools/sql/cleanup-role.sql), and set `ConnectionStrings:WeCanLimits`. The API refuses to start without it. All servers must use the same `Registration:VerificationKey`, which they already need for codes and tokens.
 
-Each server opens one small connection pool per database role, twelve with the token server on. Set `Maximum Pool Size` in each connection string so the total across all servers stays below the database's `max_connections`.
+### Database connections
+
+Each server opens one connection pool per database role, 24 with the token server on. A pool grows to 100 connections unless its connection string says otherwise, so set `Maximum Pool Size` in each one in production:
+
+| Connection strings | `Maximum Pool Size` | Together |
+| --- | --- | --- |
+| WeCan, WeCanSessions, WeCanLimits, WeCanDiscovery, WeCanPeople, WeCanConnections, WeCanNotifications, WeCanChat | 10 | 80 |
+| The 14 others | 5 | 70 |
+| WeCanCleanup and WeCanTokenClients | Fixed at 2 and 1 in code | 3 |
+
+That is about 155 connections for one server. While a new version is rolled out, the old and the new servers run side by side, so the database's `max_connections` has to be at least 155 for each of them, and 20 more for operators. These numbers are where to start. A load test before launch confirms them. Later Discovery steps add their roles here.

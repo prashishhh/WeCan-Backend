@@ -2,7 +2,7 @@
 
 Step D1 lets a person set up the profile that Discovery will show to others: what they look for, their interests, city or municipality, bio and languages. It also gives them the switch to appear or stay hidden. It is the first step of [Phase 1](DISCOVERY_DESIGN.md#7-build-order) and follows sections 3, 4 and 19 of the [requirements](DISCOVERY_REQUIREMENTS.md), [decision 0003](../../decisions/0003-token-issuance.md) (note 16) for the new scope, and the coding standard's least-privilege roles.
 
-A profile needs a [photo](PHOTOS.md) approved by staff that shows the person's own face (C6, C7, C38). Until then the switch answers 409 `profile_incomplete` with `photo`. No route shows one person's profile to another yet; People (step D7) does.
+A profile needs a [photo](PHOTOS.md) approved by staff that shows the person's own face (C6, C7, C38). Until then the switch answers 409 `profile_incomplete` with `photo`. [People](PEOPLE.md) shows it to others.
 
 ## Operations
 
@@ -78,7 +78,7 @@ The two boundary sets were made independently. The recorded land area of 748 of 
 
 Only plain data was taken. No package is a dependency of this backend, and none of their code runs here. **The app must credit the sources** on its "About" or licences screen, for example: "Area data: Survey Department of Nepal and OCHA (CC BY 3.0 IGO), Nepali Canonical Local Levels and Open Knowledge Nepal (CC BY 4.0), modified."
 
-A centre describes an area, not a person. It will serve rounded distances (C30) in step D7. The API never returns it, and the profile role cannot read it.
+A centre describes an area, not a person. It serves the [rounded distances](PEOPLE.md#distance) of People (C30). The API never returns it, and the profile role cannot read it.
 
 ## Concurrency
 

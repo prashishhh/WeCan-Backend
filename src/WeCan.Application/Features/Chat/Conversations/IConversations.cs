@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Chat;
 
@@ -60,7 +61,8 @@ public sealed record Conversation(Guid Id, ChatPerson? Person, IReadOnlyList<Cha
 /// <param name="UserId">The account.</param>
 /// <param name="DisplayName">The name shown to others, as it is now.</param>
 /// <param name="Username">The unique name.</param>
-public sealed record ChatPerson(Guid UserId, string DisplayName, string Username);
+/// <param name="Photo">Where to open their main photo, or null while the chat is closed or they have none.</param>
+public sealed record ChatPerson(Guid UserId, string DisplayName, string Username, PhotoLinks? Photo);
 
 /// <summary>One message.</summary>
 /// <param name="Id">The message.</param>

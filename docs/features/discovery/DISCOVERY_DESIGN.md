@@ -1,6 +1,6 @@
 # Discovery design for review
 
-**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
+**Approved on 2026-12-24 for all seven features.** The [requirements](DISCOVERY_REQUIREMENTS.md) say what Discovery must do and which decisions are confirmed. The [journeys](DISCOVERY_JOURNEYS.md) show it step by step. This page says how it is built. The [Discovery profile](DISCOVERY_PROFILE.md) (D1), [Safety](SAFETY.md) (D2), [connections and notifications](CONNECTIONS.md) (D3), [chat](CHAT.md) (D4), [staff accounts](STAFF_ACCOUNTS.md) and [report review](REPORT_REVIEW.md) (D10), [photos](PHOTOS.md) (D6), [People](PEOPLE.md) (D7) and the [feature switches and saved items](SHARED_PARTS.md) (D5) exist. The rest does not yet.
 
 ## 1. Mapping the client's guide to this backend
 
@@ -52,7 +52,7 @@ Each feature owns its tables. Another feature uses them only through a published
 
 **Links between features.** An activity stores the identifier of its place or community. The owning feature answers "may this person use it?" and "may this viewer see it?". A place page asks Activities and Events for public plans and never reads their tables.
 
-**Database roles.** Each feature gets its own least-privilege role. Module 1 already uses many connections, so pool sizes are planned for all roles together before D7.
+**Database roles.** Each feature gets its own least-privilege role. Module 1 already uses many connections, so pool sizes are [planned for all roles together](../registration/SHARED_LIMITS.md#database-connections).
 
 ## 3. Access
 
@@ -72,7 +72,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | Profile | `GET` and `PUT /discovery/profile` · `PUT /discovery/profile/visibility` · `GET /discovery/interests`, `/skills`, `/languages`, `/areas?query=` |
 | Images | `GET` and `POST /discovery/profile/photos` · `DELETE /discovery/profile/photos/{photoId}` · `PUT /discovery/profile/photos/order` · `PUT` and `DELETE /events/{eventId}/cover` · `PUT` and `DELETE /communities/{communityId}/cover` |
 | Safety | `GET /blocks` · `PUT` and `DELETE /blocks/{userId}` · `POST /reports` |
-| People | `GET /people` · `GET /people/{userId}` |
+| [People](PEOPLE.md#operations) | `GET /people` · `GET /people/{userId}` |
 | Connections | `POST` and `GET /connections/requests` · `POST /connections/requests/{requestId}/accept`, `/decline`, `/cancel` · `GET /connections` · `DELETE /connections/{connectionId}` |
 | Notifications | `GET /notifications` · `PUT /notifications/{notificationId}/read` · `GET` and `PUT /notifications/settings` · `PUT` and `DELETE /notifications/devices/{installationId}` |
 | Chat | `GET /conversations` · `GET /conversations/{conversationId}` · `PUT /conversations/{conversationId}/read` · `GET` and `POST /conversations/{conversationId}/messages` · `POST /conversations/{conversationId}/leave` · live connection at `/live` |
@@ -225,7 +225,7 @@ The steps are grouped into six phases, as in Module 1 (owner, 2026-12-24). Phase
 | D4 | [Text chat with live updates](CHAT.md) | F0-04 | D3, decision record for SignalR | T4, T14 |
 | D5 | [Feature switches and saved items](SHARED_PARTS.md) | F0-05 | D2 | — |
 | D6 | [Photos](PHOTOS.md) with the staff photo check (C7). Cover images join with D11 and D12. Built early, because setup requires an approved photo (C6). | F0-02 | D1, D10, a storage service | T16 |
-| D7 | People | 1A-01 | D3 to D6 | T5 |
+| D7 | [People](PEOPLE.md) | 1A-01 | D3 to D6 | T5 |
 | D8 | WE CAN NOW | 1A-02 | D7 | T6 |
 | D9 | Activities with group chat | 1A-03 | D4 to D6 | T7 |
 | D10 | [Staff accounts and sign-in](STAFF_ACCOUNTS.md) (part 1), then [report review](REPORT_REVIEW.md) (part 2): one waiting list, content and account actions and the banned words, with two roles: staff, and manager for bans (C37) | F0-03 | D2 | T12 |

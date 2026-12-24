@@ -1,0 +1,133 @@
+using WeCan.Application.Features.Discovery.Switches;
+using WeCan.Application.Features.People.BrowsePeople;
+using WeCan.Application.Features.People.GetPerson;
+using WeCan.Application.Features.People.VisiblePeople;
+using WeCan.Application.Features.Profiles.ChoiceLists;
+using WeCan.Application.Features.Users.GetCurrentUser;
+using WeCan.Application.Paging;
+using WeCan.Domain.Features.Discovery;
+using WeCan.Domain.Features.People;
+using WeCan.Domain.Features.Profiles;
+using Xunit;
+
+namespace WeCan.Application.Tests;
+
+public sealed class PeopleHandlerTests
+{
+    private static readonly Guid Account = Guid.Parse("0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
+    private static readonly Guid Other = Guid.Parse("1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e");
+    private static readonly RegistrationFakes.Clock Clock = new();
+    private static readonly CurrentCaller Caller = new(new CallerIdentity.Account(Account, Guid.NewGuid()));
+    private static readonly CurrentCaller Outsider = new(new CallerIdentity.External("https://id.example.invalid", "a"));
+
+    private sealed class CurrentCaller(CallerIdentity? identity) : ICurrentCaller
+    {
+        public CallerIdentity? GetIdentity() => identity;
+    }
+
+    private sealed class Switches(params DiscoveryFeature[] on) : IFeatureSwitches
+    {
+        public Task<IReadOnlySet<DiscoveryFeature>> OnAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlySet<DiscoveryFeature>>(on.ToHashSet());
+    }
+
+    private sealed class People(PersonReading? reading = null, bool eligible = true) : IVisiblePeople
+    {
+        public List<(PeopleFilter Filter, RankedRequest Page)> Asked { get; } = [];
+
+        public List<Guid> Opened { get; } = [];
+
+        public Task<RankedPage<PersonCard>?> BrowseAsync(Guid userId, PeopleFilter filter, RankedRequest page,
+            DateTimeOffset now, CancellationToken cancellationToken)
+        {
+            Assert.Equal(Account, userId);
+            Asked.Add((filter, page));
+            return Task.FromResult(eligible ? new RankedPage<PersonCard>([], null) : null);
+        }
+
+        public Task<PersonReading> OpenAsync(Guid userId, Guid otherId, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            Opened.Add(otherId);
+            return Task.FromResult(reading ?? new PersonReading.NotFound());
+        }
+    }
+
+    private static Task<BrowsePeopleResult> BrowseAsync(People people, BrowsePeopleCommand? command = null,
+        CurrentCaller? caller = null, bool open = true) =>
+        new BrowsePeopleHandler(caller ?? Caller, open ? new Switches(DiscoveryFeature.People) : new Switches(), people,
+            Clock).HandleAsync(command ?? new BrowsePeopleCommand(), CancellationToken.None);
+
+    private static Task<GetPersonResult> OpenAsync(People people, CurrentCaller? caller = null, bool open = true) =>
+        new GetPersonHandler(caller ?? Caller, open ? new Switches(DiscoveryFeature.People) : new Switches(), people,
+            Clock).HandleAsync(Other, CancellationToken.None);
+
+    [Fact]
+    public async Task TheFilterReachesTheListAsync()
+    {
+        var people = new People();
+        Assert.IsType<BrowsePeopleResult.Found>(await BrowseAsync(people,
+            new BrowsePeopleCommand(["study"], ["music"], "np-kaski-pokhara", 20, 30, ["nepali"], null, 5)));
+        var (filter, page) = Assert.Single(people.Asked);
+        Assert.Equal([Intent.Study], filter.Intents);
+        Assert.Equal(["music"], filter.Interests);
+        Assert.Equal("np-kaski-pokhara", filter.AreaCode);
+        Assert.Equal((20, 30), (filter.MinAge, filter.MaxAge));
+        Assert.Equal(["nepali"], filter.Languages);
+        Assert.Equal(new RankedRequest(0, 5), page);
+        Assert.IsType<BrowsePeopleResult.NotEligible>(await BrowseAsync(new People(eligible: false)));
+    }
+
+    [Fact]
+    public async Task AWrongQuestionIsNotAskedAsync()
+    {
+        var people = new People();
+        Assert.IsType<BrowsePeopleResult.Forbidden>(await BrowseAsync(people, caller: Outsider));
+        Assert.IsType<BrowsePeopleResult.NotFound>(await BrowseAsync(people, open: false));
+        Assert.IsType<BrowsePeopleResult.Invalid>(await BrowseAsync(people, new BrowsePeopleCommand(["dating"])));
+        Assert.IsType<BrowsePeopleResult.Invalid>(await BrowseAsync(people, new BrowsePeopleCommand(Limit: 51)));
+        Assert.IsType<BrowsePeopleResult.Invalid>(await BrowseAsync(people, new BrowsePeopleCommand(Cursor: "x")));
+        Assert.Empty(people.Asked);
+
+        Assert.IsType<GetPersonResult.Forbidden>(await OpenAsync(people, Outsider));
+        Assert.IsType<GetPersonResult.NotFound>(await OpenAsync(people, open: false));
+        Assert.Empty(people.Opened);
+    }
+
+    [Fact]
+    public async Task ProfileOutcomesAreMappedAsync()
+    {
+        var area = new AreaChoice("a", "A", "A", "municipality", "D", "D", "P", "P");
+        var card = new PersonCard(Other, "Bikash", "bikash", null, area, new AreaDistance(true, null), [], [], null,
+            new PersonContact("none", null));
+        var profile = new PersonProfile(card, "Hello", [], [], []);
+        Assert.Same(profile,
+            Assert.IsType<GetPersonResult.Found>(await OpenAsync(new People(new PersonReading.Found(profile)))).Person);
+        Assert.IsType<GetPersonResult.NotFound>(await OpenAsync(new People(new PersonReading.NotFound())));
+        Assert.IsType<GetPersonResult.NotEligible>(await OpenAsync(new People(new PersonReading.NotEligible())));
+    }
+
+    [Fact]
+    public void ARankedListEndsAtItsDepth()
+    {
+        var first = RankedRequest.TryCreate(null, null);
+        Assert.Equal(new RankedRequest(0, PageRequest.DefaultLimit), first);
+        var page = new RankedRequest(0, 2).ToPage([1, 2, 3]);
+        Assert.Equal([1, 2], page.Items);
+        Assert.Equal(new RankedRequest(2, 2), RankedRequest.TryCreate(page.NextCursor, 2));
+        Assert.Null(new RankedRequest(2, 2).ToPage([3, 4]).NextCursor);
+
+        int[] many = [.. Enumerable.Range(0, 51)];
+        Assert.NotNull(new RankedRequest(900, 50).ToPage(many).NextCursor);
+        Assert.Null(new RankedRequest(RankedRequest.Depth - 50, 50).ToPage(many).NextCursor);
+
+        // Nothing before the start or beyond the end can be asked for: 0, -1 and 1000 as the cursor writes them.
+        foreach (var cursor in new[] { "", "x", "AAAAAA", "_____w", "AAAD6A", "AAAAAgA", "AAAA=A" })
+        {
+            Assert.Null(RankedRequest.TryCreate(cursor, null));
+        }
+
+        Assert.Null(RankedRequest.TryCreate(null, 0));
+        Assert.Null(RankedRequest.TryCreate(null, 51));
+    }
+}

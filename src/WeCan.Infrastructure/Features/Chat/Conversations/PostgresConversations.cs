@@ -2,9 +2,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Chat.Conversations;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Chat;
 using WeCan.Domain.Features.Notifications;
+using WeCan.Infrastructure.Features.Media;
 using WeCan.Infrastructure.Features.Notifications;
 using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Registration;
@@ -17,14 +19,15 @@ namespace WeCan.Infrastructure.Features.Chat.Conversations;
 /// accepted request and a removed connection take the chat last too.
 /// </remarks>
 internal sealed class PostgresConversations(
-    [FromKeyedServices(DependencyInjection.ChatDatabase)] NpgsqlDataSource dataSource) : IConversations
+    [FromKeyedServices(DependencyInjection.ChatDatabase)] NpgsqlDataSource dataSource, IPhotoStorage storage)
+    : IConversations
 {
     // The first row says that the account may use Discovery, so an empty list and a refused account differ. The numbers
     // of a chat have no gaps, so the unread count is a subtraction.
     private const string Read = """
         SELECT c.id, c.last_activity_at, c.last_sequence - me.last_read_sequence, state.is_open,
                CASE WHEN state.is_open THEN state.closes_at END, met.kinds, other.user_id, n.display_name, u.username,
-               m.id, m.sequence, m.sender_id, m.text, m.sent_at
+               m.id, m.sequence, m.sender_id, m.text, m.sent_at, s.storage_key
         FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
         LEFT JOIN (wecan.conversation_members me JOIN wecan.conversations c ON c.id = me.conversation_id)
           ON me.user_id = @user AND me.left_at IS NULL AND {0}
@@ -38,6 +41,8 @@ internal sealed class PostgresConversations(
         LEFT JOIN wecan.users u ON u.id = other.user_id
         LEFT JOIN wecan.user_profiles n ON n.user_id = other.user_id
         LEFT JOIN wecan.messages m ON m.conversation_id = c.id AND m.sequence = c.last_sequence
+        LEFT JOIN LATERAL (SELECT * FROM wecan.shown_photos p
+                           WHERE p.owner_id = other.user_id AND p.is_main OFFSET 0) s ON state.is_open
         """;
 
     public async Task<Page<Conversation>?> ListAsync(Guid userId, PageRequest page, DateTimeOffset now,
@@ -387,7 +392,7 @@ internal sealed class PostgresConversations(
         return command;
     }
 
-    private static async Task<List<Conversation>?> ReadAsync(NpgsqlCommand command,
+    private async Task<List<Conversation>?> ReadAsync(NpgsqlCommand command,
         CancellationToken cancellationToken)
     {
         List<Conversation>? items = null;
@@ -400,7 +405,8 @@ internal sealed class PostgresConversations(
                 items.Add(new Conversation(reader.GetGuid(0),
                     await reader.IsDBNullAsync(6, cancellationToken)
                         ? null
-                        : new ChatPerson(reader.GetGuid(6), reader.GetString(7), reader.GetString(8)),
+                        : new ChatPerson(reader.GetGuid(6), reader.GetString(7), reader.GetString(8),
+                            ShownPhoto.Read(reader, 14, storage)),
                     [.. (await reader.GetFieldValueAsync<short[]>(5, cancellationToken))
                         .Select(kind => (ChatLinkKind)kind)],
                     await ReadMessageAsync(reader, 9, cancellationToken), reader.GetInt64(2), reader.GetBoolean(3),

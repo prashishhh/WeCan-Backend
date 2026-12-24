@@ -33,6 +33,7 @@ using WeCan.Infrastructure.Features.Moderation.WaitingList;
 using WeCan.Application.Failures;
 using WeCan.Application.Features.Chat.Conversations;
 using WeCan.Application.Features.Connections.Connections;
+using WeCan.Application.Features.People.VisiblePeople;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
 using WeCan.Application.Features.Discovery.SavedItems;
 using WeCan.Application.Features.Discovery.Switches;
@@ -76,6 +77,7 @@ using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure.Failures;
 using WeCan.Infrastructure.Features.Chat.Conversations;
 using WeCan.Infrastructure.Features.Connections.Connections;
+using WeCan.Infrastructure.Features.People.VisiblePeople;
 using WeCan.Infrastructure.Features.Discovery.SavedItems;
 using WeCan.Infrastructure.Features.Discovery.Switches;
 using WeCan.Infrastructure.Features.Login.AddPassword;
@@ -143,6 +145,7 @@ public static class DependencyInjection
     internal const string StaffDatabase = "staff";
     internal const string ModerationDatabase = "moderation";
     internal const string PhotoDatabase = "photos";
+    internal const string PeopleDatabase = "people";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -493,6 +496,21 @@ public static class DependencyInjection
         services.AddKeyedSingleton(ConnectionsDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryCleanup, ConnectionCleanup>();
         return services.AddScoped<IConnections, PostgresConnections>();
+    }
+
+    /// <summary>
+    /// Registers the list of people and their profiles with their own database role, which only reads and never reaches
+    /// a birth date, a full name, a contact or a block.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the people database role.</param>
+    public static IServiceCollection AddPeople(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        // The list compares many people once. Compiling its query takes PostgreSQL longer than running it.
+        var people = new NpgsqlConnectionStringBuilder(options) { Options = "-c jit=off" }.ConnectionString;
+        services.AddKeyedSingleton(PeopleDatabase, (_, _) => NpgsqlDataSource.Create(people));
+        return services.AddScoped<IVisiblePeople, PostgresVisiblePeople>();
     }
 
     /// <summary>

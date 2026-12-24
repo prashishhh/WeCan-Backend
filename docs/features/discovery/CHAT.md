@@ -13,7 +13,7 @@ Step D4 opens a chat when a connection request is accepted, and tells an open ap
 | MarkConversationRead | `PUT /api/v1/conversations/{conversationId}/read` `{"sequence"}` | 204 |
 | LeaveConversation | `POST /api/v1/conversations/{conversationId}/leave` | 204 |
 
-- A **conversation** holds `conversationId`, `person`, `metThrough`, `lastMessage`, `unreadCount`, `canSend`, `closesAt` and `lastActivityAt`.
+- A **conversation** holds `conversationId`, `person` with their photo, `metThrough`, `lastMessage`, `unreadCount`, `canSend`, `closesAt` and `lastActivityAt`.
 - A **message** holds `messageId`, `sequence`, `senderId`, `text` and `sentAt`.
 
 All operations need the scope `chat:use` and an account that may [use Discovery](DISCOVERY_PROFILE.md#who-may-use-it), and share a limit of 300 requests a minute. A chat the caller is not in gives the same 404 `not_found` as one that does not exist.

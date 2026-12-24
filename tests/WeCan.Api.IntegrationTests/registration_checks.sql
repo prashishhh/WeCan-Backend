@@ -714,9 +714,9 @@ BEGIN
     WHERE n.nspname = 'wecan' AND f.proname IN ('can_use_discovery', 'lock_discovery_account', 'fold_area_name')
       AND r.rolname LIKE 'wecan\_%' AND (r.rolname NOT IN ('wecan_owner', 'wecan_discovery_profile', 'wecan_safety', 'wecan_discovery',
                                                             'wecan_connections', 'wecan_notifications', 'wecan_chat',
-                                                            'wecan_photos')
+                                                            'wecan_photos', 'wecan_people')
            OR (r.rolname <> 'wecan_owner' AND r.rolname <> 'wecan_discovery_profile' AND f.proname = 'fold_area_name')
-           OR (r.rolname = 'wecan_notifications' AND f.proname = 'lock_discovery_account'))
+           OR (r.rolname IN ('wecan_notifications', 'wecan_people') AND f.proname = 'lock_discovery_account'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Discovery function access: %', other;
@@ -777,6 +777,7 @@ BEGIN
       AND NOT (r.rolname = 'wecan_safety' AND f.proname IN ('lock_pair', 'report_target'))
       AND NOT (r.rolname = 'wecan_connections' AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))
       AND NOT (r.rolname = 'wecan_notifications' AND f.proname = 'may_interact')
+      AND NOT (r.rolname = 'wecan_people' AND f.proname = 'can_discover')
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Safety function access: %', other;
@@ -854,7 +855,7 @@ BEGIN
     END IF;
     SELECT string_agg(r.role || ' ' || c.relname, ', ') INTO other
     FROM (VALUES ('wecan_connections', ARRAY['connections', 'outbox_events', 'users', 'user_profiles',
-                                             'discovery_profiles', 'conversation_links']),
+                                             'discovery_profiles', 'conversation_links', 'shown_photos']),
                  ('wecan_notifications', ARRAY['notifications', 'outbox_events', 'user_profiles',
                                                'account_notices'])) r(role, tables)
     CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -870,6 +871,7 @@ BEGIN
       AND r.rolname LIKE 'wecan\_%'
       AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_account_deletion',
                             'wecan_' || c.relname)
+      AND NOT (r.rolname = 'wecan_people' AND c.relname = 'connections')
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -907,7 +909,7 @@ BEGIN
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
       AND c.relname NOT IN ('conversations', 'conversation_links', 'conversation_members', 'messages', 'outbox_events',
-                            'users', 'user_profiles')
+                            'users', 'user_profiles', 'shown_photos')
       AND (has_table_privilege('wecan_chat', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_chat', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1188,10 +1190,61 @@ BEGIN
                                                 'remove_media_files', 'hide_without_photo')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_photos')
       AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('main_photo', 'lock_photos', 'remove_photo'))
-      AND NOT (r.rolname = 'wecan_discovery_profile' AND f.proname = 'main_photo')
+      AND NOT (r.rolname IN ('wecan_discovery_profile', 'wecan_people', 'wecan_connections', 'wecan_chat')
+               AND f.proname = 'main_photo')
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected photo function access: %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- People (step D7): a role that only reads. It never reaches a birth date, a full name, a contact, a block or the words
+-- of a request, and nobody else learns distances. The view hides an age that its holder does not show.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v', 'p', 'm')
+      AND (has_table_privilege('wecan_people', c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')
+           OR has_any_column_privilege('wecan_people', c.oid, 'INSERT, UPDATE')
+           OR (c.relname NOT IN ('visible_people', 'shown_photos', 'area_choices', 'user_intents', 'user_interests',
+                                 'user_languages', 'discovery_profiles', 'connections')
+               AND has_any_column_privilege('wecan_people', c.oid, 'SELECT')));
+    IF other IS NOT NULL OR has_column_privilege('wecan_people', 'wecan.discovery_profiles', 'bio', 'SELECT')
+       OR has_column_privilege('wecan_people', 'wecan.discovery_profiles', 'visible_since', 'SELECT')
+       OR has_column_privilege('wecan_people', 'wecan.connections', 'introduction', 'SELECT') THEN
+        RAISE EXCEPTION 'wecan_people reaches more than it should: %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relname IN ('visible_people', 'shown_photos')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_people', 'wecan_writer', 'wecan_migrator')
+      AND NOT (r.rolname IN ('wecan_connections', 'wecan_chat') AND c.relname = 'shown_photos')
+      AND has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to what people show: %', other;
+    END IF;
+    SELECT string_agg(r.rolname, ', ') INTO other
+    FROM pg_roles r
+    WHERE r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_people')
+      AND has_function_privilege(r.oid, 'wecan.area_distances(text)', 'EXECUTE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to distances: %', other;
+    END IF;
+
+    -- Kathmandu and Pokhara are about 145 km apart, the same both ways, and a district has no distance.
+    IF (SELECT round(km) FROM wecan.area_distances('np-kaski-pokhara') WHERE area_code = 'np-kathmandu-kathmandu')
+           NOT BETWEEN 135 AND 155
+       OR (SELECT abs(o.km - b.km) > 0.001
+           FROM wecan.area_distances('np-kaski-pokhara') o, wecan.area_distances('np-kathmandu-kathmandu') b
+           WHERE o.area_code = 'np-kathmandu-kathmandu' AND b.area_code = 'np-kaski-pokhara')
+       OR (SELECT count(*) FROM wecan.area_distances('np-kaski-pokhara')) <> 753
+       OR EXISTS (SELECT FROM wecan.area_distances('np-kaski')) THEN
+        RAISE EXCEPTION 'a distance is wrong';
     END IF;
 END $$;
 ROLLBACK;
