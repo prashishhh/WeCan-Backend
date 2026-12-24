@@ -54,6 +54,7 @@ Only the owner's own decisions are listed here, with their date.
 | C16 | The host chooses who sees an activity's meeting place: only accepted members, which is the default, or everyone (T7). | 2026-12-24 |
 | C17 | Anyone with a finished profile can create events. Staff check a person's first event before it goes public. Later events appear at once (T8). | 2026-12-24 |
 | C18 | Anyone with a finished profile can start a community. Staff approve each one before it opens (T9). | 2026-12-24 |
+| C19 | Places come from OpenStreetMap, and the WeCan team fills gaps and corrects entries (T10). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -232,11 +233,13 @@ An event is organized for a wider audience and has registrations instead of host
 | Opening hours, facilities, photos | Only when the source provides them legally |
 | Ratings and prices | Only if licensed and labelled |
 
-- Entries come from a licensed provider or are checked by staff. Nothing is scraped or invented.
+- Entries come from OpenStreetMap, and the team adds and corrects them (C19). Nothing is scraped or invented.
+- The app shows the OpenStreetMap credit wherever its data appears.
+- A correction by the team is kept when the OpenStreetMap data is refreshed *(suggested)*.
 - A place page shows its public activities and events. It never shows who is there or claims free seats.
 - Directions open the phone's own map app.
 - People can save a place and report a wrong entry. Suggesting a new place is open (T10).
-- When a provider is down, saved and stored places still work and the app says that the rest is unavailable.
+- Places are stored by WeCan, so the list works when OpenStreetMap cannot be reached. Only the refresh waits.
 
 **States:** draft, listed, needs checking, hidden.
 
@@ -365,7 +368,8 @@ Unblocking restores nothing.
 | Communities | A person with a pending request posts | Refused |
 | Communities | The only owner leaves while members remain | Refused until ownership moves |
 | Communities | A member-only event is at a public place | It does not appear on the place page or in search |
-| Places | The provider times out | Stored places work, and nothing is made up |
+| Places | OpenStreetMap cannot be reached during a refresh | Stored places stay as they were, and nothing is made up |
+| Places | A refresh changes an entry that the team corrected | The correction stays, and staff see the difference |
 | Places | A place is hidden by staff after activities used it | The activities stay, with the place name as text |
 | Opportunities | An application is sent twice | One application |
 | Opportunities | An applicant asks for another person's application | 404 |
@@ -415,7 +419,7 @@ How well each source covers cities in Nepal has not been tested.
 | Need | For | Status |
 | --- | --- | --- |
 | Flutter app screens for all seven features | Launch | Not started |
-| Places data source, its terms and cost | Places | Not chosen (T10) |
+| OpenStreetMap data for the launch cities | Places | Chosen (C19). To do: test how complete it is in Nepal, legal check of the licence, and choose how the data is downloaded. |
 | Image storage and an automatic photo check | Photos and covers | Not chosen (T2) |
 | Push service and store accounts | Push | Waits for the app (T13) |
 | Official list of Nepal's areas with Nepali names | Area choice | To be sourced and checked |
@@ -438,8 +442,8 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T7 Activities | Who sees the meeting place? | Decided: C16. Group size, how far ahead, inviting others and repeating plans (proposed: not at launch) moved to T16. |
 | T8 Events | Checked before or after publishing? Who can organize? | Decided: C17. Organizer updates moved to T16. |
 | T9 Communities | Who can create one? | Decided: C18. The guide's roles and text posts moved to T16. |
-| T10 Places | Paid provider, open data or a list made by the team? Can people suggest places? | **Asking now** |
-| T11 Opportunities | Applying again, closing time, who can publish | Open |
+| T10 Places | Paid provider, open data or a list made by the team? | Decided: C19. Letting people suggest places (proposed: not at launch, only reports of wrong entries) moved to T16. |
+| T11 Opportunities | Checked before publishing? Applying again, closing time | **Asking now** |
 | T12 Safety and staff | Who reviews, how fast, with which tool? How are texts such as bios and posts filtered? What moves forward from the admin dashboard? | Open |
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Open |
 | T14 Data and account endings | Keeping times, deleted authors, hosted plans and communities of a closed account | Open |

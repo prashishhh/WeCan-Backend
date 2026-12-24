@@ -233,7 +233,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 **Edge cases**
 
-- The data provider is down: saved places still open, and the list says that more is unavailable.
+- OpenStreetMap is down: nothing changes for Maya, because WeCan stores the list.
 - A place closed for good: staff hide it. Plans that used it keep its name as text, and their hosts are told.
 - No places in the area: the app says so, without invented entries.
 

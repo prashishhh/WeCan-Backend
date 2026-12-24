@@ -10,7 +10,7 @@
 | `src/modules/...` folders | `Features/<Feature>/<Operation>/` as in the coding standard |
 | Socket.IO | SignalR, which is part of ASP.NET Core. Recorded as a decision before step D4. |
 | Redis for cache, limits and jobs | PostgreSQL and background services, as in Module 1. Redis only if measurements show a need. |
-| PostGIS | Not needed while people choose an area. Reviewed with the Places source (T10). |
+| PostGIS | Not needed while people choose an area. Venue coordinates are stored as plain numbers first. PostGIS is reviewed in D13 if nearby search needs it. |
 | `snake_case` JSON | `camelCase` JSON, as in the current contract |
 | Its own users and consents tables | The existing `users`, `user_profiles` and consent history |
 | Existing React admin | None exists. See step D10. |
@@ -45,7 +45,7 @@ Each feature owns its tables. Another feature uses them only through a published
 | Activities | Activities and members |
 | Events | Events, registrations and organizer updates |
 | Communities | Communities, members, roles, posts and replies |
-| Places | Places and the provider adapter |
+| Places | Places, the OpenStreetMap import and team corrections |
 | Opportunities | Listings and applications |
 
 **One visibility rule.** One database function owned by Safety, for example `wecan.can_discover(viewer, target)`, answers whether both people are eligible, the target is visible (the viewer may be hidden, C13), and neither blocked the other. A second, `wecan.may_interact(viewer, target)`, leaves out the People visibility, for shared plans and groups. Other roles may execute them without reading blocks, birth dates or account rows. This follows the existing `user_has_password` function. Lists apply them inside the query, before ranking and paging, so page sizes never hint at hidden records. Their query plans are checked against representative data.
@@ -96,7 +96,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | 404 | `not_found` for missing, hidden and blocked alike, and for a feature that is switched off |
 | 409 | `profile_incomplete`, `profile_hidden`, `request_already_waiting`, `request_closed`, `now_already_active`, `now_ended`, `activity_full`, `event_full`, `already_started`, `registration_closed`, `owner_must_transfer`, `listing_closed`, `already_applied` |
 | 429 | `rate_limited`, with Retry-After |
-| 503 | `places_unavailable`, `service_unavailable` |
+| 503 | `service_unavailable` |
 
 `role_required` is used only for people who may already see the record. Everyone else gets 404.
 
@@ -131,7 +131,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Communities | `communities` | One owner, scope, visibility, joining rule, status, including waiting for review (C18) |
 | Communities | `community_members` | Unique community and user, role, status |
 | Communities | `community_posts`, `community_replies` | Author, text, moderation state |
-| Places | `places` | Source, optional outside id (unique per source), last checked time, status |
+| Places | `places`, `place_corrections` | Source, optional outside id (unique per source), last checked time, status. Team corrections are kept apart. |
 | Opportunities | `opportunities`, `opportunity_skills` | Work arrangement, closing time, status |
 | Opportunities | `opportunity_applications` | Unique listing and applicant, introduction, status |
 
@@ -179,7 +179,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Ranking.** Fixed, explainable weights kept in configuration. No machine learning, and no score in any answer.
 
-**Places source.** An interface hides the source, so a provider, open data or a list made by the team can fill it. The provider's terms decide which fields may be stored and for how long. Calls have a time limit and a daily budget, like WhatsApp in [decision 0004](../../decisions/0004-whatsapp-delivery.md).
+**Places source.** A background job imports OpenStreetMap places for the launch cities and refreshes them on a schedule (C19). Requests from the app read only WeCan's own tables. Imported values and the team's corrections are stored apart, so a refresh never overwrites a correction, and the licence of each part stays clear. The import sits behind an interface, so another source can be added later. A decision record covers the licence and how the data is downloaded before D13.
 
 **Images.** The server checks the real type and size, re-encodes the image, removes location data, stores it under a random name and shows it only after an automatic content check passes (C7). Staff can remove it later after a report. The checking service gets the image only, without a name or account. It has a time limit and a daily budget. Storage and the check each sit behind an interface.
 
@@ -209,12 +209,12 @@ All seven features must be finished before public launch (C2). The order below i
 | D10 | Staff sign-in, report review, content and account actions | F0-03 | D2 | T12 |
 | D11 | Communities, with community activities | 1B-01 | D9, D10 | T9 |
 | D12 | Events, with community events | 1B-02 | D10, D11 | T8 |
-| D13 | Places, linked to activities and events | 1B-03 | D10, a chosen source | T10 |
+| D13 | Places, linked to activities and events | 1B-03 | D9, D10, D12, licence decision record | T10 |
 | D14 | Opportunities | 1C-01 | D4, D6, D10 | T11 |
 | D15 | Home, shared search and My Discovery across all seven | 1A-04, 1B-04 | D7 to D14 | T1 |
 | D16 | Launch checks: load, privacy, deletion, security review, all switches on | 1C-02 | D15 | T15 |
 
-**What can run side by side:** D6 with D2. D5 and D10 after D2. D14 after D4 and D10. D13 after its source is chosen.
+**What can run side by side:** D6 with D2. D5 and D10 after D2. D14 after D4 and D10.
 
 **Critical path:** D1 → D2 → D3 → D4 → D9 → D11 → D12 → D15 → D16.
 
@@ -229,7 +229,7 @@ Each operation has a success test and a denial test against real PostgreSQL. The
 - races run with parallel requests: last seats, two NOW starts, two crossing requests, a block against an acceptance, and two ownership transfers;
 - expiry is tested one second before and after each limit, with the cleanup job stopped;
 - the database roles are checked to have no more access than listed;
-- the Places source is tested with a stand-in for slow, failing and wrong answers;
+- the OpenStreetMap import is tested with sample files, including broken and changed entries;
 - load tests aim for the guide's target, 95% of normal requests under 500 ms, under an agreed load.
 
 ## 9. Review before coding
