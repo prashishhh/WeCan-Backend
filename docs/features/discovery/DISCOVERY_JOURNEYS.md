@@ -236,6 +236,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 - OpenStreetMap is down: nothing changes for Maya, because WeCan stores the list.
 - A place closed for good: staff hide it. Plans that used it keep its name as text, and their hosts are told.
+- On launch day the other lists may be empty (decision C31). Each empty list offers all of Nepal or creating the first one.
 - No places in the area: the app says so, without invented entries.
 
 ## 9. Opportunities

@@ -66,6 +66,7 @@ Only the owner's own decisions are listed here, with their date.
 | C28 | Chats are kept for as long as the accounts exist, including NOW chats that closed for new messages (T14). | 2026-12-24 |
 | C29 | Discovery opens in all of Nepal at launch (T15). This replaces an earlier answer of the same day, to open in one city first. | 2026-12-24 |
 | C30 | People shows people from the whole country, with how far away they are (T5). How that is worked out is a suggestion in [section 5](#5-people). | 2026-12-24 |
+| C31 | On launch day only Places is filled in advance. Events, communities, activities and opportunities start empty and grow with the people who join (T15). | 2026-12-24 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -351,6 +352,7 @@ Unblocking restores nothing.
 | Feature | Scenario | Expected result |
 | --- | --- | --- |
 | All | A suspended account, or one without a birth date, opens Discovery | 403, no data |
+| All | A list is empty in the chosen city | It says so honestly and offers the next step: look in all of Nepal, or create the first one *(suggested)*. No invented entries. |
 | All | GPS permission is refused | Everything works with a chosen area |
 | All | A blocks B, and B uses an old card, link or identifier | Same 404 as a missing record |
 | All | A feature is switched off before launch | Its routes give 404, and no other feature shows its content |
@@ -418,7 +420,7 @@ Unblocking restores nothing.
 | 5 | A photo is required (C6), so photo storage and the automatic check must work before anyone can use People, NOW or join anything. No service is chosen. | T2 |
 | 6 | The guide says "publish after applicable moderation" for events and does not say who checks or how fast. C17 limits this to each organizer's first event. Who checks, and how fast, is still open. | T12 |
 | 7 | [Apple's guideline 1.2](https://developer.apple.com/app-store/review/guidelines/) says that apps with user content must filter objectionable material before it is posted, and offer reporting with timely responses, blocking and contact details. [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) asks for effective moderation, reporting and blocking. C7 covers photos. C23 covers bios, posts and listings. Chats are not scanned, so Apple may ask how they are handled. The answer is reports, blocking and a 24-hour response (C22). | Settled by C7, C22 and C23 |
-| 8 | The guide advises a pilot in a small area. The owner chose all of Nepal (C29), so some cities may show few people and plans at first. | Settled by C29. Day-one content is T15. |
+| 8 | The guide advises a pilot in a small area. The owner chose all of Nepal (C29), so some cities may show few people and plans at first. | Settled by C29 and C31. Empty lists therefore need helpful screens. |
 
 ### Missing from the guide
 
@@ -446,7 +448,7 @@ How well each source covers cities in Nepal has not been tested.
 | Need | For | Status |
 | --- | --- | --- |
 | Flutter app screens for all seven features | Launch | Not started |
-| OpenStreetMap data for all of Nepal | Places | Chosen (C19). To do: test how complete it is in Nepal, legal check of the licence, and choose how the data is downloaded. |
+| OpenStreetMap data for all of Nepal | Places | Chosen (C19). To do: test how complete it is in Nepal, which matters more now that Places is the only content on day one (C31), legal check of the licence, and choose how the data is downloaded. |
 | Image storage and an automatic photo check | Photos and covers | Not chosen (T2) |
 | Push service and store accounts | Phone notifications, needed at launch (C24) | Waits for the app |
 | Official list of Nepal's areas with Nepali names and the centre of each | Area choice | To be sourced and checked |
@@ -474,5 +476,5 @@ Topics are discussed one at a time, in this order. A confirmed answer moves to s
 | T12 Safety and staff | Which staff tool? Decided: C21. How fast? Decided: C22. How are texts filtered? | Decided: C23 |
 | T13 Notifications | Push at launch? Reminders? What can be muted? | Decided: C24 |
 | T14 Data and account endings | Hosted plans of a closed account? Decided: C25. Its communities? Decided: C26. Its messages and posts? Decided: C27. How long chats are kept? Decided: C28. | Decided: C25 to C28 |
-| T15 Launch | Who are the reviewers, and who covers weekends? Where first? Decided: all of Nepal, C29. What must be there on day one so the app does not look empty? | **Asking now** |
+| T15 Launch | Who are the reviewers, and who covers weekends? Where first? Decided: all of Nepal, C29. What must be there on day one? Decided: only places, C31. | **Asking now** |
 | T16 Small defaults | Approved together at the end: every value marked *(suggested)*, contact details in a bio (proposed: not allowed), changing the area (proposed: at any time), and the image storage and photo check services after a price comparison | Open |
