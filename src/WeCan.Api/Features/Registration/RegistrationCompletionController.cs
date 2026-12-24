@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using WeCan.Api.Common;
 using WeCan.Api.Features.Registration.CompleteRegistration;
 using WeCan.Api.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.CompleteRegistration;

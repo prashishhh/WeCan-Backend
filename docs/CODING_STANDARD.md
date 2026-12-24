@@ -41,6 +41,8 @@ WeCan-Backend/
   docs/decisions/
 ```
 
+Inside `WeCan.Api`, `Program.cs` stays at the project root as the entry point. Code that belongs to one feature lives under `Features/<Feature>/`. Code shared by every feature, such as authorization policies, rate limits and the global exception handler, lives under `Common/`.
+
 | Project | Allowed production project references | Enforced boundary |
 | --- | --- | --- |
 | Domain | None | No EF Core, HTTP, DI, network or file access |

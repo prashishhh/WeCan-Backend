@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
+using WeCan.Api.Common;
 using WeCan.Api;
 using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Registration;

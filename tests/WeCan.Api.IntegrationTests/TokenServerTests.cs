@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using WeCan.Api.Common;
 using WeCan.Infrastructure.Identity.Tokens;
 using Xunit;
 

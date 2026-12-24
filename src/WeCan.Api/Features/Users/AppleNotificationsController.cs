@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using WeCan.Api.Common;
 using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Users.ReceiveAppleNotification;
 using WeCan.Application.Features.Login.ExternalSignIn;

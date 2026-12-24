@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using WeCan.Application.Failures;
 
-namespace WeCan.Api;
+namespace WeCan.Api.Common;
 
 /// <summary>
 /// Turns every unhandled exception into one Problem Details response and one log entry.

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using OpenIddict.Abstractions;
 using OpenIddict.Client.AspNetCore;
+using WeCan.Api.Common;
 using WeCan.Application.Features.Login.CompleteAppleSignIn;
 using WeCan.Application.Features.Login.CompleteGoogleSignIn;
 using WeCan.Application.Features.Login.ExternalSignIn;

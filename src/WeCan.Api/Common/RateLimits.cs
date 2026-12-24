@@ -1,6 +1,6 @@
 using WeCan.Application.RateLimiting;
 
-namespace WeCan.Api;
+namespace WeCan.Api.Common;
 
 /// <summary>Names and limits of the API rate-limiting policies.</summary>
 internal static class RateLimits
