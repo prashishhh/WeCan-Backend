@@ -400,6 +400,16 @@ Unblocking restores nothing.
 - What happens to hosted plans and communities when an account ends.
 - Which languages the lists and app texts use.
 
+### Places sources compared (checked 2026-12-24)
+
+| Source | Cost | May WeCan store it? |
+| --- | --- | --- |
+| [Google Places](https://developers.google.com/maps/billing-and-pricing/pricing) | 5,000 text searches (Pro) a month free, then $32 per 1,000. Details are billed separately. | [No](https://developers.google.com/maps/documentation/places/web-service/policies), except the place identifier, and coordinates for 30 days. Names and addresses are fetched again each time. |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright/en.html) | No licence fee | Yes, with a visible credit. A changed copy of the data that WeCan distributes has to carry the same licence, which needs a legal check. |
+| A list made by the team | Staff time | Yes |
+
+How well each source covers cities in Nepal has not been tested.
+
 ### Outside dependencies
 
 | Need | For | Status |
