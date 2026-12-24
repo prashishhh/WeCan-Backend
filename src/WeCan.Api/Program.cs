@@ -48,10 +48,13 @@ using WeCan.Application.Features.Registration.SaveUsername;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.SuggestUsernames;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
+using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Application.Features.Users.CancelAccountDeletion;
 using WeCan.Application.Features.Users.CompleteAccountDeletions;
+using WeCan.Application.Features.Users.DeactivateAccount;
 using WeCan.Application.Features.Users.GetCurrentUser;
+using WeCan.Application.Features.Users.ReactivateAccount;
 using WeCan.Application.Features.Users.ReceiveAppleNotification;
 using WeCan.Application.Features.Users.RequestAccountDeletion;
 using WeCan.Infrastructure;
@@ -187,6 +190,10 @@ if (tokenServer)
     builder.Services.AddScoped<CompleteAccountDeletionsHandler>();
     // Apple's notifications about Apple IDs run on the same role and read Apple's keys through the Apple client.
     builder.Services.AddScoped<ReceiveAppleNotificationHandler>();
+    // Deactivating from the app and reactivating on the sign-in page run on the same role.
+    builder.Services.AddScoped<DeactivationNotices>();
+    builder.Services.AddScoped<DeactivateAccountHandler>();
+    builder.Services.AddScoped<ReactivateAccountHandler>();
     if (builder.Configuration.GetValue("RegistrationCleanup:Enabled", defaultValue: true))
     {
         builder.Services.AddHostedService<SessionCleanupService>();
@@ -396,6 +403,8 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAssertion(context => HasScope(context.User, Policies.ManageOwnSignInMethods)))
     .AddPolicy(Policies.DeleteOwnAccount, policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(context => HasScope(context.User, Policies.DeleteOwnAccount)))
+    .AddPolicy(Policies.DeactivateOwnAccount, policy => policy.RequireAuthenticatedUser()
+        .RequireAssertion(context => HasScope(context.User, Policies.DeactivateOwnAccount)))
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 var app = builder.Build();

@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Login.SignIn;
+using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Domain.Features.Login;
 using WeCan.Domain.Features.Users;
@@ -12,7 +13,8 @@ namespace WeCan.Application.Features.Login.Sessions;
 /// <remarks>
 /// <para>
 /// An account pending deletion is never admitted. Instead the person is offered a single-use choice to keep the
-/// account, because signing in alone must never cancel a deletion.
+/// account, because signing in alone must never cancel a deletion. A deactivated account is offered the choice to
+/// reactivate it in the same way.
 /// </para>
 /// <para>
 /// Each new session is announced to the account's confirmed email address once it is committed. The address is read
@@ -20,7 +22,8 @@ namespace WeCan.Application.Features.Login.Sessions;
 /// </para>
 /// </remarks>
 public sealed class DeviceAdmission(IDeviceSessions sessions, ILoginEvents events, IAccountEmails emails,
-    INewDeviceEmailSender newDeviceEmails, IAccountDeletions deletions, TimeProvider clock)
+    INewDeviceEmailSender newDeviceEmails, IAccountDeletions deletions, IAccountDeactivations deactivations,
+    TimeProvider clock)
 {
     /// <summary>Admits the device and records the outcome.</summary>
     /// <param name="userId">The account, already authenticated.</param>
@@ -61,6 +64,14 @@ public sealed class DeviceAdmission(IDeviceSessions sessions, ILoginEvents event
                     await deletions.CreateCancelChoiceAsync(userId, choice, credentialStamp, now,
                         now + AccountDeletionRules.CancelChoiceLifetime, cancellationToken);
                     return new SignInResult.DeletionPending(choice, deletesAt);
+                }
+
+                if (await deactivations.IsDeactivatedAsync(userId, cancellationToken))
+                {
+                    var choice = DeviceSessions.NewSelectionToken();
+                    await deactivations.CreateReactivationChoiceAsync(userId, choice, credentialStamp, now,
+                        now + AccountDeactivationRules.ReactivationChoiceLifetime, cancellationToken);
+                    return new SignInResult.Deactivated(choice);
                 }
 
                 await events.RecordAsync(LoginEvents.Refused, userId, now, cancellationToken);

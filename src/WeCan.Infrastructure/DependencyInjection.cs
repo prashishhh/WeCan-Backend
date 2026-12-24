@@ -27,6 +27,7 @@ using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.StartRegistration;
 using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
+using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Application.Features.Users.AppleNotifications;
 using WeCan.Application.Features.Users.GetCurrentUser;
@@ -45,6 +46,7 @@ using WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
 using WeCan.Infrastructure.Features.Registration.SaveRegistrationConsents;
 using WeCan.Infrastructure.Features.Registration.StartRegistration;
 using WeCan.Infrastructure.Features.Registration.VerifyRegistrationOtp;
+using WeCan.Infrastructure.Features.Users.AccountDeactivation;
 using WeCan.Infrastructure.Features.Users.AccountDeletion;
 using WeCan.Infrastructure.Features.Users.AppleNotifications;
 using WeCan.Infrastructure.Features.Users.GetCurrentUser;
@@ -149,6 +151,8 @@ public static class DependencyInjection
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
             services.AddSingleton<IAccountDeletionEmailSender>(provider =>
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<IAccountDeactivationEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
         }
         else
         {
@@ -173,6 +177,8 @@ public static class DependencyInjection
             services.AddSingleton<ISignInMethodEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
             services.AddSingleton<IAccountDeletionEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<IAccountDeactivationEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
         }
 
@@ -322,7 +328,7 @@ public static class DependencyInjection
     /// <see cref="AddTokenServer"/> for revoking device tokens, <see cref="AddRegistration"/> for the key that
     /// protects stored Apple tokens, and <see cref="AddExternalSignIn"/> for the Apple client. The same role applies
     /// Apple's server-to-server notifications, which sign out an account, remove its Apple link or schedule its
-    /// deletion.
+    /// deletion, and deactivates and reactivates accounts.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="connectionString">Connection string for the account deletion database role.</param>
@@ -334,6 +340,7 @@ public static class DependencyInjection
         services.AddScoped<IAccountDeletions, PostgresAccountDeletions>();
         services.AddScoped<IAccountEvents, PostgresAccountEvents>();
         services.AddScoped<IAppleIdentityChanges, PostgresAppleIdentityChanges>();
+        services.AddScoped<IAccountDeactivations, PostgresAccountDeactivations>();
         services.AddScoped<IAppleNotificationReader, OpenIddictAppleNotificationReader>();
         return services.AddScoped<IAppleAccessRevocation, OpenIddictAppleAccessRevocation>();
     }
@@ -429,7 +436,7 @@ public static class DependencyInjection
                     })
                     .RegisterScopes(OpenIddictConstants.Scopes.OfflineAccess, TokenServerSettings.ProfileReadScope,
                         TokenServerSettings.ManageSessionsScope, TokenServerSettings.ManageSignInMethodsScope,
-                        TokenServerSettings.DeleteAccountScope)
+                        TokenServerSettings.DeleteAccountScope, TokenServerSettings.DeactivateAccountScope)
                     .SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
                     .SetRefreshTokenLifetime(TimeSpan.FromDays(30))
                     // A used refresh token still works for 30 seconds, so a response lost on a mobile network does

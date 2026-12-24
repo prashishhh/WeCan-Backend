@@ -22,4 +22,4 @@ public interface IRegistrationCleanup
 /// <summary>How many records one pass removed, by kind. Contains no identifiers.</summary>
 public sealed record CleanupReport(int Drafts, int Tokens, int Challenges, int Sends, int IdempotencyRecords,
     int SecurityEvents, int RateLimitWindows, int SignInTickets, int Handoffs, int LinkOffers,
-    int DeletionCancelChoices, int UnlinkedAppleTokens);
+    int DeletionCancelChoices, int UnlinkedAppleTokens, int ReactivationChoices);

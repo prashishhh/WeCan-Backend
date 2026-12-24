@@ -76,7 +76,7 @@ BEGIN
         RAISE EXCEPTION 'Audit history can be deleted';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
-    UPDATE wecan.users SET status = 3 WHERE id = alice;
+    UPDATE wecan.users SET status = 3, deactivated_at = now() WHERE id = alice;
     UPDATE wecan.user_profiles SET display_name = 'Changed' WHERE user_id = alice;
     IF NOT EXISTS (SELECT FROM wecan.users WHERE id = alice AND is_suspended AND display_name = 'Changed') THEN
         RAISE EXCEPTION 'Rollback reader would see stale data';
@@ -571,6 +571,9 @@ DECLARE
     other text;
 BEGIN
     IF NOT has_column_privilege('wecan_account_deletion', 'wecan.users', 'deletion_due_at', 'UPDATE')
+       OR NOT has_column_privilege('wecan_account_deletion', 'wecan.users', 'deactivated_at', 'UPDATE')
+       OR NOT has_column_privilege('wecan_account_deletion', 'wecan.reactivation_choices', 'used_at', 'UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.reactivation_choices', 'token_hash', 'UPDATE')
        OR NOT has_column_privilege('wecan_account_deletion', 'wecan.users', 'password_hash', 'UPDATE')
        OR has_column_privilege('wecan_account_deletion', 'wecan.users', 'password_hash', 'SELECT')
        OR has_column_privilege('wecan_account_deletion', 'wecan.users', 'phone_number', 'SELECT')
@@ -598,7 +601,7 @@ BEGIN
       AND c.relname NOT IN ('users', 'user_sessions', 'deletion_cancellations', 'password_reset_tokens',
                             'session_selections', 'verification_challenges', 'user_profiles', 'user_claims',
                             'user_tokens', 'user_logins', 'apple_refresh_tokens', 'username_holds',
-                            'user_security_events')
+                            'reactivation_choices', 'user_security_events')
       AND (has_table_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN

@@ -19,8 +19,8 @@ public interface IAppleIdentityChanges
 
     /// <summary>
     /// The person deleted their Apple ID: removes Apple's stored token and signs out every device of the linked
-    /// account. An account with another way to sign in loses the Apple link. An active account with no other way to
-    /// sign in can never be reached again, so its deletion is scheduled as if its holder had asked.
+    /// account. An account with another way to sign in loses the Apple link. An active or deactivated account with no
+    /// other way to sign in can never be reached again, so its deletion is scheduled as if its holder had asked.
     /// </summary>
     /// <param name="subject">Apple's identifier of the Apple ID.</param>
     /// <param name="now">When the notification arrived.</param>

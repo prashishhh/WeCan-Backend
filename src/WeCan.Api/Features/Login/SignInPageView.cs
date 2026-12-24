@@ -177,6 +177,29 @@ internal static class SignInPageView
         return End(page);
     }
 
+    /// <summary>
+    /// The page for a correct sign-in to a deactivated account: the choice to reactivate it, or to leave it
+    /// deactivated.
+    /// </summary>
+    public static string RenderReactivationChoice(string action, IEnumerable<KeyValuePair<string, string>> parameters,
+        string antiforgeryField, string antiforgeryToken, string reactivationToken)
+    {
+        var html = HtmlEncoder.Default;
+        var page = Start(html, "This account is deactivated", message: null);
+        page.Append("<p>You deactivated this WeCan account. Reactivate it to sign in and use it again.</p>\n")
+            .Append("<form method=\"post\" action=\"").Append(html.Encode(action)).Append("\">\n");
+        foreach (var (name, value) in parameters)
+        {
+            Hidden(page, html, name, value);
+        }
+
+        Hidden(page, html, antiforgeryField, antiforgeryToken);
+        Hidden(page, html, "reactivation", reactivationToken);
+        page.Append("<button type=\"submit\" name=\"action\" value=\"reactivate\">Reactivate my account</button>\n")
+            .Append("<button type=\"submit\" name=\"action\" value=\"stay-deactivated\" class=\"secondary\">Not now</button>\n");
+        return End(page);
+    }
+
     private static StringBuilder Start(HtmlEncoder html, string title, string? message)
     {
         var page = new StringBuilder(2048);

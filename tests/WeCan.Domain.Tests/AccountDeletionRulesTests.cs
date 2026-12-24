@@ -30,3 +30,13 @@ public sealed class AccountDeletionRulesTests
         // Migration 017 checks deletion_due_at = deletion_requested_at + interval '720 hours'.
         Assert.Equal(720, AccountDeletionRules.RecoveryWindow.TotalHours);
 }
+
+public sealed class AccountDeactivationRulesTests
+{
+    [Fact]
+    public void DeactivationAsksForTheSameRecentSignInAsDeletion()
+    {
+        Assert.Equal(AccountDeletionRules.RecentSignIn, AccountDeactivationRules.RecentSignIn);
+        Assert.Equal(TimeSpan.FromMinutes(5), AccountDeactivationRules.ReactivationChoiceLifetime);
+    }
+}

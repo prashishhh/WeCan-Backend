@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Login.ExternalSignIn;
+using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 
 namespace WeCan.Application.Tests;
@@ -83,6 +84,57 @@ internal static class AccountDeletionFakes
         {
             Recorded.Add((eventType, userId));
             return Task.CompletedTask;
+        }
+    }
+
+    public sealed class Deactivations : IAccountDeactivations
+    {
+        public DeactivationOutcome Outcome { get; set; } = new DeactivationOutcome.Deactivated("person@example.com", 2);
+
+        public bool Deactivated { get; set; }
+
+        public ReactivationOutcome ReactivateOutcome { get; set; } = new ReactivationOutcome.Expired();
+
+        public List<(Guid User, Guid Session, DateTimeOffset Since)> Requests { get; } = [];
+
+        public List<(Guid User, string Token, string? Stamp, DateTimeOffset Expires)> Choices { get; } = [];
+
+        public List<string> Reactivations { get; } = [];
+
+        public Task<DeactivationOutcome> DeactivateAsync(Guid userId, Guid sessionId, DateTimeOffset signedInSince,
+            DateTimeOffset now, CancellationToken cancellationToken)
+        {
+            Requests.Add((userId, sessionId, signedInSince));
+            return Task.FromResult(Outcome);
+        }
+
+        public Task<bool> IsDeactivatedAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult(Deactivated);
+
+        public Task CreateReactivationChoiceAsync(Guid userId, string token, string? credentialStamp,
+            DateTimeOffset now, DateTimeOffset expiresAt, CancellationToken cancellationToken)
+        {
+            Choices.Add((userId, token, credentialStamp, expiresAt));
+            return Task.CompletedTask;
+        }
+
+        public Task<ReactivationOutcome> ReactivateAsync(string token, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            Reactivations.Add(token);
+            return Task.FromResult(ReactivateOutcome);
+        }
+    }
+
+    public sealed class DeactivationMail(bool accept = true) : IAccountDeactivationEmailSender
+    {
+        public List<(string Email, DeactivationNotice Notice)> Sent { get; } = [];
+
+        public Task<bool> SendDeactivationNoticeAsync(string email, DeactivationNotice notice,
+            DateTimeOffset changedAt, CancellationToken cancellationToken)
+        {
+            Sent.Add((email, notice));
+            return Task.FromResult(accept);
         }
     }
 

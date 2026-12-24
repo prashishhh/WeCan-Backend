@@ -18,6 +18,7 @@ using WeCan.Application.Features.Login.ReplaceDevice;
 using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Users.CancelAccountDeletion;
+using WeCan.Application.Features.Users.ReactivateAccount;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 using SignInResult = WeCan.Application.Features.Login.SignIn.SignInResult;
 
@@ -61,6 +62,7 @@ public sealed class SignInController(
     ReplaceDeviceHandler replaceDeviceHandler,
     ExternalSignInHandler externalSignInHandler,
     CancelAccountDeletionHandler cancelAccountDeletionHandler,
+    ReactivateAccountHandler reactivateAccountHandler,
     ExternalSignInAvailability availability) : ControllerBase
 {
     private const string HtmlContentType = "text/html; charset=utf-8";
@@ -78,7 +80,8 @@ public sealed class SignInController(
 
     // Field names of this page. A copy of any of them in the authorization request is never echoed back.
     private static readonly HashSet<string> PageFields =
-        new(["login", "password", "action", "selection", "session", "provider", "deletion"], StringComparer.Ordinal);
+        new(["login", "password", "action", "selection", "session", "provider", "deletion",
+            "reactivation"], StringComparer.Ordinal);
 
     /// <summary>Shows the sign-in form for a valid authorization request.</summary>
     [HttpGet(Name = "GetSignInPage")]
@@ -192,6 +195,17 @@ public sealed class SignInController(
             result = await cancelAccountDeletionHandler.HandleAsync(
                 new CancelAccountDeletionCommand(form.Deletion, device), cancellationToken);
         }
+        else if (form.Reactivation is not null)
+        {
+            // Only an explicit choice reactivates the account; anything else leaves it deactivated.
+            if (!string.Equals(form.Action, "reactivate", StringComparison.Ordinal))
+            {
+                return Cancelled();
+            }
+
+            result = await reactivateAccountHandler.HandleAsync(
+                new ReactivateAccountCommand(form.Reactivation, device), cancellationToken);
+        }
         else if (form.Selection is not null || form.Action is not null)
         {
             if (string.Equals(form.Action, "cancel", StringComparison.Ordinal))
@@ -236,6 +250,8 @@ public sealed class SignInController(
                 return DeviceChoice(antiforgery, request, full);
             case SignInResult.DeletionPending pending:
                 return DeletionChoice(antiforgery, request, pending);
+            case SignInResult.Deactivated deactivated:
+                return ReactivationChoice(antiforgery, request, deactivated);
             case SignInResult.SelectionExpired:
                 return Page(antiforgery, request, StatusCodes.Status400BadRequest, login: null,
                     "That choice expired or was already used. Sign in again.");
@@ -367,6 +383,14 @@ public sealed class SignInController(
         var (fieldName, token, hidden) = Prepare(antiforgery, request);
         return Html(StatusCodes.Status200OK, SignInPageView.RenderDeletionChoice(Request.PathBase + Request.Path,
             hidden, fieldName, token, pending.CancelToken, pending.DeletesAt));
+    }
+
+    private ContentResult ReactivationChoice(IAntiforgery antiforgery, OpenIddictRequest request,
+        SignInResult.Deactivated deactivated)
+    {
+        var (fieldName, token, hidden) = Prepare(antiforgery, request);
+        return Html(StatusCodes.Status200OK, SignInPageView.RenderReactivationChoice(Request.PathBase + Request.Path,
+            hidden, fieldName, token, deactivated.ReactivationToken));
     }
 
     /// <summary>

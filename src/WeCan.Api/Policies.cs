@@ -14,4 +14,7 @@ internal static class Policies
 
     /// <summary>A WeCan access token may delete its own account.</summary>
     public const string DeleteOwnAccount = "account:delete";
+
+    /// <summary>A WeCan access token may deactivate its own account.</summary>
+    public const string DeactivateOwnAccount = "account:deactivate";
 }

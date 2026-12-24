@@ -36,13 +36,13 @@ internal sealed class PostgresPasswordResetCompletions(
     IOpenIddictAuthorizationManager authorizations,
     IOpenIddictTokenManager tokens) : IPasswordResetCompletions
 {
-    // The token must be live and its account active or pending deletion; a new password never cancels a deletion,
-    // which only the explicit choice at sign-in does. The token itself is not trusted to name the account twice.
+    // The token must be live and its account active, deactivated or pending deletion; a new password never cancels a
+    // deletion or reactivates an account, which only the explicit choice at sign-in does. The token itself is not trusted to name the account twice.
     private const string LiveToken = """
         SELECT t.user_id, u.email, u.normalized_email, u.email_confirmed, u.phone_number, u.phone_number_confirmed
         FROM wecan.password_reset_tokens t
         JOIN wecan.users u ON u.id = t.user_id
-        WHERE t.token_verifier = @verifier AND t.revoked_at IS NULL AND t.expires_at > @now AND u.status IN (1, 4)
+        WHERE t.token_verifier = @verifier AND t.revoked_at IS NULL AND t.expires_at > @now AND u.status IN (1, 3, 4)
         FOR UPDATE OF t, u
         """;
 
