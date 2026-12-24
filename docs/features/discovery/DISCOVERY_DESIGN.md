@@ -76,7 +76,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | Connections | `POST` and `GET /connections/requests` · `POST /connections/requests/{requestId}/accept`, `/decline`, `/cancel` · `GET /connections` · `DELETE /connections/{connectionId}` |
 | Notifications | `GET /notifications` · `PUT /notifications/{notificationId}/read` · `GET` and `PUT /notifications/settings` |
 | Chat | `GET /conversations` · `GET` and `POST /conversations/{conversationId}/messages` · `POST /conversations/{conversationId}/leave` · live connection at `/live` |
-| NOW | `GET` and `POST /now/sessions` · `GET /now/me` · `POST /now/sessions/{sessionId}/pause`, `/resume`, `/end`, `/invitations` · `GET /now/invitations` · `POST /now/invitations/{invitationId}/accept`, `/decline`, `/cancel` |
+| NOW | `GET` and `POST /now/sessions` · `GET /now/me` · `POST /now/sessions/{sessionId}/pause`, `/resume` (also after a match), `/end`, `/invitations` · `GET /now/invitations` · `POST /now/invitations/{invitationId}/accept`, `/decline`, `/cancel` |
 | Activities | `GET` and `POST /activities` · `GET` and `PUT /activities/{activityId}` · `POST /activities/{activityId}/publish`, `/cancel`, `/join`, `/leave`, `/invitations` · `GET /activities/{activityId}/members` · `POST /activities/{activityId}/members/{userId}/accept`, `/decline`, `/remove` |
 | Events | `GET` and `POST /events` · `GET` and `PUT /events/{eventId}` · `POST /events/{eventId}/publish`, `/cancel`, `/updates` · `PUT` and `DELETE /events/{eventId}/registration` · `GET /events/{eventId}/registrations` |
 | Communities | `GET` and `POST /communities` · `GET` and `PUT /communities/{communityId}` · `POST /communities/{communityId}/join`, `/leave`, `/transfer`, `/close`, `/invitations` · `GET /communities/{communityId}/members` · `POST /communities/{communityId}/members/{userId}/accept`, `/decline`, `/remove` · `PUT /communities/{communityId}/members/{userId}/role` · `GET` and `POST /communities/{communityId}/posts` · `GET` and `POST /communities/{communityId}/posts/{postId}/replies` · `DELETE` for a post and a reply |
@@ -122,7 +122,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Chat | `conversation_members`, `messages` | Unique member. Unique conversation, sender and client message id. |
 | Discovery | `saved_items` | Unique user, type and id. Checked again on every read. |
 | Now | `now_sessions` | Audience is people nearby or connections (C14). A partial unique index allows one open session per user. Length at most 2 hours. |
-| Now | `now_invitations` | Unique session and sender |
+| Now | `now_invitations` | Unique session and sender. A partial unique index allows one accepted invitation per session at a time (C15). |
 | Activities | `activities` | Capacity, end after start, optional place and community |
 | Activities | `activity_members` | Unique activity and user, role, status |
 | Events | `events` | Capacity above zero, end after start, deadline not after the start, optional place and community |
@@ -142,7 +142,7 @@ The birth date stays in `user_profiles`. Discovery stores no copy and no calcula
 ```text
 Activity, event     draft → published → completed
                                       ↘ cancelled
-NOW session         active ⇄ paused → ended or expired
+NOW session         active ⇄ paused or matched → ended or expired
 Connection          pending → accepted → removed
                             ↘ declined, cancelled, expired
 Community member    pending → accepted → left, removed
