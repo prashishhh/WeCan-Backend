@@ -212,6 +212,7 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 - Nima's request is still waiting: posting is refused.
 - The owner blocks Nima: Nima stays a member until removed, but neither sees the other's posts.
 - The only owner wants to leave: the app asks for a new owner first.
+- The owner deletes or deactivates their account: the longest-serving admin takes over. With no admin, the community becomes read-only and closes after 30 days unless staff name an owner (decision C26).
 - A private community's event is held at a public café: the café's page does not show it.
 
 ## 8. Places

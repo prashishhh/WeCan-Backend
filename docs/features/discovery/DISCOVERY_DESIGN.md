@@ -130,7 +130,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Events | `events` | Status includes waiting for review (C17), capacity above zero, end after start, deadline not after the start, optional place and community |
 | Events | `event_registrations` | Unique event and user, status |
 | Events | `event_updates` | Organizer's text, time |
-| Communities | `communities` | One owner, scope, visibility, joining rule, status, including waiting for review (C18) |
+| Communities | `communities` | At most one owner, scope, visibility, joining rule, status, including waiting for review (C18) and read-only with its closing date (C26) |
 | Communities | `community_members` | Unique community and user, role, status |
 | Communities | `community_posts`, `community_replies` | Author, text, moderation state |
 | Places | `places`, `place_corrections` | Source, optional outside id (unique per source), last checked time, status. Team corrections are kept apart. |
@@ -146,6 +146,7 @@ Activity, event     draft → published → completed
                                       ↘ cancelled
 Event (first one)   draft → waiting for review → published, or back to draft
 Community           draft → waiting for review → active → closed
+                                                 active ⇄ read-only → closed
 NOW session         active ⇄ paused or matched → ended or expired
 Connection          pending → accepted → removed
                             ↘ declined, cancelled, expired
@@ -164,7 +165,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 - A request, a block and an acceptance for one pair take the same lock, so a block can never lose against an acceptance.
 - Seats in activities and events are taken by locking the parent row, counting, then writing.
 - Starting NOW closes the person's ended session and opens the new one in one transaction. The unique index is the last defence.
-- Ownership transfer changes both roles in one transaction, so a community never has two owners or none.
+- Ownership transfer changes both roles in one transaction, so a community never has two owners. It has none only while it is read-only after its owner's account ended (C26).
 - Repeated registrations and applications return the first result.
 
 **Expiry.** Every read and action compares times with the database clock. Background jobs only tidy up and send notices.
@@ -189,7 +190,7 @@ Staff can remove any published record. Its owner sees it as removed, and others 
 
 **Consent.** Becoming visible is recorded in the consent history with a new document type, `discovery`. Hiding is recorded as a withdrawal.
 
-**Deletion.** Each step that adds personal data also extends the existing deletion job, its grants and its tests in the same pull request. A request to delete or deactivate an account writes an outbox event in the same transaction, and Activities and Events then cancel that person's coming plans (C25). Until that runs, a host who is not active already blocks joining. What happens to communities, posts and messages is open (T14).
+**Deletion.** Each step that adds personal data also extends the existing deletion job, its grants and its tests in the same pull request. A request to delete or deactivate an account writes an outbox event in the same transaction, and Activities and Events then cancel that person's coming plans (C25), and Communities passes ownership on or makes the community read-only (C26). Until that runs, a host who is not active already blocks joining. What happens to posts and messages is open (T14).
 
 **Logs.** Bios, messages, posts, applications, report text and search words never appear in logs. The live connection's token is kept out of logged addresses.
 
