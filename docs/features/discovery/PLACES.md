@@ -6,7 +6,7 @@ Step D13 fills Places with public places in all of Nepal and gives the team the 
 
 | Operation | Route | Answer |
 | --- | --- | --- |
-| BrowsePlaces | `GET /api/v1/places?category=&area=&cursor=&limit=` | 200 `{"items": [card], "nextCursor", "credit"}`, by name |
+| BrowsePlaces | `GET /api/v1/places?category=&area=&q=&cursor=&limit=` | 200 `{"items": [card], "nextCursor", "credit"}`, by name |
 | ListPlaceCategories | `GET /api/v1/places/categories` | 200 `{"items"}` with English and Nepali names |
 | GetPlace | `GET /api/v1/places/{placeId}` | 200 `{"card", "latitude", "longitude", "openingHours", "facilities", "checkedAt", "sourceUrl", "credit"}` |
 

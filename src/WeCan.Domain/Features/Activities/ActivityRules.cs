@@ -32,8 +32,11 @@ public static class ActivityRules
     /// <summary>The time a new activity counts towards the limit.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromHours(24);
 
-    /// <summary>The longest time between start and end, for a trek of several days.</summary>
-    public static readonly TimeSpan LongestDuration = TimeSpan.FromDays(14);
+    /// <summary>How far ahead an activity may start (decision C33).</summary>
+    public static readonly TimeSpan FarthestStart = TimeSpan.FromDays(90);
+
+    /// <summary>The longest time between start and end, for a trek of several days (decision C39).</summary>
+    public static readonly TimeSpan LongestDuration = TimeSpan.FromDays(7);
 
     /// <summary>How long the group chat accepts messages after the end (decision C33).</summary>
     public static readonly TimeSpan ChatStaysOpen = TimeSpan.FromDays(7);

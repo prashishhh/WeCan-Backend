@@ -20,10 +20,9 @@ internal static class NowSql
         $"s.intents, s.category_code, c.name_en, c.name_ne, s.note, s.audience, s.starts_at, s.ends_at, {AreaRow.Columns}";
 
     /// <summary>
-    /// Whether the session <c>s</c> is meant for the person <c>@user</c> (decision C14) and its publisher can be found by
-    /// them. The list and an invitation ask the same question, so nobody can invite where they could not look.
+    /// Whether the person <c>@user</c> belongs to the audience of the session <c>s</c> (decision C14).
     /// </summary>
-    public const string MeantForUser = """
+    public const string InAudience = """
         ((s.audience = 1
           AND s.area_code = (SELECT p.area_code FROM wecan.discovery_profiles p WHERE p.user_id = @user)
           AND s.intents && ARRAY(SELECT i.intent FROM wecan.user_intents i WHERE i.user_id = @user))
@@ -31,8 +30,13 @@ internal static class NowSql
              AND EXISTS (SELECT FROM wecan.connections k
                          WHERE k.low_id = least(@user, s.user_id) AND k.high_id = greatest(@user, s.user_id)
                            AND k.status = 2)))
-        AND wecan.can_discover(@user, s.user_id)
         """;
+
+    /// <summary>
+    /// Whether the session <c>s</c> is meant for the person <c>@user</c> and its publisher can be found by them. The list
+    /// and an invitation ask the same question, so nobody can invite where they could not look.
+    /// </summary>
+    public const string MeantForUser = $"{InAudience} AND wecan.can_discover(@user, s.user_id)";
 
     /// <summary>Reads what a session says, from columns that start at the given position.</summary>
     public static NowDetails Details(NpgsqlDataReader reader, int start) => new(

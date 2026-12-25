@@ -13,12 +13,15 @@ GRANT EXECUTE ON FUNCTION wecan.remove_reported_content(smallint, uuid, timestam
 
 -- Reports and their cases. The note and the copy are emptied 12 months after the case is closed.
 GRANT SELECT ON wecan.staff_queue TO wecan_moderation;
-GRANT SELECT, UPDATE (closed_at, outcome) ON wecan.report_cases TO wecan_moderation;
+GRANT SELECT, UPDATE (closed_at, outcome, first_opened_at) ON wecan.report_cases TO wecan_moderation;
 GRANT SELECT, UPDATE (status, closed_at, note, content_copy) ON wecan.reports TO wecan_moderation;
 
 -- Who acts, and the record of it.
 GRANT SELECT (id, name, role, status, app_user_id) ON wecan.staff_accounts TO wecan_moderation;
 GRANT SELECT, INSERT ON wecan.staff_actions TO wecan_moderation;
+
+-- The feature switches, for managers (corrections, step 7).
+GRANT SELECT, UPDATE (is_on, changed_at) ON wecan.feature_switches TO wecan_moderation;
 
 -- The person a decision is about. The email address is read to tell them.
 GRANT SELECT (id, status, username, normalized_username, email, normalized_email, email_confirmed, phone_number,
@@ -30,6 +33,7 @@ GRANT SELECT (user_id, bio, visible_since), UPDATE (visible_since, consent_docum
     ON wecan.discovery_profiles TO wecan_moderation;
 GRANT SELECT, INSERT, UPDATE (ended_at) ON wecan.account_restrictions TO wecan_moderation;
 GRANT INSERT ON wecan.account_notices TO wecan_moderation;
+GRANT EXECUTE ON FUNCTION wecan.require_new_name(uuid, smallint, timestamptz) TO wecan_moderation;
 GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at)
     ON wecan.outbox_events TO wecan_moderation;
 
@@ -71,3 +75,13 @@ GRANT SELECT ON wecan.place_categories TO wecan_moderation;
 GRANT SELECT ON wecan.area_choices TO wecan_moderation;
 GRANT EXECUTE ON FUNCTION wecan.area_at(numeric, numeric) TO wecan_moderation;
 GRANT EXECUTE ON FUNCTION wecan.show_places(uuid[], timestamptz) TO wecan_moderation;
+
+-- Appeals (corrections, step 5). The text is emptied 12 months after the decision.
+GRANT SELECT, UPDATE (decided_at, accepted, text) ON wecan.appeals TO wecan_moderation;
+
+-- Coming back after a ban, and old records (corrections, step 6). The role sees which kind of contact matched and never a
+-- code. It removes what expired.
+GRANT SELECT, DELETE ON wecan.ban_records TO wecan_moderation;
+GRANT SELECT (restriction_id, kind), DELETE ON wecan.ban_identifiers TO wecan_moderation;
+GRANT SELECT, UPDATE (decided_at, answer, explanation) ON wecan.sign_up_reviews TO wecan_moderation;
+GRANT EXECUTE ON FUNCTION wecan.forget_old_records(timestamptz) TO wecan_moderation;

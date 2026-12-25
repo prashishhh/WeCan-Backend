@@ -23,7 +23,7 @@ public sealed class BrowseOpportunitiesHandler(FeatureGate gate, IOpportunities 
         }
 
         if (OpportunityFilter.TryCreate(command.Categories, command.Skills, command.WorkArrangement, command.AreaCode,
-                command.CommunityId) is not { } filter
+                command.CommunityId, command.Text) is not { } filter
             || PageRequest.TryCreate(command.Cursor, command.Limit) is not { } page)
         {
             return new Outcome<Page<OpportunityCard>>.Refused(new Refusal.Invalid());

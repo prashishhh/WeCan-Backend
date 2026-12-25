@@ -126,6 +126,19 @@ public sealed class FirebaseAlertSenderTests
     }
 
     [Fact]
+    public void AnAlertAboutSeveralThingsNamesNone()
+    {
+        var message = JsonSerializer.SerializeToNode(FirebaseMessage.From(Alert with
+        {
+            Type = AlertRules.SummaryCode,
+            SubjectId = null,
+            NotificationId = null
+        }, Now))!["message"]!;
+        Assert.Equal($$"""{"type":"{{AlertRules.SummaryCode}}"}""", message["data"]!.ToJsonString());
+        Assert.Equal(AlertRules.SummaryCode, message["android"]!["notification"]!["tag"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void EveryAlertFitsTheLimitsOfApple()
     {
         foreach (var kind in Enum.GetValues<NotificationKind>().Where(kind => AlertRules.Group(kind) is not null))

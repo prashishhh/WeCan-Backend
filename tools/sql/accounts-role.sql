@@ -40,3 +40,10 @@ GRANT SELECT (username, release_at) ON wecan.username_holds TO wecan_accounts;
 
 -- The account-created security event. The role cannot read, change or delete events.
 GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events TO wecan_accounts;
+
+-- Coming back after a ban (corrections, step 6). The role asks with keyed codes and learns whether they match. It cannot
+-- read the codes, the bans or the reviews.
+GRANT EXECUTE ON FUNCTION wecan.ban_match(smallint[], bytea[], timestamptz, timestamptz) TO wecan_accounts;
+GRANT EXECUTE ON FUNCTION wecan.ask_sign_up_review(uuid, smallint[], bytea[], text, timestamptz, timestamptz)
+    TO wecan_accounts;
+GRANT EXECUTE ON FUNCTION wecan.note_banned_number(uuid, uuid, uuid, timestamptz) TO wecan_accounts;

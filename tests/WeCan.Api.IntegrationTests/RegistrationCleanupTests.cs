@@ -145,6 +145,12 @@ public sealed class RegistrationCleanupTests
             VALUES ($1, $3, $4, now() - interval '3 hours', now() - interval '3 hours' + interval '5 minutes'),
                    ($2, $3, $5, now() - interval '1 minute', now() + interval '4 minutes')
             """, reactivations[0], reactivations[1], userId, NewKey(), NewKey());
+        var visits = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        await ExecuteAsync(Writer, """
+            INSERT INTO wecan.account_page_visits (id, user_id, token_hash, created_at, expires_at)
+            VALUES ($1, $3, $4, now() - interval '3 hours', now() - interval '3 hours' + interval '15 minutes'),
+                   ($2, $3, $5, now() - interval '1 minute', now() + interval '14 minutes')
+            """, visits[0], visits[1], userId, NewKey(), NewKey());
         var unlinked = "cleanup-" + Guid.NewGuid().ToString("N");
         var recent = "cleanup-" + Guid.NewGuid().ToString("N");
         var linked = "cleanup-" + Guid.NewGuid().ToString("N");
@@ -167,6 +173,8 @@ public sealed class RegistrationCleanupTests
         Assert.True(await ExistsAsync("deletion_cancellations", "id", choices[1]));
         Assert.False(await ExistsAsync("reactivation_choices", "id", reactivations[0]));
         Assert.True(await ExistsAsync("reactivation_choices", "id", reactivations[1]));
+        Assert.False(await ExistsAsync("account_page_visits", "id", visits[0]));
+        Assert.True(await ExistsAsync("account_page_visits", "id", visits[1]));
 
         // A token whose identity never signed up goes once a draft could no longer finish; a linked one stays.
         Assert.False(await ExistsAsync("apple_refresh_tokens", "provider_key", unlinked));

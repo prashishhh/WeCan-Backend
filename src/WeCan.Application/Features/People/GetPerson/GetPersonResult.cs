@@ -19,6 +19,10 @@ public abstract record GetPersonResult
     /// <param name="Missing">Codes of the fields that are still empty.</param>
     public sealed record Incomplete(IReadOnlyList<string> Missing) : GetPersonResult;
 
+    /// <summary>The caller opened too many profiles.</summary>
+    /// <param name="RetryAfter">How long until the next one opens.</param>
+    public sealed record LimitReached(TimeSpan RetryAfter) : GetPersonResult;
+
     /// <summary>The account is not active, has no birth date or is under 18.</summary>
     public sealed record NotEligible : GetPersonResult;
 

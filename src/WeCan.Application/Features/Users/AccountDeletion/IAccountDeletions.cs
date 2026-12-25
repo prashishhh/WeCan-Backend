@@ -20,6 +20,17 @@ public interface IAccountDeletions
         DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Schedules the deletion of an account whose holder proved who they are on the account page. Suspended, banned and
+    /// deactivated accounts are accepted too, and an open restriction stays.
+    /// </summary>
+    /// <param name="userId">The account.</param>
+    /// <param name="credentialStamp">The security stamp read with the password, or null for another proof.</param>
+    /// <param name="now">The request time. The deletion completes 30 days later.</param>
+    /// <param name="cancellationToken">Cancels the request before it commits.</param>
+    Task<DeletionRequestOutcome> RequestProvenAsync(Guid userId, string? credentialStamp, DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Returns when the account's pending deletion completes, or null when the account is not pending deletion or
     /// its window has already closed.
     /// </summary>
@@ -37,6 +48,13 @@ public interface IAccountDeletions
     /// security stamp is unchanged, makes the account active again. Of two concurrent uses, only one succeeds.
     /// </summary>
     Task<DeletionCancelOutcome> CancelAsync(string token, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Cancels the pending deletion of an account whose holder proved who they are on the account page. The account
+    /// becomes active, or suspended or banned again.
+    /// </summary>
+    Task<DeletionCancelOutcome> CancelProvenAsync(Guid userId, string? credentialStamp, DateTimeOffset now,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Completes up to <paramref name="limit"/> deletions whose window has closed, one transaction each: removes the

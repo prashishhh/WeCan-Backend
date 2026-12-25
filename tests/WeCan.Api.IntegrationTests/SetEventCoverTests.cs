@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using WeCan.Domain.Features.Media;
 using Xunit;
 using static WeCan.Api.IntegrationTests.CoversApi;
 using static WeCan.Api.IntegrationTests.DiscoveryProfileApi;
@@ -158,8 +159,8 @@ public sealed class SetEventCoverTests
         Assert.Empty(Covers(await EventsApi.OpenedAsync(asha.Client, id)));
         await EventsApi.ConflictAsync(SetAsync(asha.Client, EventCover(id)), "event_closed");
 
-        // Covers and profile photos share the limit of the day: five of twenty are used.
-        for (var i = 0; i < 15; i++)
+        // Covers and profile photos share the limit of the day: five of ten are used.
+        for (var i = 5; i < PhotoRules.UploadsPerWindow; i++)
         {
             using var bad = await PhotosApi.UploadAsync(asha.Client, [1, 2, 3]);
             Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);

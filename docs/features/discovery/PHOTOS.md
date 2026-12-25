@@ -35,7 +35,7 @@ Every route of the person answers with all their photos as they are afterwards, 
 
 ## What happens to an upload
 
-1. The cheap checks come first: the account, a free place, and at most 20 uploads in 24 hours.
+1. The cheap checks come first: the account, a free place, and at most 10 uploads in 24 hours.
 2. The content decides whether it is a JPEG, PNG or WebP. The name and type that the phone sends are ignored.
 3. The size of the picture is read before its pixels, so a small file that claims a huge picture is refused without using memory.
 4. The picture is turned upright and drawn anew in two sizes, 480 and 1440 pixels on the longest side. **Its location, camera details and every other note are gone**, and so is anything hidden in the file. The original is never stored.
@@ -92,7 +92,7 @@ An event and a community can each have one cover image. It is optional.
 | SetEventCover, RemoveEventCover | `PUT` and `DELETE /api/v1/events/{eventId}/cover` | The organizer | 204 |
 | SetCommunityCover, RemoveCommunityCover | `PUT` and `DELETE /api/v1/communities/{communityId}/cover` | The owner and admins | 204 |
 
-- An upload is treated like a profile photo: the same file rules, the same two sizes, and one shared limit of 20 uploads in 24 hours.
+- An upload is treated like a profile photo: the same file rules, the same two sizes, and one shared limit of 10 uploads in 24 hours.
 - **A new cover waits for staff**, also on a draft. The approved one stays visible until then. Another upload replaces the one that waits or was refused.
 - Staff find covers in the waiting list among the photos. GetPhotoCheck says so with `purpose` `event_cover` or `community_cover`, and `cover` names the event or community. `showsFace` means nothing for a cover, so the dashboard sends false. `not_yourself` cannot be a reason to refuse one.
 - The person who added it gets `event_cover_approved`, `event_cover_refused`, `community_cover_approved` or `community_cover_refused`. The reason is beside the picture, in `newCover` of the event or community.
@@ -114,7 +114,7 @@ An event and a community can each have one cover image. It is optional.
 | 409 `event_closed`, `community_closed` | The cover of something that is over |
 | 409 `limit_reached` | Four photos already |
 | 409 `first_photo_needs_face` | The new order would put a photo without a face first |
-| 429 `rate_limited` | 20 uploads in 24 hours, with `Retry-After` |
+| 429 `rate_limited` | 10 uploads in 24 hours, with `Retry-After` |
 | 503 `photos_unavailable` | The storage is not set up or does not answer |
 
 A request that is far above the limit is cut off by the web server and answers 400. The app makes a photo smaller before sending it.
@@ -133,7 +133,7 @@ Migration `029_photos.sql` adds two tables and extends the reports, the waiting 
 
 A deleted row always leaves a note in `media_removals`, written by a trigger. An hourly job deletes the files and tries again until the storage confirms it. An upload is noted there before its files are stored, so one that breaks off leaves nothing behind.
 
-Completing an account deletion removes every photo, also a reported one. Logs never contain a key or an address of a photo.
+Completing an account deletion removes every photo. One that a report shows stays for staff until the copy of the report is deleted, so nobody takes evidence away by leaving (C27). Logs never contain a key or an address of a photo.
 
 ## Database role
 
