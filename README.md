@@ -6,7 +6,7 @@ For registration, read the [requirements](docs/features/registration/REGISTRATIO
 
 The [protected registration steps](docs/features/registration/PROFILE_STEPS.md) describe how a verified applicant saves personal details, selects a username and resumes a draft with `GET /api/v1/registration/progress`. Existing 1C installations need migration 007 and the [additional registration grants](docs/features/registration/PROFILE_STEPS.md#rollout-and-rollback) before switching binaries.
 
-Module 2, Discovery, is approved and being built step by step. Its seven features launch together. Read its [requirements](docs/features/discovery/DISCOVERY_REQUIREMENTS.md), [user journeys](docs/features/discovery/DISCOVERY_JOURNEYS.md) and [design](docs/features/discovery/DISCOVERY_DESIGN.md).
+Module 2, Discovery, is built in the backend, reviewed and corrected. Its seven features launch together, and [this page](docs/features/discovery/MODULE_2_LAUNCH_READINESS.md) says what is still needed for that. Read its [requirements](docs/features/discovery/DISCOVERY_REQUIREMENTS.md), [user journeys](docs/features/discovery/DISCOVERY_JOURNEYS.md) and [design](docs/features/discovery/DISCOVERY_DESIGN.md).
 
 ## Starting a feature
 
