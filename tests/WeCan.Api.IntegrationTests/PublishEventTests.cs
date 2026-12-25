@@ -44,7 +44,7 @@ public sealed class PublishEventTests
         var refused = await OpenedAsync(asha.Client, id);
         Assert.Equal("draft", refused["card"]!["status"]!.GetValue<string>());
         Assert.Equal("Say where it is.", refused["refusal"]!.GetValue<string>());
-        await DoneAsync(UpdateAsync(asha.Client, id, Plan(people, ("venue", "The boat house, north side"))));
+        await ChangedAsync(asha.Client, id, Plan(people, ("venue", "The boat house, north side")));
         Assert.Equal("waiting_for_check", await PublishAsync(asha.Client, id));
         Assert.Null((await OpenedAsync(asha.Client, id))["refusal"]);
 
@@ -91,7 +91,7 @@ public sealed class PublishEventTests
         Assert.Equal("draft", await CardAsync(again.Client, id, "status"));
         Assert.Equal(["event_check_expired"], await ToldAsync(people, again.Client, id));
         await ConflictAsync(ActAsync(again.Client, id, "publish"), "already_started");
-        await DoneAsync(UpdateAsync(again.Client, id, Plan(people)));
+        await ChangedAsync(again.Client, id, Plan(people));
         Assert.Equal("waiting_for_check", await PublishAsync(again.Client, id));
     }
 

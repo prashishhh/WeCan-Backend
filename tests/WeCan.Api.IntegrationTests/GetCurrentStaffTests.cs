@@ -24,7 +24,7 @@ public sealed class GetCurrentStaffTests
         Assert.Equal(api.Registration.Clock.GetUtcNow() + StaffRules.ConfirmedFor,
             current["confirmedUntil"]!.GetValue<DateTimeOffset>());
         var member = current["member"]!.AsObject();
-        Assert.Equal(["closedAt", "createdAt", "email", "name", "role", "staffId", "status", "username"],
+        Assert.Equal(["appAccount", "closedAt", "createdAt", "email", "name", "role", "staffId", "status", "username"],
             member.Select(field => field.Key).Order());
         Assert.Equal(manager.Id, member["staffId"]!.GetValue<Guid>());
         Assert.Equal("manager", member["role"]!.GetValue<string>());

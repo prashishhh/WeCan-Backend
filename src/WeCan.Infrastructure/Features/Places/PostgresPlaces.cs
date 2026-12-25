@@ -40,6 +40,7 @@ internal sealed class PostgresPlaces(
                 SELECT * FROM wecan.listed_places l
                 WHERE (@area::text IS NULL OR l.area_code = @area)
                   AND (cardinality(@categories) = 0 OR l.category_code = ANY(@categories))
+                  AND (@text::text IS NULL OR l.search_words @@ wecan.search_query(@text))
                   AND (@after::uuid IS NULL OR (l.name, l.id) > (wecan.place_name(@after), @after))
                 ORDER BY l.name, l.id
                 LIMIT @limit
@@ -50,6 +51,7 @@ internal sealed class PostgresPlaces(
         command.Add("user", NpgsqlDbType.Uuid, userId);
         command.Add("area", NpgsqlDbType.Text, (object?)filter.AreaCode ?? DBNull.Value);
         command.Add("categories", NpgsqlDbType.Array | NpgsqlDbType.Text, filter.Categories.ToArray());
+        command.Add("text", NpgsqlDbType.Text, (object?)filter.Text?.Value ?? DBNull.Value);
         command.Add("after", NpgsqlDbType.Uuid, (object?)page.After?.Id ?? DBNull.Value);
         command.Add("limit", NpgsqlDbType.Integer, page.Fetch);
         return await ReadCardsAsync(command, cancellationToken) is { } items

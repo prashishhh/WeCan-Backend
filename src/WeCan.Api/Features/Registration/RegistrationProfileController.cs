@@ -61,7 +61,7 @@ public sealed class RegistrationProfileController(SavePersonalDetailsHandler det
     [Consumes("application/json")]
     [RequestSizeLimit(16384)]
     [EndpointSummary("Save the private full name, chosen display name and birth date on the verified draft.")]
-    [EndpointDescription("Full name 1–150 and display name 1–50 graphemes. Use YYYY-MM-DD. Age 18 on the UTC date is required. An underage declaration permanently closes the draft and removes its saved details (age_ineligible).")]
+    [EndpointDescription("Full name 1–150 and display name 1–50 graphemes. Use YYYY-MM-DD. Age 18 on the UTC date is required. An underage declaration permanently closes the draft and removes its saved details (age_ineligible). A display name with a banned word, or one that looks like the WeCan team, returns 400 name_not_allowed.")]
     [ProducesResponseType<SavePersonalDetailsResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> SavePersonalDetailsAsync(SavePersonalDetailsRequest request,
         CancellationToken cancellationToken)
@@ -79,7 +79,7 @@ public sealed class RegistrationProfileController(SavePersonalDetailsHandler det
     /// <summary>Checks the normalized handle after personal details have been saved.</summary>
     [HttpGet("username-availability", Name = "CheckUsernameAvailability")]
     [EndpointSummary("Check a username without reserving it. Requires saved personal details.")]
-    [EndpointDescription("Use 3–30 ASCII letters, digits, underscores or periods. No leading, trailing or consecutive periods. Reserved names are invalid.")]
+    [EndpointDescription("Use 3–30 ASCII letters, digits, underscores or periods. No leading, trailing or consecutive periods. Reserved names are invalid. A name with a banned word, or one that looks like the WeCan team, returns 400 name_not_allowed.")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<CheckUsernameAvailabilityResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> CheckUsernameAvailabilityAsync([FromQuery, Required] string username,
@@ -114,7 +114,7 @@ public sealed class RegistrationProfileController(SavePersonalDetailsHandler det
     [Consumes("application/json")]
     [RequestSizeLimit(1024)]
     [EndpointSummary("Save an available username on the verified draft. This does not reserve the name.")]
-    [EndpointDescription("Same rules as username availability. A conflict returns step_required or username_unavailable.")]
+    [EndpointDescription("Same rules as username availability, including name_not_allowed. A conflict returns step_required or username_unavailable.")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<SaveUsernameResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> SaveUsernameAsync(SaveUsernameRequest request, CancellationToken cancellationToken)
@@ -137,6 +137,7 @@ public sealed class RegistrationProfileController(SavePersonalDetailsHandler det
         ProfileResult.UsernameSaved saved => Ok(new SaveUsernameResponse(saved.Username, "consents")),
         ProfileResult.VerificationRequired => Challenge(RegistrationAuthentication.SchemeName),
         ProfileResult.Invalid => Problem(statusCode: StatusCodes.Status400BadRequest),
+        ProfileResult.NameNotAllowed => CodedProblem(StatusCodes.Status400BadRequest, "name_not_allowed"),
         ProfileResult.AgeIneligible => CodedProblem(StatusCodes.Status400BadRequest, "age_ineligible"),
         ProfileResult.StepRequired => CodedProblem(StatusCodes.Status409Conflict, "step_required"),
         ProfileResult.UsernameUnavailable => CodedProblem(StatusCodes.Status409Conflict, "username_unavailable"),

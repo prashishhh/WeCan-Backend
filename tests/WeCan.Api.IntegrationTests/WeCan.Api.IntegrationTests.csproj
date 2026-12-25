@@ -2,6 +2,7 @@
   <ItemGroup>
     <None Include="../../contracts/openapi.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Samples/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Load/load-data.sql" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/WeCan.Api/WeCan.Api.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />

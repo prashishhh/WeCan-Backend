@@ -27,7 +27,8 @@ internal sealed class PostgresConversations(
 
     // The first row says that the account may use Discovery, so an empty list and a refused account differ. The numbers
     // of a chat have no gaps, so the unread count of a private one is a subtraction. In a group, two people with a block
-    // between them do not read each other's messages (requirements section 14).
+    // between them do not read each other's messages (requirements section 14). Somebody who was blocked keeps seeing the
+    // names from that moment, so a new name does not reach them.
     private const string Read = """
         SELECT c.id, c.last_activity_at, CASE c.kind
                    WHEN 1 THEN c.last_sequence - me.last_read_sequence
@@ -35,8 +36,11 @@ internal sealed class PostgresConversations(
                          WHERE m.conversation_id = c.id AND m.sequence > me.last_read_sequence
                            AND NOT coalesce(wecan.stops_seeing(@user, m.sender_id), false)) END,
                state.is_open,
-               CASE WHEN state.is_open THEN state.closes_at END, met.kinds, other.user_id, n.display_name, u.username,
-               m.id, m.sequence, m.sender_id, m.text, m.sent_at, w.display_name, s.storage_key, c.kind, a.id, a.title
+               CASE WHEN state.is_open THEN state.closes_at END, met.kinds, other.user_id, coalesce(was.display_name, n.display_name),
+               coalesce(was.username, u.username),
+               m.id, m.sequence, m.sender_id, m.text, m.sent_at,
+               CASE WHEN m.sender_id = other.user_id THEN coalesce(was.display_name, w.display_name)
+                    ELSE w.display_name END, s.storage_key, c.kind, a.id, a.title
         FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
         LEFT JOIN (wecan.conversation_members me JOIN wecan.conversations c ON c.id = me.conversation_id)
           ON me.user_id = @user AND me.left_at IS NULL AND {0}
@@ -49,6 +53,7 @@ internal sealed class PostgresConversations(
         LEFT JOIN wecan.conversation_members other ON c.kind = 1 AND other.conversation_id = c.id AND other.user_id <> @user
         LEFT JOIN wecan.users u ON u.id = other.user_id
         LEFT JOIN wecan.user_profiles n ON n.user_id = other.user_id
+        LEFT JOIN LATERAL wecan.names_before_block(other.user_id, @user) was ON true
         LEFT JOIN LATERAL (
             SELECT * FROM wecan.messages x
             WHERE x.conversation_id = c.id
@@ -102,7 +107,8 @@ internal sealed class PostgresConversations(
         ArgumentNullException.ThrowIfNull(range);
         // The messages nearest to the asked place come first, whichever way the app reads.
         await using var command = dataSource.CreateCommand($"""
-            SELECT me.user_id IS NOT NULL, f.id, f.sequence, f.sender_id, f.text, f.sent_at, n.display_name
+            SELECT me.user_id IS NOT NULL, f.id, f.sequence, f.sender_id, f.text, f.sent_at,
+                   coalesce(was.display_name, n.display_name)
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN wecan.conversation_members me
               ON me.conversation_id = @chat AND me.user_id = @user AND me.left_at IS NULL
@@ -116,6 +122,7 @@ internal sealed class PostgresConversations(
                 LIMIT @limit
             ) f ON true
             LEFT JOIN wecan.user_profiles n ON n.user_id = f.sender_id
+            LEFT JOIN LATERAL wecan.names_before_block(f.sender_id, @user) was ON true
             ORDER BY f.sequence {(range.After is null ? "DESC" : "ASC")}
             """);
         command.Add("user", NpgsqlDbType.Uuid, userId);

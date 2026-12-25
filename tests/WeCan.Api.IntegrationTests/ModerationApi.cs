@@ -25,6 +25,13 @@ internal static class ModerationApi
 
     public static string Account(Guid userId, string action = "") => $"{Accounts}/{userId}{action}";
 
+    /// <summary>An appeal in the staff API.</summary>
+    public static string Appeals(Guid appealId, string action = "") => $"/api/v1/staff/appeals/{appealId}{action}";
+
+    /// <summary>A match with a banned person in the staff API.</summary>
+    public static string SignUpReviews(Guid reviewId, string action = "") =>
+        $"/api/v1/staff/sign-up-reviews/{reviewId}{action}";
+
     public static JsonObject Dismiss(int reportCount = 1) => new() { ["reportCount"] = reportCount, ["reason"] = Why };
 
     /// <summary>The body of a warning, a ban or a content removal.</summary>
@@ -86,6 +93,8 @@ internal static class ModerationApi
             WHERE state = 1
             """);
         await OwnerAsync("SELECT wecan.withdraw_check(target_type, target_id) FROM wecan.content_checks");
+        await OwnerAsync("UPDATE wecan.appeals SET decided_at = sent_at, accepted = false WHERE decided_at IS NULL");
+        await OwnerAsync("UPDATE wecan.sign_up_reviews SET decided_at = sent_at, answer = 2 WHERE decided_at IS NULL");
         await OwnerAsync("SELECT wecan.close_community(id, read_only_at) FROM wecan.communities WHERE state = 4");
     }
 
@@ -107,7 +116,7 @@ internal static class ModerationApi
     /// <summary>The newest recorded decision about a person, as "kind by rule reason".</summary>
     public static Task<string> LastDecisionAsync(Guid userId) => OwnerScalarAsync<string>("""
         SELECT concat_ws(' ', kind, staff_id, coalesce(rule, 0), reason) FROM wecan.staff_actions
-        WHERE subject_user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1
+        WHERE subject_user_id = $1 AND kind NOT IN (25, 26) ORDER BY created_at DESC, id DESC LIMIT 1
         """, userId);
 
     /// <summary>What a person was told by email, in order.</summary>

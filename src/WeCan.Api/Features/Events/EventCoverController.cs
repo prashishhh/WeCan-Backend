@@ -32,7 +32,7 @@ public sealed class EventCoverController(SetEventCoverHandler setEventCoverHandl
     [RequestSizeLimit(CoverRequest.MaxBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = CoverRequest.MaxBytes)]
     [EndpointSummary("Give an event a cover. Requires discovery:use.")]
-    [EndpointDescription("Only the organizer can. Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side. The picture waits for staff, and the approved cover stays until then. Read the event again for newCover. Returns 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found, 409 event_closed when the event is over, 429 rate_limited after 20 uploads in a day, profile photos included, and 503 photos_unavailable.")]
+    [EndpointDescription("Only the organizer can. Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side. The picture waits for staff, and the approved cover stays until then. Read the event again for newCover. Returns 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found, 409 event_closed when the event is over, 429 rate_limited after 10 uploads in a day, profile photos included, and 503 photos_unavailable.")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]

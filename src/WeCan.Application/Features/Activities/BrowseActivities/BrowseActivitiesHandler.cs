@@ -24,7 +24,7 @@ public sealed class BrowseActivitiesHandler(FeatureGate gate, IActivities activi
         }
 
         if (PlanFilter.TryCreate(command.Categories, command.AreaCode, command.From, command.To, command.CommunityId,
-                command.PlaceId) is not { } filter
+                command.PlaceId, command.Text) is not { } filter
             || PageRequest.TryCreate(command.Cursor, command.Limit) is not { } page)
         {
             return new Outcome<Page<ActivityCard>>.Refused(new Refusal.Invalid());

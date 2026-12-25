@@ -18,6 +18,10 @@ public sealed record BrowseCommunitiesQuery
     [FromQuery(Name = "scope")]
     public string? Scope { get; init; }
 
+    /// <summary>What to search for.</summary>
+    [FromQuery(Name = "q")]
+    public string? Text { get; init; }
+
     /// <summary>The cursor of the page before.</summary>
     [FromQuery(Name = "cursor")]
     public string? Cursor { get; init; }
@@ -27,5 +31,5 @@ public sealed record BrowseCommunitiesQuery
     public int? Limit { get; init; }
 
     /// <summary>Maps the address to the application's command.</summary>
-    internal BrowseCommunitiesCommand ToCommand() => new(Categories, AreaCode, Scope, Cursor, Limit);
+    internal BrowseCommunitiesCommand ToCommand() => new(Categories, AreaCode, Scope, Text, Cursor, Limit);
 }

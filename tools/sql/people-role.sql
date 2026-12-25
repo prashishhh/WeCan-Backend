@@ -10,6 +10,7 @@ GRANT USAGE ON SCHEMA wecan TO wecan_people;
 
 GRANT EXECUTE ON FUNCTION wecan.can_use_discovery(uuid) TO wecan_people;
 GRANT EXECUTE ON FUNCTION wecan.can_discover(uuid, uuid) TO wecan_people;
+GRANT EXECUTE ON FUNCTION wecan.person_by_username(uuid, text) TO wecan_people;
 GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_people;
 GRANT EXECUTE ON FUNCTION wecan.area_distances(text) TO wecan_people;
 GRANT EXECUTE ON FUNCTION wecan.profile_setup(uuid) TO wecan_people;

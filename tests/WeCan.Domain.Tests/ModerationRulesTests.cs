@@ -17,12 +17,21 @@ public sealed class ModerationRulesTests
         foreach (var reason in Enum.GetValues<ReportReason>())
         {
             Assert.Equal(reason, ReportCodes.ParseReason(ReportCodes.Code(reason)));
-            Assert.Equal(reason == ReportReason.IncorrectPlaceData ? null : reason,
+            Assert.Equal(reason is ReportReason.IncorrectPlaceData or ReportReason.SelfHarm ? null : reason,
                 ModerationRules.Rule(ReportCodes.Code(reason)));
         }
 
         Assert.Null(ModerationRules.Rule(null));
         Assert.Null(ModerationRules.Rule("SCAM"));
+    }
+
+    [Fact]
+    public void AnUrgentCaseIsDueWithinAnHourAfterItBecameUrgent()
+    {
+        var since = new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(since.AddHours(24), ModerationRules.DueAt(since, urgentSince: null));
+        Assert.Equal(since.AddHours(6), ModerationRules.DueAt(since, since.AddHours(5)));
     }
 
     [Fact]
@@ -40,7 +49,20 @@ public sealed class ModerationRulesTests
         AssertCodes(Enum.GetValues<PhotoRefusal>(), PhotoRules.Code);
         AssertCodes(Enum.GetValues<PhotoSize>(), PhotoRules.Code);
         AssertCodes(Enum.GetValues<PhotoPurpose>(), PhotoRules.Code);
+        AssertCodes(Enum.GetValues<BanIdentifierKind>(), BanRecordRules.Code);
+        AssertCodes(Enum.GetValues<SignUpReviewState>(), BanRecordRules.Code);
         Assert.Throws<ArgumentOutOfRangeException>(() => ModerationRules.Code((RestrictionKind)9));
+    }
+
+    [Fact]
+    public void APhoneNumberAloneNeverStopsASignUp()
+    {
+        Assert.False(BanRecordRules.StopsSignUp([]));
+        Assert.False(BanRecordRules.StopsSignUp([BanIdentifierKind.Phone]));
+        Assert.True(BanRecordRules.StopsSignUp([BanIdentifierKind.Phone, BanIdentifierKind.Email]));
+        Assert.True(BanRecordRules.StopsSignUp([BanIdentifierKind.Google]));
+        Assert.Null(BanRecordRules.Answer("banned"));
+        Assert.Equal(SignUpReviewAnswer.DifferentPerson, BanRecordRules.Answer("different_person"));
     }
 
     [Fact]

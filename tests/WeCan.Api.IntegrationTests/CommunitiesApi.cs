@@ -83,6 +83,13 @@ internal static class CommunitiesApi
     public static Task<HttpResponseMessage> UpdateAsync(HttpClient client, Guid id, JsonObject plan) =>
         client.PutAsJsonAsync(new Uri($"{Communities}/{id}", UriKind.Relative), plan);
 
+    /// <summary>Changes a community, which must be accepted, and returns whether a part of it waits for staff.</summary>
+    public static async Task<bool> ChangedAsync(HttpClient client, Guid id, JsonObject plan)
+    {
+        using var response = await UpdateAsync(client, id, plan);
+        return (await AccountNamesApi.OkAsync(response))["changeWaits"]!.GetValue<bool>();
+    }
+
     /// <summary>Publishes, closes, joins or leaves a community.</summary>
     public static Task<HttpResponseMessage> ActAsync(HttpClient client, Guid id, string action) =>
         client.PostAsync(new Uri($"{Communities}/{id}/{action}", UriKind.Relative), content: null);

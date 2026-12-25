@@ -19,8 +19,7 @@ public sealed record AccountReviewResponse(ReviewedPersonResponse Person, string
     internal static AccountReviewResponse From(AccountReview account, IReadOnlyList<ReviewedPhoto> photos) => new(
         ReviewedPersonResponse.From(account.Person), account.Bio, account.IsVisible,
         account.Restriction is { } restriction
-            ? new AccountRestrictionResponse(restriction.KindCode, restriction.RuleCode, restriction.StartedAt,
-                restriction.EndsAt)
+            ? AccountRestrictionResponse.From(restriction)
             : null,
         [.. photos.Select(ReviewedPhotoResponse.From)],
         [.. account.Cases.Select(past => new PastCaseResponse(past.Id, past.TargetCode, past.OpenedAt,
@@ -35,7 +34,12 @@ public sealed record AccountReviewResponse(ReviewedPersonResponse Person, string
 /// <param name="StartedAt">Since when, in UTC.</param>
 /// <param name="EndsAt">When a suspension ends, in UTC, or null for a ban.</param>
 public sealed record AccountRestrictionResponse(string Type, string Rule, DateTimeOffset StartedAt,
-    DateTimeOffset? EndsAt);
+    DateTimeOffset? EndsAt)
+{
+    /// <summary>Maps the application's restriction to the contract.</summary>
+    internal static AccountRestrictionResponse From(AccountRestriction restriction) => new(restriction.KindCode,
+        restriction.RuleCode, restriction.StartedAt, restriction.EndsAt);
+}
 
 /// <summary>A case in the history of a person.</summary>
 /// <param name="CaseId">The case.</param>

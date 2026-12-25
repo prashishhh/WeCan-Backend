@@ -20,7 +20,7 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 - While a feature is off, its routes answer 404 and no other feature shows its content. Only features that are on appear in `GET /discovery/features`, so the app shows no button that leads nowhere.
 - The switch is read from the database and kept in memory for 15 seconds. A feature that has to be closed in a hurry is therefore closed on every server within 15 seconds, without a new release.
 - When the switches cannot be read, the request fails. An outage never opens a feature.
-- The API's role cannot change a switch. Until the admin dashboard exists, an operator does it as the database owner:
+- The role that serves people cannot change a switch. [Managers do it in the dashboard](FEATURE_SWITCHES.md), with a reason and a record. Until the dashboard website exists, a manager can use the route itself, and an operator can always do it as the database owner:
 
 ```sql
 UPDATE wecan.feature_switches SET is_on = true, changed_at = now() WHERE feature = 6; -- places
@@ -47,7 +47,7 @@ A person saves an activity, community, event, place or opportunity to find it ag
 
 ### Adding a type
 
-The step that builds a feature implements `ISavableItems` for its own type: it returns the cards of the items the viewer may see now. Nothing else changes. [Activities](ACTIVITIES.md), [communities](COMMUNITIES.md), [events](EVENTS.md) and [places](PLACES.md) do so. Saving a type without its feature answers 404.
+The step that builds a feature implements `ISavableItems` for its own type: it returns the cards of the items the viewer may see now. Nothing else changes. [Activities](ACTIVITIES.md), [communities](COMMUNITIES.md), [events](EVENTS.md), [places](PLACES.md) and [opportunities](OPPORTUNITIES.md) do so.
 
 ## Data
 
@@ -67,4 +67,4 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 024, cre
 ## Later
 
 - Each feature step guards its routes with its switch, implements `ISavableItems` for its type and adds tests that a closed feature shows nothing.
-- Step D15 adds home, search and "My Discovery" to the same feature folder.
+- [The first screen and My Discovery](DISCOVERY_HOME.md) and the [search](SEARCH.md) are in the same feature folder.

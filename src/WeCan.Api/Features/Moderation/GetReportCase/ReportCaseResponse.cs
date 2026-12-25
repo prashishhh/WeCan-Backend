@@ -8,23 +8,26 @@ namespace WeCan.Api.Features.Moderation.GetReportCase;
 /// <param name="TargetType">The kind of record: profile, connection_request, message, photo, now_session, now_invitation, activity or community.</param>
 /// <param name="TargetId">The record.</param>
 /// <param name="Person">The person responsible for it.</param>
-/// <param name="Urgent">Whether it comes first.</param>
+/// <param name="Urgent">Whether a person should look at it within one hour.</param>
+/// <param name="Critical">Whether somebody may be in danger now. It comes before everything else.</param>
+/// <param name="EvidenceRestricted">Whether it may show the abuse of a child. Notes, copies and photos are then empty for everybody but a manager.</param>
 /// <param name="OpenedAt">When the first report arrived, in UTC.</param>
-/// <param name="DueAt">24 hours later.</param>
+/// <param name="DueAt">When somebody should have decided it, or looked at it when it is urgent, in UTC.</param>
 /// <param name="ClosedAt">When it was decided, or null while it is open.</param>
 /// <param name="Outcome">no_action, content_removed or account_action, or null while it is open.</param>
 /// <param name="ReportCount">How many reports it has. Sent back when the case is dismissed.</param>
 /// <param name="Reports">The newest 50 reports.</param>
 /// <param name="Photos">The photos named in the copies, also when the person took them away since.</param>
 public sealed record ReportCaseResponse(Guid CaseId, string TargetType, Guid TargetId, ReviewedPersonResponse Person,
-    bool Urgent, DateTimeOffset OpenedAt, DateTimeOffset DueAt, DateTimeOffset? ClosedAt, string? Outcome,
+    bool Urgent, bool Critical, bool EvidenceRestricted, DateTimeOffset OpenedAt, DateTimeOffset DueAt, DateTimeOffset? ClosedAt, string? Outcome,
     int ReportCount, IReadOnlyList<ReviewedReportResponse> Reports,
     IReadOnlyList<ReviewedPhotoResponse> Photos)
 {
     /// <summary>Maps the application's case to the contract.</summary>
     internal static ReportCaseResponse From(ReportCase found, IReadOnlyList<ReviewedPhoto> photos) => new(
         found.Id, found.TargetCode, found.TargetId,
-        ReviewedPersonResponse.From(found.Subject), found.IsUrgent, found.OpenedAt, found.DueAt, found.ClosedAt,
+        ReviewedPersonResponse.From(found.Subject), found.UrgentSince is not null, found.IsCritical,
+        found.IsRestricted, found.OpenedAt, found.DueAt, found.ClosedAt,
         found.OutcomeCode, found.ReportCount,
         [.. found.Reports.Select(report => new ReviewedReportResponse(report.Id, report.ReporterId,
             report.ReporterUsername, report.ReasonCode, report.Note,
@@ -41,7 +44,7 @@ public sealed record ReportCaseResponse(Guid CaseId, string TargetType, Guid Tar
 /// <param name="ReportId">The report.</param>
 /// <param name="ReporterId">Who sent it. The reported person never learns this.</param>
 /// <param name="ReporterUsername">Their username, or null once their account is deleted.</param>
-/// <param name="Reason">harassment, impersonation, scam, unsafe_activity or objectionable_content.</param>
+/// <param name="Reason">harassment, impersonation, scam, unsafe_activity, objectionable_content, under_age, self_harm, child_abuse or threat.</param>
 /// <param name="Note">What they added, or null. It is removed 12 months after the decision.</param>
 /// <param name="Copy">What the record said when it was reported. It is removed 12 months after the decision.</param>
 /// <param name="CreatedAt">When, in UTC.</param>

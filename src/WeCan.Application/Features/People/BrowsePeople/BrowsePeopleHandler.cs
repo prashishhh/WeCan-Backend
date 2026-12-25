@@ -3,6 +3,7 @@ using WeCan.Application.Features.People.VisiblePeople;
 using WeCan.Application.Features.Profiles.DiscoveryProfiles;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.Paging;
+using WeCan.Application.RateLimiting;
 using WeCan.Domain.Features.Discovery;
 using WeCan.Domain.Features.People;
 
@@ -10,8 +11,11 @@ namespace WeCan.Application.Features.People.BrowsePeople;
 
 /// <summary>Lists people who chose to appear, those who fit the caller best first.</summary>
 public sealed class BrowsePeopleHandler(ICurrentCaller caller, IFeatureSwitches switches, IVisiblePeople people,
-    TimeProvider clock)
+    ISharedRateLimits limits, TimeProvider clock)
 {
+    private static readonly SharedLimit Pages =
+        new("people-pages", PeopleRules.PagesPerWindow, PeopleRules.ProfileWindow);
+
     /// <summary>Runs the operation for the current caller.</summary>
     /// <param name="command">The filter and the page, as the app sent them.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -34,6 +38,11 @@ public sealed class BrowsePeopleHandler(ICurrentCaller caller, IFeatureSwitches 
             || RankedRequest.TryCreate(command.Cursor, command.Limit) is not { } request)
         {
             return new BrowsePeopleResult.Invalid();
+        }
+
+        if (await limits.TryAcquireAsync(Pages, account.UserId.ToString("D"), cancellationToken) is { } retryAfter)
+        {
+            return new BrowsePeopleResult.LimitReached(retryAfter);
         }
 
         return await people.BrowseAsync(account.UserId, filter, request, clock.GetUtcNow(), cancellationToken) switch
