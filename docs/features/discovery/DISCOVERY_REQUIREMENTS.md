@@ -74,6 +74,16 @@ Only the owner's own decisions are listed here, with their date.
 | C36 | One staff member does the checks at the start, every day, Saturdays and holidays included (T15). | 2026-12-24 |
 | C37 | Only a manager can ban a person (T12). | 2026-12-24 |
 | C38 | A profile photo must show the person's own face (T2). | 2026-12-24 |
+| C39 | Limits: 100 profiles an hour; 20 connection requests a day, and 1 to the same person in 24 hours, a cancelled one included; photos of at most 10 MB and 10 uploads a day; activities of at most 7 days; events with at most 1,000 seats and at most 180 days ahead; 20 posts and 100 replies a day in communities; listings open for 60 days by default; 500 saved items. | 2026-12-25 |
+| C40 | The banned words also apply to usernames and display names, at registration and at each change. Names that look like WeCan are protected. Staff can require a new name, without the usual waiting time and with a record. This extends C23. | 2026-12-25 |
+| C41 | After a permanent ban, protected keyed codes of the verified contacts are kept for two years from the completed deletion of the account, and removed when the ban ends. No raw contacts and no tracking of devices. A phone number alone never bans anybody. People review each match. The time is a setting, and a lawyer checks this before it is switched on. | 2026-12-25 |
+| C42 | A suspension lasts at most 90 days, and only managers ban or end a ban. Suspended and banned people learn why and until when, can appeal, and can delete their account after proving who they are, also on a web page. | 2026-12-25 |
+| C43 | New reasons for reports: a person under 18, self-harm, child abuse, and a credible threat. A person looks at an urgent report within one hour, and imminent danger goes to a manager at once. Other reports keep the 24 hours of C22. No answer time is promised in public until enough staff exist. | 2026-12-25 |
+| C44 | People are found by their exact username only. Shared goals do not matter for that. Visibility, eligibility, blocking, privacy, account status and limits always do. | 2026-12-25 |
+| C45 | Each person can set quiet hours in their own time zone. Notices stay in the app, and nothing floods the phone afterwards. | 2026-12-25 |
+| C46 | Managers switch features on and off through the dashboard, with a reason, a confirmation and a record. | 2026-12-25 |
+| C47 | Changes of the title, description, category, external links or cover of something approved wait for staff, also for trusted organizers. The approved version stays visible. Date, time, seats and small corrections of a venue apply at once, and the people who take part are told. Another location or an unverified address waits for staff. This replaces the free changes under C17 and C18. | 2026-12-25 |
+| C48 | The new points of the client's policy document, such as fees, venue bookings and identity documents, come [later](MODULE_2_REVIEW.md#11-the-clients-policy-document). | 2026-12-25 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -180,7 +190,7 @@ Nothing can be invited or accepted after the end time, even when cleanup is late
 | Field | Rule |
 | --- | --- |
 | Title, description, category, area | Required |
-| Start, end, time zone | Required. The end is after the start and the start is in the future, at most 90 days ahead (C33). |
+| Start, end, time zone | Required. The end is after the start and the start is in the future, at most 90 days ahead (C33), and it lasts at most 7 days (C39). |
 | Meeting place | Optional public place, chosen from Places or typed *(suggested)*. Never a private home. Shown to accepted members only, unless the host shows it to everyone (C16). |
 | Capacity | Host included *(guide)*, 2 to 50 *(suggested)* |
 | Joining | Open, or the host approves *(guide)* |
@@ -515,13 +525,13 @@ Every topic was decided on 2026-12-24. The answers are in section 2.
 | Hidden or returning | Hiding does not cancel a request already sent. After reactivating an account, the profile stays hidden until the person turns it on. |
 | People | Distance is rounded and measured between the two cities. An introduction has up to 200 characters. A request expires after 14 days. |
 | NOW | The note has up to 140 characters. Pausing does not extend the end time. |
-| Activities | 2 to 50 people, starting at most 90 days ahead. The host can invite connections, and members cannot. No repeating activities at launch. |
-| Events | Registration closes at the start unless the organizer sets an earlier time. Organizers can send updates to everyone registered, without a group chat. After staff remove an event for breaking the rules, that organizer's next event is checked again. |
+| Activities | 2 to 50 people, starting at most 90 days ahead and lasting at most 7 days (C39). The host can invite connections, and members cannot. No repeating activities at launch. |
+| Events | At most 1,000 seats, starting at most 180 days ahead (C39). Registration closes at the start unless the organizer sets an earlier time. Organizers can send updates to everyone registered, without a group chat. After staff remove an event for breaking the rules, that organizer's next event is checked again. |
 | Communities | Roles are owner, admin, moderator and member. Text posts and replies only. The posts of someone who leaves stay under their name, and they can delete them. |
 | Places | People can report wrong details, but not suggest new places at launch. The team's corrections survive a data refresh. |
 | Opportunities | A listing without a deadline closes after 60 days. Changing a published listing sends it back for a check. A person can apply again after withdrawing, but not after being declined. |
 | Chat | Up to 2,000 characters a message. The chat becomes read-only when a connection is removed. An activity's group chat closes 7 days after the activity ends. |
-| Daily limits per person | 20 connection requests, 20 NOW invitations, 20 applications, 10 reports, 5 activities, 3 events, 3 listings and 1 community. |
+| Daily limits per person | 20 connection requests, 20 NOW invitations, 20 applications, 10 reports, 5 activities, 3 events, 3 listings and 1 community. From C39: 1 connection request to the same person, 10 photos, 20 posts and 100 replies in communities. An hour: 100 profiles. In all: 500 saved items. |
 | Keeping times | A report's copy is deleted 12 months after the case is closed. Finished plans stay in the history of the people who took part, for as long as their accounts exist. |
 | Staff | Nobody handles a report about themselves or a connection: the manager takes it. Urgent reports come first. |
 | Empty lists | The app says that a list is empty and offers all of Nepal, or creating the first one. |

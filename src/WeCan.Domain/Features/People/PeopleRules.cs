@@ -27,11 +27,17 @@ public static class PeopleRules
 
     /// <summary>
     /// How many profiles an account opens in one window. Nobody who looks around reaches it, and copying everybody takes
-    /// long enough to be noticed.
+    /// long enough to be noticed (decision C39).
     /// </summary>
-    public const int ProfilesPerWindow = 300;
+    public const int ProfilesPerWindow = 100;
 
-    /// <summary>The window of <see cref="ProfilesPerWindow"/>.</summary>
+    /// <summary>
+    /// How many pages of the list an account reads in one window. A card already tells a name, an age and a photo, so
+    /// the list is limited as well.
+    /// </summary>
+    public const int PagesPerWindow = 60;
+
+    /// <summary>The window of <see cref="ProfilesPerWindow"/> and <see cref="PagesPerWindow"/>.</summary>
     public static readonly TimeSpan ProfileWindow = TimeSpan.FromHours(1);
 
     private const int Step = 10;

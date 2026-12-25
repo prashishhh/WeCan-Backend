@@ -80,7 +80,7 @@ Read by hand for this step:
 - **Queries.** No value from a request becomes part of a query's text. What is put together are fixed pieces of the code.
 - **Logs.** No log message carries a text, a contact, a search, a code, a link or an identifier of a person.
 - **Caching.** Answers about a person are marked `no-store`.
-- **Copying profiles.** Reading profiles one by one was limited only by the general 120 requests a minute. It is now [300 profiles an hour](PEOPLE.md) for each person, and a wrong identifier counts too.
+- **Copying profiles.** Reading profiles one by one was limited only by the general 120 requests a minute. It is now [100 profiles and 60 pages of the list an hour](PEOPLE.md) for each person, and a wrong identifier counts too.
 
 The review of the whole module, with its open findings, is in [MODULE_2_REVIEW.md](MODULE_2_REVIEW.md).
 
@@ -111,7 +111,7 @@ This is the builder's own review. The [coding standard](../../CODING_STANDARD.md
 
 ### Set up by an operator
 
-1. Database: apply migrations 020 to 043, create the roles from `tools/sql`, and set the connection strings with their [pool sizes](../registration/SHARED_LIMITS.md#database-connections). A connection pooler in front of the database has to pass the startup option `jit=off` on, or set it itself.
+1. Database: apply migrations 020 to 044, create the roles from `tools/sql`, and set the connection strings with their [pool sizes](../registration/SHARED_LIMITS.md#database-connections). A connection pooler in front of the database has to pass the startup option `jit=off` on, or set it itself.
 2. Photos: the Cloudflare account with a private bucket.
 3. Phone alerts: the Firebase project with its key.
 4. Places: `Places__SourceUrl`, then look at the first import by category and district.

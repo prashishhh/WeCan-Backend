@@ -67,9 +67,9 @@ public sealed class PeopleHandlerTests
     }
 
     private static Task<BrowsePeopleResult> BrowseAsync(People people, BrowsePeopleCommand? command = null,
-        CurrentCaller? caller = null, bool open = true) =>
+        CurrentCaller? caller = null, bool open = true, TimeSpan? wait = null) =>
         new BrowsePeopleHandler(caller ?? Caller, open ? new Switches(DiscoveryFeature.People) : new Switches(), people,
-            Clock).HandleAsync(command ?? new BrowsePeopleCommand(), CancellationToken.None);
+            new Limits(wait), Clock).HandleAsync(command ?? new BrowsePeopleCommand(), CancellationToken.None);
 
     private static Task<GetPersonResult> OpenAsync(People people, CurrentCaller? caller = null, bool open = true,
         TimeSpan? wait = null) =>
@@ -134,6 +134,11 @@ public sealed class PeopleHandlerTests
             await OpenAsync(people, wait: TimeSpan.FromMinutes(5)));
         Assert.Equal(TimeSpan.FromMinutes(5), refused.RetryAfter);
         Assert.Empty(people.Opened);
+
+        var list = Assert.IsType<BrowsePeopleResult.LimitReached>(
+            await BrowseAsync(people, wait: TimeSpan.FromMinutes(5)));
+        Assert.Equal(TimeSpan.FromMinutes(5), list.RetryAfter);
+        Assert.Empty(people.Asked);
     }
 
     [Fact]

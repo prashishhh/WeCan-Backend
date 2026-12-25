@@ -33,7 +33,7 @@ The checks run in this order, and the first one that fails gives the answer:
 | The caller appears in People (C13) | 409 `profile_hidden` |
 | The other person appears in People, and did not decline this caller twice (C12) | 404 `not_found` |
 | 30 days have passed since a decline (C12) | 409 `request_too_soon` |
-| Fewer than 20 requests in 24 hours (C33), and fewer than 3 to the same person | 429 `rate_limited` with `Retry-After` |
+| Fewer than 20 requests in 24 hours (C33), and none to the same person in that time, also none that was taken back (C39) | 429 `rate_limited` with `Retry-After` |
 
 - **One answer for every closed door.** A person who does not exist, is hidden, was suspended, blocked the caller or declined for good gives the same 404. Nothing tells the caller which it was.
 - **Two people who ask each other.** The second one is led to the waiting request and answers it. It is never accepted silently.

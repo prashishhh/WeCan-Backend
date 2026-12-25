@@ -9184,7 +9184,7 @@
           "ProfilePhotos"
         ],
         "summary": "Add a photo to your profile. Requires discovery:use.",
-        "description": "Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side; an iPhone\u0027s HEIC has to be converted first. The picture is stored anew without its location and camera details, and waits for staff before others see it. replaces: a photo whose place it takes; an approved one stays visible until the new one is approved. Returns 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found for an unknown replaces, 409 limit_reached when there are four photos, 429 rate_limited after 20 uploads in a day, and 503 photos_unavailable.",
+        "description": "Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side; an iPhone\u0027s HEIC has to be converted first. The picture is stored anew without its location and camera details, and waits for staff before others see it. replaces: a photo whose place it takes; an approved one stays visible until the new one is approved. Returns 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found for an unknown replaces, 409 limit_reached when there are four photos, 429 rate_limited after 10 uploads in a day, and 503 photos_unavailable.",
         "operationId": "AddProfilePhoto",
         "requestBody": {
           "content": {
@@ -9647,7 +9647,7 @@
           "People"
         ],
         "summary": "Browse people who chose to appear. Requires discovery:use.",
-        "description": "The best fitting first, from all of Nepal. A hidden caller can browse too. intent, interest and language can be repeated and find people with at least one of the values; without intent, the caller\u0027s own count. area takes one area code. minAge and maxAge, 18\u2013120, find only people who show their age. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page, and after 1,000 people. An empty list never says why: offer the person a wider filter. A wrong value returns 400 invalid_input, and an unfinished setup 409 profile_incomplete with missing; a photo that waits for staff is no obstacle. Returns 404 not_found while People is switched off.",
+        "description": "The best fitting first, from all of Nepal. A hidden caller can browse too. intent, interest and language can be repeated and find people with at least one of the values; without intent, the caller\u0027s own count. area takes one area code. minAge and maxAge, 18\u2013120, find only people who show their age. limit: 1\u201350, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page, and after 1,000 people. An empty list never says why: offer the person a wider filter. A wrong value returns 400 invalid_input, and an unfinished setup 409 profile_incomplete with missing; a photo that waits for staff is no obstacle. An account reads up to 60 pages an hour; after that the answer is 429 rate_limited with Retry-After. Returns 404 not_found while People is switched off.",
         "operationId": "BrowsePeople",
         "parameters": [
           {
@@ -9839,7 +9839,7 @@
           "People"
         ],
         "summary": "Open the profile of a person who chose to appear. Requires discovery:use.",
-        "description": "Everything is checked again, so a card seen earlier opens nothing that is hidden now. person.contact says whether to offer a request, an answer or nothing. A profile is reported with its userId, and a single photo with its id. Returns 404 not_found for a person who cannot be seen, whatever the reason, for the caller\u0027s own account, and while People is switched off, and 409 profile_incomplete as in the list. An account opens up to 300 profiles an hour; after that the answer is 429 rate_limited with Retry-After.",
+        "description": "Everything is checked again, so a card seen earlier opens nothing that is hidden now. person.contact says whether to offer a request, an answer or nothing. A profile is reported with its userId, and a single photo with its id. Returns 404 not_found for a person who cannot be seen, whatever the reason, for the caller\u0027s own account, and while People is switched off, and 409 profile_incomplete as in the list. An account opens up to 100 profiles an hour; after that the answer is 429 rate_limited with Retry-After.",
         "operationId": "GetPerson",
         "parameters": [
           {
@@ -17577,7 +17577,7 @@
           "EventCover"
         ],
         "summary": "Give an event a cover. Requires discovery:use.",
-        "description": "Only the organizer can. Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side. The picture waits for staff, and the approved cover stays until then. Read the event again for newCover. Returns 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found, 409 event_closed when the event is over, 429 rate_limited after 20 uploads in a day, profile photos included, and 503 photos_unavailable.",
+        "description": "Only the organizer can. Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side. The picture waits for staff, and the approved cover stays until then. Read the event again for newCover. Returns 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found, 409 event_closed when the event is over, 429 rate_limited after 10 uploads in a day, profile photos included, and 503 photos_unavailable.",
         "operationId": "SetEventCover",
         "parameters": [
           {
@@ -17818,7 +17818,7 @@
           "CommunityCover"
         ],
         "summary": "Give a community a cover. Requires discovery:use.",
-        "description": "Its owner and admins can; other members get 403 role_required. Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side. The picture waits for staff, and the approved cover stays until then. Read the community again for newCover. Returns 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found, 409 community_closed when the community is over, 429 rate_limited after 20 uploads in a day, profile photos included, and 503 photos_unavailable.",
+        "description": "Its owner and admins can; other members get 403 role_required. Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side. The picture waits for staff, and the approved cover stays until then. Read the community again for newCover. Returns 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found, 409 community_closed when the community is over, 429 rate_limited after 10 uploads in a day, profile photos included, and 503 photos_unavailable.",
         "operationId": "SetCommunityCover",
         "parameters": [
           {

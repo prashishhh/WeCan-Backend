@@ -3,9 +3,6 @@ namespace WeCan.Domain.Features.Plans;
 /// <summary>When a plan with a date takes place. Activities and events share it.</summary>
 public sealed record PlanTime
 {
-    /// <summary>How far ahead a plan may start (decision C33).</summary>
-    public static readonly TimeSpan FarthestStart = TimeSpan.FromDays(90);
-
     private const int TimeZoneMaxLength = 64;
 
     private PlanTime(DateTimeOffset startsAt, DateTimeOffset endsAt, string timeZone)
@@ -31,11 +28,12 @@ public sealed record PlanTime
     /// <param name="startsAt">The start.</param>
     /// <param name="endsAt">The end.</param>
     /// <param name="timeZone">The name of the time zone.</param>
+    /// <param name="farthest">How far ahead the start may lie.</param>
     /// <param name="longest">The longest time between start and end.</param>
     /// <param name="now">The present moment.</param>
     public static PlanTime? TryCreate(DateTimeOffset startsAt, DateTimeOffset endsAt, string? timeZone,
-        TimeSpan longest, DateTimeOffset now) =>
-        startsAt > now && startsAt - now <= FarthestStart && endsAt > startsAt && endsAt - startsAt <= longest
+        TimeSpan farthest, TimeSpan longest, DateTimeOffset now) =>
+        startsAt > now && startsAt - now <= farthest && endsAt > startsAt && endsAt - startsAt <= longest
             && IsKnown(timeZone)
             ? new PlanTime(startsAt.ToUniversalTime(), endsAt.ToUniversalTime(), timeZone!)
             : null;

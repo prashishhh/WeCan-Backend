@@ -55,7 +55,7 @@ public sealed class CreateEventTests
             ("title", " ", "title"), ("title", "Two\nlines", "title"), ("title", new string('a', 81), "title"),
             ("description", new string('a', 2001), "description"), ("category", "no-such-thing", "category"),
             ("areaCode", "np-nowhere", "areaCode"), ("startsAt", now.AddMinutes(-1), "time"),
-            ("startsAt", now.AddDays(91), "time"), ("endsAt", now.AddDays(17), "time"), ("timeZone", "Nepal", "time"),
+            ("startsAt", now.AddDays(181), "time"), ("endsAt", now.AddDays(17), "time"), ("timeZone", "Nepal", "time"),
             ("capacity", 0, "capacity"), ("capacity", 1001, "capacity"), ("visibility", "invite_only", "visibility"),
             ("visibility", "community", "communityId"), ("communityId", Guid.NewGuid(), "communityId"),
             ("venue", new string('a', 201), "venue"), ("onlineLink", "http://meet.example.com", "onlineLink"),

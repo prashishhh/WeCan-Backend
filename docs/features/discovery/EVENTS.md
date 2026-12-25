@@ -33,7 +33,7 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 | `description` | Up to 2,000 characters |
 | `category` | A code from `GET /api/v1/discovery/categories` |
 | `areaCode` | A city or municipality |
-| `startsAt`, `endsAt` | The start is in the future, at most 90 days ahead. The end is after it, at most 14 days later. |
+| `startsAt`, `endsAt` | The start is in the future, at most 180 days ahead (C39). The end is after it, at most 14 days later. |
 | `timeZone` | A name from the IANA list, such as `Asia/Kathmandu` |
 | `venue` | Up to 200 characters, for everyone to see. The app asks for a public place, never a private home. |
 | `placeId` | Optional, a [place](PLACES.md#plans-at-a-place) from the list, in the area of the event. Without a `venue`, its name and address are used. |
