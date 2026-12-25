@@ -137,17 +137,35 @@ The other steps for operators are in [LAUNCH_CHECKS.md](LAUNCH_CHECKS.md#before-
 
 ## Rollout, recovery and rollback
 
-A first version. It has to be tried on a copy before it is used.
+Rehearsed on 2026-12-25 on a private copy of a Module 1 database with 50,000 made-up accounts. It has to be repeated on a copy of the real database, on the real hosting, before it is used there.
 
-**Before.** Back up the database and restore it once to prove that it works. Keep all seven switches off.
+**Before.** Back up the database, restore the backup into a new database, and compare the number of accounts. Keep all seven switches off.
 
 **Rollout.**
 
-1. Apply migrations 020 to 043, and the later ones, in order. Each runs in one transaction, so a failure leaves nothing half done. On a test database with 50,000 accounts each took 11 to 78 ms and changed no account. Set `lock_timeout` in the session, because not every migration sets it.
-2. Create the database roles with the scripts in `tools/sql`, and set the connection strings.
-3. Add the missing records for accounts that were suspended before (R23). There are none today.
-4. Start the new version next to the old one. The old one works on the new database, see the test results.
-5. Try sign-in, then switch features on one at a time.
+1. Apply the migrations after the last one that ran, in order. For a Module 1 database these are 020 to 051. Each runs in one transaction. Set `lock_timeout` in the session, because not every migration sets it.
+2. Run `tools/apply-roles.sh` as the owner of the database. It creates the 16 new roles and adds the new grants to the roles of Module 1. A script in `tools/sql` alone stops at a role that exists. Then set the passwords and the connection strings.
+3. List the accounts that were suspended before staff could keep a record (R23):
+
+   ```sql
+   SELECT u.id FROM wecan.users u
+   WHERE u.status = 2 AND NOT EXISTS (
+       SELECT FROM wecan.account_restrictions r WHERE r.user_id = u.id AND r.ended_at IS NULL);
+   ```
+
+   Staff cannot lift these, and they never end by themselves. A member of staff looks at each one and suspends it again with a reason. It then has an end, a notice and a record, and can be lifted or appealed. This is a decision about a person, so no script makes it. There are no such accounts today.
+4. Start the new version next to the old one, and then stop the old one. The old one works on the new database, see the test results.
+5. Try sign-in, then let a manager [switch features on](FEATURE_SWITCHES.md), one at a time.
+
+**What the rehearsal showed.**
+
+| Step | Result |
+| --- | --- |
+| Backup and restore | 0.6 and 1.0 seconds, all accounts identical |
+| Migrations 020 to 051 | 1.5 seconds together, the slowest 75 ms, no account changed |
+| Roles | 16 created, 12 extended. A second run changed no grant |
+| A migration made to fail half way (026) | It undid itself completely. After the cause was removed, it and all later ones ran through |
+| Restored copy, then upgraded | The same tables, functions and constraints as the original |
 
 **When something goes wrong.**
 
@@ -155,8 +173,8 @@ A first version. It has to be tried on a copy before it is used.
 | --- | --- |
 | One feature | Switch it off. Every server follows within 15 seconds, and nothing is lost |
 | The new version | Go back to the version before. The new tables stay and do no harm |
-| A migration fails | It undid itself. Correct it with a **new** migration, and start again |
-| Data is damaged | Switches off, restore the backup into a new database, compare, and only then change over |
+| A migration fails | It undid itself. Remove the cause, or correct it with a **new** migration, and start again |
+| Data is damaged | Switches off, restore the backup into a new database, compare, and only then change over. What people did after the backup is lost, so the hosting should also offer recovery to a moment in time |
 
 There are no migrations that go backwards. Removing the new tables would delete what people wrote, so it is never the first step.
 

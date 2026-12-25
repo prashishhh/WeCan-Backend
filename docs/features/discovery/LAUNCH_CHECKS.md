@@ -117,7 +117,7 @@ This is the builder's own review. The [coding standard](../../CODING_STANDARD.md
 
 ### Set up by an operator
 
-1. Database: apply migrations 020 to 051, create the roles from `tools/sql`, and set the connection strings with their [pool sizes](../registration/SHARED_LIMITS.md#database-connections). A connection pooler in front of the database has to pass the startup option `jit=off` on, or set it itself.
+1. Database, as in the [rollout](MODULE_2_LAUNCH_READINESS.md#rollout-recovery-and-rollback): apply migrations 020 to 051, create the roles with `tools/apply-roles.sh`, and set the connection strings with their [pool sizes](../registration/SHARED_LIMITS.md#database-connections). A connection pooler in front of the database has to pass the startup option `jit=off` on, or set it itself.
 2. Photos: the Cloudflare account with a private bucket.
 3. Phone alerts: the Firebase project with its key.
 4. Places: `Places__SourceUrl`, then look at the first import by category and district.
