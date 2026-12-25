@@ -27,7 +27,7 @@ public sealed class RefuseContentTests
         Assert.Equal("Please say what you do together.", opened["refusal"]!.GetValue<string>());
         Assert.Equal(["community_refused"], await ToldAsync(people, asha.Client, id));
 
-        await DoneAsync(UpdateAsync(asha.Client, id, Plan(("description", "We walk every Saturday at six."))));
+        await ChangedAsync(asha.Client, id, Plan(("description", "We walk every Saturday at six.")));
         await DoneAsync(ActAsync(asha.Client, id, "publish"));
         Assert.Null((await OpenedAsync(asha.Client, id))["refusal"]);
         using var response = await DiscoveryProfileApi.GetAsync(staff.Client, $"{Checks}/{await CheckOfAsync(id)}");

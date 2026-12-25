@@ -16,6 +16,7 @@ using WeCan.Application.Features.Communities.SubmitCommunity;
 using WeCan.Application.Features.Communities.TransferCommunity;
 using WeCan.Application.Features.Communities.UpdateCommunity;
 using WeCan.Application.Features.Discovery.Switches;
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Safety.PublicText;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.Outcomes;
@@ -63,8 +64,9 @@ public sealed class CommunityHandlerTests
             return DoneAsync("create", Record);
         }
 
-        public Task<Refusal?> UpdateAsync(Guid userId, Guid communityId, CommunityPlan plan, DateTimeOffset now,
-            CancellationToken cancellationToken) => DoneAsync("update");
+        public Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid communityId, CommunityPlan plan,
+            DateTimeOffset now, CancellationToken cancellationToken) =>
+            DoneAsync("update", new ChangedContent("published", ChangeWaits: true));
 
         public Task<Refusal?> SubmitAsync(Guid userId, Guid communityId, DateTimeOffset now,
             CancellationToken cancellationToken) => DoneAsync("submit");

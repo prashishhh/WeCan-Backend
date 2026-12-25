@@ -71,7 +71,7 @@ Staff check the first event of an organizer before others see it (C17), and so e
 - While staff look at it, nothing in it can change (409 `waiting_for_check`), so they decide about exactly what will be shown. The organizer can still cancel it.
 - A refused event carries what staff wrote in `refusal`, for its organizer only. It can be changed and sent again.
 - An event whose start passes while it waits never goes public. It is a draft again, and its organizer is told. The app warns when a first event starts in less than 24 hours.
-- A published event can be edited without a new check. The text filters apply, registered people are told what changed, and reports are the second line of defence.
+- A [change of a published event](CONTENT_CHANGES.md) applies at once for the time and the seats. A new text, link or venue waits for staff, while others see the approved version.
 
 ## Who sees what
 
@@ -128,11 +128,12 @@ registered → removed          by the organizer
 | --- | --- | --- |
 | `event_approved`, `event_refused` | The organizer | — |
 | `event_cover_approved`, `event_cover_refused` | The organizer | — |
+| `event_change_approved`, `event_change_refused`, `event_change_expired` | The organizer, about a [change](CONTENT_CHANGES.md) | — |
 | `event_check_expired` | The organizer, when the start passed before staff decided | — |
 | `event_registered` | The person, as a confirmation | They give the seat back, or the event is cancelled |
 | `event_registration_removed` | The person, without a reason | — |
 | `event_place_hidden` | The organizer, when staff [hide the place](PLACES.md#plans-at-a-place) of a coming event | — |
-| `event_changed` | Everyone registered, when the area, the venue, the link or the time changes | The event is cancelled |
+| `event_changed` | Everyone registered, when the time changes, and when staff approve [another change](CONTENT_CHANGES.md#notifications) | The event is cancelled |
 | `event_updated` | Everyone registered, about the newest update only | They give the seat back |
 | `event_reminder` | The organizer and everyone registered, 24 hours before the start, or 2 hours before when it was published later than that | The event is cancelled |
 | `event_cancelled` | Everyone registered | — |

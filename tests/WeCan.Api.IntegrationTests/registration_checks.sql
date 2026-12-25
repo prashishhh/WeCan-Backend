@@ -1503,7 +1503,10 @@ BEGIN
     END IF;
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
-    WHERE n.nspname = 'wecan' AND f.proname IN ('send_check', 'withdraw_check', 'decide_check', 'close_community',
+    WHERE n.nspname = 'wecan' AND f.proname IN ('send_check', 'withdraw_check', 'decide_check', 'propose_change', 'withdraw_change',
+                                                  'waiting_change', 'expire_event_change', 'apply_change', 'takes_part',
+                                                  'guard_checked_content', 'guard_checked_skills',
+                                                  'note_checked_venue', 'drop_community_change', 'close_community',
                                                   'settle_community_requests', 'name_community_owner',
                                                   'end_communities_with_account', 'sees_community',
                                                   'reads_community', 'may_link_community', 'community_link')
@@ -1514,6 +1517,9 @@ BEGIN
       AND NOT (r.rolname IN ('wecan_activities', 'wecan_events', 'wecan_opportunities')
                AND f.proname IN ('may_link_community', 'community_link'))
       AND NOT (r.rolname IN ('wecan_events', 'wecan_opportunities') AND f.proname = 'send_check')
+      AND NOT (r.rolname IN ('wecan_communities', 'wecan_events', 'wecan_opportunities')
+               AND f.proname IN ('propose_change', 'withdraw_change', 'waiting_change'))
+      AND NOT (r.rolname = 'wecan_events' AND f.proname = 'expire_event_change')
       AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('decide_check', 'name_community_owner'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
@@ -1716,7 +1722,7 @@ BEGIN
     END IF;
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
-    WHERE n.nspname = 'wecan' AND f.proname IN ('recheck_opportunity', 'expire_opportunity_check', 'close_opportunity',
+    WHERE n.nspname = 'wecan' AND f.proname IN ('expire_opportunity_check', 'close_opportunity',
                                                   'end_opportunities_with_account', 'withdraw_applications',
                                                   'end_applications_with_account')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'

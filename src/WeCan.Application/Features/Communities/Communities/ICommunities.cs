@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 
@@ -14,9 +15,12 @@ public interface ICommunities
     Task<Outcome<Guid>> CreateAsync(Guid userId, CommunityPlan plan, DateTimeOffset now,
         CancellationToken cancellationToken);
 
-    /// <summary>Replaces what a draft or an active community says about itself.</summary>
-    Task<Refusal?> UpdateAsync(Guid userId, Guid communityId, CommunityPlan plan, DateTimeOffset now,
-        CancellationToken cancellationToken);
+    /// <summary>
+    /// Replaces what a draft or an active community says about itself. For an active one, the texts and a visibility for
+    /// more people wait for staff (decision C47) and replace a change that waited.
+    /// </summary>
+    Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid communityId, CommunityPlan plan,
+        DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Sends a draft to staff, who open it (decision C18). Repeating it changes nothing.</summary>
     Task<Refusal?> SubmitAsync(Guid userId, Guid communityId, DateTimeOffset now, CancellationToken cancellationToken);

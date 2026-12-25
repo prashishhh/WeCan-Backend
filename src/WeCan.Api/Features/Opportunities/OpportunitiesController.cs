@@ -104,7 +104,7 @@ public sealed class OpportunitiesController(BrowseOpportunitiesHandler browseOpp
     [Consumes("application/json")]
     [RequestSizeLimit(16 * 1024)]
     [EndpointSummary("Change your opportunity while it is open. Requires discovery:use.")]
-    [EndpointDescription("Replaces every field. When the title or the description of a published one changes, it leaves the list and status is waiting_for_check until staff approve it; every other change is public at once. Returns the same 400 answers as creating, also for deadline when the 60 days without one are over; 409 waiting_for_check while staff look at it; 409 listing_closed when it is closed or expired; and 404 not_found for a listing of somebody else.")]
+    [EndpointDescription("Replaces every field. Of a published one, only the deadline and the community apply at once. Everything else waits for staff: changeWaits is then true, others see the approved version until staff decide, and a later change replaces the waiting one. Sending the approved values again drops it. Applicants are told about an approved change. Returns the same 400 answers as creating, also for deadline when the 60 days without one are over; 409 waiting_for_check while staff look at it; 409 listing_closed when it is closed or expired; and 404 not_found for a listing of somebody else.")]
     [ProducesResponseType<UpdateOpportunityResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -114,7 +114,7 @@ public sealed class OpportunitiesController(BrowseOpportunitiesHandler browseOpp
         ArgumentNullException.ThrowIfNull(request);
         return this.Answer(
             await updateOpportunityHandler.HandleAsync(opportunityId, request.ToCommand(), cancellationToken),
-            status => Ok(new UpdateOpportunityResponse(status)));
+            changed => Ok(new UpdateOpportunityResponse(changed.State, changed.ChangeWaits)));
     }
 
     /// <summary>Sends a draft to staff.</summary>

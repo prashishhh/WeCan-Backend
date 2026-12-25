@@ -126,7 +126,7 @@ One shared rule for communities, events and opportunities:
 1. A material change to something approved is saved as a **proposed version**. The approved one stays public, unchanged.
 2. Staff see both versions side by side, with what differs. They approve, or refuse with a reason.
 3. Approving replaces the public version in one step. Refusing discards nothing: the owner sees the reason and can edit the proposal or drop it.
-4. Another edit replaces the waiting proposal and gives it a new number. A decision names the number that staff read, so a text that changed in between is never approved (409).
+4. Another edit replaces the waiting proposal and gives it a new number. A decision names the number that staff read, so a text that changed in between is never approved (404, the check is gone; [changes of approved content](CONTENT_CHANGES.md)).
 5. Every decision stays in the history. Reports, removal and closing work on the public version as before.
 
 | Kind | Material, waits for staff | At once, with validation and notifications |

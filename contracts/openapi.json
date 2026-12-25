@@ -13748,7 +13748,7 @@
           "Communities"
         ],
         "summary": "Change a draft, or an active community as its owner or admin. Requires discovery:use.",
-        "description": "Send every field again. A change of an active community is visible at once and passes the same text checks as a new one. Returns the same 400 problems as creating one; 409 waiting_for_check while staff look at it; 409 read_only or community_closed; 403 role_required for a caller who sees the community and is neither its owner nor an admin; and 404 not_found otherwise.",
+        "description": "Send every field again. Of an active community, the joining rule and a visibility for fewer people apply at once. A new name, description, rules, category, scope or area and a visibility for more people wait for staff: changeWaits is then true, others see the approved version until staff decide, and a later change replaces the waiting one. Sending the approved values again drops it. Members are told about an approved change. Returns the same 400 problems as creating one; 409 waiting_for_check while staff look at it; 409 read_only or community_closed; 403 role_required for a caller who sees the community and is neither its owner nor an admin; and 404 not_found otherwise.",
         "operationId": "UpdateCommunity",
         "parameters": [
           {
@@ -13827,9 +13827,6 @@
               }
             }
           },
-          "204": {
-            "description": "No Content"
-          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -13864,6 +13861,16 @@
               "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateCommunityResponse"
                 }
               }
             }
@@ -16969,7 +16976,7 @@
           "Events"
         ],
         "summary": "Change your event before it starts. Requires discovery:use.",
-        "description": "Replaces every field. Registered people are told when the area, the venue, the link or the time changed, and can give their seat back. Returns the same 400 answers as creating; 409 waiting_for_check while staff look at it; 409 already_started; 409 event_closed when it is over or cancelled; 409 capacity_below_registered; and 404 not_found for an event the caller does not organize.",
+        "description": "Replaces every field. For a published event, the time, the seats and small corrections of the venue apply at once. A new title, description, category or link, another venue and another area wait for staff: changeWaits is then true, others see the approved version until staff decide, and a later change replaces the waiting one. Sending the approved values again drops it. Registered people are told about a new time, venue or link and about every approved change, and can give their seat back. Returns the same 400 answers as creating; 409 waiting_for_check while staff look at it; 409 already_started; 409 event_closed when it is over or cancelled; 409 capacity_below_registered; and 404 not_found for an event the caller does not organize.",
         "operationId": "UpdateEvent",
         "parameters": [
           {
@@ -17048,9 +17055,6 @@
               }
             }
           },
-          "204": {
-            "description": "No Content"
-          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -17085,6 +17089,16 @@
               "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateEventResponse"
                 }
               }
             }
@@ -19837,7 +19851,7 @@
           "Opportunities"
         ],
         "summary": "Change your opportunity while it is open. Requires discovery:use.",
-        "description": "Replaces every field. When the title or the description of a published one changes, it leaves the list and status is waiting_for_check until staff approve it; every other change is public at once. Returns the same 400 answers as creating, also for deadline when the 60 days without one are over; 409 waiting_for_check while staff look at it; 409 listing_closed when it is closed or expired; and 404 not_found for a listing of somebody else.",
+        "description": "Replaces every field. Of a published one, only the deadline and the community apply at once. Everything else waits for staff: changeWaits is then true, others see the approved version until staff decide, and a later change replaces the waiting one. Sending the approved values again drops it. Applicants are told about an approved change. Returns the same 400 answers as creating, also for deadline when the 60 days without one are over; 409 waiting_for_check while staff look at it; 409 listing_closed when it is closed or expired; and 404 not_found for a listing of somebody else.",
         "operationId": "UpdateOpportunity",
         "parameters": [
           {
@@ -25801,6 +25815,7 @@
           "endsAt",
           "timeZone",
           "venue",
+          "place",
           "onlineLink",
           "capacity",
           "workArrangement",
@@ -25913,6 +25928,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "place": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -26145,6 +26166,7 @@
           "refusal",
           "waitingRequests",
           "closesAt",
+          "change",
           "newCover"
         ],
         "type": "object",
@@ -26199,6 +26221,16 @@
                 "$ref": "#/components/schemas/NewCoverResponse"
               }
             ]
+          },
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommunityChangeResponse"
+              }
+            ]
           }
         }
       },
@@ -26210,7 +26242,8 @@
           "owner",
           "content",
           "sentAt",
-          "refusedBefore"
+          "refusedBefore",
+          "current"
         ],
         "type": "object",
         "properties": {
@@ -26242,6 +26275,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "current": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedContentResponse"
+              }
+            ]
           }
         }
       },
@@ -26877,6 +26920,7 @@
           "placeId",
           "onlineLink",
           "refusal",
+          "change",
           "newCover"
         ],
         "type": "object",
@@ -26921,6 +26965,16 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EventChangeResponse"
+              }
+            ]
           }
         }
       },
@@ -27716,6 +27770,7 @@
           "description",
           "deadline",
           "refusal",
+          "change",
           "application"
         ],
         "type": "object",
@@ -27748,6 +27803,16 @@
                 "$ref": "#/components/schemas/OwnApplicationResponse"
               }
             ]
+          },
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OpportunityChangeResponse"
+              }
+            ]
           }
         }
       },
@@ -27764,12 +27829,16 @@
       },
       "UpdateOpportunityResponse": {
         "required": [
-          "status"
+          "status",
+          "changeWaits"
         ],
         "type": "object",
         "properties": {
           "status": {
             "type": "string"
+          },
+          "changeWaits": {
+            "type": "boolean"
           }
         }
       },
@@ -28258,6 +28327,171 @@
           }
         },
         "additionalProperties": false
+      },
+      "CommunityChangeResponse": {
+        "required": [
+          "name",
+          "description",
+          "rules",
+          "category",
+          "scope",
+          "areaCode",
+          "visibility",
+          "sentAt"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "rules": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "areaCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "visibility": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EventChangeResponse": {
+        "required": [
+          "title",
+          "description",
+          "category",
+          "areaCode",
+          "venue",
+          "placeId",
+          "onlineLink",
+          "sentAt"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "areaCode": {
+            "type": "string"
+          },
+          "venue": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "placeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "onlineLink": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OpportunityChangeResponse": {
+        "required": [
+          "title",
+          "description",
+          "category",
+          "skills",
+          "workArrangement",
+          "areaCode",
+          "sentAt"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workArrangement": {
+            "type": "string"
+          },
+          "areaCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UpdateCommunityResponse": {
+        "required": [
+          "status",
+          "changeWaits"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "changeWaits": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UpdateEventResponse": {
+        "required": [
+          "status",
+          "changeWaits"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "changeWaits": {
+            "type": "boolean"
+          }
+        }
       }
     },
     "securitySchemes": {

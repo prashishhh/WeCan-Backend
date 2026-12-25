@@ -39,14 +39,13 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 
 - A wrong value answers 400 `invalid_input` with `field`.
 - The title and description refuse phone numbers, email addresses and links with `contact_details_not_allowed`, against spam, and [banned words](SAFETY.md#banned-words) with `text_not_allowed`. Both name the `field`.
-- A change sends every field again.
+- A change sends every field again. What others see already [changes only after a check](CONTENT_CHANGES.md).
 
 ## States
 
 ```text
 draft → waiting_for_check → published        staff approve it
 waiting_for_check → draft                    staff refuse it, or the deadline of a new one passes first
-published → waiting_for_check                its title or description changes
 published → expired                          its closing time has passed
 draft, waiting or published → closed         by its publisher, with their account, or by staff
 ```
@@ -65,8 +64,8 @@ Staff check every listing before others see it (C20), also those of a publisher 
 - Staff refuse requests for money, promises of income, loans and investments.
 - While staff look at it, nothing in it can change (409 `waiting_for_check`), so they decide about exactly what will be shown. The publisher can still close it.
 - A refused listing carries what staff wrote in `refusal`, for its publisher only. It can be changed and sent again.
-- **A changed text is checked again.** When the title or the description of a published listing changes, it leaves the list until staff approve it. A database trigger does this, so no code can forget it. Another category, area, skill, arrangement or deadline is public at once.
-- A listing whose closing time passes while it waits is not decided any more, and its publisher is told. A new one is a draft again. One that others knew already has expired.
+- **A changed text is checked again.** Everything but the deadline and the community [waits for staff](CONTENT_CHANGES.md), while others read the approved version and can still apply.
+- A listing whose closing time passes while it waits is not decided any more, and its publisher is told. It is a draft again.
 
 ## Who sees what
 
@@ -92,7 +91,7 @@ pending → withdrawn                   a block, a closed account, or staff remo
 - **One for each person and listing.** Applying again answers the first application unchanged while it waits or once it is accepted, also when an app sends it twice at once (tested).
 - `introduction` is required, up to 200 characters. Banned words are refused with 400 `text_not_allowed`. Contact details are allowed, because only the publisher reads it.
 - Applying needs the finished setup with an approved photo (409 `profile_incomplete`), and a profile that appears in People (409 `profile_hidden`), so the publisher can see who asks. This is the rule of C13 for connection requests.
-- 409 `listing_closed` when the listing closed while the person was writing, and 409 `waiting_for_check` while staff look at a changed text.
+- 409 `listing_closed` when the listing closed while the person was writing.
 - After a decline the same person cannot apply to this listing again (C33). A person who withdrew can, three times in all. Then the answer is 409 `already_applied`.
 - A person sends 20 applications in 24 hours (C33), also when several are sent at once (tested).
 
@@ -120,8 +119,10 @@ pending → withdrawn                   a block, a closed account, or staff remo
 | `type` | Told | Taken back when |
 | --- | --- | --- |
 | `opportunity_approved`, `opportunity_refused` | The publisher | — |
+| `opportunity_change_approved`, `opportunity_change_refused` | The publisher, about a [change](CONTENT_CHANGES.md) | — |
+| `opportunity_changed` | Applicants who wait or were accepted, when staff approved a change | — |
 | `opportunity_check_expired` | The publisher, when the closing time passed before staff decided | — |
-| `opportunity_closing` | The publisher, 24 hours before it closes, or 2 hours before when a day is over already | It closes, its closing time moves, or a changed text waits for staff |
+| `opportunity_closing` | The publisher, 24 hours before it closes, or 2 hours before when a day is over already | It closes, or its closing time moves |
 | `application_received` | The publisher, once for all who wait | Nobody waits any more |
 | `application_accepted`, `application_declined` | The applicant | — |
 
@@ -133,7 +134,7 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 
 ## Reports and saved items
 
-- The [report](SAFETY.md#reports) target `opportunity` is for everyone but the publisher. It copies the publisher's public profile with the title and the description. A listing that was public can be reported for as long as it exists, also while a changed text waits for staff.
+- The [report](SAFETY.md#reports) target `opportunity` is for everyone but the publisher. It copies the publisher's public profile with the title and the description. A listing that was public can be reported for as long as it exists.
 - The target `opportunity_application` is for the publisher who received it. It copies the applicant's public profile with the introduction and the title of the listing.
 - "Hide content" by [staff](REPORT_REVIEW.md) closes the listing and shows it to nobody, its publisher included. Its waiting applications are withdrawn. For an application, the introduction is taken away and the application stays.
 - A listing can be [saved](SHARED_PARTS.md#saved-items). The list shows its title and area while the person may see it.
