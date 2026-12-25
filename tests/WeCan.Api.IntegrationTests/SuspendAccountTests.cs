@@ -113,7 +113,8 @@ public sealed class SuspendAccountTests
     {
         using var browser = api.Browser();
         using var refused = await SignInApi.SignInAsync(browser, email);
-        Assert.NotEqual(HttpStatusCode.Redirect, refused.StatusCode);
-        Assert.Contains("role=\"alert\"", await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Contains("This account is suspended", await refused.Content.ReadAsStringAsync(),
+            StringComparison.Ordinal);
     }
 }

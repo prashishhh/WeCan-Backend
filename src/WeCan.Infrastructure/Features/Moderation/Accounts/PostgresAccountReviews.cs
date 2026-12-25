@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Moderation.Accounts;
+using WeCan.Application.Features.Moderation.Decisions;
 using WeCan.Application.Features.Moderation.ReportCases;
 using WeCan.Domain.Features.Media;
 using WeCan.Domain.Features.Moderation;
@@ -43,7 +44,8 @@ internal sealed class PostgresAccountReviews(
             : null;
     }
 
-    public async Task<AccountReviewOutcome> FindAsync(Guid staffId, Guid userId, CancellationToken cancellationToken)
+    public async Task<AccountReviewOutcome> OpenAsync(Guid staffId, Guid userId, DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         AccountReview account;
@@ -81,6 +83,13 @@ internal sealed class PostgresAccountReviews(
                 await reader.TextAsync(3, cancellationToken), reader.GetBoolean(4), restriction, [], [], []);
         }
 
+        await using (var transaction = await connection.BeginTransactionAsync(cancellationToken))
+        {
+            await ModerationSql.RecordAsync(connection, transaction, StaffActionKind.AccountOpened,
+                new StaffDecision(staffId, Reason: null, now), new ModerationSql.Details(userId), cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return new AccountReviewOutcome.Found(account with
         {
             Photos = await PhotoSql.OfPersonAsync(connection, userId, cancellationToken),
@@ -116,9 +125,13 @@ internal sealed class PostgresAccountReviews(
         await using var command = new NpgsqlCommand("""
             SELECT a.kind, s.name, a.rule, a.reason, a.ends_at, a.created_at, a.refusal
             FROM wecan.staff_actions a JOIN wecan.staff_accounts s ON s.id = a.staff_id
-            WHERE a.subject_user_id = @user ORDER BY a.created_at DESC, a.id DESC LIMIT @most
+            WHERE a.subject_user_id = @user AND a.kind <> ALL(@openings)
+            ORDER BY a.created_at DESC, a.id DESC LIMIT @most
             """, connection);
         command.Add("user", NpgsqlDbType.Uuid, userId);
+        // Who looked is in the record for managers. Here it would hide the decisions.
+        command.Add("openings", NpgsqlDbType.Array | NpgsqlDbType.Smallint,
+            new[] { (short)StaffActionKind.CaseOpened, (short)StaffActionKind.AccountOpened });
         command.Add("most", NpgsqlDbType.Integer, ModerationRules.HistoryShown);
         var actions = new List<PastAction>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

@@ -63,4 +63,51 @@ internal static class PlanSql
         command.Add("community", NpgsqlDbType.Uuid, communityId);
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
+
+    /// <summary>
+    /// Checks the place that a plan names, and returns the text that says where it is. A chosen place has to be listed and
+    /// in the area of the plan. The one that the stored plan names already may stay after it left the list, so its owner
+    /// can still correct the time.
+    /// </summary>
+    /// <param name="connection">An open connection of a role that keeps plans.</param>
+    /// <param name="transaction">The transaction of the change.</param>
+    /// <param name="wanted">The place and the area of the changed plan.</param>
+    /// <param name="text">What the owner wrote about the place, or null to name it by its name and address.</param>
+    /// <param name="current">The place and the area of the stored plan, or null for a new one.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    public static async Task<Outcome<string?>> PlaceTextAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        PlanPlace wanted, string? text, PlanPlace? current, CancellationToken cancellationToken)
+    {
+        if (wanted.Id is not { } placeId || (text is not null && wanted == current))
+        {
+            return new Outcome<string?>.Done(text);
+        }
+
+        return await FindPlaceAsync(connection, transaction, placeId, cancellationToken) is { } place
+            && place.AreaCode == wanted.AreaCode
+                ? new Outcome<string?>.Done(text ?? place.Label)
+                : new Outcome<string?>.Refused(new Refusal.Invalid("placeId"));
+    }
+
+    /// <summary>
+    /// Whether a draft may go public with the place that it names. The place can leave the list while the draft waits.
+    /// </summary>
+    public static async Task<bool> IsPlaceListedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        PlanPlace place, CancellationToken cancellationToken) => place.Id is not { } placeId
+            || await FindPlaceAsync(connection, transaction, placeId, cancellationToken) is not null;
+
+    private static async Task<(string AreaCode, string Label)?> FindPlaceAsync(NpgsqlConnection connection,
+        NpgsqlTransaction transaction, Guid placeId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("SELECT area_code, label FROM wecan.plan_place(@place)", connection,
+            transaction);
+        command.Add("place", NpgsqlDbType.Uuid, placeId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken) ? (reader.GetString(0), reader.GetString(1)) : null;
+    }
 }
+
+/// <summary>Where a plan takes place.</summary>
+/// <param name="Id">The place chosen from the list, or null.</param>
+/// <param name="AreaCode">The city or municipality.</param>
+internal sealed record PlanPlace(Guid? Id, string AreaCode);

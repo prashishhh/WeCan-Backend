@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using WeCan.Domain.Features.Media;
 using Xunit;
 using static WeCan.Api.IntegrationTests.AccountNamesApi;
 using static WeCan.Api.IntegrationTests.ConnectionsApi;
@@ -144,7 +145,7 @@ public sealed class AddProfilePhotoTests
     {
         await using var people = new ConnectionsApi();
         using var asha = await people.HiddenAsync();
-        for (var i = 0; i < 20; i++)
+        for (var i = 0; i < PhotoRules.UploadsPerWindow; i++)
         {
             using var bad = await UploadAsync(asha.Client, [1, 2, 3]);
             Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);

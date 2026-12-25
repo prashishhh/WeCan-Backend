@@ -26,11 +26,20 @@ public abstract record DecisionResult
     /// <summary>The account is suspended or banned already.</summary>
     public sealed record AlreadyRestricted : DecisionResult;
 
+    /// <summary>The person has to choose this name already.</summary>
+    public sealed record AlreadyRequired : DecisionResult;
+
     /// <summary>The account is neither suspended nor banned.</summary>
     public sealed record NotRestricted : DecisionResult;
 
     /// <summary>The new photo would replace the only one that shows the person's face.</summary>
     public sealed record MainPhotoNeedsFace : DecisionResult;
+
+    /// <summary>The source lost the place, so it is either listed or hidden.</summary>
+    public sealed record PlaceUndecided : DecisionResult;
+
+    /// <summary>Somebody who did not restrict the account has to decide about the appeal.</summary>
+    public sealed record OtherPersonNeeded : DecisionResult;
 
     /// <summary>The last code from the authenticator app is too old for this.</summary>
     public sealed record ConfirmationRequired : DecisionResult;
@@ -46,9 +55,14 @@ public abstract record DecisionResult
         DecisionOutcome.ConflictOfInterest => new ConflictOfInterest(),
         DecisionOutcome.CaseChanged => new CaseChanged(),
         DecisionOutcome.AlreadyRestricted => new AlreadyRestricted(),
+        DecisionOutcome.AlreadyRequired => new AlreadyRequired(),
         DecisionOutcome.NotRestricted => new NotRestricted(),
         DecisionOutcome.MainPhotoNeedsFace => new MainPhotoNeedsFace(),
+        DecisionOutcome.OtherPersonNeeded => new OtherPersonNeeded(),
         DecisionOutcome.WrongRefusal => new Invalid("refusal"),
+        DecisionOutcome.PlaceUndecided => new PlaceUndecided(),
+        DecisionOutcome.OutsideNepal => new Invalid("position"),
+        DecisionOutcome.UnknownCategory => new Invalid("category"),
         _ => throw new InvalidOperationException("Unexpected decision outcome.")
     };
 }

@@ -13,7 +13,7 @@ public sealed record StaffActionListResponse(IReadOnlyList<StaffActionResponse> 
         [.. page.Items.Select(item => new StaffActionResponse(item.Id, item.KindCode, item.StaffId, item.StaffName,
             item.SubjectStaffName, item.SubjectUserId, item.SubjectUsername, item.CaseId, item.RuleCode, item.EndsAt,
             item.Word, item.PhotoId, item.RefusalCode, item.RecordTypeCode, item.RecordId,
-            item.Reason, item.At))],
+            item.FeatureCode, item.Reason, item.At))],
         page.Next?.Encode());
 }
 
@@ -33,8 +33,10 @@ public sealed record StaffActionListResponse(IReadOnlyList<StaffActionResponse> 
 /// <param name="Refusal">Why the photo was refused: not_yourself, unclear, objectionable or contact_details, or null.</param>
 /// <param name="RecordType">What kind of record it was about: community for a check and for naming an owner, or null.</param>
 /// <param name="RecordId">That record, or null.</param>
+/// <param name="Feature">The feature it opened or closed, or null.</param>
 /// <param name="Reason">Why. For refused content, what its owner was told. Signing in, setting up, checking a photo and approving content have none.</param>
 /// <param name="CreatedAt">When, in UTC.</param>
 public sealed record StaffActionResponse(Guid ActionId, string Action, Guid? StaffId, string? StaffName,
     string? SubjectStaffName, Guid? UserId, string? Username, Guid? CaseId, string? Rule, DateTimeOffset? EndsAt,
-    string? Word, Guid? PhotoId, string? Refusal, string? RecordType, Guid? RecordId, string? Reason, DateTimeOffset CreatedAt);
+    string? Word, Guid? PhotoId, string? Refusal, string? RecordType, Guid? RecordId,
+    string? Feature, string? Reason, DateTimeOffset CreatedAt);

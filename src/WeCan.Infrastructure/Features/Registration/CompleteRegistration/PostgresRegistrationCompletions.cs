@@ -7,6 +7,7 @@ using NpgsqlTypes;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.CompleteRegistration;
 using WeCan.Domain.Features.Registration;
+using WeCan.Infrastructure.Features.Moderation.BanRecords;
 using WeCan.Infrastructure.Identity;
 
 namespace WeCan.Infrastructure.Features.Registration.CompleteRegistration;
@@ -29,6 +30,7 @@ namespace WeCan.Infrastructure.Features.Registration.CompleteRegistration;
 internal sealed class PostgresRegistrationCompletions(
     [FromKeyedServices(DependencyInjection.AccountsDatabase)] NpgsqlDataSource dataSource,
     IServiceScopeFactory scopes,
+    BanCodes bans,
     TimeProvider clock) : IRegistrationCompletions
 {
     internal const string ConsentPublicationLock = "wecan:consent-publication";
@@ -100,6 +102,15 @@ internal sealed class PostgresRegistrationCompletions(
             return linked;
         }
 
+        // Only now: an account that is being deleted holds its contacts until the same moment that its codes are kept, and
+        // the new account just took them. Asked any earlier, a sign-up could slip in between.
+        var banned = await BanMatchSql.FindAsync(connection, transaction, bans, draft.Method, draft.Destination,
+            draft.Provider?.Key, clock.GetUtcNow(), cancellationToken);
+        if (banned is { StopsSignUp: true })
+        {
+            return new CompletionOutcome.ReviewRequired(banned.Review);
+        }
+
         await using (var command = new NpgsqlCommand("""
             INSERT INTO wecan.user_profiles (user_id, display_name, full_name, date_of_birth)
             VALUES (@user, @display, @full, @birth);
@@ -115,6 +126,13 @@ internal sealed class PostgresRegistrationCompletions(
             command.Add("birth", NpgsqlDbType.Date, draft.DateOfBirth.Value);
             command.Add("draft", NpgsqlDbType.Uuid, access.DraftId);
             await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        // A phone number may belong to a new person by now, so the account opens and staff get a note.
+        if (banned is not null)
+        {
+            await BanMatchSql.NoteAsync(connection, transaction, banned.BanId, account.Id, clock.GetUtcNow(),
+                cancellationToken);
         }
 
         await RegistrationSql.RecordEventAsync(connection, transaction, RegistrationEvents.Completed,

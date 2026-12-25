@@ -29,4 +29,7 @@ public static class EventConflicts
 
     /// <summary>The organizer is not in the community that the draft names, or that one is not active.</summary>
     public const string NotInCommunity = "not_in_community";
+
+    /// <summary>The place that the draft names left the list.</summary>
+    public const string PlaceNotListed = "place_not_listed";
 }

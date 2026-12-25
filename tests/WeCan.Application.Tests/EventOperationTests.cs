@@ -33,8 +33,8 @@ public sealed class EventOperationTests
     private static readonly CurrentCaller Caller = new(new CallerIdentity.Account(Account, Guid.NewGuid()));
     private static readonly CurrentCaller Outsider = new(new CallerIdentity.External("https://id.example.invalid", "a"));
     private static readonly EventCommand Valid = new("Clean-up", "Two hours of work", "walking", "np-kaski-pokhara",
-        Clock.GetUtcNow().AddDays(1), Clock.GetUtcNow().AddDays(2), "Asia/Kathmandu", "The boat house", null, 5, null,
-        "public", null);
+        Clock.GetUtcNow().AddDays(1), Clock.GetUtcNow().AddDays(2), "Asia/Kathmandu", "The boat house", null, null, 5,
+        null, "public", null);
 
     private sealed class CurrentCaller(CallerIdentity? identity) : ICurrentCaller
     {
@@ -63,8 +63,9 @@ public sealed class EventOperationTests
             return DoneAsync("create", Record);
         }
 
-        public Task<Refusal?> UpdateAsync(Guid userId, Guid eventId, EventPlan plan, DateTimeOffset now,
-            CancellationToken cancellationToken) => DoneAsync("update");
+        public Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid eventId, EventPlan plan,
+            DateTimeOffset now, CancellationToken cancellationToken) =>
+            DoneAsync("update", new ChangedContent("published", ChangeWaits: true));
 
         public Task<Outcome<EventState>> PublishAsync(Guid userId, Guid eventId, DateTimeOffset now,
             CancellationToken cancellationToken) => DoneAsync("publish", EventState.Waiting);
@@ -177,7 +178,7 @@ public sealed class EventOperationTests
         var rules = new Rules();
         var update = new UpdateEventHandler(new FeatureGate(Caller, rules),
             new EventPlanCheck(new PublicTextCheck(rules), Clock), records, Clock);
-        Assert.Null(await update.HandleAsync(Record,
+        Assert.IsType<Outcome<ChangedContent>.Done>(await update.HandleAsync(Record,
             Valid with { RegistrationEndsAt = Clock.GetUtcNow().AddDays(-1) }, default));
         Assert.Equal(["update"], records.Calls);
     }
@@ -190,9 +191,9 @@ public sealed class EventOperationTests
         var gate = new FeatureGate(Caller, rules);
         var browse = new BrowseEventsHandler(gate, records, Clock);
         Assert.IsType<Refusal.Invalid>(ReasonOf(await browse.HandleAsync(
-            new BrowseEventsCommand(null, "Pokhara", null, null, null, null, null), default)));
+            new BrowseEventsCommand(null, "Pokhara", null, null, null, null, null, null, null), default)));
         Assert.IsType<Refusal.Invalid>(ReasonOf(await browse.HandleAsync(
-            new BrowseEventsCommand(null, null, null, null, null, null, 0), default)));
+            new BrowseEventsCommand(null, null, null, null, null, null, null, null, 0), default)));
         Assert.IsType<Refusal.Invalid>(ReasonOf(
             await new ListEventRegistrationsHandler(gate, records).HandleAsync(Record, "x", null, default)));
         Assert.IsType<Refusal.Invalid>(ReasonOf(
@@ -224,7 +225,7 @@ public sealed class EventOperationTests
         [
             publish,
             await new BrowseEventsHandler(gate, records, Clock)
-                .HandleAsync(new BrowseEventsCommand(null, null, null, null, null, null, null), default),
+                .HandleAsync(new BrowseEventsCommand(null, null, null, null, null, null, null, null, null), default),
             await new CreateEventHandler(gate, check, records, Clock).HandleAsync(Valid, default),
             await new GetEventHandler(gate, records, Clock).HandleAsync(Record, default),
             await new UpdateEventHandler(gate, check, records, Clock).HandleAsync(Record, Valid, default),
