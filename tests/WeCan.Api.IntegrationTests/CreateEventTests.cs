@@ -93,7 +93,9 @@ public sealed class CreateEventTests
         using var asha = await people.VisibleAsync();
 
         var answers = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => CreateAsync(asha.Client, Plan(people))));
-        Assert.Equal(EventRules.CreatedPerWindow, answers.Count(a => a.StatusCode == HttpStatusCode.Created));
+        Assert.True(answers.Count(a => a.StatusCode == HttpStatusCode.Created) == EventRules.CreatedPerWindow,
+            string.Join('\n', await Task.WhenAll(answers.Select(async answer =>
+                $"{(int)answer.StatusCode} {await answer.Content.ReadAsStringAsync()}"))));
         foreach (var refused in answers.Where(answer => answer.StatusCode != HttpStatusCode.Created))
         {
             await DiscoveryProfileApi.AssertProblemAsync(refused, HttpStatusCode.TooManyRequests, "rate_limited");
