@@ -54,7 +54,7 @@ They answer only yes or no. A role that may call them cannot read a block, a bir
 
 ## Banned words
 
-The filter checks each public text before it is saved (C23). A refused text returns 400 `text_not_allowed`, and nothing is saved. In this step it covers the bio. Later features pass their own texts to the same contract, `IPublicTextFilter`. Chats are never checked.
+The filter checks each public text before it is saved (C23). A refused text returns 400 `text_not_allowed`, and nothing is saved. It covers the bio, and [usernames and display names](../users/NAME_CHANGES.md#names-that-are-not-allowed) at sign-up and at each change. Later features pass their own texts to the same contract, `IPublicTextFilter`. Chats are never checked.
 
 - Only whole words and phrases match, so a harmless word that contains a banned one is allowed.
 - Capitals, accents, extra spaces, joiners, full-width letters, common Nepali spelling variants and words spelled out letter by letter make no difference.

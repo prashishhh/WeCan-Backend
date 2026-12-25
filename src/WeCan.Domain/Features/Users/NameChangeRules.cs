@@ -31,6 +31,14 @@ public static class NameChangeRules
     /// <summary>When a username given up at the given time becomes available to others again.</summary>
     public static DateTimeOffset RenamedUsernameReleaseAt(DateTimeOffset changedAt) => changedAt + RenamedUsernameHold;
 
+    /// <summary>The kind of name with this code, or null.</summary>
+    public static NameKind? ParseKind(string? code) => code switch
+    {
+        "display_name" => NameKind.DisplayName,
+        "username" => NameKind.Username,
+        _ => null
+    };
+
     private static DateTimeOffset? Next(DateTimeOffset? lastChange, TimeSpan cooldown, DateTimeOffset now) =>
         lastChange is { } last && last + cooldown > now ? last + cooldown : null;
 }

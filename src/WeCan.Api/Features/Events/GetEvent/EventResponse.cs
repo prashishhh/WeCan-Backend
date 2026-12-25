@@ -11,13 +11,14 @@ namespace WeCan.Api.Features.Events.GetEvent;
 /// The page of the place, when the organizer chose one from the list. Null when it is not listed any more.
 /// </param>
 /// <param name="OnlineLink">The link, for the organizer and registered people, otherwise null.</param>
-/// <param name="Refusal">What staff wrote when they refused it, for its organizer, otherwise null.</param>
+/// <param name="Refusal">What staff wrote when they refused it or its last change, for its organizer, otherwise null.</param>
+/// <param name="Change">A change that waits for staff, for the organizer, otherwise null.</param>
 /// <param name="NewCover">A cover that waits for staff or was refused, for the organizer, otherwise null.</param>
 public sealed record EventResponse(EventCardResponse Card, string Description, string? Venue, Guid? PlaceId,
-    string? OnlineLink, string? Refusal, NewCoverResponse? NewCover)
+    string? OnlineLink, string? Refusal, EventChangeResponse? Change, NewCoverResponse? NewCover)
 {
     /// <summary>Maps the application's event to the contract.</summary>
     internal static EventResponse From(EventDetails details) => new(EventCardResponse.From(details.Card),
         details.Description, details.Venue, details.PlaceId, details.OnlineLink, details.Refusal,
-        NewCoverResponse.From(details.NewCover));
+        EventChangeResponse.From(details.Change), NewCoverResponse.From(details.NewCover));
 }

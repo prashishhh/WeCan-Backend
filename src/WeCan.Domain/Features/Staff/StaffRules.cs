@@ -96,7 +96,24 @@ public static class StaffRules
         StaffActionKind.PlaceChecked => "place_checked",
         StaffActionKind.CaseOpened => "case_opened",
         StaffActionKind.AccountOpened => "account_opened",
+        StaffActionKind.DisplayNameRefused => "display_name_refused",
+        StaffActionKind.UsernameRefused => "username_refused",
+        StaffActionKind.AppealAccepted => "appeal_accepted",
+        StaffActionKind.AppealRefused => "appeal_refused",
+        StaffActionKind.BanMatchCleared => "ban_match_cleared",
+        StaffActionKind.BanMatchKept => "ban_match_kept",
+        StaffActionKind.FeatureOpened => "feature_opened",
+        StaffActionKind.FeatureClosed => "feature_closed",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown staff action.")
+    };
+
+    /// <summary>The stable code of what is known about a member's own WeCan account.</summary>
+    public static string Code(StaffAppAccount account) => account switch
+    {
+        StaffAppAccount.Unknown => "unknown",
+        StaffAppAccount.Linked => "linked",
+        StaffAppAccount.None => "none",
+        _ => throw new ArgumentOutOfRangeException(nameof(account), account, "Unknown answer.")
     };
 
     /// <summary>A new random bearer or invitation secret, in the format of a registration token.</summary>

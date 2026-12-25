@@ -15,9 +15,12 @@ Every route needs a live staff session. "Manager" routes refuse other staff.
 | FindAccount | `POST /api/v1/staff/accounts/search` `{"query"}` | Staff | 200 `{"account"}` |
 | ReviewAccount | `GET /api/v1/staff/accounts/{userId}` | Staff | 200 profile, restriction, past cases and actions |
 | WarnAccount | `POST /api/v1/staff/accounts/{userId}/warnings` `{"rule", "reason", "caseId"}` | Staff | 204 |
+| RequireNewName | `POST /api/v1/staff/accounts/{userId}/name-requirement` `{"name", "rule", "reason", "caseId"}` | Staff | 204 |
 | SuspendAccount | `POST /api/v1/staff/accounts/{userId}/suspension` `{"days", "rule", "reason", "caseId"}` | Staff | 204 |
 | LiftAccountRestriction | `POST /api/v1/staff/accounts/{userId}/restriction-lift` `{"reason"}` | Staff; a manager for a ban | 204 |
 | BanAccount | `POST /api/v1/staff/accounts/{userId}/ban` `{"rule", "reason", "caseId"}` | Manager, with a recent code | 204 |
+| GetAppeal, DecideAppeal | [Appeals](../users/ACCOUNT_PAGE.md#appeals) | Staff; a manager for a ban | |
+| GetSignUpReview, DecideSignUpReview | [Returning after a ban](RETURN_AFTER_BAN.md) | Staff; a manager with a recent code decides | |
 | ListStaffActions | `GET /api/v1/staff/actions` | Manager | 200 a [page](SAFETY.md#lists-in-pages) of the record |
 | ListBannedWords | `GET /api/v1/staff/banned-words` | Staff | 200 `{"items"}` |
 | AddBannedWord | `POST /api/v1/staff/banned-words` `{"word", "language", "reason"}` | Staff | 204 |
@@ -33,7 +36,7 @@ All open reports about one record are one **case**, so a record that ten people 
 - Critical items come first, then urgent ones, then the longest waiting. One serious report is enough to raise the whole case. See [urgent reports](#urgent-reports).
 - `dueAt` is 24 hours after the first report (C22), or one hour after the case became urgent (C43). The dashboard marks what is close to it.
 - The list shows 50 items and counts the rest in `waiting`.
-- [Photos and covers](PHOTOS.md#the-check-by-staff) are in the same list as `photo`, new [communities](COMMUNITIES.md#the-check-by-staff), first [events](EVENTS.md#the-check-of-a-first-event) and every [listing](OPPORTUNITIES.md#the-check-by-staff) as `content_check`, and communities that lost their owner as `ownerless_community`. [Places](PLACES.md#the-work-of-the-team) are there as `place`, and are decided on their own page. The view `wecan.staff_queue` puts all of them together.
+- [Photos and covers](PHOTOS.md#the-check-by-staff) are in the same list as `photo`, new [communities](COMMUNITIES.md#the-check-by-staff), first [events](EVENTS.md#the-check-of-a-first-event) and every [listing](OPPORTUNITIES.md#the-check-by-staff) as `content_check`, and communities that lost their owner as `ownerless_community`. [Places](PLACES.md#the-work-of-the-team) are there as `place`, and [appeals](../users/ACCOUNT_PAGE.md#appeals) as `appeal`. Both are decided on their own page. The view `wecan.staff_queue` puts all of them together.
 
 ## Urgent reports
 
@@ -104,8 +107,18 @@ To remove the content and act on the account as well, remove first and then send
 - Nothing is deleted. After a restriction ends the person can sign in again and gets an email. The profile stays hidden until they show it again.
 - A ban can replace a suspension. To change the length of a suspension, staff lift it and set a new one, so the record shows both.
 - An account that is deactivated or waits for its deletion keeps that state. When the person comes back, the database makes it suspended or banned instead of active, so leaving and coming back avoids nothing (tested).
-- Every email about a rule names WeCan support for a second look. Appeals inside the app belong to a later part of the [roadmap](../../ROADMAP.md).
-- An account without a confirmed email address, for example one made with a phone number, gets no email. The sign-in page still refuses it.
+- After the account of a banned person was deleted, a [return](RETURN_AFTER_BAN.md) can be noticed for two years, once the owner switched that on.
+- A suspended or banned person learns the rule and the end on the [account page](../users/ACCOUNT_PAGE.md), where they can appeal once and delete the account. The email leads there. The sign-in page shows it after a correct password.
+- An account without a confirmed email address, for example one made with a phone number, gets no email. The account page tells that person the same.
+- The email about a warning names WeCan support for a second look.
+
+## A name that has to go
+
+`RequireNewName` takes a `display_name` or a `username` away that breaks a rule. Others see a placeholder at once. The person gets a notification (`new_name_required`) and an email with the rule, and [chooses a new name](../users/NAME_CHANGES.md#when-staff-refuse-a-name) without the usual wait. It works for a suspended person too.
+
+- 409 `already_required` means that the person has not chosen yet.
+- The [record](STAFF_ACCOUNTS.md#record-of-actions) keeps who did it, when, the rule and why. It does not repeat the name, because the record stays after the account is deleted.
+- An impersonation often needs more than a new name: look at the photos and the bio too.
 
 ## Who may decide about whom
 
@@ -133,6 +146,8 @@ An added word works on every server within a minute, for texts saved from then o
 | 404 `not_found` | Unknown, already decided, or only for somebody else |
 | 409 `case_changed` | More reports arrived since the case was opened |
 | 409 `already_restricted`, `not_restricted` | The account is suspended or banned already, or is neither |
+| 409 `already_required` | The person has to choose this name already |
+| 409 `other_person_needed` | Somebody who did not restrict the account has to decide about the appeal |
 | 409 `already_listed` | The word is on the list |
 
 ## Data
@@ -141,18 +156,19 @@ Migration `028_moderation.sql` groups the existing reports into cases and adds t
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
-| Case: record, person, times, outcome | Deciding once | Staff | For good, without any text |
+| Case: record, person, times, outcome | Deciding once | Staff | Without any text, as long as the record of actions refers to it |
+| Report: who reported what, and when it was closed | Knowing who to tell, and noticing repeated reports | Staff | [Two years](RETURN_AFTER_BAN.md#older-records) after it was closed |
 | Note and copied text of a report | Judging what happened | Staff | 12 months after the case is closed (C33), removed by an hourly job |
-| Restriction: kind, rule, times | Keeping it in force | Staff | For good, also after the account is deleted |
+| Restriction: kind, rule, times | Keeping it in force | Staff | [Two years](RETURN_AFTER_BAN.md#older-records) after it ended, or after the account was deleted |
 | Notice: kind, rule, time | Telling the person | That person | The account is deleted |
 | Times a case became urgent, was first opened, and was told to the team | Keeping the targets, and showing it later | Staff | For good |
-| Decisions and openings in `wecan.staff_actions` | Showing who decided what and why | Managers, and staff for an account they open | For good, see [the record](STAFF_ACCOUNTS.md#record-of-actions) |
+| Decisions and openings in `wecan.staff_actions` | Showing who decided what and why | Managers, and staff for an account they open | No end yet, see [older records](RETURN_AFTER_BAN.md#older-records) and [the record](STAFF_ACCOUNTS.md#record-of-actions) |
 
 Logs never contain a name, a contact, a search, a reported text, a note or a reason.
 
 ## Database role
 
-The new role `wecan_moderation` in [tools/sql/moderation-role.sql](../../../tools/sql/moderation-role.sql), connected through ConnectionStrings__WeCanModeration, which the API requires while the token server is on. It reads the reported copies and the public profile, changes the state of an account and signs it out. It cannot read a chat, a password hash or a birth date, change a contact or a name, delete anything, or change the record. Removing content goes through one database function. [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts this.
+The new role `wecan_moderation` in [tools/sql/moderation-role.sql](../../../tools/sql/moderation-role.sql), connected through ConnectionStrings__WeCanModeration, which the API requires while the token server is on. It reads the reported copies and the public profile, changes the state of an account and signs it out. It cannot read a chat, a password hash or a birth date, change a contact or a name, delete content or accounts, or change the record. What is due by its age goes through functions and rights that reach nothing else. Removing content goes through one database function. [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts this.
 
 ## Local testing
 
@@ -160,5 +176,4 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 028, cre
 
 ## Later
 
-- The dashboard website, statistics, appeals and support recovery follow the [roadmap](../../ROADMAP.md#admin-dashboard-and-5e-deferred-built-last).
-- Appeals, and recognizing a banned person who signs up again, follow in the next steps of the [corrections](MODULE_2_REVIEW.md).
+- The dashboard website, statistics and support recovery follow the [roadmap](../../ROADMAP.md#admin-dashboard-and-5e-deferred-built-last).

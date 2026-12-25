@@ -90,8 +90,8 @@ internal sealed class PostgresEvents(
         return new Outcome<Guid>.Done(id);
     }
 
-    public async Task<Refusal?> UpdateAsync(Guid userId, Guid eventId, EventPlan plan, DateTimeOffset now,
-        CancellationToken cancellationToken)
+    public async Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid eventId, EventPlan plan,
+        DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(plan);
         now = RegistrationSql.Truncate(now);
@@ -99,38 +99,42 @@ internal sealed class PostgresEvents(
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         if (!await DiscoveryAccountSql.LockAsync(connection, transaction, userId, cancellationToken))
         {
-            return new Refusal.NotEligible();
+            return NotChanged(new Refusal.NotEligible());
         }
 
         await EventSql.HoldPeopleAsync(connection, transaction, eventId, cancellationToken);
         if (await EventSql.LockAsync(connection, transaction, eventId, cancellationToken) is not { } item
             || item.OrganizerId != userId)
         {
-            return new Refusal.NotFound();
+            return NotChanged(new Refusal.NotFound());
         }
 
         if (ChangeRefusal(item, plan, now) is { } conflict)
         {
-            return new Refusal.Conflict(conflict);
+            return NotChanged(new Refusal.Conflict(conflict));
         }
 
         if (await PlanSql.UnknownChoiceAsync(connection, transaction, userId, plan.CategoryCode, plan.AreaCode,
             plan.CommunityId, item.CommunityId, cancellationToken) is { } unknown)
         {
-            return unknown;
+            return NotChanged(unknown);
         }
 
         var place = await PlanSql.PlaceTextAsync(connection, transaction, new PlanPlace(plan.PlaceId, plan.AreaCode),
             plan.Venue, item.Place, cancellationToken);
         if (place is Outcome<string?>.Refused notThere)
         {
-            return notThere.Reason;
+            return NotChanged(notThere.Reason);
         }
 
         plan = plan with { Venue = ((Outcome<string?>.Done)place).Value };
 
+        // Others keep seeing what staff approved, and the rest applies at once. A draft changes as a whole.
         var published = item.State is EventState.Published;
-        var (moved, rescheduled) = await CompareAsync(connection, transaction, eventId, plan, cancellationToken);
+        var atOnce = published
+            ? await EventChangeSql.AtOnceAsync(connection, transaction, eventId, plan, cancellationToken)
+            : plan;
+        var (moved, rescheduled) = await CompareAsync(connection, transaction, eventId, atOnce, cancellationToken);
         await using (var command = new NpgsqlCommand("""
             UPDATE wecan.events
             SET title = @title, description = @description, category_code = @category, area_code = @area,
@@ -141,7 +145,7 @@ internal sealed class PostgresEvents(
             WHERE id = @id
             """, connection, transaction))
         {
-            AddPlan(command, eventId, plan, now);
+            AddPlan(command, eventId, atOnce, now);
             command.Add("rescheduled", NpgsqlDbType.Boolean, published && rescheduled);
             command.Add("reminder", NpgsqlDbType.TimestampTz,
                 (object?)PlanTime.ReminderAt(plan.Time.StartsAt, now) ?? DBNull.Value);
@@ -154,8 +158,18 @@ internal sealed class PostgresEvents(
                 alsoOrganizer: false, now, cancellationToken);
         }
 
+        var waits = atOnce != plan;
+        if (waits)
+        {
+            await EventChangeSql.ProposeAsync(connection, transaction, eventId, plan, now, cancellationToken);
+        }
+        else if (published)
+        {
+            await ContentChangeSql.WithdrawAsync(connection, transaction, ReportTarget.Event, eventId, cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
-        return null;
+        return new Outcome<ChangedContent>.Done(new ChangedContent(EventCodes.Code(item.State), waits));
     }
 
     public async Task<Outcome<EventState>> PublishAsync(Guid userId, Guid eventId, DateTimeOffset now,
@@ -259,7 +273,9 @@ internal sealed class PostgresEvents(
         await using var command = dataSource.CreateCommand($"""
             SELECT {EventSql.CardColumns}, e.description, e.venue, wecan.shown_place(e.place_id),
                    CASE WHEN e.organizer_id = @user OR me.state = 1 THEN e.online_link END,
-                   CASE WHEN e.organizer_id = @user THEN e.refusal END, {CoverSql.NewColumns}
+                   CASE WHEN e.organizer_id = @user THEN e.refusal END,
+                   CASE WHEN e.organizer_id = @user
+                        THEN wecan.waiting_change({(short)ReportTarget.Event}::smallint, e.id) END, {CoverSql.NewColumns}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
                 SELECT e.id FROM wecan.events e
@@ -284,7 +300,8 @@ internal sealed class PostgresEvents(
             : new Outcome<EventDetails>.Done(new EventDetails(EventSql.ReadCard(reader, storage),
                 reader.GetString(Start), Text(Start + 1),
                 await reader.IsDBNullAsync(Start + 2, cancellationToken) ? null : reader.GetGuid(Start + 2),
-                Text(Start + 3), Text(Start + 4), CoverSql.ReadNew(reader, Start + 5, storage)));
+                Text(Start + 3), Text(Start + 4), ContentChangeSql.Read<EventChange>(reader, Start + 5),
+                CoverSql.ReadNew(reader, Start + 6, storage)));
 
         string? Text(int column) => reader.IsDBNull(column) ? null : reader.GetString(column);
     }
@@ -401,6 +418,8 @@ internal sealed class PostgresEvents(
 
     private static Outcome<EventState>.Refused Refused(Refusal reason) => new(reason);
 
+    private static Outcome<ChangedContent>.Refused NotChanged(Refusal reason) => new(reason);
+
     // What staff look at stays as it was sent, and what has started stays as people know it.
     private static string? ChangeRefusal(EventSql.LockedEvent item, EventPlan plan, DateTimeOffset now) =>
         item.State is EventState.Waiting ? EventConflicts.WaitingForCheck
@@ -418,24 +437,18 @@ internal sealed class PostgresEvents(
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
-    // Staff decide about this copy. Its names are the members of the application's CheckedContent.
     private static async Task SendToStaffAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid eventId,
         DateTimeOffset now, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand($"""
-            SELECT wecan.send_check({(short)ReportTarget.Event}::smallint, e.id, e.organizer_id, jsonb_build_object(
-                       'title', e.title, 'description', e.description, 'category', k.name_en,
-                       'area', concat_ws(', ', z.name_en, z.district_en), 'visibility', @visibilities[e.visibility],
-                       'startsAt', e.starts_at, 'endsAt', e.ends_at, 'timeZone', e.time_zone, 'venue', e.venue,
-                       'onlineLink', e.online_link, 'capacity', e.capacity), @now)
-            FROM wecan.events e
-            JOIN wecan.activity_categories k ON k.code = e.category_code
-            JOIN wecan.area_choices z ON z.code = e.area_code
+            SELECT wecan.send_check({(short)ReportTarget.Event}::smallint, e.id, e.organizer_id, {EventChangeSql.Copy},
+                                    @now)
+            FROM wecan.events e JOIN wecan.events v ON v.id = e.id
+            {EventChangeSql.CopyJoins}
             WHERE e.id = @id
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, eventId);
-        command.Add("visibilities", NpgsqlDbType.Array | NpgsqlDbType.Text,
-            Enum.GetValues<EventVisibility>().Select(EventCodes.Code).ToArray());
+        EventChangeSql.AddVisibilities(command);
         command.Add("now", NpgsqlDbType.TimestampTz, now);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -446,6 +459,7 @@ internal sealed class PostgresEvents(
         await using var command = new NpgsqlCommand("""
             SELECT id FROM wecan.events
             WHERE (state = 3 AND (ends_at <= @now OR reminder_at <= @now)) OR (state = 2 AND starts_at <= @now)
+               OR (state = 3 AND starts_at <= @now AND wecan.waiting_change(11::smallint, id) IS NOT NULL)
             ORDER BY starts_at LIMIT @limit
             """, connection);
         command.Add("now", NpgsqlDbType.TimestampTz, now);
@@ -479,8 +493,17 @@ internal sealed class PostgresEvents(
         {
             await EventSql.CloseAsync(connection, transaction, id, EventState.Completed, item.EndsAt, cancellationToken);
         }
+        else if (item is { State: EventState.Published } && item.StartsAt <= now)
+        {
+            await TakeReminderAsync(connection, transaction, id, now, cancellationToken);
+            await using var expire = new NpgsqlCommand("SELECT wecan.expire_event_change(@id, @now)", connection,
+                transaction);
+            expire.Add("id", NpgsqlDbType.Uuid, id);
+            expire.Add("now", NpgsqlDbType.TimestampTz, now);
+            await expire.ExecuteNonQueryAsync(cancellationToken);
+        }
         else if (item is { State: EventState.Published }
-            && await TakeReminderAsync(connection, transaction, id, now, cancellationToken) && item.StartsAt > now)
+            && await TakeReminderAsync(connection, transaction, id, now, cancellationToken))
         {
             await EventSql.TellRegisteredAsync(connection, transaction, id, NotificationKind.EventReminder,
                 alsoOrganizer: true, now, cancellationToken);

@@ -93,7 +93,7 @@ public sealed class StaffHandlerTests
     [Fact]
     public async Task RightsAreCheckedBeforeInputAsync()
     {
-        var empty = new InviteStaffCommand(null, null, null, null, null);
+        var empty = new InviteStaffCommand(null, null, null, null, HasNoAccount: false, null);
         Assert.IsType<InviteStaffResult.Forbidden>(await InviteAsync(null, empty));
         Assert.IsType<InviteStaffResult.Forbidden>(await InviteAsync(Access(StaffRole.Staff), empty));
         clock.Current = Now + StaffRules.ConfirmedFor;
@@ -104,10 +104,26 @@ public sealed class StaffHandlerTests
         Assert.Empty(mail.Sent);
     }
 
+    [Theory]
+    [InlineData(null, false, "username")]
+    [InlineData("no such person", false, "username")]
+    [InlineData("no such person", true, "username")]
+    [InlineData("sita.rai", true, "hasNoAccount")]
+    public async Task AnInvitationAlwaysAnswersWhetherThereIsAnAccountAsync(string? username, bool none, string field)
+    {
+        var command = new InviteStaffCommand("sita@example.com", "Sita Rai", "staff", username, none, "Joins");
+        Assert.Equal(new InviteStaffResult.Invalid(field), await InviteAsync(Access(StaffRole.Manager), command));
+        var server = new CreateManagerHandler(accounts, Issuer(), clock);
+        Assert.IsType<CreateManagerResult.AccountUnanswered>(await server.HandleAsync("boss@example.com", "Boss",
+            username, none, CancellationToken.None));
+        Assert.Empty(accounts.Invited);
+    }
+
     [Fact]
     public async Task AnInvitationIsStoredAsAVerifierAndSentAsALinkAsync()
     {
-        var command = new InviteStaffCommand("sita@example.com", "Sita Rai", "staff", "sita.rai", "Joins");
+        var command = new InviteStaffCommand("sita@example.com", "Sita Rai", "staff", "sita.rai",
+            HasNoAccount: false, "Joins");
         var invited = Assert.IsType<InviteStaffResult.Invited>(await InviteAsync(Access(StaffRole.Manager), command));
         Assert.True(invited.EmailSent);
         var (email, link) = Assert.Single(mail.Sent);
@@ -136,7 +152,8 @@ public sealed class StaffHandlerTests
     {
         accounts.First = outcome;
         var handler = new CreateManagerHandler(accounts, Issuer(), clock);
-        var result = await handler.HandleAsync("boss@example.com", "Boss", CancellationToken.None);
+        var result = await handler.HandleAsync("boss@example.com", "Boss", usernameInput: null,
+            hasNoAccount: true, CancellationToken.None);
         Assert.Equal(link, result is CreateManagerResult.Ready);
         Assert.Empty(mail.Sent);
     }
@@ -221,11 +238,11 @@ public sealed class StaffHandlerTests
             Invited.Add(member);
             return Task.FromResult<StaffInvitationOutcome>(new StaffInvitationOutcome.Invited(new StaffMember(
                 Guid.NewGuid(), member.Name.Value, member.Email.Address, member.Role, StaffStatus.Invited,
-                member.Username?.Value, change.At, ClosedAt: null)));
+                member.Username?.Value, StaffAppAccount.Unknown, change.At, ClosedAt: null)));
         }
 
         public Task<FirstManagerOutcome> CreateManagerAsync(EmailDestination email, StaffName name,
-            byte[] invitationVerifier, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(First);
+            Username? username, byte[] invitationVerifier, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(First);
 
         public Task<StaffChangeOutcome> ResetAsync(Guid staffId, byte[] invitationVerifier, StaffChange change,
             CancellationToken cancellationToken) => throw new NotSupportedException();

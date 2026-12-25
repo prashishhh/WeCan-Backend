@@ -79,5 +79,29 @@ public enum StaffActionKind : short
     CaseOpened = 25,
 
     /// <summary>An account was opened with its history.</summary>
-    AccountOpened = 26
+    AccountOpened = 26,
+
+    /// <summary>A person has to choose a new display name.</summary>
+    DisplayNameRefused = 27,
+
+    /// <summary>A person has to choose a new username.</summary>
+    UsernameRefused = 28,
+
+    /// <summary>An appeal was accepted, and the suspension or ban ended.</summary>
+    AppealAccepted = 29,
+
+    /// <summary>An appeal was refused, and the suspension or ban stays.</summary>
+    AppealRefused = 30,
+
+    /// <summary>A contact of a banned person belongs to somebody else now.</summary>
+    BanMatchCleared = 31,
+
+    /// <summary>A match with a banned person stays.</summary>
+    BanMatchKept = 32,
+
+    /// <summary>A manager opened a feature for everybody.</summary>
+    FeatureOpened = 33,
+
+    /// <summary>A manager closed a feature for everybody.</summary>
+    FeatureClosed = 34
 }

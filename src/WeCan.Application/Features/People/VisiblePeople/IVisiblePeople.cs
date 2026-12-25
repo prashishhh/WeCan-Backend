@@ -1,6 +1,7 @@
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.People;
 using WeCan.Domain.Features.Profiles;
+using WeCan.Domain.Features.Registration;
 
 namespace WeCan.Application.Features.People.VisiblePeople;
 
@@ -17,6 +18,10 @@ public interface IVisiblePeople
 
     /// <summary>Opens the profile of one person and checks everything again.</summary>
     Task<PersonReading> OpenAsync(Guid userId, Guid otherId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Opens the profile of the person with this exact username, with the same checks and the same answers.</summary>
+    Task<PersonReading> OpenAsync(Guid userId, Username username, DateTimeOffset now,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>The outcome of browsing people, in the database.</summary>

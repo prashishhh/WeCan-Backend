@@ -15,11 +15,6 @@ namespace WeCan.Application.Features.Login.SignIn;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The network limit is counted first, then the limit for the email address or phone number, and only then is the
-/// password checked, so a refused attempt costs no password hashing. The limits count every attempt, whether or not
-/// an account exists, so being limited reveals nothing about the address or number.
-/// </para>
-/// <para>
 /// An unknown address or number, one without a password and a wrong password give the same answer and take about
 /// the same time. Only after a correct password does the answer say that the account cannot sign in.
 /// </para>
@@ -36,14 +31,12 @@ namespace WeCan.Application.Features.Login.SignIn;
 /// <para>
 /// A correct password for an account pending deletion starts no session: the page offers the choice to keep the
 /// account, handled by <c>CancelAccountDeletionHandler</c>. A deactivated account is offered the choice to reactivate
-/// it, handled by <c>ReactivateAccountHandler</c>.
+/// it, handled by <c>ReactivateAccountHandler</c>. A suspended or banned one learns the rule and the end on the account
+/// page, and never gets a session.
 /// </para>
 /// </remarks>
 public sealed class SignInHandler(
-    ISharedRateLimits limits,
-    IPasswordCredentials credentials,
-    IPhoneNumberParser phoneNumbers,
-    ILoginEvents events,
+    PasswordGate gate,
     DeviceAdmission admission,
     IProviderLinks links,
     IVerificationHasher hasher,
@@ -66,57 +59,41 @@ public sealed class SignInHandler(
     public async Task<SignInResult> HandleAsync(SignInCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentException.ThrowIfNullOrEmpty(command.ClientAddress);
         ArgumentNullException.ThrowIfNull(command.Device);
         cancellationToken.ThrowIfCancellationRequested();
-
-        if (await limits.TryAcquireAsync(PerAddress, command.ClientAddress, cancellationToken) is { } addressWait)
+        switch (await gate.CheckAsync(command.Login, command.Password, command.ClientAddress, cancellationToken))
         {
-            return await LimitedAsync(addressWait, cancellationToken);
+            case PasswordGateResult.Accepted accepted:
+                return await AcceptedAsync(accepted.Account, command, cancellationToken);
+            case PasswordGateResult.Rejected:
+                return new SignInResult.InvalidCredentials();
+            case PasswordGateResult.Limited limited:
+                return new SignInResult.Limited(limited.RetryAfter);
+            default:
+                throw new InvalidOperationException("Unexpected password result.");
         }
+    }
 
-        var name = LoginName.Parse(command.Login, phoneNumbers);
-        if (name is null || string.IsNullOrEmpty(command.Password)
-            || command.Password.Length > LoginLimits.MaxPasswordLength)
+    private async Task<SignInResult> AcceptedAsync(PasswordCheck.Matched account, SignInCommand command,
+        CancellationToken cancellationToken)
+    {
+        switch (account.Status)
         {
-            // Nothing identifies an account, so nothing is counted against one. The network limit still applies.
-            await events.RecordAsync(LoginEvents.Failed, null, clock.GetUtcNow(), cancellationToken);
-            return new SignInResult.InvalidCredentials();
-        }
-
-        var perName = name.Kind == LoginNameKind.Phone ? PerPhone : PerEmail;
-        if (await limits.TryAcquireAsync(perName, name.LookupKey, cancellationToken) is { } nameWait)
-        {
-            return await LimitedAsync(nameWait, cancellationToken);
-        }
-
-        var check = await credentials.CheckAsync(name, command.Password, cancellationToken);
-        switch (check)
-        {
-            case PasswordCheck.Matched { Status: AccountStatus.Active } matched:
+            case AccountStatus.Active:
                 if (command.Link is { } link)
                 {
-                    await AcceptLinkAsync(matched.UserId, link, cancellationToken);
+                    await AcceptLinkAsync(account.UserId, link, cancellationToken);
                 }
 
-                return await admission.AdmitAsync(matched.UserId, command.Device, replacing: null,
-                    matched.CredentialStamp, cancellationToken);
-            case PasswordCheck.Matched { Status: AccountStatus.PendingDeletion or AccountStatus.Deactivated } pending:
+                return await admission.AdmitAsync(account.UserId, command.Device, replacing: null,
+                    account.CredentialStamp, cancellationToken);
+            case AccountStatus.PendingDeletion or AccountStatus.Deactivated:
                 // Admission offers the choice to keep or reactivate the account; no session starts and nothing is
                 // linked.
-                return await admission.AdmitAsync(pending.UserId, command.Device, replacing: null,
-                    pending.CredentialStamp, cancellationToken);
-            case PasswordCheck.Matched matched:
-                await events.RecordAsync(LoginEvents.Refused, matched.UserId, clock.GetUtcNow(), cancellationToken);
-                return new SignInResult.AccountUnavailable();
-            case PasswordCheck.WrongPassword wrong:
-                await events.RecordAsync(LoginEvents.Failed, wrong.UserId, clock.GetUtcNow(), cancellationToken);
-                return new SignInResult.InvalidCredentials();
-            case PasswordCheck.NoMatch none:
-                await events.RecordAsync(LoginEvents.Failed, none.UserId, clock.GetUtcNow(), cancellationToken);
-                return new SignInResult.InvalidCredentials();
+                return await admission.AdmitAsync(account.UserId, command.Device, replacing: null,
+                    account.CredentialStamp, cancellationToken);
             default:
-                throw new InvalidOperationException("Unexpected password check.");
+                return await admission.RefuseAsync(account.UserId, account.CredentialStamp, cancellationToken);
         }
     }
 
@@ -136,11 +113,5 @@ public sealed class SignInHandler(
         {
             await notices.SendAsync(userId, linked.Email, linked.Provider, linked: true, now);
         }
-    }
-
-    private async Task<SignInResult> LimitedAsync(TimeSpan wait, CancellationToken cancellationToken)
-    {
-        await events.RecordAsync(LoginEvents.Limited, null, clock.GetUtcNow(), cancellationToken);
-        return new SignInResult.Limited(wait);
     }
 }

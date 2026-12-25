@@ -10,6 +10,9 @@ public interface IExternalAccounts
     /// </summary>
     Task<ExternalResolution> ResolveAsync(ExternalIdentity identity, ProviderSignUp signUp,
         CancellationToken cancellationToken);
+
+    /// <summary>Returns the account linked to the identity, or null. Starts and changes nothing.</summary>
+    Task<Guid?> FindLinkedAsync(ExternalIdentity identity, CancellationToken cancellationToken);
 }
 
 /// <summary>The sign-up to start when the identity has no account.</summary>

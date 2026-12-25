@@ -16,6 +16,9 @@ internal static class TokenServerHost
     public const string Verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
     public const string Challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 
+    /// <summary>The synthetic key of the codes that are kept after a ban, one for each run.</summary>
+    public static readonly string BanKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
     private static readonly Lazy<Keys> SharedKeys = new(Keys.Create);
 
     public static Keys TestKeys => SharedKeys.Value;
@@ -58,7 +61,9 @@ internal static class TokenServerHost
             ["ConnectionStrings:WeCanEvents"] = Environment.GetEnvironmentVariable("WECAN_TEST_EVENTS")!,
             ["ConnectionStrings:WeCanPlaces"] = Environment.GetEnvironmentVariable("WECAN_TEST_PLACES")!,
             ["ConnectionStrings:WeCanOpportunities"] = Environment.GetEnvironmentVariable("WECAN_TEST_OPPORTUNITIES")!,
-            ["Staff:DashboardUrl"] = "https://staff.wecan.test"
+            ["Staff:DashboardUrl"] = "https://staff.wecan.test",
+            ["BanRecords:Enabled"] = "true",
+            ["BanRecords:Key"] = BanKey
         };
         foreach (var (key, value) in overrides)
         {

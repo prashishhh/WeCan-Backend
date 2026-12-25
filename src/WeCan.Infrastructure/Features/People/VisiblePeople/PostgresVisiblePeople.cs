@@ -8,6 +8,7 @@ using WeCan.Application.Paging;
 using WeCan.Domain.Features.Connections;
 using WeCan.Domain.Features.People;
 using WeCan.Domain.Features.Profiles;
+using WeCan.Domain.Features.Registration;
 using WeCan.Infrastructure.Features.Media;
 using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
@@ -124,7 +125,28 @@ internal sealed class PostgresVisiblePeople(
         return new PeopleReading.Found(page.ToPage(found));
     }
 
-    public async Task<PersonReading> OpenAsync(Guid userId, Guid otherId, DateTimeOffset now,
+    public Task<PersonReading> OpenAsync(Guid userId, Guid otherId, DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        OpenAsync(userId, (_, _) => Task.FromResult<Guid?>(otherId), now, cancellationToken);
+
+    public Task<PersonReading> OpenAsync(Guid userId, Username username, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(username);
+        return OpenAsync(userId, FindAsync, now, cancellationToken);
+
+        // The database names nobody whom the caller may not see.
+        async Task<Guid?> FindAsync(NpgsqlConnection connection, CancellationToken token)
+        {
+            await using var command = new NpgsqlCommand("SELECT wecan.person_by_username(@user, @username)", connection);
+            command.Add("user", NpgsqlDbType.Uuid, userId);
+            command.Add("username", NpgsqlDbType.Text, username.Value);
+            return await command.ExecuteScalarAsync(token) as Guid?;
+        }
+    }
+
+    private async Task<PersonReading> OpenAsync(Guid userId,
+        Func<NpgsqlConnection, CancellationToken, Task<Guid?>> findAsync, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
@@ -136,6 +158,11 @@ internal sealed class PostgresVisiblePeople(
         if (await MissingAsync(connection, userId, cancellationToken) is { Count: > 0 } missing)
         {
             return new PersonReading.Incomplete(missing);
+        }
+
+        if (await findAsync(connection, cancellationToken) is not { } otherId)
+        {
+            return new PersonReading.NotFound();
         }
 
         PersonCard card;

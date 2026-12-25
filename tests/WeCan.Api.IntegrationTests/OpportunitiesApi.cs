@@ -88,6 +88,14 @@ internal static class OpportunitiesApi
         return (await AccountNamesApi.OkAsync(response))["status"]!.GetValue<string>();
     }
 
+    /// <summary>Changes a listing, which must be accepted, and returns whether a part of it waits for staff.</summary>
+    public static async Task<bool> ChangedAsync(HttpClient client, Guid id,
+        params (string Name, JsonNode? Value)[] changes)
+    {
+        using var response = await UpdateAsync(client, id, Listing(changes));
+        return (await AccountNamesApi.OkAsync(response))["changeWaits"]!.GetValue<bool>();
+    }
+
     /// <summary>Publishes or closes a listing.</summary>
     public static Task<HttpResponseMessage> ActAsync(HttpClient client, Guid id, string action) =>
         client.PostAsync(new Uri($"{Opportunities}/{id}/{action}", UriKind.Relative), content: null);
