@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
@@ -23,10 +24,10 @@ public interface IOpportunities
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Replaces what a listing says. A published one whose title or description changed leaves the list and waits for staff
-    /// again. Answers the state after the change.
+    /// Replaces what a listing says. For a published one, only the deadline and the community apply at once. The rest waits
+    /// for staff (decision C47) and replaces a change that waited.
     /// </summary>
-    Task<Outcome<OpportunityState>> UpdateAsync(Guid userId, Guid opportunityId, Listing listing, DateTimeOffset now,
+    Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid opportunityId, Listing listing, DateTimeOffset now,
         CancellationToken cancellationToken);
 
     /// <summary>
@@ -51,6 +52,6 @@ public interface IOpportunities
     Task<IReadOnlyList<OpportunityCard>> FindAsync(Guid userId, IReadOnlyCollection<Guid> opportunityIds,
         DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <summary>Removes drafts some time after they were closed. Returns their number.</summary>
+    /// <summary>Removes closed drafts, and applications that led to nothing, some time after the listing closed. Returns how many.</summary>
     Task<int> CleanUpAsync(DateTimeOffset now, CancellationToken cancellationToken);
 }

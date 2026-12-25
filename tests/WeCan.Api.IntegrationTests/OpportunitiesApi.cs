@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using WeCan.Domain.Features.Discovery;
+using WeCan.Domain.Features.Opportunities;
 using Xunit;
 using static WeCan.Api.IntegrationTests.ConnectionsApi;
 
@@ -87,6 +88,14 @@ internal static class OpportunitiesApi
         return (await AccountNamesApi.OkAsync(response))["status"]!.GetValue<string>();
     }
 
+    /// <summary>Changes a listing, which must be accepted, and returns whether a part of it waits for staff.</summary>
+    public static async Task<bool> ChangedAsync(HttpClient client, Guid id,
+        params (string Name, JsonNode? Value)[] changes)
+    {
+        using var response = await UpdateAsync(client, id, Listing(changes));
+        return (await AccountNamesApi.OkAsync(response))["changeWaits"]!.GetValue<bool>();
+    }
+
     /// <summary>Publishes or closes a listing.</summary>
     public static Task<HttpResponseMessage> ActAsync(HttpClient client, Guid id, string action) =>
         client.PostAsync(new Uri($"{Opportunities}/{id}/{action}", UriKind.Relative), content: null);
@@ -140,4 +149,40 @@ internal static class OpportunitiesApi
 
     public static Task<short> StateAsync(Guid id) =>
         StaffApi.OwnerScalarAsync<short>("SELECT state FROM wecan.opportunities WHERE id = $1", id);
+
+    public static Task<HttpResponseMessage> ApplyAsync(HttpClient client, Guid id, string? introduction = "I have a camera") =>
+        client.PostAsJsonAsync(new Uri($"{Opportunities}/{id}/applications", UriKind.Relative),
+            new JsonObject { ["introduction"] = introduction });
+
+    /// <summary>Applies, which must be accepted, and returns the application.</summary>
+    public static async Task<Guid> AppliedAsync(HttpClient client, Guid id, string introduction = "I have a camera")
+    {
+        using var response = await ApplyAsync(client, id, introduction);
+        var own = await AccountNamesApi.OkAsync(response);
+        Assert.Equal("pending", own["status"]!.GetValue<string>());
+        return own["applicationId"]!.GetValue<Guid>();
+    }
+
+    /// <summary>Accepts, declines or withdraws an application.</summary>
+    public static Task<HttpResponseMessage> AnswerAsync(HttpClient client, Guid id, Guid application, string action) =>
+        ActAsync(client, id, $"applications/{application}/{action}");
+
+    /// <summary>Accepts an application and returns the chat this opened.</summary>
+    public static async Task<Guid> AcceptedAsync(HttpClient client, Guid id, Guid application)
+    {
+        using var response = await AnswerAsync(client, id, application, "accept");
+        return (await AccountNamesApi.OkAsync(response))["conversationId"]!.GetValue<Guid>();
+    }
+
+    public static Task<HttpResponseMessage> ApplicationsAsync(HttpClient client, Guid id, string query = "") =>
+        DiscoveryProfileApi.GetAsync(client, $"{Opportunities}/{id}/applications{query}");
+
+    /// <summary>The applications that the publisher finds in one state.</summary>
+    public static async Task<Guid[]> ReceivedAsync(HttpClient client, Guid id, string status = "pending") =>
+        [.. (await ItemsAsync(ApplicationsAsync(client, id, $"?status={status}")))
+            .Select(item => item!["applicationId"]!.GetValue<Guid>())];
+
+    public static async Task<ApplicationState> ApplicationStateAsync(Guid application) =>
+        (ApplicationState)await StaffApi.OwnerScalarAsync<short>(
+            "SELECT state FROM wecan.opportunity_applications WHERE id = $1", application);
 }

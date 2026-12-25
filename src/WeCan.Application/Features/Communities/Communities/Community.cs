@@ -50,9 +50,10 @@ public sealed record CommunityCard(Guid Id, string Name, Choice Category, Commun
 /// <param name="Description">What it is about.</param>
 /// <param name="Rules">How its members treat each other.</param>
 /// <param name="Owner">Who owns it, or null while it has no owner.</param>
-/// <param name="Refusal">Why staff refused it, for its owner until they send it again.</param>
+/// <param name="Refusal">Why staff refused it or its last change, for the owner and admins until they send another.</param>
 /// <param name="Waiting">How many people wait for an answer, for those who answer, otherwise null.</param>
 /// <param name="ClosesAt">When it closes unless staff name an owner, or null.</param>
+/// <param name="Change">A change that waits for staff, for the owner and admins, otherwise null.</param>
 /// <param name="NewCover">A cover that waits or was refused, for the owner and admins, otherwise null.</param>
 public sealed record CommunityDetails(CommunityCard Card, string Description, string Rules, GroupPerson? Owner,
-    string? Refusal, int? Waiting, DateTimeOffset? ClosesAt, NewCover? NewCover);
+    string? Refusal, int? Waiting, DateTimeOffset? ClosesAt, CommunityChange? Change, NewCover? NewCover);

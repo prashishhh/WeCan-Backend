@@ -31,6 +31,24 @@ internal static class AccountDeletionFakes
             return Task.FromResult(RequestOutcome);
         }
 
+        public List<(Guid User, string? Stamp)> ProvenRequests { get; } = [];
+
+        public List<(Guid User, string? Stamp)> ProvenCancels { get; } = [];
+
+        public Task<DeletionRequestOutcome> RequestProvenAsync(Guid userId, string? credentialStamp,
+            DateTimeOffset now, CancellationToken cancellationToken)
+        {
+            ProvenRequests.Add((userId, credentialStamp));
+            return Task.FromResult(RequestOutcome);
+        }
+
+        public Task<DeletionCancelOutcome> CancelProvenAsync(Guid userId, string? credentialStamp, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            ProvenCancels.Add((userId, credentialStamp));
+            return Task.FromResult(CancelOutcome);
+        }
+
         public Task<DateTimeOffset?> FindPendingAsync(Guid userId, DateTimeOffset now,
             CancellationToken cancellationToken) => Task.FromResult(Pending);
 

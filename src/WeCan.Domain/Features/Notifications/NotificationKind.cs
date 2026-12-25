@@ -136,5 +136,44 @@ public enum NotificationKind
     OpportunityCheckExpired = 43,
 
     /// <summary>A listing is about to close.</summary>
-    OpportunityClosing = 44
+    OpportunityClosing = 44,
+
+    /// <summary>Somebody applied to the publisher's listing. One notification stands for all who wait.</summary>
+    ApplicationReceived = 45,
+
+    /// <summary>The publisher accepted an application, and the private chat is open.</summary>
+    ApplicationAccepted = 46,
+
+    /// <summary>The publisher declined an application.</summary>
+    ApplicationDeclined = 47,
+
+    /// <summary>Staff refused a name of the person, who has to choose a new one.</summary>
+    NewNameRequired = 48,
+
+    /// <summary>Staff approved a change of a community. The subject is the community.</summary>
+    CommunityChangeApproved = 49,
+
+    /// <summary>Staff refused a change of a community. The approved version stays, and the reason is in the community.</summary>
+    CommunityChangeRefused = 50,
+
+    /// <summary>Staff approved a change of an event.</summary>
+    EventChangeApproved = 51,
+
+    /// <summary>Staff refused a change of an event. The approved version stays, and the reason is in the event.</summary>
+    EventChangeRefused = 52,
+
+    /// <summary>Staff approved a change of a listing.</summary>
+    OpportunityChangeApproved = 53,
+
+    /// <summary>Staff refused a change of a listing. The approved version stays, and the reason is in the listing.</summary>
+    OpportunityChangeRefused = 54,
+
+    /// <summary>An event started before staff decided about its change, which is dropped.</summary>
+    EventChangeExpired = 55,
+
+    /// <summary>A community of the recipient changed what it says about itself.</summary>
+    CommunityChanged = 56,
+
+    /// <summary>A listing that the recipient applied to changed.</summary>
+    OpportunityChanged = 57
 }

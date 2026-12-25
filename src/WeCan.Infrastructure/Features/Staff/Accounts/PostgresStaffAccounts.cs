@@ -13,7 +13,8 @@ internal sealed class PostgresStaffAccounts(
     [FromKeyedServices(DependencyInjection.StaffDatabase)] NpgsqlDataSource dataSource) : IStaffAccounts
 {
     private const string Member = """
-        SELECT s.id, s.name, s.email, s.role, s.status, u.username, s.created_at, s.closed_at
+        SELECT s.id, s.name, s.email, s.role, s.status, u.username, s.created_at, s.closed_at,
+               CASE WHEN s.has_no_app_account THEN 2 WHEN s.app_user_id IS NOT NULL THEN 1 ELSE 0 END::smallint
         FROM wecan.staff_accounts s LEFT JOIN wecan.users u ON u.id = s.app_user_id
         """;
 
@@ -67,28 +68,16 @@ internal sealed class PostgresStaffAccounts(
         Guid? appUserId = null;
         if (member.Username is { } username)
         {
-            await using var find = new NpgsqlCommand(
-                "SELECT id FROM wecan.users WHERE normalized_username = upper(@username) AND status <> 5",
-                connection, transaction);
-            find.Add("username", NpgsqlDbType.Text, username.Value);
-            appUserId = (Guid?)await find.ExecuteScalarAsync(cancellationToken);
+            appUserId = await FindUserAsync(connection, transaction, username, cancellationToken);
             if (appUserId is null)
             {
                 return new StaffInvitationOutcome.UnknownUsername();
             }
         }
 
-        await using (var taken = new NpgsqlCommand("""
-            SELECT EXISTS (SELECT FROM wecan.staff_accounts
-                           WHERE status <> 3 AND (normalized_email = @email OR app_user_id = @user))
-            """, connection, transaction))
+        if (await IsTakenAsync(connection, transaction, member.Email, appUserId, cancellationToken))
         {
-            taken.Add("email", NpgsqlDbType.Text, member.Email.LookupKey);
-            taken.Add("user", NpgsqlDbType.Uuid, (object?)appUserId ?? DBNull.Value);
-            if ((bool)(await taken.ExecuteScalarAsync(cancellationToken))!)
-            {
-                return new StaffInvitationOutcome.AlreadyStaff();
-            }
+            return new StaffInvitationOutcome.AlreadyStaff();
         }
 
         var id = await AddAsync(connection, transaction, member.Email, member.Name, member.Role, appUserId, now,
@@ -98,11 +87,12 @@ internal sealed class PostgresStaffAccounts(
             change.Reason.Value, now, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new StaffInvitationOutcome.Invited(new StaffMember(id, member.Name.Value, member.Email.Address,
-            member.Role, StaffStatus.Invited, member.Username?.Value, now, ClosedAt: null));
+            member.Role, StaffStatus.Invited, member.Username?.Value,
+            appUserId is null ? StaffAppAccount.None : StaffAppAccount.Linked, now, ClosedAt: null));
     }
 
     public async Task<FirstManagerOutcome> CreateManagerAsync(EmailDestination email, StaffName name,
-        byte[] invitationVerifier, DateTimeOffset now, CancellationToken cancellationToken)
+        Username? username, byte[] invitationVerifier, DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(email);
         ArgumentNullException.ThrowIfNull(name);
@@ -151,7 +141,22 @@ internal sealed class PostgresStaffAccounts(
         }
         else
         {
-            id = await AddAsync(connection, transaction, email, name, StaffRole.Manager, appUserId: null, now,
+            Guid? appUserId = null;
+            if (username is not null)
+            {
+                appUserId = await FindUserAsync(connection, transaction, username, cancellationToken);
+                if (appUserId is null)
+                {
+                    return FirstManagerOutcome.UnknownUsername;
+                }
+            }
+
+            if (await IsTakenAsync(connection, transaction, email, appUserId, cancellationToken))
+            {
+                return FirstManagerOutcome.AlreadyStaff;
+            }
+
+            id = await AddAsync(connection, transaction, email, name, StaffRole.Manager, appUserId, now,
                 cancellationToken);
         }
 
@@ -235,14 +240,40 @@ internal sealed class PostgresStaffAccounts(
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
+    // The open account behind a username, or null.
+    private static async Task<Guid?> FindUserAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Username username, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            "SELECT id FROM wecan.users WHERE normalized_username = upper(@username) AND status <> 5",
+            connection, transaction);
+        command.Add("username", NpgsqlDbType.Text, username.Value);
+        return (Guid?)await command.ExecuteScalarAsync(cancellationToken);
+    }
+
+    // Whether an open staff account has the address or the WeCan account.
+    private static async Task<bool> IsTakenAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        EmailDestination email, Guid? appUserId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT EXISTS (SELECT FROM wecan.staff_accounts
+                           WHERE status <> 3 AND (normalized_email = @email OR app_user_id = @user))
+            """, connection, transaction);
+        command.Add("email", NpgsqlDbType.Text, email.LookupKey);
+        command.Add("user", NpgsqlDbType.Uuid, (object?)appUserId ?? DBNull.Value);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    // Without a WeCan account, whoever adds the member has said that there is none.
     private static async Task<Guid> AddAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
         EmailDestination email, StaffName name, StaffRole role, Guid? appUserId, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         var id = Guid.CreateVersion7();
         await using var command = new NpgsqlCommand("""
-            INSERT INTO wecan.staff_accounts (id, email, normalized_email, name, role, app_user_id, created_at)
-            VALUES (@id, @email, @lookup, @name, @role, @user, @now)
+            INSERT INTO wecan.staff_accounts (id, email, normalized_email, name, role, app_user_id,
+                                              has_no_app_account, created_at)
+            VALUES (@id, @email, @lookup, @name, @role, @user, @none, @now)
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, id);
         command.Add("email", NpgsqlDbType.Text, email.Address);
@@ -250,6 +281,7 @@ internal sealed class PostgresStaffAccounts(
         command.Add("name", NpgsqlDbType.Text, name.Value);
         command.Add("role", NpgsqlDbType.Smallint, (short)role);
         command.Add("user", NpgsqlDbType.Uuid, (object?)appUserId ?? DBNull.Value);
+        command.Add("none", NpgsqlDbType.Boolean, appUserId is null);
         command.Add("now", NpgsqlDbType.TimestampTz, now);
         await command.ExecuteNonQueryAsync(cancellationToken);
         return id;
@@ -284,6 +316,7 @@ internal sealed class PostgresStaffAccounts(
         new(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), (StaffRole)reader.GetInt16(3),
             (StaffStatus)reader.GetInt16(4),
             await reader.IsDBNullAsync(5, cancellationToken) ? null : reader.GetString(5),
+            (StaffAppAccount)reader.GetInt16(8),
             await reader.GetFieldValueAsync<DateTimeOffset>(6, cancellationToken),
             await reader.IsDBNullAsync(7, cancellationToken)
                 ? null : await reader.GetFieldValueAsync<DateTimeOffset>(7, cancellationToken));

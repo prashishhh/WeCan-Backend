@@ -14,6 +14,10 @@ public sealed record BrowsePlacesQuery
     [FromQuery(Name = "area")]
     public string? AreaCode { get; init; }
 
+    /// <summary>What to search for.</summary>
+    [FromQuery(Name = "q")]
+    public string? Text { get; init; }
+
     /// <summary>The cursor of the page before.</summary>
     [FromQuery(Name = "cursor")]
     public string? Cursor { get; init; }
@@ -23,5 +27,5 @@ public sealed record BrowsePlacesQuery
     public int? Limit { get; init; }
 
     /// <summary>Maps the address to the application's command.</summary>
-    internal BrowsePlacesCommand ToCommand() => new(Categories, AreaCode, Cursor, Limit);
+    internal BrowsePlacesCommand ToCommand() => new(Categories, AreaCode, Text, Cursor, Limit);
 }

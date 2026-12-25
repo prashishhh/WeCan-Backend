@@ -21,6 +21,8 @@ using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Login.Cleanup;
 using WeCan.Api.Features.Login.PasswordReset;
 using WeCan.Api.Features.Notifications.DispatchEvents;
+using WeCan.Api.Features.Notifications.SendPhoneAlerts;
+using WeCan.Api.Features.Moderation.AlertStaff;
 using WeCan.Api.Features.Now.KeepNowTime;
 using WeCan.Api.Features.Places.RefreshPlaces;
 using WeCan.Api.Features.Plans.KeepPlanTime;
@@ -84,7 +86,11 @@ using WeCan.Application.Features.Connections.ListConnections;
 using WeCan.Application.Features.Connections.RemoveConnection;
 using WeCan.Application.Features.Connections.SendConnectionRequest;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
+using WeCan.Application.Features.Discovery.Cards;
+using WeCan.Application.Features.Discovery.GetDiscoveryHome;
 using WeCan.Application.Features.Discovery.ListDiscoveryFeatures;
+using WeCan.Application.Features.Discovery.ListOwnItems;
+using WeCan.Application.Features.Discovery.SearchDiscovery;
 using WeCan.Application.Features.Discovery.ListSavedItems;
 using WeCan.Application.Features.Discovery.RemoveSavedItem;
 using WeCan.Application.Features.Discovery.SaveItem;
@@ -140,20 +146,26 @@ using WeCan.Application.Features.Moderation.ApprovePhoto;
 using WeCan.Application.Features.Moderation.BanAccount;
 using WeCan.Application.Features.Moderation.CheckPlace;
 using WeCan.Application.Features.Moderation.CorrectPlace;
+using WeCan.Application.Features.Moderation.DecideAppeal;
+using WeCan.Application.Features.Moderation.DecideSignUpReview;
 using WeCan.Application.Features.Moderation.DismissReportCase;
 using WeCan.Application.Features.Moderation.FindAccount;
 using WeCan.Application.Features.Moderation.GetAccountNotice;
+using WeCan.Application.Features.Moderation.GetAppeal;
 using WeCan.Application.Features.Moderation.GetContentCheck;
 using WeCan.Application.Features.Moderation.GetOwnerlessCommunity;
 using WeCan.Application.Features.Moderation.GetPhotoCheck;
 using WeCan.Application.Features.Moderation.GetReportCase;
+using WeCan.Application.Features.Moderation.GetSignUpReview;
 using WeCan.Application.Features.Moderation.GetStaffPlace;
 using WeCan.Application.Features.Moderation.HidePlace;
 using WeCan.Application.Features.Moderation.LiftAccountRestriction;
 using WeCan.Application.Features.Moderation.ListBannedWords;
 using WeCan.Application.Features.Moderation.ListPlace;
 using WeCan.Application.Features.Moderation.ListReviewQueue;
+using WeCan.Application.Features.Moderation.ListFeatureSwitches;
 using WeCan.Application.Features.Moderation.ListStaffActions;
+using WeCan.Application.Features.Moderation.SetFeatureSwitch;
 using WeCan.Application.Features.Moderation.ListStaffPlaces;
 using WeCan.Application.Features.Moderation.NameCommunityOwner;
 using WeCan.Application.Features.Moderation.RefuseContent;
@@ -161,12 +173,21 @@ using WeCan.Application.Features.Moderation.RefusePhoto;
 using WeCan.Application.Features.Moderation.RemoveBannedWord;
 using WeCan.Application.Features.Moderation.RemovePhoto;
 using WeCan.Application.Features.Moderation.RemoveReportedContent;
+using WeCan.Application.Features.Moderation.RequireNewName;
 using WeCan.Application.Features.Moderation.ReviewAccount;
+using WeCan.Application.Features.Moderation.StaffAlerts;
 using WeCan.Application.Features.Moderation.SuspendAccount;
 using WeCan.Application.Features.Moderation.WarnAccount;
 using WeCan.Application.Features.Notifications.DispatchEvents;
+using WeCan.Application.Features.Notifications.GetNotificationSettings;
+using WeCan.Application.Features.Notifications.GetQuietHours;
 using WeCan.Application.Features.Notifications.ListNotifications;
 using WeCan.Application.Features.Notifications.MarkNotificationRead;
+using WeCan.Application.Features.Notifications.RegisterPhone;
+using WeCan.Application.Features.Notifications.RemovePhone;
+using WeCan.Application.Features.Notifications.SaveNotificationSettings;
+using WeCan.Application.Features.Notifications.SaveQuietHours;
+using WeCan.Application.Features.Notifications.SendPhoneAlerts;
 using WeCan.Application.Features.Now.AcceptNowInvitation;
 using WeCan.Application.Features.Now.BrowseNowSessions;
 using WeCan.Application.Features.Now.CancelNowInvitation;
@@ -180,16 +201,22 @@ using WeCan.Application.Features.Now.ResumeNowSession;
 using WeCan.Application.Features.Now.SendNowInvitation;
 using WeCan.Application.Features.Now.StartNowSession;
 using WeCan.Application.Features.People.BrowsePeople;
+using WeCan.Application.Features.People.FindPersonByUsername;
 using WeCan.Application.Features.People.GetPerson;
+using WeCan.Application.Features.Opportunities.AcceptApplication;
+using WeCan.Application.Features.Opportunities.ApplyToOpportunity;
 using WeCan.Application.Features.Opportunities.BrowseOpportunities;
 using WeCan.Application.Features.Opportunities.CloseOpportunity;
 using WeCan.Application.Features.Opportunities.CreateOpportunity;
+using WeCan.Application.Features.Opportunities.DeclineApplication;
 using WeCan.Application.Features.Opportunities.GetOpportunity;
+using WeCan.Application.Features.Opportunities.ListOpportunityApplications;
 using WeCan.Application.Features.Opportunities.ListOpportunityCategories;
 using WeCan.Application.Features.Opportunities.ListSkills;
 using WeCan.Application.Features.Opportunities.Opportunities;
 using WeCan.Application.Features.Opportunities.PublishOpportunity;
 using WeCan.Application.Features.Opportunities.UpdateOpportunity;
+using WeCan.Application.Features.Opportunities.WithdrawApplication;
 using WeCan.Application.Features.Places.BrowsePlaces;
 using WeCan.Application.Features.Places.GetPlace;
 using WeCan.Application.Features.Places.ListPlaceCategories;
@@ -209,6 +236,7 @@ using WeCan.Application.Features.Registration.CompleteRegistration;
 using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Application.Features.Registration.GetRegistrationProgress;
 using WeCan.Application.Features.Registration.RedeemRegistrationHandoff;
+using WeCan.Application.Features.Registration.RequestSignUpReview;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.SavePersonalDetails;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
@@ -237,16 +265,24 @@ using WeCan.Application.Features.Staff.SignInStaff;
 using WeCan.Application.Features.Staff.SignOutStaff;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
+using WeCan.Application.Features.Users.AccountPage;
 using WeCan.Application.Features.Users.CancelAccountDeletion;
 using WeCan.Application.Features.Users.ChangeDisplayName;
 using WeCan.Application.Features.Users.ChangeUsername;
 using WeCan.Application.Features.Users.CompleteAccountDeletions;
 using WeCan.Application.Features.Users.DeactivateAccount;
+using WeCan.Application.Features.Users.DeleteAccountOnPage;
 using WeCan.Application.Features.Users.GetAccountNames;
 using WeCan.Application.Features.Users.GetCurrentUser;
+using WeCan.Application.Features.Users.KeepAccountOnPage;
+using WeCan.Application.Features.Users.OpenAccountPage;
+using WeCan.Application.Features.Users.ProveAccount;
 using WeCan.Application.Features.Users.ReactivateAccount;
 using WeCan.Application.Features.Users.ReceiveAppleNotification;
 using WeCan.Application.Features.Users.RequestAccountDeletion;
+using WeCan.Application.Features.Users.SendAccountCode;
+using WeCan.Application.Features.Users.SendAppeal;
+using WeCan.Application.Features.Users.VerifyAccountCode;
 using WeCan.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -299,8 +335,14 @@ builder.Services.AddScoped<SavePersonalDetailsHandler>();
 builder.Services.AddScoped<CheckUsernameAvailabilityHandler>();
 builder.Services.AddScoped<SuggestUsernamesHandler>();
 builder.Services.AddScoped<SaveUsernameHandler>();
+builder.Services.AddScoped<PublicNameCheck>();
 builder.Services.AddAccountCreation(builder.Configuration.GetConnectionString("WeCanAccounts")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanAccounts."));
+builder.Services.AddScoped<RequestSignUpReviewHandler>();
+// Off by default. Switching it on needs a lawyer's word and a line in the privacy policy first.
+builder.Services.AddBanRecords(builder.Configuration.GetValue("BanRecords:Enabled", defaultValue: false),
+    builder.Configuration["BanRecords:Key"], builder.Configuration.GetValue<int?>("BanRecords:KeptForMonths"),
+    builder.Configuration["Registration:VerificationKey"]);
 builder.Services.AddRegistrationCleanup(builder.Configuration.GetConnectionString("WeCanCleanup")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanCleanup."));
 // Cleanup runs by default. Only test hosts turn it off, to keep their database connections few.
@@ -335,6 +377,7 @@ if (tokenServer)
         ? signIn
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanSignIn."));
     builder.Services.AddScoped<GetSignInPageHandler>();
+    builder.Services.AddScoped<PasswordGate>();
     builder.Services.AddScoped<SignInHandler>();
     // Linking a provider to an existing account, listing and removing links run on their own database role.
     builder.Services.AddProviderLinks(builder.Configuration.GetConnectionString("WeCanProviderLinks") is { Length: > 0 } links
@@ -388,6 +431,16 @@ if (tokenServer)
         ? deletion
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanAccountDeletion."));
     builder.Services.AddScoped<DeletionNotices>();
+    builder.Services.AddScoped<ScheduledDeletions>();
+    // The account page on the web: deletion without the app, and appeals of suspended and banned people.
+    builder.Services.AddScoped<AccountPageOpening>();
+    builder.Services.AddScoped<OpenAccountPageHandler>();
+    builder.Services.AddScoped<ProveAccountHandler>();
+    builder.Services.AddScoped<SendAccountCodeHandler>();
+    builder.Services.AddScoped<VerifyAccountCodeHandler>();
+    builder.Services.AddScoped<DeleteAccountOnPageHandler>();
+    builder.Services.AddScoped<KeepAccountOnPageHandler>();
+    builder.Services.AddScoped<SendAppealHandler>();
     builder.Services.AddScoped<RequestAccountDeletionHandler>();
     builder.Services.AddScoped<CancelAccountDeletionHandler>();
     builder.Services.AddScoped<CompleteAccountDeletionsHandler>();
@@ -451,6 +504,10 @@ if (tokenServer)
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanDiscovery."));
     builder.Services.AddScoped<ListDiscoveryFeaturesHandler>();
     builder.Services.AddScoped<ListSavedItemsHandler>();
+    builder.Services.AddScoped<ListOwnItemsHandler>();
+    builder.Services.AddScoped<DiscoveryCardsReader>();
+    builder.Services.AddScoped<SearchDiscoveryHandler>();
+    builder.Services.AddScoped<GetDiscoveryHomeHandler>();
     builder.Services.AddScoped<SaveItemHandler>();
     builder.Services.AddScoped<RemoveSavedItemHandler>();
     // Connection requests, and the notifications that every feature leaves events for, run on a role each.
@@ -469,6 +526,7 @@ if (tokenServer)
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanPeople."));
     builder.Services.AddScoped<BrowsePeopleHandler>();
     builder.Services.AddScoped<GetPersonHandler>();
+    builder.Services.AddScoped<FindPersonByUsernameHandler>();
     builder.Services.AddScoped<FeatureGate>();
     builder.Services.AddScoped<PublicTextCheck>();
     builder.Services.AddScoped<KeepPlanTimeHandler>();
@@ -544,14 +602,19 @@ if (tokenServer)
             ? opportunities
             : throw new InvalidOperationException("Configure ConnectionStrings:WeCanOpportunities."));
     builder.Services.AddScoped<OpportunityCheck>();
+    builder.Services.AddScoped<AcceptApplicationHandler>();
+    builder.Services.AddScoped<ApplyToOpportunityHandler>();
     builder.Services.AddScoped<BrowseOpportunitiesHandler>();
     builder.Services.AddScoped<CloseOpportunityHandler>();
     builder.Services.AddScoped<CreateOpportunityHandler>();
+    builder.Services.AddScoped<DeclineApplicationHandler>();
     builder.Services.AddScoped<GetOpportunityHandler>();
+    builder.Services.AddScoped<ListOpportunityApplicationsHandler>();
     builder.Services.AddScoped<ListOpportunityCategoriesHandler>();
     builder.Services.AddScoped<ListSkillsHandler>();
     builder.Services.AddScoped<PublishOpportunityHandler>();
     builder.Services.AddScoped<UpdateOpportunityHandler>();
+    builder.Services.AddScoped<WithdrawApplicationHandler>();
     // Places are read by the app on their own role. Without an address of the source, they are not refreshed.
     builder.Services.AddPlaces(builder.Configuration.GetConnectionString("WeCanPlaces") is { Length: > 0 } places
         ? places
@@ -589,6 +652,17 @@ if (tokenServer)
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanNotifications."));
     builder.Services.AddScoped<ListNotificationsHandler>();
     builder.Services.AddScoped<MarkNotificationReadHandler>();
+
+    // Alerts on the phone need the key of a Google service account. Without it notifications stay in the app.
+    var pushCredentials = builder.Configuration["Push:CredentialsPath"];
+    builder.Services.AddPhoneAlerts(pushCredentials);
+    builder.Services.AddScoped<GetNotificationSettingsHandler>();
+    builder.Services.AddScoped<SaveNotificationSettingsHandler>();
+    builder.Services.AddScoped<GetQuietHoursHandler>();
+    builder.Services.AddScoped<SaveQuietHoursHandler>();
+    builder.Services.AddScoped<RegisterPhoneHandler>();
+    builder.Services.AddScoped<RemovePhoneHandler>();
+    builder.Services.AddScoped<SendPhoneAlertsHandler>();
     builder.Services.AddScoped<DispatchEventsHandler>();
     // Text chat, and the live connection that tells an open app what to read again (decision 0005).
     builder.Services.AddChat(builder.Configuration.GetConnectionString("WeCanChat") is { Length: > 0 } chat
@@ -634,6 +708,10 @@ if (tokenServer)
     builder.Services.AddScoped<GetPhotoCheckHandler>();
     builder.Services.AddScoped<ApprovePhotoHandler>();
     builder.Services.AddScoped<RefusePhotoHandler>();
+    builder.Services.AddScoped<GetAppealHandler>();
+    builder.Services.AddScoped<DecideAppealHandler>();
+    builder.Services.AddScoped<GetSignUpReviewHandler>();
+    builder.Services.AddScoped<DecideSignUpReviewHandler>();
     builder.Services.AddScoped<GetContentCheckHandler>();
     builder.Services.AddScoped<ApproveContentHandler>();
     builder.Services.AddScoped<RefuseContentHandler>();
@@ -650,10 +728,14 @@ if (tokenServer)
     builder.Services.AddScoped<FindAccountHandler>();
     builder.Services.AddScoped<ReviewAccountHandler>();
     builder.Services.AddScoped<WarnAccountHandler>();
+    builder.Services.AddScoped<RequireNewNameHandler>();
     builder.Services.AddScoped<SuspendAccountHandler>();
     builder.Services.AddScoped<BanAccountHandler>();
     builder.Services.AddScoped<LiftAccountRestrictionHandler>();
     builder.Services.AddScoped<ListStaffActionsHandler>();
+    builder.Services.AddScoped<ListFeatureSwitchesHandler>();
+    builder.Services.AddScoped<SetFeatureSwitchHandler>();
+    builder.Services.AddScoped<AlertStaffHandler>();
     builder.Services.AddScoped<ListBannedWordsHandler>();
     builder.Services.AddScoped<AddBannedWordHandler>();
     builder.Services.AddScoped<RemoveBannedWordHandler>();
@@ -666,7 +748,12 @@ if (tokenServer)
         builder.Services.AddHostedService<NotificationDispatchService>();
         builder.Services.AddHostedService<NowTimeService>();
         builder.Services.AddHostedService<PlanTimeService>();
+        builder.Services.AddHostedService<StaffAlertService>();
         builder.Services.AddHostedService<LiveDeliveryService>();
+        if (!string.IsNullOrWhiteSpace(pushCredentials))
+        {
+            builder.Services.AddHostedService<PhoneAlertService>();
+        }
     }
 }
 
@@ -925,7 +1012,8 @@ if (args is [CreateManagerCommand.Name, ..])
     // The startup code stays synchronous, so the architecture tests keep seeing it as the one place that uses
     // Infrastructure.
     Environment.ExitCode = CreateManagerCommand.RunAsync(app.Services, builder.Configuration["email"],
-        builder.Configuration["name"], Console.Out, CancellationToken.None).GetAwaiter().GetResult();
+        builder.Configuration["name"], builder.Configuration["username"], builder.Configuration["no-account"],
+        Console.Out, CancellationToken.None).GetAwaiter().GetResult();
     ((IDisposable)app).Dispose();
     return;
 }

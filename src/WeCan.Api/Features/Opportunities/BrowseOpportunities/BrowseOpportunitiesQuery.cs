@@ -26,6 +26,10 @@ public sealed record BrowseOpportunitiesQuery
     [FromQuery(Name = "community")]
     public Guid? CommunityId { get; init; }
 
+    /// <summary>What to search for.</summary>
+    [FromQuery(Name = "q")]
+    public string? Text { get; init; }
+
     /// <summary>The cursor of the page before.</summary>
     [FromQuery(Name = "cursor")]
     public string? Cursor { get; init; }
@@ -36,5 +40,5 @@ public sealed record BrowseOpportunitiesQuery
 
     /// <summary>Maps the address to the application's command.</summary>
     internal BrowseOpportunitiesCommand ToCommand() =>
-        new(Categories, Skills, WorkArrangement, AreaCode, CommunityId, Cursor, Limit);
+        new(Categories, Skills, WorkArrangement, AreaCode, CommunityId, Text, Cursor, Limit);
 }

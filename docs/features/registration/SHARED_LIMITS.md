@@ -48,4 +48,4 @@ Each server opens one connection pool per database role, 30 with the token serve
 | The 20 others | 5 | 100 |
 | WeCanCleanup and WeCanTokenClients | Fixed at 2 and 1 in code | 3 |
 
-That is about 185 connections for one server. While a new version is rolled out, the old and the new servers run side by side, so the database's `max_connections` has to be at least 185 for each of them, and 20 more for operators. These numbers are where to start. A load test before launch confirms them. Later Discovery steps add their roles here.
+That is about 185 connections for one server. While a new version is rolled out, the old and the new servers run side by side, so the database's `max_connections` has to be at least 185 for each of them, and 20 more for operators. These numbers are where to start. A load test on the real hosting confirms them ([how](../discovery/LAUNCH_CHECKS.md#speed)). Later Discovery steps add their roles here.

@@ -30,3 +30,7 @@ GRANT SELECT (username, release_at),
 
 -- Each change is recorded without either name.
 GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events TO wecan_account_names;
+
+-- Whether staff required a new name, and which names they refused. Only staff add a requirement.
+GRANT SELECT (user_id, name_kind, refused_name, required_at, met_at), UPDATE (met_at)
+    ON wecan.name_requirements TO wecan_account_names;

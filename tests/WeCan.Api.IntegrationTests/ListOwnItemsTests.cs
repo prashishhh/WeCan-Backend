@@ -1,0 +1,208 @@
+using System.Net;
+using Xunit;
+using static WeCan.Api.IntegrationTests.ConnectionsApi;
+using static WeCan.Api.IntegrationTests.DiscoveryApi;
+using static WeCan.Api.IntegrationTests.SafetyApi;
+
+namespace WeCan.Api.IntegrationTests;
+
+/// <summary>ListOwnItems: everybody finds their own part in things, and nobody else's.</summary>
+[Collection(RegistrationDocuments.Name)]
+public sealed class ListOwnItemsTests
+{
+    private const string Past = "&when=past";
+
+    [Fact]
+    public async Task SuccessAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+        var start = people.Api.Registration.Clock.GetUtcNow().AddDays(1);
+
+        var walk = await ActivitiesApi.PublishedAsync(people, asha.Client, ("title", "Walk"), ("joining", "approval"),
+            ("startsAt", start.AddHours(2)), ("endsAt", start.AddHours(3)));
+        var tea = await ActivitiesApi.PublishedAsync(people, asha.Client, ("title", "Tea"), ("startsAt", start),
+            ("endsAt", start.AddHours(1)));
+        await ActivitiesApi.DraftedAsync(people, asha.Client, ("title", "Idea"), ("startsAt", start.AddHours(1)),
+            ("endsAt", start.AddHours(2)));
+        var dropped = await ActivitiesApi.DraftedAsync(people, asha.Client, ("title", "Dropped"));
+        await DoneAsync(ActivitiesApi.ActAsync(asha.Client, dropped, "cancel"));
+        Assert.Equal("pending", await ActivitiesApi.JoinedAsync(bikash.Client, walk));
+        Assert.Equal("accepted", await ActivitiesApi.JoinedAsync(bikash.Client, tea));
+        await ConnectAsync(asha, chandra);
+        await DoneAsync(ActivitiesApi.InviteAsync(asha.Client, walk, chandra.Id));
+
+        Assert.Equal(["Tea: published, host, 0", "Idea: draft, host, -", "Walk: published, host, 1"],
+            await LinesAsync(asha.Client, "activity"));
+        Assert.Equal(["Tea: published, accepted, -", "Walk: published, pending, -"],
+            await LinesAsync(bikash.Client, "activity"));
+        Assert.Equal(["Walk: published, invited, -"], await LinesAsync(chandra.Client, "activity"));
+        Assert.Empty(await ItemsAsync(asha.Client, "activity", Past));
+
+        using (var response = await MineAsync(asha.Client, "?type=activity&when=current&limit=2"))
+        {
+            var page = await AccountNamesApi.OkAsync(response);
+            var first = page["items"]!.AsArray()[0]!.AsObject();
+            Assert.Equal(["id", "title", "area", "startsAt", "endsAt", "timeZone", "status", "mine", "waiting",
+                "opportunityId"], first.Select(member => member.Key));
+            Assert.Equal(tea, first["id"]!.GetValue<Guid>());
+            Assert.Equal("np-kaski-pokhara", first["area"]!["code"]!.GetValue<string>());
+            Assert.Equal(start, first["startsAt"]!.GetValue<DateTimeOffset>());
+            Assert.Equal("Asia/Kathmandu", first["timeZone"]!.GetValue<string>());
+            Assert.Null(first["opportunityId"]);
+            Assert.Equal(["Walk: published, host, 1"],
+                await LinesAsync(asha.Client, "activity", $"&limit=2&cursor={page["nextCursor"]}"));
+        }
+
+        // The time counts at once, and the request that nobody answered is gone with the plan.
+        people.Api.Registration.Clock.Advance(TimeSpan.FromHours(28));
+        using var later = await people.AgainAsync(asha);
+        using var guest = await people.AgainAsync(bikash);
+        Assert.Equal(["Idea: draft, host, -"], await LinesAsync(later.Client, "activity"));
+        Assert.Equal(["Walk: completed, host, -", "Tea: completed, host, -"],
+            await LinesAsync(later.Client, "activity", Past));
+        Assert.Equal(["Tea: completed, accepted, -"], await LinesAsync(guest.Client, "activity", Past));
+        Assert.Empty(await ItemsAsync(guest.Client, "activity"));
+        await ActivitiesApi.KeepTimeAsync(people);
+        Assert.Equal(["Walk: completed, host, -", "Tea: completed, host, -"],
+            await LinesAsync(later.Client, "activity", Past));
+    }
+
+    [Fact]
+    public async Task EventsShowTheOrganizerAndTheRegisteredAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+
+        var held = await EventsApi.PublishedAsync(people, asha.Client, ("title", "Clean-up"));
+        await EventsApi.DraftedAsync(people, asha.Client, ("title", "Idea"));
+        var given = await EventsApi.PublishedAsync(people, asha.Client, ("title", "Talk"));
+        await DoneAsync(EventsApi.RegisterAsync(bikash.Client, held));
+        await DoneAsync(EventsApi.RegisterAsync(bikash.Client, given));
+        await DoneAsync(EventsApi.UnregisterAsync(bikash.Client, given));
+        Assert.Equal(["Clean-up: published, registered, -"], await LinesAsync(bikash.Client, "event"));
+        Assert.Equal(["Clean-up: published, organizer, -", "Idea: draft, organizer, -",
+            "Talk: published, organizer, -"], (await LinesAsync(asha.Client, "event")).Order());
+
+        await DoneAsync(EventsApi.ActAsync(asha.Client, held, "cancel"));
+        Assert.Equal(["Clean-up: cancelled, registered, -"], await LinesAsync(bikash.Client, "event", Past));
+        Assert.Equal(["Clean-up: cancelled, organizer, -"], await LinesAsync(asha.Client, "event", Past));
+        Assert.Empty(await ItemsAsync(bikash.Client, "event"));
+    }
+
+    [Fact]
+    public async Task CommunitiesShowTheRoleOrTheRequestAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+
+        var walkers = await CommunitiesApi.OpenedByStaffAsync(people, asha.Client, ("name", "Walkers"),
+            ("joining", "approval"));
+        people.Api.Registration.Clock.Advance(TimeSpan.FromMinutes(1));
+        await CommunitiesApi.DraftedAsync(bikash.Client, ("name", "Idea"));
+        people.Api.Registration.Clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal("pending", await CommunitiesApi.JoinedAsync(bikash.Client, walkers));
+        await ConnectAsync(asha, chandra);
+        await DoneAsync(CommunitiesApi.InviteAsync(asha.Client, walkers, chandra.Id));
+
+        Assert.Equal(["Walkers: active, owner, 1"], await LinesAsync(asha.Client, "community"));
+        Assert.Equal(["Walkers: active, pending, -", "Idea: draft, owner, -"],
+            await LinesAsync(bikash.Client, "community"));
+        Assert.Equal(["Walkers: active, invited, -"], await LinesAsync(chandra.Client, "community"));
+
+        await DoneAsync(CommunitiesApi.AnswerAsync(asha.Client, walkers, bikash.Id, "accept"));
+        await DoneAsync(CommunitiesApi.RoleAsync(asha.Client, walkers, bikash.Id, "moderator"));
+        Assert.Equal("Walkers: active, moderator, -", (await LinesAsync(bikash.Client, "community"))[0]);
+
+        await DoneAsync(CommunitiesApi.ActAsync(asha.Client, walkers, "close"));
+        Assert.Equal(["Walkers: closed, owner, -"], await LinesAsync(asha.Client, "community", Past));
+        Assert.Equal(["Walkers: closed, moderator, -"], await LinesAsync(bikash.Client, "community", Past));
+        Assert.Empty(await ItemsAsync(chandra.Client, "community"));
+        Assert.Empty(await ItemsAsync(chandra.Client, "community", Past));
+    }
+
+    [Fact]
+    public async Task ListingsShowWhoWaitsAndApplicationsTheirAnswerAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+
+        var book = await OpportunitiesApi.PublishedAsync(people, asha.Client, ("title", "Book"));
+        people.Api.Registration.Clock.Advance(TimeSpan.FromMinutes(1));
+        await OpportunitiesApi.DraftedAsync(asha.Client, ("title", "Idea"));
+        var application = await OpportunitiesApi.AppliedAsync(bikash.Client, book);
+        Assert.Equal(["Idea: draft, publisher, 0", "Book: published, publisher, 1"],
+            await LinesAsync(asha.Client, "opportunity"));
+        Assert.Empty(await ItemsAsync(bikash.Client, "opportunity"));
+
+        var waiting = Assert.Single(await ItemsAsync(bikash.Client, "application"))!;
+        Assert.Equal(application, waiting["id"]!.GetValue<Guid>());
+        Assert.Equal(book, waiting["opportunityId"]!.GetValue<Guid>());
+        Assert.Equal("pending", waiting["status"]!.GetValue<string>());
+        Assert.Equal("applicant", waiting["mine"]!.GetValue<string>());
+
+        // The publisher can still answer after closing, and the applicant can no longer open the listing.
+        await DoneAsync(OpportunitiesApi.ActAsync(asha.Client, book, "close"));
+        Assert.Equal(["Book: closed, publisher, 1"], await LinesAsync(asha.Client, "opportunity", Past));
+        Assert.Null(Assert.Single(await ItemsAsync(bikash.Client, "application"))!["opportunityId"]);
+        await OpportunitiesApi.AcceptedAsync(asha.Client, book, application);
+        Assert.Empty(await ItemsAsync(bikash.Client, "application"));
+        Assert.Equal(["Book: accepted, applicant, -"], await LinesAsync(bikash.Client, "application", Past));
+    }
+
+    [Fact]
+    public async Task ABlockTakesARequestAwayButNotASeatAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+
+        var walk = await ActivitiesApi.PublishedAsync(people, asha.Client, ("title", "Walk"), ("joining", "approval"));
+        var tea = await ActivitiesApi.PublishedAsync(people, asha.Client, ("title", "Tea"));
+        await ActivitiesApi.JoinedAsync(bikash.Client, walk);
+        await ActivitiesApi.JoinedAsync(bikash.Client, tea);
+        await DoneAsync(BlockAsync(asha.Client, bikash.Id));
+        Assert.Equal(["Tea: published, accepted, -"], await LinesAsync(bikash.Client, "activity"));
+        Assert.Equal(["Tea: published, host, 0", "Walk: published, host, 0"],
+            (await LinesAsync(asha.Client, "activity")).Order());
+    }
+
+    [Fact]
+    public async Task DeniedAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        await ActivitiesApi.AssertGuardedAsync(people, client => MineAsync(client, "?type=activity"));
+
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.HiddenAsync();
+        await ActivitiesApi.PublishedAsync(people, asha.Client);
+        await EventsApi.PublishedAsync(people, asha.Client);
+        await CommunitiesApi.OpenedByStaffAsync(people, asha.Client);
+        var listing = await OpportunitiesApi.PublishedAsync(people, asha.Client);
+        using (var chandra = await people.VisibleAsync())
+        {
+            await OpportunitiesApi.AppliedAsync(chandra.Client, listing);
+        }
+
+        foreach (var type in new[] { "activity", "event", "community", "opportunity", "application" })
+        {
+            Assert.Empty(await ItemsAsync(bikash.Client, type));
+            Assert.Empty(await ItemsAsync(bikash.Client, type, Past));
+        }
+
+        foreach (var query in new[]
+                 {
+                     "", "?type=place", "?type=Activity", "?type=activity&when=soon", "?type=activity&limit=0",
+                     "?type=activity&limit=51", "?type=activity&cursor=made-up"
+                 })
+        {
+            await RefusedAsync(MineAsync(asha.Client, query), HttpStatusCode.BadRequest, "invalid_input");
+        }
+    }
+}

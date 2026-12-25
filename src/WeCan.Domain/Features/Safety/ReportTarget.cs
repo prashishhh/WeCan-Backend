@@ -43,5 +43,8 @@ public enum ReportTarget
     Place = 12,
 
     /// <summary>A listing that was published, by anyone but its publisher.</summary>
-    Opportunity = 13
+    Opportunity = 13,
+
+    /// <summary>An application, by the publisher who received it.</summary>
+    OpportunityApplication = 14
 }

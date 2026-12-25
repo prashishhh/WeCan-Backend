@@ -1,4 +1,5 @@
 using WeCan.Domain.Features.Activities;
+using WeCan.Domain.Features.Events;
 using WeCan.Domain.Features.Notifications;
 using WeCan.Domain.Features.Plans;
 using WeCan.Domain.Features.Safety;
@@ -50,13 +51,24 @@ public sealed class ActivityRulesTests
     [InlineData(90 * 24 * 60, 60, true)]
     [InlineData(90 * 24 * 60 + 1, 60, false)]
     [InlineData(60, 0, false)]
-    [InlineData(60, 14 * 24 * 60, true)]
-    [InlineData(60, 14 * 24 * 60 + 1, false)]
+    [InlineData(60, 7 * 24 * 60, true)]
+    [InlineData(60, 7 * 24 * 60 + 1, false)]
     public void APlanLiesAheadAndEndsAfterItsStart(int startsIn, int minutes, bool expected)
     {
         var start = Now.AddMinutes(startsIn);
         Assert.Equal(expected, PlanTime.TryCreate(start, start.AddMinutes(minutes), "Asia/Kathmandu",
-            ActivityRules.LongestDuration, Now) is not null);
+            ActivityRules.FarthestStart, ActivityRules.LongestDuration, Now) is not null);
+    }
+
+    [Theory]
+    [InlineData(180 * 24 * 60, 14 * 24 * 60, true)]
+    [InlineData(180 * 24 * 60 + 1, 60, false)]
+    [InlineData(60, 14 * 24 * 60 + 1, false)]
+    public void AnEventLiesFartherAheadAndLastsLonger(int startsIn, int minutes, bool expected)
+    {
+        var start = Now.AddMinutes(startsIn);
+        Assert.Equal(expected, PlanTime.TryCreate(start, start.AddMinutes(minutes), "Asia/Kathmandu",
+            EventRules.FarthestStart, EventRules.LongestDuration, Now) is not null);
     }
 
     [Theory]
@@ -68,13 +80,15 @@ public sealed class ActivityRulesTests
     [InlineData("", false)]
     [InlineData(null, false)]
     public void ATimeZoneIsNamedAsInTheIanaList(string? zone, bool expected) => Assert.Equal(expected,
-        PlanTime.TryCreate(Now.AddDays(1), Now.AddDays(2), zone, ActivityRules.LongestDuration, Now) is not null);
+        PlanTime.TryCreate(Now.AddDays(1), Now.AddDays(2), zone, ActivityRules.FarthestStart,
+            ActivityRules.LongestDuration, Now) is not null);
 
     [Fact]
     public void TimesAreKeptInUtc()
     {
         var start = new DateTimeOffset(2027, 1, 2, 6, 0, 0, new TimeSpan(5, 45, 0));
-        var time = PlanTime.TryCreate(start, start.AddHours(1), "Asia/Kathmandu", ActivityRules.LongestDuration, Now)!;
+        var time = PlanTime.TryCreate(start, start.AddHours(1), "Asia/Kathmandu", ActivityRules.FarthestStart,
+            ActivityRules.LongestDuration, Now)!;
         Assert.Equal(TimeSpan.Zero, time.StartsAt.Offset);
         Assert.Equal(start, time.StartsAt);
         Assert.Equal(TimeSpan.Zero, time.EndsAt.Offset);

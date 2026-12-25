@@ -14,6 +14,11 @@ public abstract record ChangeDisplayNameResult
     /// <summary>The display name changed less than 14 days ago. Nothing changed.</summary>
     public sealed record TooSoon(DateTimeOffset NextChangeAt) : ChangeDisplayNameResult;
 
+    /// <summary>
+    /// The name holds a banned word, looks like WeCan's own team, or was refused by staff before. Nothing changed.
+    /// </summary>
+    public sealed record NotAllowed : ChangeDisplayNameResult;
+
     /// <summary>The caller is not an active WeCan account. Nothing changed.</summary>
     public sealed record Forbidden : ChangeDisplayNameResult;
 }

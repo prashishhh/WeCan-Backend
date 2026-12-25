@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Opportunities.Applications;
 using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Profiles.GroupPeople;
@@ -33,6 +34,8 @@ public sealed record OpportunityCard(Guid Id, string Title, Choice Category, IRe
 /// <param name="Card">What a list shows.</param>
 /// <param name="Description">The description.</param>
 /// <param name="Deadline">The deadline that the publisher chose, in UTC, or null without one.</param>
-/// <param name="Refusal">What staff wrote when they refused it, for the publisher only, otherwise null.</param>
+/// <param name="Refusal">What staff wrote when they refused it or its last change, for the publisher only, otherwise null.</param>
+/// <param name="Change">A change that waits for staff, for the publisher only, otherwise null.</param>
+/// <param name="Application">The viewer's own application, or null when they never applied.</param>
 public sealed record OpportunityDetails(OpportunityCard Card, string Description, DateTimeOffset? Deadline,
-    string? Refusal);
+    string? Refusal, OpportunityChange? Change, OwnApplication? Application);

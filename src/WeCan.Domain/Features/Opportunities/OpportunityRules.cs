@@ -27,6 +27,15 @@ public static class OpportunityRules
     /// <summary>How far ahead a deadline may be.</summary>
     public static readonly TimeSpan FarthestDeadline = TimeSpan.FromDays(180);
 
-    /// <summary>How long a closed draft stays.</summary>
+    /// <summary>How long a closed draft stays, and an application that led to nothing after its listing closed.</summary>
     public static readonly TimeSpan LeftoversKeptFor = TimeSpan.FromDays(30);
+
+    /// <summary>The longest introduction of an applicant.</summary>
+    public const int IntroductionMaxLength = 200;
+
+    /// <summary>The most applications one person sends within <see cref="Window"/> (decision C33).</summary>
+    public const int AppliedPerWindow = 20;
+
+    /// <summary>How often a person who withdrew can apply to the same listing, counting the first time.</summary>
+    public const int ApplicationsPerListing = 3;
 }

@@ -5,6 +5,7 @@ using WeCan.Api.Common;
 using WeCan.Api.Features.Communities.BrowseCommunities;
 using WeCan.Api.Features.Communities.CreateCommunity;
 using WeCan.Api.Features.Communities.GetCommunity;
+using WeCan.Api.Features.Communities.UpdateCommunity;
 using WeCan.Api.Features.Login;
 using WeCan.Application.Features.Communities.BrowseCommunities;
 using WeCan.Application.Features.Communities.CloseCommunity;
@@ -39,7 +40,7 @@ public sealed class CommunitiesController(
     /// <summary>Lists communities.</summary>
     [HttpGet(Name = "BrowseCommunities")]
     [EndpointSummary("List active communities that can be found, the newest first. Requires discovery:use.")]
-    [EndpointDescription("category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code, and scope local, regional or global. A private community is listed, an invite-only one never. limit: 1–50, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Returns 404 not_found while Communities is switched off.")]
+    [EndpointDescription("category can be repeated, up to 10 codes from GET /discovery/categories. area takes one area code, and scope local, regional or global. A private community is listed, an invite-only one never. q searches in English and Nepali, with 2 to 100 characters: each word of it starts a word of the name, description, category or area. limit: 1–50, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. A wrong value returns 400 invalid_input. Returns 404 not_found while Communities is switched off.")]
     [ProducesResponseType<CommunityListResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> BrowseCommunitiesAsync([FromQuery] BrowseCommunitiesQuery query,
@@ -81,8 +82,8 @@ public sealed class CommunitiesController(
     [Consumes("application/json")]
     [RequestSizeLimit(32 * 1024)]
     [EndpointSummary("Change a draft, or an active community as its owner or admin. Requires discovery:use.")]
-    [EndpointDescription("Send every field again. A change of an active community is visible at once and passes the same text checks as a new one. Returns the same 400 problems as creating one; 409 waiting_for_check while staff look at it; 409 read_only or community_closed; 403 role_required for a caller who sees the community and is neither its owner nor an admin; and 404 not_found otherwise.")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointDescription("Send every field again. Of an active community, the joining rule and a visibility for fewer people apply at once. A new name, description, rules, category, scope or area and a visibility for more people wait for staff: changeWaits is then true, others see the approved version until staff decide, and a later change replaces the waiting one. Sending the approved values again drops it. Members are told about an approved change. Returns the same 400 problems as creating one; 409 waiting_for_check while staff look at it; 409 read_only or community_closed; 403 role_required for a caller who sees the community and is neither its owner nor an admin; and 404 not_found otherwise.")]
+    [ProducesResponseType<UpdateCommunityResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> UpdateCommunityAsync(Guid communityId, CommunityRequest request,
@@ -90,7 +91,7 @@ public sealed class CommunitiesController(
     {
         ArgumentNullException.ThrowIfNull(request);
         return this.Answer(await updateCommunityHandler.HandleAsync(communityId, request.ToCommand(),
-            cancellationToken));
+            cancellationToken), changed => Ok(new UpdateCommunityResponse(changed.State, changed.ChangeWaits)));
     }
 
     /// <summary>Sends a draft to staff.</summary>

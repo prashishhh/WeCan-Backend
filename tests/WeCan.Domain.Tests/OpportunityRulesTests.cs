@@ -36,6 +36,31 @@ public sealed class OpportunityRulesTests
     [InlineData(NotificationKind.OpportunityRefused, "opportunity_refused")]
     [InlineData(NotificationKind.OpportunityCheckExpired, "opportunity_check_expired")]
     [InlineData(NotificationKind.OpportunityClosing, "opportunity_closing")]
+    [InlineData(NotificationKind.ApplicationReceived, "application_received")]
+    [InlineData(NotificationKind.ApplicationAccepted, "application_accepted")]
+    [InlineData(NotificationKind.ApplicationDeclined, "application_declined")]
     public void ItsNotificationsHaveStableCodes(NotificationKind kind, string code) =>
         Assert.Equal(code, NotificationRules.Code(kind));
+
+    [Theory]
+    [InlineData(null, ApplicationState.Pending)]
+    [InlineData("pending", ApplicationState.Pending)]
+    [InlineData("accepted", ApplicationState.Accepted)]
+    [InlineData("declined", ApplicationState.Declined)]
+    [InlineData("withdrawn", null)]
+    [InlineData("Pending", null)]
+    public void APublisherListsWhatIsNotWithdrawn(string? code, ApplicationState? state) =>
+        Assert.Equal(state, OpportunityCodes.ParseListed(code));
+
+    [Fact]
+    public void ApplicationsHaveStableCodes()
+    {
+        Assert.Equal(["pending", "accepted", "declined", "withdrawn"],
+            Enum.GetValues<ApplicationState>().Select(OpportunityCodes.Code));
+        Assert.Throws<ArgumentOutOfRangeException>(() => OpportunityCodes.Code((ApplicationState)0));
+        Assert.Equal(ReportTarget.OpportunityApplication, ReportCodes.ParseTarget("opportunity_application"));
+        Assert.Equal("opportunity_application", ReportCodes.Code(ReportTarget.OpportunityApplication));
+        Assert.True(ReportRules.Fits(ReportTarget.OpportunityApplication, ReportReason.Scam));
+        Assert.False(ReportRules.Fits(ReportTarget.OpportunityApplication, ReportReason.IncorrectPlaceData));
+    }
 }
