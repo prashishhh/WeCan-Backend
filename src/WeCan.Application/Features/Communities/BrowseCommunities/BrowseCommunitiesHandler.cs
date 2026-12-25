@@ -22,7 +22,7 @@ public sealed class BrowseCommunitiesHandler(FeatureGate gate, ICommunities comm
             return new Outcome<Page<CommunityCard>>.Refused(refusal);
         }
 
-        return CommunityFilter.TryCreate(command.Categories, command.AreaCode, command.Scope) is { } filter
+        return CommunityFilter.TryCreate(command.Categories, command.AreaCode, command.Scope, command.Text) is { } filter
             && PageRequest.TryCreate(command.Cursor, command.Limit) is { } page
                 ? await communities.BrowseAsync(entry.UserId, filter, page, cancellationToken)
                 : new Outcome<Page<CommunityCard>>.Refused(new Refusal.Invalid());

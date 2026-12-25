@@ -6,7 +6,8 @@ namespace WeCan.Application.Features.Opportunities.BrowseOpportunities;
 /// <param name="WorkArrangement">The code of how people work together.</param>
 /// <param name="AreaCode">The code of one city or municipality.</param>
 /// <param name="CommunityId">The community the listings belong to.</param>
+/// <param name="Text">What to search for.</param>
 /// <param name="Cursor">The cursor of the page before.</param>
 /// <param name="Limit">The wanted page size.</param>
 public sealed record BrowseOpportunitiesCommand(IReadOnlyList<string>? Categories, IReadOnlyList<string>? Skills,
-    string? WorkArrangement, string? AreaCode, Guid? CommunityId, string? Cursor, int? Limit);
+    string? WorkArrangement, string? AreaCode, Guid? CommunityId, string? Text, string? Cursor, int? Limit);

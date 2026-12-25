@@ -52,7 +52,7 @@ Connection requests and NOW invitations have their own lists: [`GET /connections
 
 ## How it is built
 
-- `GetDiscoveryHomeHandler` asks the same interfaces as the lists of the features, so the first screen cannot show what a list hides.
+- `DiscoveryCardsReader` asks the same interfaces as the lists of the features, also for the [search](SEARCH.md), so the first screen cannot show what a list hides.
 - `IOwnItems` is implemented once for each type, in the folder of the feature that owns it. `OwnItemSql` adds the paging and the check of the account around each query.
 - Opening the first screen uses up to nine database connections for a moment, one from each [pool](../registration/SHARED_LIMITS.md).
 - There is no migration, no new role and no new setting. Nothing is logged about what a person sees.

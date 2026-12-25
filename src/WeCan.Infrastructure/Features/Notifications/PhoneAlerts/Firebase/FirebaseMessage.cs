@@ -14,10 +14,10 @@ internal sealed record FirebaseMessage([property: JsonPropertyName("message")] F
     public static FirebaseMessage From(AlertMessage alert, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(alert);
-        var same = $"{alert.Type}:{alert.SubjectId:N}";
+        var same = alert.SubjectId is { } subject ? $"{alert.Type}:{subject:N}" : alert.Type;
         var left = Math.Max(0, (long)(alert.ExpiresAt - now).TotalSeconds);
         return new FirebaseMessage(new Body(alert.RegistrationId, new Shown(alert.Text.Title, alert.Text.Body),
-            new Opened(alert.Type, alert.SubjectId.ToString("D"), alert.NotificationId.ToString("D")),
+            new Opened(alert.Type, alert.SubjectId?.ToString("D"), alert.NotificationId?.ToString("D")),
             new Android("HIGH", string.Create(CultureInfo.InvariantCulture, $"{left}s"),
                 new AndroidShown(alert.Group, same)),
             new Apple(new AppleHeaders("alert", "10", same,
@@ -36,11 +36,16 @@ internal sealed record FirebaseMessage([property: JsonPropertyName("message")] F
         [property: JsonPropertyName("title")] string Title,
         [property: JsonPropertyName("body")] string Body);
 
-    /// <summary>What the app needs to open the right screen and to mark the notification as read.</summary>
+    /// <summary>
+    /// What the app needs to open the right screen and to mark the notification as read. Firebase takes no null, so
+    /// what is missing is left out.
+    /// </summary>
     internal sealed record Opened(
         [property: JsonPropertyName("type")] string Type,
-        [property: JsonPropertyName("subjectId")] string SubjectId,
-        [property: JsonPropertyName("notificationId")] string NotificationId);
+        [property: JsonPropertyName("subjectId"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? SubjectId,
+        [property: JsonPropertyName("notificationId"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? NotificationId);
 
     internal sealed record Android(
         [property: JsonPropertyName("priority")] string Priority,

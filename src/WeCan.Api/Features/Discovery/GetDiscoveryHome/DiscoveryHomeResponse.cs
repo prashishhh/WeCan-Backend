@@ -33,10 +33,10 @@ public sealed record DiscoveryHomeResponse(AreaResponse? Area, IReadOnlyList<str
     internal static DiscoveryHomeResponse From(DiscoveryHome home) => new(
         home.Area is { } area ? AreaResponse.From(area) : null, home.Missing, home.Unread,
         home.Session is { } session ? OwnNowSessionResponse.From(session) : null,
-        Cards(home.People, PersonCardResponse.From), Cards(home.Activities, ActivityCardResponse.From),
-        Cards(home.Events, EventCardResponse.From), Cards(home.Communities, CommunityCardResponse.From),
-        Cards(home.Places, PlaceCardResponse.From), Cards(home.Opportunities, OpportunityCardResponse.From));
-
-    private static IReadOnlyList<TResponse>? Cards<TCard, TResponse>(IReadOnlyList<TCard>? cards,
-        Func<TCard, TResponse> map) => cards is null ? null : [.. cards.Select(map)];
+        CardList.From(home.People, PersonCardResponse.From),
+        CardList.From(home.Cards.Activities, ActivityCardResponse.From),
+        CardList.From(home.Cards.Events, EventCardResponse.From),
+        CardList.From(home.Cards.Communities, CommunityCardResponse.From),
+        CardList.From(home.Cards.Places, PlaceCardResponse.From),
+        CardList.From(home.Cards.Opportunities, OpportunityCardResponse.From));
 }

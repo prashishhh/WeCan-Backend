@@ -21,7 +21,8 @@ public sealed class GetAccountNamesHandler(ICurrentCaller caller, IAccountNames 
 
         var now = clock.GetUtcNow();
         return new GetAccountNamesResult.Found(state.DisplayName, state.Username,
-            NameChangeRules.NextDisplayNameChange(state.DisplayNameChangedAt, now),
-            NameChangeRules.NextUsernameChange(state.UsernameChangedAt, now));
+            state.DisplayNameRequired ? null : NameChangeRules.NextDisplayNameChange(state.DisplayNameChangedAt, now),
+            state.UsernameRequired ? null : NameChangeRules.NextUsernameChange(state.UsernameChangedAt, now),
+            state.DisplayNameRequired, state.UsernameRequired);
     }
 }

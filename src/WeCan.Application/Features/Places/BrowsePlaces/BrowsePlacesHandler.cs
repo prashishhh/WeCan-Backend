@@ -22,7 +22,7 @@ public sealed class BrowsePlacesHandler(FeatureGate gate, IPlaces places)
             return new Outcome<Page<PlaceCard>>.Refused(refusal);
         }
 
-        return PlaceFilter.TryCreate(command.Categories, command.AreaCode) is { } filter
+        return PlaceFilter.TryCreate(command.Categories, command.AreaCode, command.Text) is { } filter
             && PageRequest.TryCreate(command.Cursor, command.Limit) is { } page
                 ? await places.BrowseAsync(entry.UserId, filter, page, cancellationToken)
                 : new Outcome<Page<PlaceCard>>.Refused(new Refusal.Invalid());

@@ -180,12 +180,12 @@ public sealed class ActivityHandlerTests
         var start = Clock.GetUtcNow();
         foreach (var wrong in new BrowseActivitiesCommand[]
                  {
-                     new([.. Enumerable.Range(0, 11).Select(index => "a" + index)], null, null, null, null, null, null,
+                     new([.. Enumerable.Range(0, 11).Select(index => "a" + index)], null, null, null, null, null, null, null,
                          null),
-                     new(null, "Pokhara", null, null, null, null, null, null),
-                     new(null, null, start, start, null, null, null, null),
-                     new(null, null, null, null, null, null, "x", null),
-                     new(null, null, null, null, null, null, null, 0)
+                     new(null, "Pokhara", null, null, null, null, null, null, null),
+                     new(null, null, start, start, null, null, null, null, null),
+                     new(null, null, null, null, null, null, null, "x", null),
+                     new(null, null, null, null, null, null, null, null, 0)
                  })
         {
             Assert.IsType<Refusal.Invalid>(ReasonOf(await browse.HandleAsync(wrong, default)));
@@ -212,7 +212,7 @@ public sealed class ActivityHandlerTests
         object?[] results =
         [
             await new BrowseActivitiesHandler(gate, records, Clock)
-                .HandleAsync(new BrowseActivitiesCommand(null, null, null, null, null, null, null, null), default),
+                .HandleAsync(new BrowseActivitiesCommand(null, null, null, null, null, null, null, null, null), default),
             await new CreateActivityHandler(gate, check, records, Clock).HandleAsync(Valid, default),
             await new GetActivityHandler(gate, records, Clock).HandleAsync(Record, default),
             await new UpdateActivityHandler(gate, check, records, Clock).HandleAsync(Record, Valid, default),

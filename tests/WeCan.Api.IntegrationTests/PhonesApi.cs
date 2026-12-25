@@ -67,6 +67,16 @@ internal static class PhonesApi
     public static Task<HttpResponseMessage> SaveAsync(HttpClient client, JsonObject settings) =>
         client.PutAsJsonAsync(new Uri(Settings, UriKind.Relative), settings);
 
+    public const string QuietHours = "/api/v1/notifications/quiet-hours";
+
+    /// <summary>Quiet hours that are running when a test starts, at 15:45 in Kathmandu.</summary>
+    public static JsonObject Quiet(bool isOn = true, string from = "15:00", string until = "17:00",
+        string timeZone = "Asia/Kathmandu") =>
+        new() { ["isOn"] = isOn, ["from"] = from, ["until"] = until, ["timeZone"] = timeZone };
+
+    public static Task<HttpResponseMessage> SaveQuietAsync(HttpClient client, JsonObject quiet) =>
+        client.PutAsJsonAsync(new Uri(QuietHours, UriKind.Relative), quiet);
+
     /// <summary>Sends the alerts that are due, as the background service does.</summary>
     public static async Task<int> SendAlertsAsync(this ConnectionsApi people)
     {

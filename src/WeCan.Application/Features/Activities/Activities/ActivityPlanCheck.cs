@@ -36,8 +36,8 @@ public sealed class ActivityPlanCheck(PublicTextCheck texts, TimeProvider clock)
             return Invalid("areaCode");
         }
 
-        if (PlanTime.TryCreate(command.StartsAt, command.EndsAt, command.TimeZone, ActivityRules.LongestDuration,
-            clock.GetUtcNow()) is not { } time)
+        if (PlanTime.TryCreate(command.StartsAt, command.EndsAt, command.TimeZone, ActivityRules.FarthestStart,
+            ActivityRules.LongestDuration, clock.GetUtcNow()) is not { } time)
         {
             return Invalid("time");
         }

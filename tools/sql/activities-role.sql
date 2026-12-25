@@ -8,6 +8,7 @@ CREATE ROLE wecan_activities LOGIN;
 GRANT USAGE ON SCHEMA wecan TO wecan_activities;
 
 GRANT EXECUTE ON FUNCTION wecan.can_use_discovery(uuid) TO wecan_activities;
+GRANT EXECUTE ON FUNCTION wecan.search_query(text) TO wecan_activities;
 GRANT EXECUTE ON FUNCTION wecan.lock_discovery_account(uuid) TO wecan_activities;
 GRANT EXECUTE ON FUNCTION wecan.hold_account(uuid) TO wecan_activities;
 GRANT EXECUTE ON FUNCTION wecan.lock_pair(uuid, uuid) TO wecan_activities;

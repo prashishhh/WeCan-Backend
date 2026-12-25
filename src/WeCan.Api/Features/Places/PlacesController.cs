@@ -30,7 +30,7 @@ public sealed class PlacesController(BrowsePlacesHandler browsePlacesHandler, Ge
     /// <summary>Lists places.</summary>
     [HttpGet(Name = "BrowsePlaces")]
     [EndpointSummary("List places by name. Requires discovery:use.")]
-    [EndpointDescription("category can be repeated, up to 10 codes from GET /places/categories. area takes one area code; without it, places of all of Nepal follow each other by name. limit: 1–50, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. Show credit beside the list. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Places is switched off.")]
+    [EndpointDescription("category can be repeated, up to 10 codes from GET /places/categories. area takes one area code; without it, places of all of Nepal follow each other by name. q searches in English and Nepali, with 2 to 100 characters: each word of it starts a word of the name, address, category or area. limit: 1–50, 20 by default. Send nextCursor back as cursor with the same filter; it is null on the last page. Show credit beside the list. A wrong value returns 400 invalid_input. Nobody needs a finished setup to look around. Returns 404 not_found while Places is switched off.")]
     [ProducesResponseType<PlaceListResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> BrowsePlacesAsync([FromQuery] BrowsePlacesQuery query,

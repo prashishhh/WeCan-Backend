@@ -8,6 +8,7 @@ using WeCan.Application.Features.Opportunities.ListSkills;
 using WeCan.Application.Features.Opportunities.Opportunities;
 using WeCan.Application.Features.Opportunities.PublishOpportunity;
 using WeCan.Application.Features.Opportunities.UpdateOpportunity;
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Safety.PublicText;
 using WeCan.Application.Features.Users.GetCurrentUser;
@@ -62,8 +63,8 @@ public sealed class OpportunityOperationTests
             return DoneAsync("create", Record);
         }
 
-        public Task<Outcome<OpportunityState>> UpdateAsync(Guid userId, Guid opportunityId, Listing listing,
-            DateTimeOffset now, CancellationToken cancellationToken) => DoneAsync("update", OpportunityState.Waiting);
+        public Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid opportunityId, Listing listing,
+            DateTimeOffset now, CancellationToken cancellationToken) => DoneAsync("update", new ChangedContent("published", ChangeWaits: true));
 
         public Task<Outcome<OpportunityState>> PublishAsync(Guid userId, Guid opportunityId, DateTimeOffset now,
             CancellationToken cancellationToken) => DoneAsync("publish", OpportunityState.Waiting);
@@ -189,7 +190,7 @@ public sealed class OpportunityOperationTests
             await new ListOpportunityCategoriesHandler(gate, records).HandleAsync(default),
             await new ListSkillsHandler(gate, records).HandleAsync(default),
             await new BrowseOpportunitiesHandler(gate, records, Clock).HandleAsync(
-                new BrowseOpportunitiesCommand(null, null, null, null, null, null, null), default),
+                new BrowseOpportunitiesCommand(null, null, null, null, null, null, null, null), default),
             await new CreateOpportunityHandler(gate, Check(rules), records, Clock).HandleAsync(Valid, default),
             await new GetOpportunityHandler(gate, records, Clock).HandleAsync(Record, default),
             await new CloseOpportunityHandler(gate, records, Clock).HandleAsync(Record, default)
@@ -199,7 +200,7 @@ public sealed class OpportunityOperationTests
         if (expected is null)
         {
             Assert.Equal("waiting_for_check", Assert.IsType<Outcome<string>.Done>(publish).Value);
-            Assert.Equal("waiting_for_check", Assert.IsType<Outcome<string>.Done>(update).Value);
+            Assert.True(Assert.IsType<Outcome<ChangedContent>.Done>(update).Value.ChangeWaits);
         }
     }
 }

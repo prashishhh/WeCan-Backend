@@ -46,8 +46,9 @@ public sealed class BrowseOpportunitiesTests
         Assert.Equal([first], await SeenAsync(newcomer.Client,
             $"?area={Area}&limit=2&cursor={page["nextCursor"]!.GetValue<string>()}"));
         await DoneAsync(ActAsync(bikash.Client, second, "close"));
-        await UpdatedAsync(bikash.Client, third, ("areaCode", Area), ("title", "Another text"));
-        Assert.Equal([first], await SeenAsync(newcomer.Client, $"?area={Area}"));
+        // A change that waits hides nothing.
+        Assert.True(await ChangedAsync(bikash.Client, third, ("areaCode", Area), ("title", "Another text")));
+        Assert.Equal([third, first], await SeenAsync(newcomer.Client, $"?area={Area}"));
     }
 
     [Fact]

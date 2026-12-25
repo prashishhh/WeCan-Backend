@@ -19,9 +19,6 @@ public sealed class GetDiscoveryHomeTests
     private static readonly string[] Lists =
         ["people", "activities", "events", "communities", "places", "opportunities"];
 
-    private static Guid[] Ids(JsonObject home, string list, string id) =>
-        [.. home[list]!.AsArray().Select(card => card![id]!.GetValue<Guid>())];
-
     [Fact]
     public async Task SuccessAsync()
     {

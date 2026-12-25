@@ -79,8 +79,6 @@ public sealed class ApplyToOpportunityTests
         using var bikash = await people.VisibleAsync();
 
         var id = await PublishedAsync(people, asha.Client);
-        await UpdatedAsync(asha.Client, id, ("title", "Another text"));
-        await ConflictAsync(ApplyAsync(bikash.Client, id), "waiting_for_check");
         await DoneAsync(ActAsync(asha.Client, id, "close"));
         await ConflictAsync(ApplyAsync(bikash.Client, id), "listing_closed");
 

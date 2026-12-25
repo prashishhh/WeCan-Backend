@@ -42,8 +42,8 @@ public sealed class EventPlanCheck(PublicTextCheck texts, TimeProvider clock)
         }
 
         var now = clock.GetUtcNow();
-        if (PlanTime.TryCreate(command.StartsAt, command.EndsAt, command.TimeZone, EventRules.LongestDuration, now)
-            is not { } time)
+        if (PlanTime.TryCreate(command.StartsAt, command.EndsAt, command.TimeZone, EventRules.FarthestStart,
+            EventRules.LongestDuration, now) is not { } time)
         {
             return Invalid("time");
         }

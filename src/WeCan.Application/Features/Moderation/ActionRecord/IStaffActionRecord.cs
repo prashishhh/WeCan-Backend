@@ -1,4 +1,5 @@
 using WeCan.Application.Paging;
+using WeCan.Domain.Features.Discovery;
 using WeCan.Domain.Features.Media;
 using WeCan.Domain.Features.Safety;
 using WeCan.Domain.Features.Staff;
@@ -33,12 +34,13 @@ public interface IStaffActionRecord
 /// <param name="Refusal">Why the photo was refused.</param>
 /// <param name="Record">What kind of record it was about, when that is neither a case nor a photo.</param>
 /// <param name="RecordId">That record.</param>
+/// <param name="Feature">The feature it opened or closed.</param>
 /// <param name="Reason">Why.</param>
 /// <param name="At">When.</param>
 public sealed record RecordedAction(Guid Id, StaffActionKind Kind, Guid? StaffId, string? StaffName,
     string? SubjectStaffName, Guid? SubjectUserId, string? SubjectUsername, Guid? CaseId, ReportReason? Rule,
     DateTimeOffset? EndsAt, string? Word, Guid? PhotoId, PhotoRefusal? Refusal, ReportTarget? Record,
-    Guid? RecordId, string? Reason, DateTimeOffset At)
+    Guid? RecordId, DiscoveryFeature? Feature, string? Reason, DateTimeOffset At)
 {
     /// <summary>The stable code of the action.</summary>
     public string KindCode => StaffRules.Code(Kind);
@@ -48,6 +50,9 @@ public sealed record RecordedAction(Guid Id, StaffActionKind Kind, Guid? StaffId
 
     /// <summary>The stable code of the kind of record, or null.</summary>
     public string? RecordTypeCode => Record is { } record ? ReportCodes.Code(record) : null;
+
+    /// <summary>The stable code of the feature, or null.</summary>
+    public string? FeatureCode => Feature is { } feature ? DiscoveryFeatureCodes.Code(feature) : null;
 
     /// <summary>The stable code of the refusal, or null.</summary>
     public string? RefusalCode => Refusal is { } refusal ? PhotoRules.Code(refusal) : null;

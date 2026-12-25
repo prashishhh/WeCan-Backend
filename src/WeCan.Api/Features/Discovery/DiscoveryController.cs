@@ -4,13 +4,15 @@ using Microsoft.AspNetCore.RateLimiting;
 using WeCan.Api.Common;
 using WeCan.Api.Features.Discovery.GetDiscoveryHome;
 using WeCan.Api.Features.Discovery.ListOwnItems;
+using WeCan.Api.Features.Discovery.SearchDiscovery;
 using WeCan.Api.Features.Login;
 using WeCan.Application.Features.Discovery.GetDiscoveryHome;
 using WeCan.Application.Features.Discovery.ListOwnItems;
+using WeCan.Application.Features.Discovery.SearchDiscovery;
 
 namespace WeCan.Api.Features.Discovery;
 
-/// <summary>The screens that bring all of Discovery together: the first one, and My Discovery.</summary>
+/// <summary>The screens that bring all of Discovery together: the first one, the search, and My Discovery.</summary>
 [ApiController]
 [Route("api/v1/discovery")]
 [RequiresTokenServer]
@@ -23,7 +25,7 @@ namespace WeCan.Api.Features.Discovery;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public sealed class DiscoveryController(GetDiscoveryHomeHandler getDiscoveryHomeHandler,
-    ListOwnItemsHandler listOwnItemsHandler) : ControllerBase
+    SearchDiscoveryHandler searchDiscoveryHandler, ListOwnItemsHandler listOwnItemsHandler) : ControllerBase
 {
     /// <summary>Reads the first screen.</summary>
     [HttpGet("home", Name = "GetDiscoveryHome")]
@@ -34,6 +36,16 @@ public sealed class DiscoveryController(GetDiscoveryHomeHandler getDiscoveryHome
         CancellationToken cancellationToken) =>
         this.Answer(await getDiscoveryHomeHandler.HandleAsync(area, cancellationToken),
             home => Ok(DiscoveryHomeResponse.From(home)));
+
+    /// <summary>Searches everything but people.</summary>
+    [HttpGet("search", Name = "SearchDiscovery")]
+    [EndpointSummary("Search activities, events, communities, places and opportunities. Requires discovery:use.")]
+    [EndpointDescription("q: what to look for, in English or Nepali, with 2 to 100 characters. Each word of it has to start a word of the title or name, the description, the category or the area. area takes one area code; without it, all of Nepal is searched. Returns up to 6 cards of each list, the first ones that list gives for the same q. A list is null while its feature is switched off and empty when nothing fits. People are never found. A wrong value returns 400 invalid_input.")]
+    [ProducesResponseType<DiscoverySearchResponse>(StatusCodes.Status200OK, "application/json")]
+    public async Task<IActionResult> SearchDiscoveryAsync([FromQuery] string? q, [FromQuery] string? area,
+        CancellationToken cancellationToken) =>
+        this.Answer(await searchDiscoveryHandler.HandleAsync(q, area, cancellationToken),
+            cards => Ok(DiscoverySearchResponse.From(cards)));
 
     /// <summary>Lists what the caller takes part in.</summary>
     [HttpGet("mine", Name = "ListOwnItems")]

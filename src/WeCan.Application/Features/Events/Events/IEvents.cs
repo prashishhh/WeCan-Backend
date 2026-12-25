@@ -17,9 +17,10 @@ public interface IEvents
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Replaces what an event says before it starts. Registered people are told when the time, venue or link changed.
+    /// Replaces what an event says before it starts. For a published one, the text, the link and another venue wait for
+    /// staff (decision C47) and replace a change that waited. Registered people are told what applies at once.
     /// </summary>
-    Task<Refusal?> UpdateAsync(Guid userId, Guid eventId, EventPlan plan, DateTimeOffset now,
+    Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid eventId, EventPlan plan, DateTimeOffset now,
         CancellationToken cancellationToken);
 
     /// <summary>
