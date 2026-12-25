@@ -27,8 +27,26 @@ public static class CommunityRules
     /// <summary>How long drafts stay after they were closed, and the rows of people who left or were declined.</summary>
     public static readonly TimeSpan LeftoversKeptFor = TimeSpan.FromDays(30);
 
+    /// <summary>The longest post.</summary>
+    public const int PostMaxLength = 2000;
+
+    /// <summary>The longest reply.</summary>
+    public const int ReplyMaxLength = 1000;
+
+    /// <summary>The most posts one person writes within <see cref="Window"/>, in all communities together.</summary>
+    public const int PostsPerWindow = 20;
+
+    /// <summary>The most replies one person writes within <see cref="Window"/>, in all communities together.</summary>
+    public const int RepliesPerWindow = 100;
+
+    /// <summary>Where the count of new posts stops.</summary>
+    public const int NewPostsCounted = 100;
+
     /// <summary>Whether a role answers requests, invites, removes people and edits the details.</summary>
     public static bool Manages(CommunityRole role) => role >= CommunityRole.Admin;
+
+    /// <summary>Whether a role deletes what others wrote.</summary>
+    public static bool Moderates(CommunityRole role) => role >= CommunityRole.Moderator;
 
     /// <summary>Whether one member may take another out: the owner anyone, an admin those below them.</summary>
     public static bool MayRemove(CommunityRole by, CommunityRole other) => Manages(by) && by > other;

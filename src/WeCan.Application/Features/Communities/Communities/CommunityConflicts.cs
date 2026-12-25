@@ -27,6 +27,9 @@ public static class CommunityConflicts
     /// <summary>The person refused an invitation not long ago.</summary>
     public const string AlreadyInvited = "already_invited";
 
+    /// <summary>The post was deleted, so nobody replies to it any more.</summary>
+    public const string PostDeleted = "post_deleted";
+
     /// <summary>An owner hands the community over before they leave its other members.</summary>
     public const string OwnerMustTransfer = "owner_must_transfer";
 }

@@ -32,6 +32,8 @@ public sealed class CommunityRulesTests
         Assert.Equal(["pending", "accepted", "declined", "left", "removed", "banned", "invited"],
             Enum.GetValues<CommunityMemberState>().Select(CommunityCodes.Code));
         Assert.Equal(ReportTarget.Community, ReportCodes.ParseTarget(ReportCodes.Code(ReportTarget.Community)));
+        Assert.Equal(ReportTarget.CommunityPost, ReportCodes.ParseTarget(ReportCodes.Code(ReportTarget.CommunityPost)));
+        Assert.Equal(ReportTarget.CommunityReply, ReportCodes.ParseTarget(ReportCodes.Code(ReportTarget.CommunityReply)));
         Assert.False(ReportRules.Fits(ReportTarget.Community, ReportReason.IncorrectPlaceData));
     }
 

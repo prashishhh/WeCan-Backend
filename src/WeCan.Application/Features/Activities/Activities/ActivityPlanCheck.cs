@@ -36,13 +36,13 @@ public sealed class ActivityPlanCheck(PublicTextCheck texts, TimeProvider clock)
             return Invalid("areaCode");
         }
 
-        if (PlanTime.TryCreate(command.StartsAt, command.EndsAt, command.TimeZone, ActivityRules.LongestDuration,
-            clock.GetUtcNow()) is not { } time)
+        if (PlanTime.TryCreate(command.StartsAt, command.EndsAt, command.TimeZone, ActivityRules.FarthestStart,
+            ActivityRules.LongestDuration, clock.GetUtcNow()) is not { } time)
         {
             return Invalid("time");
         }
 
-        if (!TryOptional(command.MeetingPlace, ActivityRules.MeetingPlaceMaxLength, out var place))
+        if (!PlainText.TryCleanOptional(command.MeetingPlace, ActivityRules.MeetingPlaceMaxLength, out var place))
         {
             return Invalid("meetingPlace");
         }
@@ -68,7 +68,13 @@ public sealed class ActivityPlanCheck(PublicTextCheck texts, TimeProvider clock)
             return Invalid("visibility");
         }
 
-        if (!TryOptional(command.CostNote, ActivityRules.CostNoteMaxLength, out var cost))
+        if (visibility is ActivityVisibility.Community ? command.CommunityId is null
+            : visibility is ActivityVisibility.InviteOnly && command.CommunityId is not null)
+        {
+            return Invalid("communityId");
+        }
+
+        if (!PlainText.TryCleanOptional(command.CostNote, ActivityRules.CostNoteMaxLength, out var cost))
         {
             return Invalid("costNote");
         }
@@ -77,14 +83,7 @@ public sealed class ActivityPlanCheck(PublicTextCheck texts, TimeProvider clock)
             ("costNote", cost)], cancellationToken) is { } refusal
             ? new Outcome<ActivityPlan>.Refused(refusal)
             : new Outcome<ActivityPlan>.Done(new ActivityPlan(title, description, category, area, time, place,
-                placeForEveryone, command.Capacity, joining, visibility, cost));
-    }
-
-    // An empty text is none, not a wrong one.
-    private static bool TryOptional(string? input, int maxLength, out string? text)
-    {
-        text = PlainText.TryClean(input, maxLength);
-        return text is not null || string.IsNullOrWhiteSpace(input);
+                command.PlaceId, placeForEveryone, command.Capacity, joining, visibility, command.CommunityId, cost));
     }
 
     private static Outcome<ActivityPlan>.Refused Invalid(string field) => new(new Refusal.Invalid(field));

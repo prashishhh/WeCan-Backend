@@ -1,10 +1,13 @@
 using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Communities.Communities;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Outcomes;
 using WeCan.Domain.Features.Communities;
 using WeCan.Domain.Features.Notifications;
+using WeCan.Infrastructure.Features.Media;
+using WeCan.Infrastructure.Features.Media.Covers;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Registration;
 
@@ -13,29 +16,25 @@ namespace WeCan.Infrastructure.Features.Communities;
 /// <summary>The parts of the queries that communities and their members share.</summary>
 internal static class CommunitySql
 {
-    /// <summary>
-    /// Whether <c>@user</c> may see the community <c>c</c>, whose row about them is <c>me</c>. Its owner always may, and
-    /// its members from the day staff opened it, also when it is closed. Others may while it goes on, when it is listed or
-    /// they asked or were invited. For a banned person it does not exist. A block hides no community: it belongs to a
-    /// group and not to one person.
-    /// </summary>
-    public const string Visible = """
-        (c.removed_at IS NULL
-         AND (me.role = 4
-              OR (c.opened_at IS NOT NULL AND me.state = 2)
-              OR (c.state IN (3, 4) AND me.state IS DISTINCT FROM 6
-                  AND (c.visibility < 3 OR me.state IN (1, 7)))))
-        """;
+    /// <summary>Whether <c>@user</c> may see the community <c>c</c>. The database keeps the rule for every feature.</summary>
+    public const string Visible = "wecan.sees_community(@user, c.id)";
 
     /// <summary>The columns <see cref="ReadCard"/> expects, from <see cref="CardJoins"/>.</summary>
     public static readonly string CardColumns = $"""
         c.id, c.name, k.code, k.name_en, k.name_ne, c.scope, c.visibility, c.joining, c.state,
         (SELECT count(*)::int FROM wecan.community_members g WHERE g.community_id = c.id AND g.state = 2),
-        me.state, me.role, c.opened_at, {AreaRow.Columns.Replace("a.", "z.", StringComparison.Ordinal)}
+        me.state, me.role, c.opened_at, {AreaRow.Columns.Replace("a.", "z.", StringComparison.Ordinal)},
+        CASE WHEN me.state = 2 THEN (
+            SELECT count(*)::int FROM (
+                SELECT FROM wecan.community_posts p
+                WHERE p.community_id = c.id AND p.created_at > greatest(me.joined_at, me.posts_read_at)
+                  AND p.text IS NOT NULL AND p.author_id <> @user AND NOT wecan.stops_seeing(@user, p.author_id)
+                LIMIT {CommunityRules.NewPostsCounted}) fresh) END,
+        ({CoverSql.ShownOf("c.id")})
         """;
 
     /// <summary>How many columns a card has.</summary>
-    public const int CardWidth = 21;
+    public const int CardWidth = 23;
 
     /// <summary>The joins of a card, after a community <c>c</c>.</summary>
     public const string CardJoins = """
@@ -45,7 +44,7 @@ internal static class CommunitySql
         """;
 
     /// <summary>Reads a card whose columns start at the first one.</summary>
-    public static CommunityCard ReadCard(NpgsqlDataReader reader)
+    public static CommunityCard ReadCard(NpgsqlDataReader reader, IPhotoStorage storage)
     {
         CommunityMemberState? mine = reader.IsDBNull(10) ? null : (CommunityMemberState)reader.GetInt16(10);
         return new CommunityCard(reader.GetGuid(0), reader.GetString(1),
@@ -54,7 +53,8 @@ internal static class CommunitySql
             (CommunityVisibility)reader.GetInt16(6), (CommunityJoining)reader.GetInt16(7),
             (CommunityState)reader.GetInt16(8), reader.GetInt32(9), mine,
             mine is CommunityMemberState.Accepted ? (CommunityRole)reader.GetInt16(11) : null,
-            reader.IsDBNull(12) ? null : reader.GetFieldValue<DateTimeOffset>(12));
+            reader.IsDBNull(12) ? null : reader.GetFieldValue<DateTimeOffset>(12),
+            reader.IsDBNull(21) ? null : reader.GetInt32(21), ShownPhoto.Read(reader, CardWidth - 1, storage));
     }
 
     /// <summary>The stored row about one person.</summary>

@@ -6,8 +6,9 @@ namespace WeCan.Api.Features.Live;
 
 /// <summary>Passes the signals of the database on to the phones connected to this server.</summary>
 /// <remarks>
-/// The device session is checked again before every signal, so a device that was signed out hears nothing more. A phone
-/// that cannot be told is disconnected. It connects again and reads everything, so nothing is lost.
+/// Every phone is told on its own, so a slow one holds up nobody. The device session is checked again each time before
+/// the messages that wait for a phone are sent, so a device that was signed out hears nothing more. A phone that cannot
+/// be told is disconnected. It connects again and reads everything, so nothing is lost.
 /// </remarks>
 internal sealed partial class LiveDeliveryService(ILiveSignals signals, LiveConnections connections,
     IHubContext<LiveHub> hub, IServiceScopeFactory scopes, ILogger<LiveDeliveryService> logger) : BackgroundService
@@ -17,8 +18,22 @@ internal sealed partial class LiveDeliveryService(ILiveSignals signals, LiveConn
     /// <summary>The longest pause while the database fails, so an outage is not made worse by constant retries.</summary>
     private static readonly TimeSpan LongestPause = TimeSpan.FromSeconds(30);
 
-    /// <summary>How long one slow phone may hold up the others.</summary>
+    /// <summary>
+    /// The most sessions checked at the same time, so a signal to many phones leaves the database connections of the
+    /// requests alone.
+    /// </summary>
+    private const int MostChecks = 8;
+
+    /// <summary>How long the messages to one phone may take before it is disconnected.</summary>
     private static readonly TimeSpan DeliveryTime = TimeSpan.FromSeconds(5);
+
+    private readonly SemaphoreSlim checks = new(MostChecks);
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        checks.Dispose();
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -31,9 +46,10 @@ internal sealed partial class LiveDeliveryService(ILiveSignals signals, LiveConn
                 {
                     pause = ShortestPause;
                     // Signals sent while nobody listened are gone, so every phone is asked to read again.
-                    return TellAsync(connections.All(), LiveHub.Refresh, change: null, stoppingToken);
-                }, signal => TellAsync(connections.Of(signal.People), LiveHub.Changed,
-                    new LiveChange(signal.Kind, signal.SubjectId), stoppingToken), stoppingToken);
+                    Tell(connections.All(), LiveMessage.Refresh, stoppingToken);
+                }, signal => Tell(connections.Of(signal.People),
+                    new LiveMessage(LiveHub.Changed, new LiveChange(signal.Kind, signal.SubjectId)), stoppingToken),
+                    stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -51,28 +67,34 @@ internal sealed partial class LiveDeliveryService(ILiveSignals signals, LiveConn
         }
     }
 
-    private Task TellAsync(IReadOnlyList<LiveConnection> phones, string message, LiveChange? change,
-        CancellationToken cancellationToken) =>
-        Task.WhenAll(phones.Select(phone => TellAsync(phone, message, change, cancellationToken)));
+    private void Tell(IReadOnlyList<LiveConnection> phones, LiveMessage message, CancellationToken cancellationToken)
+    {
+        foreach (var phone in phones.Where(phone => phone.Add(message)))
+        {
+            // Not awaited, so a slow phone holds up neither the others nor the next signal. It never throws.
+            _ = Task.Run(() => DeliverAsync(phone, cancellationToken), CancellationToken.None);
+        }
+    }
 
-    private async Task TellAsync(LiveConnection phone, string message, LiveChange? change,
-        CancellationToken cancellationToken)
+    /// <summary>Sends one phone everything that waits for it, until nothing does.</summary>
+    private async Task DeliverAsync(LiveConnection phone, CancellationToken cancellationToken)
     {
         try
         {
-            await using var scope = scopes.CreateAsyncScope();
-            if (await scope.ServiceProvider.GetRequiredService<CheckSessionHandler>()
-                .HandleAsync(phone.SessionId, phone.UserId, cancellationToken))
+            while (phone.Take() is { Count: > 0 } messages)
             {
-                await hub.Clients.Client(phone.Id)
-                    .SendCoreAsync(message, change is null ? [] : [change], cancellationToken)
-                    .WaitAsync(DeliveryTime, cancellationToken);
-                return;
+                if (!await IsSignedInAsync(phone, cancellationToken))
+                {
+                    phone.Abort();
+                    return;
+                }
+
+                await SendAsync(phone, messages, cancellationToken).WaitAsync(DeliveryTime, cancellationToken);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            throw;
+            // The server stops, which closes every connection.
         }
 #pragma warning disable CA1031 // One phone that cannot be told must not stop the others.
         catch (Exception failure)
@@ -80,9 +102,33 @@ internal sealed partial class LiveDeliveryService(ILiveSignals signals, LiveConn
         {
             var exceptionType = failure.GetType().Name;
             LogNotDelivered(logger, exceptionType);
+            phone.Abort();
         }
+    }
 
-        phone.Abort();
+    private async Task<bool> IsSignedInAsync(LiveConnection phone, CancellationToken cancellationToken)
+    {
+        await checks.WaitAsync(cancellationToken);
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<CheckSessionHandler>()
+                .HandleAsync(phone.SessionId, phone.UserId, cancellationToken);
+        }
+        finally
+        {
+            checks.Release();
+        }
+    }
+
+    private async Task SendAsync(LiveConnection phone, IReadOnlyList<LiveMessage> messages,
+        CancellationToken cancellationToken)
+    {
+        var client = hub.Clients.Client(phone.Id);
+        foreach (var message in messages)
+        {
+            await client.SendCoreAsync(message.Name, message.Change is { } change ? [change] : [], cancellationToken);
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Listening for live signals stopped with {ExceptionType}. It starts again, and every connected app reads its lists again.")]
@@ -91,8 +137,3 @@ internal sealed partial class LiveDeliveryService(ILiveSignals signals, LiveConn
     [LoggerMessage(Level = LogLevel.Information, Message = "A live signal was not delivered because of {ExceptionType}. The connection is closed, and the app reads its lists when it connects again.")]
     private static partial void LogNotDelivered(ILogger logger, string exceptionType);
 }
-
-/// <summary>What the app is told.</summary>
-/// <param name="Kind">What changed: conversation or notifications. The app ignores a kind it does not know.</param>
-/// <param name="Id">The record to read again, or null when the kind says it all.</param>
-internal sealed record LiveChange(string Kind, Guid? Id);

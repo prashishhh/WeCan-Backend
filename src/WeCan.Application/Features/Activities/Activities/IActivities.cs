@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 
@@ -29,7 +30,7 @@ public interface IActivities
         CancellationToken cancellationToken);
 
     /// <summary>Coming public activities, the soonest first.</summary>
-    Task<Outcome<Page<ActivityCard>>> BrowseAsync(Guid userId, ActivityFilter filter, PageRequest page,
+    Task<Outcome<Page<ActivityCard>>> BrowseAsync(Guid userId, PlanFilter filter, PageRequest page,
         DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Those of the given activities that the viewer may see. The others are left out.</summary>
