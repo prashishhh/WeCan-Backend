@@ -47,7 +47,8 @@ public sealed record EventCard(Guid Id, string Title, Choice Category, AreaChoic
 /// <param name="Venue">Where it takes place, or null for one that is only online.</param>
 /// <param name="PlaceId">The listed place it names, or null.</param>
 /// <param name="OnlineLink">The link, for the organizer and registered people only, otherwise null.</param>
-/// <param name="Refusal">What staff wrote when they refused it, for the organizer only, otherwise null.</param>
+/// <param name="Refusal">What staff wrote when they refused it or its last change, for the organizer only, otherwise null.</param>
+/// <param name="Change">A change that waits for staff, for the organizer only, otherwise null.</param>
 /// <param name="NewCover">A cover that waits or was refused, for the organizer only, otherwise null.</param>
 public sealed record EventDetails(EventCard Card, string Description, string? Venue, Guid? PlaceId,
-    string? OnlineLink, string? Refusal, NewCover? NewCover);
+    string? OnlineLink, string? Refusal, EventChange? Change, NewCover? NewCover);

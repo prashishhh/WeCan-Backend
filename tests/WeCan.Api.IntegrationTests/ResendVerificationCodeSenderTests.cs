@@ -142,19 +142,21 @@ public sealed class ResendVerificationCodeSenderTests
     }
 
     [Fact]
-    public async Task EachModerationNoticeNamesTheRuleAndTheWayToSupportAsync()
+    public async Task EachModerationNoticeNamesTheRuleAndTheNextStepAsync()
     {
-        (ModerationNotice Notice, string Subject, string Text, bool Appeal)[] notices =
+        (ModerationNotice Notice, string Subject, string Text, string Next)[] notices =
         [
-            (new ModerationNotice.Warned(ReportReason.Scam), "warning", "scams and asking for money", true),
+            (new ModerationNotice.Warned(ReportReason.Scam), "warning", "scams and asking for money", "contact WeCan support"),
             (new ModerationNotice.Suspended(ReportReason.Harassment,
                 new DateTimeOffset(2027, 1, 8, 10, 0, 0, TimeSpan.Zero)), "is suspended",
-                "until 8 January 2027 at 10:00 UTC, because it broke our rule on harassment", true),
+                "until 8 January 2027 at 10:00 UTC, because it broke our rule on harassment",
+                "ask our team to look at it again"),
             (new ModerationNotice.Banned(ReportReason.Impersonation), "is banned",
-                "pretending to be somebody else", true),
-            (new ModerationNotice.RestrictionEnded(), "again", "You can sign in again", false)
+                "pretending to be somebody else", "ask our team to look at it again"),
+            (new ModerationNotice.RestrictionEnded(), "again", "You can sign in again", "Your profile stays hidden"),
+            (new ModerationNotice.AppealRefused(), "answer to your appeal", "stays as it is", "to delete your account")
         ];
-        foreach (var (notice, subject, text, appeal) in notices)
+        foreach (var (notice, subject, text, next) in notices)
         {
             var (sender, handler, _) = Create((_, _) =>
                 Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
@@ -166,7 +168,7 @@ public sealed class ResendVerificationCodeSenderTests
             foreach (var body in new[] { json["text"]!.GetValue<string>(), json["html"]!.GetValue<string>() })
             {
                 Assert.Contains(text, body, StringComparison.Ordinal);
-                Assert.Equal(appeal, body.Contains("contact WeCan support", StringComparison.Ordinal));
+                Assert.Contains(next, body, StringComparison.Ordinal);
             }
         }
     }

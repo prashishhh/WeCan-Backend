@@ -38,8 +38,8 @@ public sealed class AccountDeletionHandlerTests
     private static RequestAccountDeletionHandler Request(AccountDeletionFakes.Deletions deletions,
         AccountDeletionFakes.Apple apple, AccountDeletionFakes.Mail mail, AccountDeletionFakes.Events events,
         CallerIdentity? identity = null) =>
-        new(new Caller(identity ?? new CallerIdentity.Account(Account, Session)), deletions, apple,
-            new DeletionNotices(mail, events), events, new RegistrationFakes.Clock());
+        new(new Caller(identity ?? new CallerIdentity.Account(Account, Session)), deletions,
+            new ScheduledDeletions(apple, new DeletionNotices(mail, events), events), new RegistrationFakes.Clock());
 
     [Fact]
     public async Task ARecentSignInSchedulesDeletionRevokesAppleAndSendsANoticeAsync()

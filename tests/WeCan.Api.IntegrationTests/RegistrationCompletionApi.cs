@@ -90,7 +90,9 @@ internal static class RegistrationCompletionApi
     public static Task<HttpResponseMessage> CompleteAsync(HttpClient client, string password = StrongPassword) =>
         PostAsync(client, Complete, new JsonObject { ["password"] = password }.ToJsonString());
 
-    public static string NewUsername() => "u" + Guid.NewGuid().ToString("N")[..20];
+    // Letters from g to v only. Among random digits the name filter can read a protected word: "57aff" is "staff".
+    public static string NewUsername() => "u" + string.Concat(Guid.NewGuid().ToString("N")[..20]
+        .Select(digit => (char)('g' + Convert.ToInt32(digit.ToString(), 16))));
 
     /// <summary>
     /// Arranges documents as the owner role, because no application role may publish them. Never used by the API.

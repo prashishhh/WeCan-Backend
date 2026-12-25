@@ -7,9 +7,10 @@ namespace WeCan.Application.Features.Moderation.GetReportCase;
 
 /// <summary>
 /// Opens one report case. A case about the caller, their connection or the team looks like a missing one, so nobody
-/// learns from it that they were reported.
+/// learns from it that they were reported. Each opening joins the record of staff actions.
 /// </summary>
-public sealed class GetReportCaseHandler(ICurrentStaff caller, IReportCases cases, IPhotoStorage storage)
+public sealed class GetReportCaseHandler(ICurrentStaff caller, IReportCases cases, IPhotoStorage storage,
+    TimeProvider clock)
 {
     /// <summary>Runs the operation.</summary>
     public async Task<GetReportCaseResult> HandleAsync(Guid caseId, CancellationToken cancellationToken)
@@ -20,7 +21,7 @@ public sealed class GetReportCaseHandler(ICurrentStaff caller, IReportCases case
             return new GetReportCaseResult.Forbidden();
         }
 
-        return await cases.FindAsync(access.StaffId, caseId, cancellationToken) is { } found
+        return await cases.OpenAsync(access, caseId, clock.GetUtcNow(), cancellationToken) is { } found
             ? new GetReportCaseResult.Found(found, ReviewedPhoto.From(found.Photos, storage))
             : new GetReportCaseResult.NotFound();
     }

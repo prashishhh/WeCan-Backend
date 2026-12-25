@@ -1,6 +1,6 @@
 # Discovery D15, part 1 — alerts on the phone
 
-An important notification also reaches the phone while the app is closed (decision C24). A person chooses which groups they want. Everything stays in the [list inside the app](CONNECTIONS.md#notifications), whatever they choose. Why Firebase is used is in [decision 0009](../../decisions/0009-phone-alerts.md).
+An important notification also reaches the phone while the app is closed (decision C24). A person chooses which groups they want, and [when the phone stays silent](#quiet-hours). Everything stays in the [list inside the app](CONNECTIONS.md#notifications), whatever they choose. Why Firebase is used is in [decision 0009](../../decisions/0009-phone-alerts.md).
 
 ## Operations
 
@@ -8,10 +8,12 @@ An important notification also reaches the phone while the app is closed (decisi
 | --- | --- | --- |
 | GetNotificationSettings | `GET /api/v1/notifications/settings` | 200 with the six switches |
 | SaveNotificationSettings | `PUT /api/v1/notifications/settings` with all six | 204 |
+| GetQuietHours | `GET /api/v1/notifications/quiet-hours` | 200 `{"isOn", "from", "until", "timeZone"}` |
+| SaveQuietHours | `PUT /api/v1/notifications/quiet-hours` with all four | 204 |
 | RegisterPhone | `PUT /api/v1/notifications/devices/{installationId}` `{"registrationId", "language"}` | 204 |
 | RemovePhone | `DELETE /api/v1/notifications/devices/{installationId}` | 204, whether or not it was there |
 
-All need the scope `discovery:use` and share the limit of 120 requests a minute. The first three need an account that [may use Discovery](DISCOVERY_PROFILE.md#who-may-use-it). Removing a phone always works.
+All need the scope `discovery:use` and share the limit of 120 requests a minute. All but the last need an account that [may use Discovery](DISCOVERY_PROFILE.md#who-may-use-it). Removing a phone always works.
 
 ## What reaches the phone
 
@@ -29,6 +31,25 @@ Every switch is on until the person changes it, but nothing arrives before they 
 **What an alert says.** A title and one sentence that are the same for everybody, in English or Nepali as the app registered the phone. For example "New message. Someone wrote to you." It never holds a name, a title of a plan or a word that a person wrote. The texts are in `AlertTexts`.
 
 **One alert, not many.** A chat has one unread notification until it is read, so it gives one alert, however many messages arrive. An alert of the same kind about the same record replaces the one before.
+
+## Quiet hours
+
+Each person can choose hours in which their phones stay silent (decision C45). They are off until the person switches them on, and the app suggests 22:00 to 07:00.
+
+- **Every phone of the account is silent.** The notification is in the app at once, as always.
+- **One alert at the end.** When something is still unread, each phone gets a single "New notifications. Something new is waiting for you in WeCan." Its `type` is `notifications_waiting`, without `subjectId` and `notificationId`, and the app opens the list. Nothing follows one by one. What was read, switched off, taken back or came from somebody blocked meanwhile does not count.
+- **What comes through,** because it would be useless afterwards:
+
+| Comes through | When |
+| --- | --- |
+| `activity_changed`, `activity_cancelled`, `event_changed`, `event_cancelled`, `event_registration_removed` | The plan starts within 12 hours |
+| `activity_reminder`, `event_reminder` | The plan starts within 12 hours |
+| `now_invitation_accepted` | Always |
+
+- An alert that comes through says as little as every other one. A group that is switched off stays off.
+- **Time zone.** `from` and `until` follow the clock on the wall in `timeZone`, also over midnight and on nights when the clock is changed. The app sends the zone of the phone, and sends it again when the person travels. It counts for all phones of the account.
+- **A change counts at once,** also for what is being held back.
+- A summary that Google does not take is tried for about an hour. It is not a promise: phones have their own quiet modes too.
 
 ## What the app does
 
@@ -66,15 +87,15 @@ Google keeps an alert for a phone that is switched off for a day, and for an hou
 
 ## Data
 
-Migration `042_phone_alerts.sql` adds the tables below and the function `is_signed_in`. It only adds.
+Migration `042_phone_alerts.sql` adds the tables below and the function `is_signed_in`. Migration `051_quiet_hours.sql` adds the quiet hours to the settings, a mark for alerts that are held back, and the function `plan_start`. Both only add.
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
-| Settings: six switches | Sending what the person wants | That person | The account is deleted |
+| Settings: six switches, quiet hours and their time zone | Sending what the person wants, when they want it | That person | The account is deleted |
 | Phone: installation, Firebase ID, sign-in, language, last registration | Reaching the phone | Nobody | It is removed, unknown to Google, or 60 days old. At the latest the account is deleted. |
-| Waiting alert: notification, phone, attempts | Sending it once | Nobody | It was sent, or an hour |
+| Waiting alert: notification, phone, attempts | Sending it once | Nobody | It was sent, or an hour. One that is held back: until the quiet hours end, and an hour more |
 
-The role `wecan_notifications` got the new tables. It asks whether a sign-in still counts through `is_signed_in`, and reads no session. The grants are in [notifications-role.sql](../../../tools/sql/notifications-role.sql), and [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts them.
+The role `wecan_notifications` got the new tables. It asks whether a sign-in still counts through `is_signed_in`, and reads no session. For quiet hours it asks `plan_start` when a plan starts, and reads no plan. The grants are in [notifications-role.sql](../../../tools/sql/notifications-role.sql), and [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts them.
 
 Google and Apple process the Firebase ID, the kind, the two identifiers and the time. The privacy policy has to name them. Logs hold the HTTP status only.
 
@@ -93,7 +114,7 @@ A file that is missing or is no service account key stops the API at startup, wi
 
 - The sentences in English and Nepali.
 - A lost seat at an event counts as a change and reaches the phone. Updates by an organizer and replies in a community do not.
-- Alerts are sent at any hour. There is no quiet time at night.
+- The sentence after quiet hours, in English and Nepali.
 
 ## App review
 
@@ -103,4 +124,4 @@ A file that is missing or is no service account key stops the API at startup, wi
 
 ## Local testing
 
-After pulling, run `bash tools/local-db.sh reset`. It applies migration 042. The Postman folder "26. Phone alerts" saves settings and registers a phone with an invented ID. Without a key file nothing is sent. The tests replace Google, and none of them reaches it.
+After pulling, run `bash tools/local-db.sh reset`. It applies the migrations. The Postman folder "26. Phone alerts" saves settings and quiet hours and registers a phone with an invented ID. Without a key file nothing is sent. The tests replace Google, and none of them reaches it.

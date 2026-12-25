@@ -7,5 +7,11 @@ public enum AccountNoticeKind : short
     Warning = 1,
 
     /// <summary>Something of the person was removed.</summary>
-    ContentRemoved = 2
+    ContentRemoved = 2,
+
+    /// <summary>The person has to choose a new display name.</summary>
+    NewDisplayNameRequired = 3,
+
+    /// <summary>The person has to choose a new username.</summary>
+    NewUsernameRequired = 4
 }

@@ -36,6 +36,24 @@ public sealed class LiftAccountRestrictionTests
     }
 
     [Fact]
+    public async Task AnAccountSuspendedBeforeStaffHadARecordIsTakenOverAsync()
+    {
+        await using var people = new ConnectionsApi();
+        using var bikash = await people.HiddenAsync();
+        using var staff = await StaffAsync(people.Api);
+        await people.Api.Registration.ExecuteAsync("UPDATE wecan.users SET status = 2 WHERE id = $1", bikash.Id);
+        await RefusedAsync(staff.Client, Account(bikash.Id, "/restriction-lift"), Reason(), HttpStatusCode.Conflict,
+            "not_restricted");
+
+        // The rollout: staff suspend it once more with a reason. It then has an end, a notice and a record.
+        await DecidedAsync(staff.Client, Account(bikash.Id, "/suspension"), Suspension());
+        Assert.Equal(2, await AccountDeletionApi.StatusAsync(people.Api.Registration, bikash.Id));
+        Assert.Single(NoticesTo(people.Api, bikash.Email).OfType<ModerationNotice.Suspended>());
+        await DecidedAsync(staff.Client, Account(bikash.Id, "/restriction-lift"), Reason("Nothing found"));
+        Assert.Equal(1, await AccountDeletionApi.StatusAsync(people.Api.Registration, bikash.Id));
+    }
+
+    [Fact]
     public async Task DeniedAsync()
     {
         await using var people = new ConnectionsApi();

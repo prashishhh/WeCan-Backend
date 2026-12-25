@@ -3,8 +3,6 @@ namespace WeCan.Domain.Features.Plans;
 /// <summary>When a plan with a date takes place. Activities and events share it.</summary>
 public sealed record PlanTime
 {
-    private const int TimeZoneMaxLength = 64;
-
     private PlanTime(DateTimeOffset startsAt, DateTimeOffset endsAt, string timeZone)
     {
         StartsAt = startsAt;
@@ -34,7 +32,7 @@ public sealed record PlanTime
     public static PlanTime? TryCreate(DateTimeOffset startsAt, DateTimeOffset endsAt, string? timeZone,
         TimeSpan farthest, TimeSpan longest, DateTimeOffset now) =>
         startsAt > now && startsAt - now <= farthest && endsAt > startsAt && endsAt - startsAt <= longest
-            && IsKnown(timeZone)
+            && TimeZoneNames.IsKnown(timeZone)
             ? new PlanTime(startsAt.ToUniversalTime(), endsAt.ToUniversalTime(), timeZone!)
             : null;
 
@@ -46,8 +44,4 @@ public sealed record PlanTime
         startsAt - now > TimeSpan.FromDays(1) ? startsAt - TimeSpan.FromDays(1)
         : startsAt - now > TimeSpan.FromHours(2) ? startsAt - TimeSpan.FromHours(2)
         : null;
-
-    private static bool IsKnown(string? timeZone) =>
-        timeZone is { Length: > 0 and <= TimeZoneMaxLength } && TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var found)
-            && found.HasIanaId && found.Id == timeZone;
 }

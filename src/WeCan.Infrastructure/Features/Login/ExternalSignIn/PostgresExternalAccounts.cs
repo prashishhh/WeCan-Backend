@@ -101,6 +101,14 @@ internal sealed class PostgresExternalAccounts(
         return new ExternalResolution.SignUpStarted(resumed);
     }
 
+    public async Task<Guid?> FindLinkedAsync(ExternalIdentity identity, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        return await LinkedAccountAsync(connection, transaction: null,
+            ExternalSignInRules.StoredName(identity.Provider), identity.Subject, cancellationToken);
+    }
+
     private sealed record Draft(Guid Id, DateTimeOffset ExpiresAt);
 
     private static async Task<Draft?> LockDraftAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
@@ -119,7 +127,7 @@ internal sealed class PostgresExternalAccounts(
             : null;
     }
 
-    private static async Task<Guid?> LinkedAccountAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+    private static async Task<Guid?> LinkedAccountAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction,
         string provider, string subject, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand(

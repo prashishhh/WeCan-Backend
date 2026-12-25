@@ -133,7 +133,7 @@ Migration `029_photos.sql` adds two tables and extends the reports, the waiting 
 
 A deleted row always leaves a note in `media_removals`, written by a trigger. An hourly job deletes the files and tries again until the storage confirms it. An upload is noted there before its files are stored, so one that breaks off leaves nothing behind.
 
-Completing an account deletion removes every photo, also a reported one. Logs never contain a key or an address of a photo.
+Completing an account deletion removes every photo. One that a report shows stays for staff until the copy of the report is deleted, so nobody takes evidence away by leaving (C27). Logs never contain a key or an address of a photo.
 
 ## Database role
 
