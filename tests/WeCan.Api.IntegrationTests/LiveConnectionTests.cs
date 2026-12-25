@@ -24,6 +24,9 @@ public sealed class LiveConnectionTests
     /// <summary>How long a test waits for a signal that must come.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
+    /// <summary>The kind of the signal that only these tests send. The API has no such kind.</summary>
+    private const string Marker = "marker";
+
     [Fact]
     public async Task BothPeopleHearOfAMessageOnAnyServerAndNeverItsTextAsync()
     {
@@ -195,7 +198,26 @@ public sealed class LiveConnectionTests
             await Task.Delay(10, patience.Token);
         }
 
+        await CatchUpAsync(member, socket);
         return socket;
+    }
+
+    /// <summary>
+    /// Waits until everything that happened before the phone connected has reached it, such as the start of a chat. Signals
+    /// arrive in order, so nothing older is left once the phone hears one that is sent now. Without this a late signal
+    /// looks like news.
+    /// </summary>
+    private static async Task CatchUpAsync(Member member, WebSocket socket)
+    {
+        var heard = HearAsync(socket, item => Kind(item) == Marker);
+        while (!heard.IsCompleted)
+        {
+            // Sent again, because the server may not listen yet.
+            await StaffApi.OwnerAsync($"SELECT wecan.signal_live('{Marker}', NULL, ARRAY[$1])", member.Id);
+            await Task.WhenAny(heard, Task.Delay(200));
+        }
+
+        await heard;
     }
 
     private static Task<WebSocket> OpenSocketAsync(ConnectionsApi people, string? token, string query = "")
@@ -231,7 +253,7 @@ public sealed class LiveConnectionTests
         using var patience = new CancellationTokenSource(Patience);
         while (await ReceiveAsync(socket, patience.Token) is { } messages)
         {
-            heard.AddRange(messages.Where(message => Kind(message) is not null));
+            heard.AddRange(messages.Where(message => Kind(message) is not (null or Marker)));
         }
 
         return heard;
