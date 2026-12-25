@@ -34,6 +34,9 @@ internal sealed class PostgresAccountDeletions(
     [FromKeyedServices(DependencyInjection.AccountDeletionDatabase)] NpgsqlDataSource dataSource,
     IOpenIddictAuthorizationManager authorizations, BanCodes bans) : IAccountDeletions
 {
+    /// <summary>The lock that lets one account at a time be emptied. It is always taken first.</summary>
+    private const string CompletionLock = "account-deletion-completion";
+
     public Task<DeletionRequestOutcome> RequestAsync(Guid userId, Guid sessionId, DateTimeOffset signedInSince,
         DateTimeOffset now, CancellationToken cancellationToken) =>
         ScheduleAsync(userId, new SessionProof(sessionId, signedInSince), stamp: null, now, cancellationToken);
@@ -275,6 +278,9 @@ internal sealed class PostgresAccountDeletions(
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        // One at a time on all servers: of two members who leave the same chat at the same moment, neither would see
+        // that the other one is gone, and the empty chat would stay.
+        await LockAsync(connection, transaction, CompletionLock, cancellationToken);
         await LockAsync(connection, transaction, PostgresDeviceSessions.AdmissionLockPrefix + userId.ToString("D"),
             cancellationToken);
         await LockAsync(connection, transaction, PostgresProviderLinks.AccountLock + userId.ToString("D"),
@@ -340,10 +346,12 @@ internal sealed class PostgresAccountDeletions(
             DELETE FROM wecan.push_devices WHERE user_id = @user;
             DELETE FROM wecan.notification_settings WHERE user_id = @user;
             UPDATE wecan.messages SET sender_id = NULL, text = NULL, client_message_id = NULL WHERE sender_id = @user;
-            DELETE FROM wecan.conversation_members WHERE user_id = @user;
+            WITH mine AS (
+                DELETE FROM wecan.conversation_members WHERE user_id = @user RETURNING conversation_id)
             DELETE FROM wecan.conversations c
-            WHERE (c.kind = 2 OR @user IN (c.low_id, c.high_id))
-              AND NOT EXISTS (SELECT FROM wecan.conversation_members m WHERE m.conversation_id = c.id);
+            WHERE c.id IN (SELECT conversation_id FROM mine)
+              AND NOT EXISTS (SELECT FROM wecan.conversation_members m
+                              WHERE m.conversation_id = c.id AND m.user_id <> @user);
             DELETE FROM wecan.user_profiles WHERE user_id = @user;
             DELETE FROM wecan.user_claims WHERE user_id = @user;
             DELETE FROM wecan.user_tokens WHERE user_id = @user;

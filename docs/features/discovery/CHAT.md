@@ -79,6 +79,9 @@ The app opens a SignalR connection to `/api/v1/live` while it is in the foregrou
 - No text and no name ever passes through this connection.
 - It ends with its token, after 15 minutes at most. The app connects again with a new one.
 - A device that was signed out hears nothing from that moment.
+- Every phone is told on its own and in order. One that does not take its messages within 5 seconds is disconnected, and holds up nobody else.
+- A phone with more than 100 changes waiting hears `refresh` once instead. A change that waits already is not sent twice.
+- In a group, a message of somebody the listener blocked is signalled like any other, because the signal names only the chat. The app then finds nothing new.
 - An account has at most 10 connections on one server. The oldest is closed first.
 
 ## Reporting a message

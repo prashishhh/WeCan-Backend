@@ -21,9 +21,15 @@ All of them except the speed test run with every pull request.
 - suspended, banned, deactivated, waiting for deletion or deleted;
 - without a date of birth, or under 18.
 
-Their name, texts, plans and photos are gone from every screen. Communities and chats are not part of this test, because they go on without the person, and the tests of those features cover them. Two things remain, on purpose: the viewer's own saved items keep an entry without a title, so that it can be removed, and the viewer's own block list shows whom they blocked.
+Their name, texts, plans and photos are gone from every screen. Communities and chats are not part of this test, because they go on without the person. Tests of their own cover them. Two things remain, on purpose: the viewer's own saved items keep an entry without a title, so that it can be removed, and the viewer's own block list shows whom they blocked.
 
-Two more tests cover somebody who chooses to be hidden, who leaves People and WE CAN NOW, and what only members of a community may read, which no list, search, first screen, saved item or notification shows to others.
+More tests of the same kind cover:
+
+- somebody who chooses to be hidden, who leaves People and WE CAN NOW;
+- what only members of a community may read, which no list, search, first screen, saved item or notification shows to others or to a past member;
+- the chat and the meeting place of an activity, of which nothing is left for a person who left or was removed;
+- a warning, which only the warned person sees and which hides nothing of theirs;
+- the live connection, on which a removed member, a signed-out device and a person who blocked somebody hear nothing more of it (`LiveConnectionTests.cs`).
 
 ### Deletion
 

@@ -71,6 +71,74 @@ public sealed class VisibilityTests
         await AssertSavedAreEmptyAsync(viewer.Client, 3);
     }
 
+    [Fact]
+    public async Task APastMemberSeesNothingOfTheGroupAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var bikash = await PeopleApi.PersonAsync(people, ("areaCode", Area));
+        using var member = await PeopleApi.PersonAsync(people, ("areaCode", Area));
+        using var left = await PeopleApi.PersonAsync(people, ("areaCode", Area));
+        var word = EveryScreen.NewWord();
+        var activity = await ActivitiesApi.PublishedAsync(people, bikash.Client, ("areaCode", Area),
+            ("meetingPlace", $"Gate {word}"));
+        await ActivitiesApi.JoinedAsync(member.Client, activity);
+        await ActivitiesApi.JoinedAsync(left.Client, activity);
+        var chat = await ActivitiesApi.ChatOfAsync(bikash.Client, activity);
+        await ChatApi.WrittenAsync(bikash.Client, chat, $"Bring water, {word}");
+        await people.DispatchAsync();
+
+        var none = Guid.NewGuid();
+        var screens = new EveryScreen(people, word, Area)
+        {
+            Ids =
+            {
+                ["activityId"] = activity, ["eventId"] = none, ["opportunityId"] = none, ["userId"] = none,
+                ["communityId"] = none, ["conversationId"] = chat, ["placeId"] = none, ["postId"] = none
+            }
+        };
+        object[] traces = [chat, word];
+        string[] seen = ["GetActivity", "GetConversation", "ListConversations", "ListNotifications", "ReadMessages"];
+        Assert.Superset(seen.ToHashSet(), (await screens.ShowingAsync(member.Client, traces)).ToHashSet());
+        Assert.Superset(seen.ToHashSet(), (await screens.ShowingAsync(left.Client, traces)).ToHashSet());
+
+        // One is removed and the other leaves. Neither the chat nor the meeting place is left on any screen.
+        await DoneAsync(ActivitiesApi.DecideAsync(bikash.Client, activity, member.Id, "remove"));
+        await DoneAsync(ActivitiesApi.ActAsync(left.Client, activity, "leave"));
+        await people.DispatchAsync();
+        Assert.Empty(await screens.ShowingAsync(member.Client, traces));
+        Assert.Empty(await screens.ShowingAsync(left.Client, traces));
+    }
+
+    [Fact]
+    public async Task AWarningIsSeenByNobodyElseAndHidesNothingAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var asha = await PeopleApi.PersonAsync(people, ("areaCode", Area));
+        using var bikash = await PeopleApi.PersonAsync(people, ("areaCode", Area));
+        var word = EveryScreen.NewWord();
+        var activity = await ActivitiesApi.PublishedAsync(people, bikash.Client, ("title", word), ("areaCode", Area));
+        var none = Guid.NewGuid();
+        var screens = new EveryScreen(people, word, Area)
+        {
+            Ids =
+            {
+                ["activityId"] = activity, ["eventId"] = none, ["opportunityId"] = none, ["userId"] = bikash.Id,
+                ["communityId"] = none, ["conversationId"] = none, ["placeId"] = none, ["postId"] = none
+            }
+        };
+        object[] traces = [bikash.Id, activity];
+        var before = await screens.ShowingAsync(asha.Client, traces);
+        Assert.Contains("GetPerson", before);
+
+        using var staff = await StaffApi.StaffAsync(people.Api);
+        await ModerationApi.DecidedAsync(staff.Client, ModerationApi.Account(bikash.Id, "/warnings"),
+            ModerationApi.Decision());
+        await people.DispatchAsync();
+        Assert.Equal(before, await screens.ShowingAsync(asha.Client, traces));
+        Assert.Empty(await screens.ShowingAsync(asha.Client, "warning", ModerationApi.Why));
+        Assert.Equal(["ListNotifications"], await screens.ShowingAsync(bikash.Client, "warning"));
+    }
+
     /// <summary>What a person saved stays in their list as a type and an identifier, and says nothing else.</summary>
     private static async Task AssertSavedAreEmptyAsync(HttpClient client, int count)
     {
