@@ -1,47 +1,89 @@
 # Module 2 review
 
-**Phase A, 2026-12-25. Nothing was corrected yet: the owner approves the plan in [section 9](#9-correction-plan) first.** The review covers pull requests 36 to 58 at commit `169b799`. [MODULE_2_LAUNCH_READINESS.md](MODULE_2_LAUNCH_READINESS.md) holds the test results, what is untested, what the dashboard and the app need, the launch list and the merge order.
+**Final review, 2026-12-25.** The first review covered pull requests 36 to 58 and found 31 points. The owner approved all nine correction steps on the same day. They are pull requests 60 to 68. An independent review of pull request 69 then found two more, R32 and R33, which pull request 70 corrects. This page now says what became of each finding. Sections 5 to 9 stay as they were approved; where a guide of a feature differs, the guide is right. [MODULE_2_LAUNCH_READINESS.md](MODULE_2_LAUNCH_READINESS.md) holds the test results, what is untested, the launch list and the merge order.
 
 This is the builder's own review. It does not replace the independent security review that the [coding standard](../../CODING_STANDARD.md) requires.
 
 ## 1. Summary
 
+- **An independent review checked the finished work** and ran all 2,321 tests on another machine. It found [two problems that this review had missed](#found-by-the-independent-review). Both are corrected.
+- **Every P1 finding is closed**, and every P2 finding except R22: Amazon SES is decided for production email and still has to be built. Three of the nine P3 findings are closed. The other six can wait and are listed below.
 - **All seven features are built in the backend**, with their shared parts. None is ready for the public, because the app, the admin dashboard, the outside accounts and the legal texts do not exist yet.
-- **No critical finding (P0).** No route was found without its permission check. The visibility test covers every reading address with nine account states and finds no leak in the seven features. One leak was found in the chat list, after a block (R18).
-- **Not ready to merge.** Seven findings should be corrected first (P1). Most come from the owner's decisions of 2026-12-25, which replace earlier ones. Three are faults against rules that already existed: R4, R5 and R6.
-- **Module 1 still works.** Its 32 operations have an unchanged contract, and all tests of the old version also pass on the new database. [Results](MODULE_2_LAUNCH_READINESS.md#2-test-results).
+- **No route is without its permission check**, and no screen shows somebody it must not show. Tests hold both for every address of the contract, also for the ones that come later.
+- **Module 1 still works.** Its 32 operations are all there. One answer has two new fields, and nothing was removed or renamed. [Results](MODULE_2_LAUNCH_READINESS.md#2-test-results).
 - **The client's policy document of 2026-12-25 differs from this plan** in several points, which the owner left for later. [Section 11](#11-the-clients-policy-document) lists them.
 
-| Class | Meaning | Findings |
-| --- | --- | --- |
-| P0 | Critical, resolve at once | 0 |
-| P1 | Before merging | 7 |
-| P2 | Before the public launch | 15 |
-| P3 | Can wait | 9 |
+| Class | Meaning | Found | Closed | Open |
+| --- | --- | --- | --- | --- |
+| P0 | Critical, resolve at once | 0 | 0 | 0 |
+| P1 | Before merging | 8 | 8 | 0 |
+| P2 | Before the public launch | 16 | 15 | 1 (R22) |
+| P3 | Can wait | 9 | 3 | 6 |
+
+### What became of each finding
+
+| # | State | Pull request | Shown by |
+| --- | --- | --- | --- |
+| R1 Limits | Closed | 60 | `ActivityRulesTests`, and the test class of each limited operation |
+| R2 Changes after approval | Closed. The rule for venues was still too loose, see R32 | 63, 70 | `UpdateCommunityTests`, `UpdateEventTests`, `UpdateOpportunityTests`, `VenueCorrectionTests` |
+| R3 Urgent reasons | Closed | 61 | `ReportRulesTests`, `ReportContentTests` |
+| R4 Reported photos deleted | Closed | 61 | `GetReportCaseTests.AReportedPersonCannotTakeTheEvidenceAwayByLeavingAsync` |
+| R5 Second report lost | Closed | 61 | `ReportContentTests.ALaterUrgentReasonJoinsTheOpenCaseAndRaisesItAsync` |
+| R6 Names | Closed | 62 | `PublicNamesTests`, `RequireNewNameTests` |
+| R7 Return after a ban | Closed, **off until a lawyer confirms it** | 65 | `ReturnAfterBanTests` |
+| R8 Deletion for restricted people | Closed | 64 | `DeleteAccountOnPageTests` |
+| R9 Learning why, and appeals | Closed. The support address is still missing | 64 | `SendAppealTests`, `DecideAppealTests`, `AccountPageHandlerTests` |
+| R10 Limit on urgent reports | Closed | 61 | `ReportContentTests` |
+| R11 Username search | Closed | 67 | `FindPersonByUsernameTests` |
+| R12 Quiet hours | Closed | 67 | `QuietHoursTests`, `QuietHoursAlertTests` |
+| R13 Switches for managers | Closed | 66 | `SetFeatureSwitchTests`, `ListFeatureSwitchesTests` |
+| R14 Nobody told of an urgent report | Closed | 61 | `StaffAlertTests` |
+| R15 Reading evidence not recorded | Closed | 61 | `GetReportCaseTests.OnlyAManagerSeesTheEvidenceOfChildAbuseAndEachLookIsRecordedAsync` |
+| R16 Copying the list of people | Closed | 60 | `GetPersonTests.NobodyCopiesEverybodyAsync` |
+| R17 Live signals wait for a slow phone | Closed | 68 | `LiveDeliveryTests.SlowPhonesHoldUpNobodyAsync` |
+| R18 New name after a block | Closed | 62 | `GetConversationTests.ANewNameDoesNotReachSomebodyWhoWasBlockedAsync` |
+| R19 Staff without a linked account | Closed. The answer "has no account" cannot be checked | 66 | `InviteStaffTests` |
+| R20 No end for old records | Closed for reports, restrictions and ban codes. The record of staff actions has no end yet, a question for the lawyer | 65 | `ReturnAfterBanTests.ClosedReportsGoAfterTwoYearsAndOpenOnesStayAsync` |
+| R21 No rollout plan | Closed. Rehearsed on a copy with made-up accounts | 68 | [The rehearsal](MODULE_2_LAUNCH_READINESS.md#rollout-recovery-and-rollback) |
+| R22 Amazon SES | **Decided, not built.** The owner chose Amazon SES for production ([requirements](../registration/REGISTRATION_REQUIREMENTS.md#4-verification-and-passwords)). Resend is built for development. SES needs the AWS account, so it comes with the hosting | — | — |
+| R23 Suspended before Module 2 | Closed by a step of the rollout | 68 | `LiftAccountRestrictionTests.AnAccountSuspendedBeforeStaffHadARecordIsTakenOverAsync` |
+| R24 Case of an earlier owner | Closed | 61 | `ReportContentTests.ACommunityWithANewOwnerGetsACaseOfItsOwnAsync` |
+| R25 Indexes, deletion reads all group chats | Closed. The deletion now reads only the chats of the person. No index was added: accounts, staff accounts and cases keep their row for good, and no query searches by these columns | 68 | `ActivityChatTests.ItGoesWithTheLastMemberWhoseAccountIsDeletedAsync` |
+| R26 to R31 | Open, can wait | — | Suggestions in [section 4](#4-findings) |
+| R32 Another entrance passed as a spelling correction | Closed | 70 | `ChangedEntranceTests`, `VenueCorrectionTests`, `UpdateEventTests` |
+| R33 The full check failed on macOS | Closed. Tried with Bash 3.2 on Linux, not on a Mac | 70 | The full check, run by Bash 3.2 |
+
+### Found by the independent review
+
+**R32, P1: people could be sent to another entrance without a check.** A venue counted as corrected when no more than two letters differed. "North Gate" and "South Gate", or "West Entrance" and "East Entrance", differ by two. The new entrance showed at once, and staff never saw it. The two tests of the independent review failed before the correction and pass now.
+
+Now a change applies at once only when capitals, spaces and punctuation differ. Every other change waits for staff, in every script. The number of letters no longer counts, and there is no list of words for directions, because a list would miss names such as "Boat House" and "Goat House". The price is that a corrected spelling waits for staff too. The tests cover directions, sides, floors, gates and entrances in English, Nepali and Nepali in Latin letters. They also follow a registered guest through an approval and a refusal: the guest sees the old entrance and hears nothing while the change waits, hears of the new one when staff approve it, and never sees a refused one. [The rule](CONTENT_CHANGES.md#what-waits-and-what-applies-at-once).
+
+**R33, P2: the full check failed on macOS.** Bash 3.2, which macOS brings, left a backslash in the filter of the last group of tests. That group found no test, and the check failed as it should. The filter is now written out directly, and both versions of Bash build the same four groups. The rules of the check are unchanged. The scripts that create a database also refuse an installation older than PostgreSQL 16 or without XML support, with a reason, before they change anything. [Prerequisites](../../../README.md#postgresql-16-with-xml-support).
 
 ## 2. Features
 
 "Backend" means built and tested here. No feature has an app screen, and none was tried on a real phone.
 
-| Part | Backend | What this review adds |
+| Part | Backend | Still open |
 | --- | --- | --- |
 | Profile, interests, goals, languages, skills, areas | Complete | Lists to be read by a person who speaks both languages |
-| Photos and covers | Complete | R4, new upload limit |
-| Connections, blocking | Complete | New limit for one person (R1) |
-| Reports, staff, moderation | Complete for the first decisions | R3 to R5, R8 to R14 |
-| Private and group chat, live updates | Complete | R15, R18 |
-| Notifications and phone alerts | Complete, sending tested with a stand-in | Quiet hours (R12) |
-| People | Complete for the first decisions | Exact username search (R11), R16 |
-| WE CAN NOW | Complete | None |
-| Activities | Complete | New longest duration (R1) |
-| Communities, posts | Complete | Checks after approval (R2) |
-| Events | Complete | Checks after approval (R2), 180 days (R1) |
+| Photos and covers | Complete | The real storage is untested |
+| Connections, blocking | Complete | — |
+| Reports, staff, moderation, appeals | Complete | The dashboard |
+| Private and group chat, live updates | Complete | Many real phones at the same time |
+| Notifications, phone alerts, quiet hours | Complete, sending tested with a stand-in | Firebase |
+| People, search by username | Complete | — |
+| WE CAN NOW | Complete | — |
+| Activities | Complete | — |
+| Communities, posts | Complete | — |
+| Events | Complete | — |
 | Places | Complete, with sample map data | The real import is untested |
-| Opportunities | Complete | The approved text has to stay visible (R2) |
-| Search, saved items, first screen, My Discovery | Complete | None |
-| Feature switches | Complete for the first decisions | Managers cannot use them yet (R13) |
+| Opportunities | Complete | — |
+| Search, saved items, first screen, My Discovery | Complete | — |
+| Feature switches | Complete, all off | The dashboard |
 
-The journeys were compared one by one. What they promise and the backend does not do: tell a restricted person how to appeal (journey 10, R9). Left out on purpose and documented: repeating plans, recent searches on the server and a "verified" badge.
+Left out on purpose and documented: repeating plans, recent searches on the server and a "verified" badge.
 
 ## 3. Decisions of 2026-12-25 and what they replace
 
@@ -67,11 +109,11 @@ The journeys were compared one by one. What they promise and the backend does no
 | Restricted people | Cannot delete the account | Can, after proving who they are | R8 |
 | Return after a ban | Not prevented | Prevented | R7, [section 6](#6-proposal-returning-after-a-ban) |
 
-The requirements page still says the earlier rules. Each correction changes the page together with the code.
+The requirements page says the new rules since pull requests 60 to 67.
 
 ## 4. Findings
 
-File names are shortened to the class or migration. "Shown by a test" means that a temporary test against the real API proved it in this review. Those tests were not committed; Phase B adds permanent ones.
+File names are shortened to the class or migration. "Shown by a test" means that a temporary test against the real API proved it in this review. Those tests were not committed; the corrections added permanent ones. The findings below are kept as they were written. [Section 1](#what-became-of-each-finding) says what became of them.
 
 ### P1 — before merging
 
@@ -103,7 +145,7 @@ File names are shortened to the class or migration. "Shown by a test" means that
 | R19 | A member of staff is kept from cases about themselves and their connections only if their own app account was linked (`028_moderation.sql:71`), and linking is optional | The protection can be missing without anybody noticing | Ask for it in the invitation: an account or a confirmed "none" | Invitation without an answer is refused |
 | R20 | Restrictions and case records are kept "for good" ([REPORT_REVIEW.md](REPORT_REVIEW.md)), while Module 1 asks to limit them | Unlimited retention needs a reason in privacy law | Fixed periods, see [section 6](#6-proposal-returning-after-a-ban) | Cleanup test |
 | R21 | No rollout, recovery and rollback plan for migrations 020 to 043 | An operator would improvise | A first version is in [the readiness page](MODULE_2_LAUNCH_READINESS.md#rollout-recovery-and-rollback). A drill on a copy is still needed | The drill |
-| R22 | Amazon SES is decided for production email and not built. Only Resend exists | No sign-up codes, staff alerts or appeal answers in production without it, or a decision to stay with Resend | Build it with the hosting, or keep Resend | Real delivery |
+| R22 | Amazon SES is decided for production email and not built. Only Resend exists | No sign-up codes, staff alerts or appeal answers in production without it | Build it with the hosting | Real delivery |
 
 ### P3 — can wait
 
@@ -126,7 +168,7 @@ One shared rule for communities, events and opportunities:
 1. A material change to something approved is saved as a **proposed version**. The approved one stays public, unchanged.
 2. Staff see both versions side by side, with what differs. They approve, or refuse with a reason.
 3. Approving replaces the public version in one step. Refusing discards nothing: the owner sees the reason and can edit the proposal or drop it.
-4. Another edit replaces the waiting proposal and gives it a new number. A decision names the number that staff read, so a text that changed in between is never approved (409).
+4. Another edit replaces the waiting proposal and gives it a new number. A decision names the number that staff read, so a text that changed in between is never approved (404, the check is gone; [changes of approved content](CONTENT_CHANGES.md)).
 5. Every decision stays in the history. Reports, removal and closing work on the public version as before.
 
 | Kind | Material, waits for staff | At once, with validation and notifications |
@@ -136,17 +178,17 @@ One shared rule for communities, events and opportunities:
 | Opportunity | Title, description, category, skills, arrangement, area | Deadline |
 | Cover | Already works this way | — |
 
-**The venue of an event.** People have to know the right place in time, and a check can take 24 hours. So the change applies at once after the filters, everybody registered is told, and staff see it in their queue afterwards. A place from the list of Places needs no look by staff.
+**The venue of an event, as first proposed.** People have to know the right place in time, and a check can take 24 hours. So the change applies at once after the filters, everybody registered is told, and staff see it in their queue afterwards. A place from the list of Places needs no look by staff.
 
 **Activities and profiles.** Neither is checked before publishing today, so there is no approved version to protect. They keep the word filter, the ban on contact details, reports and staff removal. Photos are always checked.
 
-**One question is open:** C17 checks only an organizer's first event. See [section 10](#10-decisions-needed).
+**Decided by the owner on 2026-12-25:** changes of a trusted organizer are checked too, and a venue at another place or an address that is not confirmed waits for staff. [CONTENT_CHANGES.md](CONTENT_CHANGES.md) says what was built.
 
 **Compatibility.** A new table and new optional fields in the answers. `GET` gives owners `proposal`. `PUT` for communities and events would answer 200 with the state instead of 204, as listings do already. No app uses these routes yet.
 
 ## 6. Proposal: returning after a ban
 
-Not to be built before the owner approves it.
+Approved by the owner on 2026-12-25 with two changes: only a permanent ban counts, and the two years start with the completed deletion. [RETURN_AFTER_BAN.md](RETURN_AFTER_BAN.md) says what was built.
 
 **What is kept.** When staff ban or suspend somebody, the backend stores a keyed fingerprint (HMAC, with a key of its own outside the database) of each identifier that was **verified** on the account: the Google or Apple identifier, the email address and the phone number. It also follows a change of these while the restriction lasts. No name, photo, birth date, device, IP address or installation id is kept or compared. The fingerprint cannot be read back without the key.
 
@@ -171,6 +213,8 @@ Not to be built before the owner approves it.
 
 ## 7. Proposal: urgent reports
 
+Approved by the owner on 2026-12-25 with one target of an hour for every urgent report. [REPORT_REVIEW.md](REPORT_REVIEW.md#urgent-reports) says what was built.
+
 | Reason | Level | Suggested first look | Who |
 | --- | --- | --- | --- |
 | Child exploitation or abuse | Critical | 1 hour, day and night | Manager or the named child safety contact |
@@ -189,6 +233,8 @@ Not to be built before the owner approves it.
 One person (C36) cannot keep a promise of one hour, day and night. A second person on call is needed, or a longer honest target.
 
 ## 8. Smaller proposals
+
+Built with small differences, for example the username is a query value, because paths are logged.
 
 **Names (R6).** The banned word list applies to usernames and display names at sign-up and at each change. For a username, dots, underscores and digits at the edges are ignored, and only whole words count, so names such as Dikshit or Assamese ones are not refused by a part of a word. Names with "wecan", "support", "admin", "official" or "moderator" as a word are refused, or go to staff when a real name contains one. Staff can require a new name with a reason: others see "WeCan user" until the person chose one, which works during the 14 and 30 days of waiting. The old username is not free for anybody. It is recorded. The app needs a screen for it.
 
@@ -214,11 +260,13 @@ Each step is one pull request on top of 58, with documents and tests. New migrat
 | B8 | Username search and quiet hours | R11, R12 |
 | B9 | Live delivery, indexes, missing negative tests, rollout page | R17, R21, R23, R25 |
 
-B1 to B4 hold every P1. The rest is needed for the launch and can be built before or after the merge. The recommendation is before, because nothing is waiting for the merge.
+All nine are built. B1 to B4 held every P1.
 
 Missing negative tests to add on the way: visibility of past members of communities and chats on every screen, a warned account, a member removed while online, and signals to a person blocked a moment ago.
 
 ## 10. Decisions needed
+
+All three were answered with yes on 2026-12-25.
 
 | # | Question | Recommendation |
 | --- | --- | --- |

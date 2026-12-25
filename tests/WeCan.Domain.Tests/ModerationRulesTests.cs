@@ -49,7 +49,20 @@ public sealed class ModerationRulesTests
         AssertCodes(Enum.GetValues<PhotoRefusal>(), PhotoRules.Code);
         AssertCodes(Enum.GetValues<PhotoSize>(), PhotoRules.Code);
         AssertCodes(Enum.GetValues<PhotoPurpose>(), PhotoRules.Code);
+        AssertCodes(Enum.GetValues<BanIdentifierKind>(), BanRecordRules.Code);
+        AssertCodes(Enum.GetValues<SignUpReviewState>(), BanRecordRules.Code);
         Assert.Throws<ArgumentOutOfRangeException>(() => ModerationRules.Code((RestrictionKind)9));
+    }
+
+    [Fact]
+    public void APhoneNumberAloneNeverStopsASignUp()
+    {
+        Assert.False(BanRecordRules.StopsSignUp([]));
+        Assert.False(BanRecordRules.StopsSignUp([BanIdentifierKind.Phone]));
+        Assert.True(BanRecordRules.StopsSignUp([BanIdentifierKind.Phone, BanIdentifierKind.Email]));
+        Assert.True(BanRecordRules.StopsSignUp([BanIdentifierKind.Google]));
+        Assert.Null(BanRecordRules.Answer("banned"));
+        Assert.Equal(SignUpReviewAnswer.DifferentPerson, BanRecordRules.Answer("different_person"));
     }
 
     [Fact]

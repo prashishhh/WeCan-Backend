@@ -3,11 +3,13 @@ using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Communities.Communities;
 using WeCan.Application.Features.Media.Storage;
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Communities;
 using WeCan.Domain.Features.Safety;
 using WeCan.Infrastructure.Features.Media.Covers;
+using WeCan.Infrastructure.Features.Plans;
 using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Registration;
 
@@ -73,8 +75,8 @@ internal sealed class PostgresCommunities(
         return new Outcome<Guid>.Done(id);
     }
 
-    public async Task<Refusal?> UpdateAsync(Guid userId, Guid communityId, CommunityPlan plan, DateTimeOffset now,
-        CancellationToken cancellationToken)
+    public async Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid communityId, CommunityPlan plan,
+        DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(plan);
         now = RegistrationSql.Truncate(now);
@@ -82,36 +84,41 @@ internal sealed class PostgresCommunities(
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         if (!await DiscoveryAccountSql.LockAsync(connection, transaction, userId, cancellationToken))
         {
-            return new Refusal.NotEligible();
+            return NotChanged(new Refusal.NotEligible());
         }
 
         if (await CommunitySql.LockAsync(connection, transaction, communityId, userId, cancellationToken)
             is not { } community)
         {
-            return new Refusal.NotFound();
+            return NotChanged(new Refusal.NotFound());
         }
 
         if (community.Lacks(CommunityRole.Admin) is { } lacking)
         {
-            return lacking;
+            return NotChanged(lacking);
         }
 
         // What staff read is what they open, so nothing changes while they look at it.
         if (community.State is CommunityState.Waiting)
         {
-            return new Refusal.Conflict(CommunityConflicts.WaitingForCheck);
+            return NotChanged(new Refusal.Conflict(CommunityConflicts.WaitingForCheck));
         }
 
         if (community.State is not CommunityState.Draft && community.Inactive is { } inactive)
         {
-            return inactive;
+            return NotChanged(inactive);
         }
 
         if (await UnknownChoiceAsync(connection, transaction, plan, cancellationToken) is { } unknown)
         {
-            return unknown;
+            return NotChanged(unknown);
         }
 
+        // Others keep seeing what staff approved, and the rest applies at once. A draft changes as a whole.
+        var active = community.State is CommunityState.Active;
+        var atOnce = active
+            ? await CommunityChangeSql.AtOnceAsync(connection, transaction, communityId, plan, cancellationToken)
+            : plan;
         await using (var command = new NpgsqlCommand("""
             UPDATE wecan.communities
             SET name = @name, description = @description, rules = @rules, category_code = @category, scope = @scope,
@@ -119,12 +126,24 @@ internal sealed class PostgresCommunities(
             WHERE id = @id
             """, connection, transaction))
         {
-            AddPlan(command, communityId, plan, now);
+            AddPlan(command, communityId, atOnce, now);
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        var waits = atOnce != plan;
+        if (waits)
+        {
+            await CommunityChangeSql.ProposeAsync(connection, transaction, communityId, userId, plan, now,
+                cancellationToken);
+        }
+        else if (active)
+        {
+            await ContentChangeSql.WithdrawAsync(connection, transaction, ReportTarget.Community, communityId,
+                cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
-        return null;
+        return new Outcome<ChangedContent>.Done(new ChangedContent(CommunityCodes.Code(community.State), waits));
     }
 
     public async Task<Refusal?> SubmitAsync(Guid userId, Guid communityId, DateTimeOffset now,
@@ -166,26 +185,16 @@ internal sealed class PostgresCommunities(
             return new Refusal.Incomplete(missing);
         }
 
-        // Staff decide about this copy. Its names are the members of the application's CheckedContent.
         await using (var command = new NpgsqlCommand($"""
-            SELECT wecan.send_check({(short)ReportTarget.Community}::smallint, c.id, @user, jsonb_build_object(
-                       'title', c.name, 'description', c.description, 'rules', c.rules, 'category', k.name_en,
-                       'scope', @scopes[c.scope], 'area', concat_ws(', ', z.name_en, z.district_en),
-                       'visibility', @visibilities[c.visibility], 'joining', @joinings[c.joining]), @now)
-            FROM wecan.communities c
-            JOIN wecan.activity_categories k ON k.code = c.category_code
-            LEFT JOIN wecan.area_choices z ON z.code = c.area_code
+            SELECT wecan.send_check({(short)ReportTarget.Community}::smallint, c.id, @user, {CommunityChangeSql.Copy}, @now)
+            FROM wecan.communities c JOIN wecan.communities v ON v.id = c.id
+            {CommunityChangeSql.CopyJoins}
             WHERE c.id = @id
             """, connection, transaction))
         {
             command.Add("id", NpgsqlDbType.Uuid, communityId);
             command.Add("user", NpgsqlDbType.Uuid, userId);
-            command.Add("scopes", NpgsqlDbType.Array | NpgsqlDbType.Text,
-                Enum.GetValues<CommunityScope>().Select(CommunityCodes.Code).ToArray());
-            command.Add("visibilities", NpgsqlDbType.Array | NpgsqlDbType.Text,
-                Enum.GetValues<CommunityVisibility>().Select(CommunityCodes.Code).ToArray());
-            command.Add("joinings", NpgsqlDbType.Array | NpgsqlDbType.Text,
-                Enum.GetValues<CommunityJoining>().Select(CommunityCodes.Code).ToArray());
+            CommunityChangeSql.AddCodes(command);
             command.Add("now", NpgsqlDbType.TimestampTz, now);
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -231,11 +240,14 @@ internal sealed class PostgresCommunities(
         CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand($"""
-            SELECT {CommunitySql.CardColumns}, c.description, c.rules, CASE WHEN me.role = 4 THEN c.refusal END,
+            SELECT {CommunitySql.CardColumns}, c.description, c.rules, CASE WHEN me.role >= 3 THEN c.refusal END,
                    CASE WHEN me.role >= 3
                         THEN (SELECT count(*)::int FROM wecan.community_members w
                               WHERE w.community_id = c.id AND w.state = 1) END,
-                   c.read_only_at, {CoverSql.NewColumns}, {GroupPersonSql.Columns("h.user_id")}
+                   c.read_only_at, {CoverSql.NewColumns},
+                   CASE WHEN me.role >= 3
+                        THEN wecan.waiting_change({(short)ReportTarget.Community}::smallint, c.id) END,
+                   {GroupPersonSql.Columns("h.user_id")}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
                 SELECT c.id FROM wecan.communities c
@@ -260,15 +272,15 @@ internal sealed class PostgresCommunities(
             ? new Outcome<CommunityDetails>.Refused(new Refusal.NotFound())
             : new Outcome<CommunityDetails>.Done(new CommunityDetails(CommunitySql.ReadCard(reader, storage),
                 reader.GetString(Start), reader.GetString(Start + 1),
-                await reader.IsDBNullAsync(Start + 8, cancellationToken)
-                    ? null : GroupPersonSql.Read(reader, Start + 8, storage),
+                await reader.IsDBNullAsync(Start + 9, cancellationToken)
+                    ? null : GroupPersonSql.Read(reader, Start + 9, storage),
                 await reader.IsDBNullAsync(Start + 2, cancellationToken) ? null : reader.GetString(Start + 2),
                 await reader.IsDBNullAsync(Start + 3, cancellationToken) ? null : reader.GetInt32(Start + 3),
                 await reader.IsDBNullAsync(Start + 4, cancellationToken)
                     ? null
                     : await reader.GetFieldValueAsync<DateTimeOffset>(Start + 4, cancellationToken)
                         + CommunityRules.ReadOnlyFor,
-                CoverSql.ReadNew(reader, Start + 5, storage)));
+                ContentChangeSql.Read<CommunityChange>(reader, Start + 8), CoverSql.ReadNew(reader, Start + 5, storage)));
     }
 
     // The page is chosen first, so the details are read only for the communities it shows. The first row says that the
@@ -379,6 +391,8 @@ internal sealed class PostgresCommunities(
 
         return due.Count;
     }
+
+    private static Outcome<ChangedContent>.Refused NotChanged(Refusal reason) => new(reason);
 
     private static void AddPlan(NpgsqlCommand command, Guid id, CommunityPlan plan, DateTimeOffset now)
     {

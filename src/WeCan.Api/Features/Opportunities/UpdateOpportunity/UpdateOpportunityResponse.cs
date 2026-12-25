@@ -1,5 +1,8 @@
 namespace WeCan.Api.Features.Opportunities.UpdateOpportunity;
 
-/// <summary>Where the listing stands after the change.</summary>
-/// <param name="Status">draft, published, or waiting_for_check when staff look at a changed text first.</param>
-public sealed record UpdateOpportunityResponse(string Status);
+/// <summary>What became of the change.</summary>
+/// <param name="Status">draft or published.</param>
+/// <param name="ChangeWaits">
+/// Whether a part of it waits for staff. Others see the approved version until then, and GET shows the new one as change.
+/// </param>
+public sealed record UpdateOpportunityResponse(string Status, bool ChangeWaits);

@@ -702,7 +702,7 @@
           "RegistrationCompletion"
         ],
         "summary": "Set the password, if the sign-up has one, and create the account. The person signs in afterwards; no session is issued.",
-        "description": "Email and phone sign-ups send a password: 15\u2013128 characters, any characters, not on the blocked-password list. Google and Apple sign-ups send an empty object and sign in through their provider; a password for one returns password_not_accepted. Every step is rechecked. Conflicts return step_required, consent_outdated, username_unavailable or identity_conflict; nothing is created. After success the registration token stops working.",
+        "description": "Email and phone sign-ups send a password: 15\u2013128 characters, any characters, not on the blocked-password list. Google and Apple sign-ups send an empty object and sign in through their provider; a password for one returns password_not_accepted. Every step is rechecked. Conflicts return step_required, consent_outdated, username_unavailable, identity_conflict or review_required; nothing is created. With review_required the team has to look at the sign-up first: reviewStatus is none (ask with POST /registration/review), waiting or refused. After success the registration token stops working.",
         "operationId": "CompleteRegistration",
         "requestBody": {
           "content": {
@@ -6141,7 +6141,7 @@
           "StaffMembers"
         ],
         "summary": "Staff, manager only: invite somebody to the team by email.",
-        "description": "Sends a link that works once, for 48 hours. emailSent is false when the email provider did not accept it: reset the sign-in to send another. username links the person\u0027s own WeCan account, so that cases about them go to somebody else. Returns 400 invalid_input with the field, also for a username that does not exist, 409 already_staff when an open staff account has the address or the username, and 403 confirmation_required when the last authenticator code is older than 10 minutes.",
+        "description": "Sends a link that works once, for 48 hours. emailSent is false when the email provider did not accept it: reset the sign-in to send another. username links the person\u0027s own WeCan account, so that cases about them go to somebody else. For somebody without one, hasNoAccount is true instead: one of the two is always needed. Returns 400 invalid_input with the field, also for a username that does not exist, 409 already_staff when an open staff account has the address or the username, and 403 confirmation_required when the last authenticator code is older than 10 minutes.",
         "operationId": "InviteStaff",
         "requestBody": {
           "content": {
@@ -13748,7 +13748,7 @@
           "Communities"
         ],
         "summary": "Change a draft, or an active community as its owner or admin. Requires discovery:use.",
-        "description": "Send every field again. A change of an active community is visible at once and passes the same text checks as a new one. Returns the same 400 problems as creating one; 409 waiting_for_check while staff look at it; 409 read_only or community_closed; 403 role_required for a caller who sees the community and is neither its owner nor an admin; and 404 not_found otherwise.",
+        "description": "Send every field again. Of an active community, the joining rule and a visibility for fewer people apply at once. A new name, description, rules, category, scope or area and a visibility for more people wait for staff: changeWaits is then true, others see the approved version until staff decide, and a later change replaces the waiting one. Sending the approved values again drops it. Members are told about an approved change. Returns the same 400 problems as creating one; 409 waiting_for_check while staff look at it; 409 read_only or community_closed; 403 role_required for a caller who sees the community and is neither its owner nor an admin; and 404 not_found otherwise.",
         "operationId": "UpdateCommunity",
         "parameters": [
           {
@@ -13827,9 +13827,6 @@
               }
             }
           },
-          "204": {
-            "description": "No Content"
-          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -13864,6 +13861,16 @@
               "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateCommunityResponse"
                 }
               }
             }
@@ -16969,7 +16976,7 @@
           "Events"
         ],
         "summary": "Change your event before it starts. Requires discovery:use.",
-        "description": "Replaces every field. Registered people are told when the area, the venue, the link or the time changed, and can give their seat back. Returns the same 400 answers as creating; 409 waiting_for_check while staff look at it; 409 already_started; 409 event_closed when it is over or cancelled; 409 capacity_below_registered; and 404 not_found for an event the caller does not organize.",
+        "description": "Replaces every field. For a published event, the time, the seats and another way of writing the same venue (capitals, spaces and punctuation) apply at once. A new title, description, category or link, any other change of the venue and another area wait for staff: changeWaits is then true, others see the approved version until staff decide, and a later change replaces the waiting one. Sending the approved values again drops it. Registered people are told about a new time, venue or link and about every approved change, and can give their seat back. Returns the same 400 answers as creating; 409 waiting_for_check while staff look at it; 409 already_started; 409 event_closed when it is over or cancelled; 409 capacity_below_registered; and 404 not_found for an event the caller does not organize.",
         "operationId": "UpdateEvent",
         "parameters": [
           {
@@ -17048,9 +17055,6 @@
               }
             }
           },
-          "204": {
-            "description": "No Content"
-          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -17085,6 +17089,16 @@
               "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateEventResponse"
                 }
               }
             }
@@ -19837,7 +19851,7 @@
           "Opportunities"
         ],
         "summary": "Change your opportunity while it is open. Requires discovery:use.",
-        "description": "Replaces every field. When the title or the description of a published one changes, it leaves the list and status is waiting_for_check until staff approve it; every other change is public at once. Returns the same 400 answers as creating, also for deadline when the 60 days without one are over; 409 waiting_for_check while staff look at it; 409 listing_closed when it is closed or expired; and 404 not_found for a listing of somebody else.",
+        "description": "Replaces every field. Of a published one, only the deadline and the community apply at once. Everything else waits for staff: changeWaits is then true, others see the approved version until staff decide, and a later change replaces the waiting one. Sending the approved values again drops it. Applicants are told about an approved change. Returns the same 400 answers as creating, also for deadline when the 60 days without one are over; 409 waiting_for_check while staff look at it; 409 listing_closed when it is closed or expired; and 404 not_found for a listing of somebody else.",
         "operationId": "UpdateOpportunity",
         "parameters": [
           {
@@ -21628,6 +21642,1711 @@
             "Staff": []
           }
         ]
+      }
+    },
+    "/account": {
+      "get": {
+        "tags": [
+          "AccountPage"
+        ],
+        "summary": "Show the web page where people delete their account without the app.",
+        "description": "An HTML page, linked from the app and from Google Play. The person proves who they are with the password, Google, Apple or a code sent to the account\u0027s own contact. When the browser returns from Google or Apple with its single-use ticket, the linked account opens at once. An identity without an account starts no sign-up here.",
+        "operationId": "OpenAccountPage",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      },
+      "post": {
+        "tags": [
+          "AccountPage"
+        ],
+        "summary": "Open the account page with an email address or phone number and a password.",
+        "description": "Posted by the page with login, password and the anti-forgery field, or with provider=google or provider=apple. Nobody is signed in. The page shows a suspension or ban with its rule and end, whether an appeal is possible, and the deletion of the account. Attempts count toward the limits of the sign-in page.",
+        "operationId": "ProveAccount",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "login": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "provider": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/account/code": {
+      "post": {
+        "tags": [
+          "AccountPage"
+        ],
+        "summary": "Send a six-digit code to open the account page without a password.",
+        "description": "Posted by the page with login and the anti-forgery field. It is the code of a forgotten password, by email or WhatsApp, with the same limits. The answer is the same whether or not an account has the address or number.",
+        "operationId": "SendAccountCode",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "login": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "provider": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/account/code/check": {
+      "post": {
+        "tags": [
+          "AccountPage"
+        ],
+        "summary": "Open the account page with a code.",
+        "description": "Posted by the page with request, code and the anti-forgery field. A code works once, for 10 minutes and for five guesses. It opens the page and cannot set a password afterwards.",
+        "operationId": "VerifyAccountCode",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "request": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/account/deletion": {
+      "post": {
+        "tags": [
+          "AccountPage"
+        ],
+        "summary": "Delete the account from the web page.",
+        "description": "Posted by the open page with its single-use visit, confirm=yes and the anti-forgery field. Every device is signed out, and the account is deleted after 30 days, as from the app. Suspended, banned and deactivated people can use it too. A suspension or ban stays with the account until then.",
+        "operationId": "DeleteAccountOnPage",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "visit": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/account/deletion/cancellation": {
+      "post": {
+        "tags": [
+          "AccountPage"
+        ],
+        "summary": "Cancel the deletion of the account from the web page.",
+        "description": "Posted by the open page with its single-use visit and the anti-forgery field. The account is as before: a suspension or ban that was in force still is. Nobody is signed in.",
+        "operationId": "KeepAccountOnPage",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "visit": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/account/appeal": {
+      "post": {
+        "tags": [
+          "AccountPage"
+        ],
+        "summary": "Ask the team to look at a suspension or ban again.",
+        "description": "Posted by the open page with its single-use visit, text of up to 1,000 characters and the anti-forgery field. There is one appeal for each suspension or ban. The page shows the answer later, and an account with an email address gets it by email too.",
+        "operationId": "SendAppeal",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "visit": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/staff/appeals/{appealId}": {
+      "get": {
+        "tags": [
+          "Appeals"
+        ],
+        "summary": "Staff: open an appeal against a suspension or ban.",
+        "description": "Shows what the person wrote, the restriction, and who set it and why. Opening it is recorded. Returns 404 not_found once it is decided or the restriction ended, and for a person that only somebody else on the team may handle.",
+        "operationId": "GetAppeal",
+        "parameters": [
+          {
+            "name": "appealId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppealResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Staff": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/appeals/{appealId}/decision": {
+      "post": {
+        "tags": [
+          "Appeals"
+        ],
+        "summary": "Staff: accept or refuse an appeal. Manager only: an appeal against a ban.",
+        "description": "accept true ends the suspension or ban at once. The person gets an email, and sees a refusal on the account page. A ban needs a manager and an authenticator code from the last 10 minutes (403 forbidden or confirmation_required). Returns 409 other_person_needed when the caller set the restriction and somebody else on the team may decide, 400 invalid_input with the field, 404 not_found for an appeal that does not wait any more, and 403 conflict_of_interest.",
+        "operationId": "DecideAppeal",
+        "parameters": [
+          {
+            "name": "appealId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideAppealRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideAppealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Staff": []
+          }
+        ]
+      }
+    },
+    "/api/v1/registration/review": {
+      "post": {
+        "tags": [
+          "RegistrationCompletion"
+        ],
+        "summary": "Ask the team to look at a sign-up that answered review_required.",
+        "description": "explanation is up to 1,000 characters. Asking again while one waits changes nothing. The answer shows when the person completes a sign-up again with the same contact. Returns 409 review_not_needed when nothing stops the sign-up, and 409 review_refused during the 30 days after a refusal.",
+        "operationId": "RequestSignUpReview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestSignUpReviewRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestSignUpReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted"
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Registration": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/sign-up-reviews/{reviewId}": {
+      "get": {
+        "tags": [
+          "SignUpReviews"
+        ],
+        "summary": "Staff: open a match with a banned person.",
+        "description": "Shows which kind of contact matched, the earlier ban with who set it and why, and what the person wrote. It never shows a contact. accountId is set when an account was opened with a banned person\u0027s phone number, which stops nobody. Opening it is recorded. Returns 404 not_found once it is decided, the ban ended or its time is over, and for people that only somebody else on the team may handle.",
+        "operationId": "GetSignUpReview",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignUpReviewResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Staff": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/sign-up-reviews/{reviewId}/decision": {
+      "post": {
+        "tags": [
+          "SignUpReviews"
+        ],
+        "summary": "Manager only: answer a match with a banned person.",
+        "description": "different_person removes the kept codes of the contacts that matched, so the person can sign up. match_stays keeps a stopped sign-up stopped. ban_ends ends the ban and removes everything kept about it. No answer changes the new account. Needs an authenticator code from the last 10 minutes (403 confirmation_required). Returns 409 other_person_needed when the caller set the ban, a sign-up was stopped and another manager may decide, 400 invalid_input with the field, 404 not_found for a match that does not wait any more, and 403 conflict_of_interest.",
+        "operationId": "DecideSignUpReview",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideSignUpReviewRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideSignUpReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Staff": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/features": {
+      "get": {
+        "tags": [
+          "FeatureSwitches"
+        ],
+        "summary": "Staff, manager only: which features are open, and who changed them last.",
+        "description": "changedBy and reason are null when the last change was made on the server, or when nobody changed the switch yet. Earlier changes are in the record of staff actions.",
+        "operationId": "ListFeatureSwitches",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSwitchListResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Staff": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/features/{feature}": {
+      "put": {
+        "tags": [
+          "FeatureSwitches"
+        ],
+        "summary": "Staff, manager only: open or close a feature for everybody.",
+        "description": "Every server follows within 15 seconds. A closed feature answers 404 and shows its content nowhere. Nothing is deleted. confirm must repeat the code of the feature. Needs an authenticator code from the last 10 minutes (403 confirmation_required) and joins the record of staff actions. Returns 400 invalid_input with the field, 404 not_found for an unknown feature, and 409 already_set when the switch is in that position already.",
+        "operationId": "SetFeatureSwitch",
+        "parameters": [
+          {
+            "name": "feature",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFeatureSwitchRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFeatureSwitchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSwitchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Staff": []
+          }
+        ]
+      }
+    },
+    "/api/v1/people/by-username": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Open the profile of the person with this exact username. Requires discovery:use.",
+        "description": "username is the whole name without @; capitals do not matter. There is no search for a part of a name, a display name, an email address or a phone number. Goals and interests are not compared. Everything else is as when a profile is opened by its userId: the same answer, the same 404 not_found for a person who cannot be seen, for a name that nobody has and for the caller\u0027s own, and the same limit of 100 profiles an hour, which every attempt counts towards.",
+        "operationId": "FindPersonByUsername",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonProfileResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/quiet-hours": {
+      "get": {
+        "tags": [
+          "QuietHours"
+        ],
+        "summary": "Show when your phones stay silent. Requires discovery:use.",
+        "description": "isOn is false until the person switches the hours on. Until something is saved, the times are the suggestion 22:00 to 07:00.",
+        "operationId": "GetQuietHours",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuietHoursResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "QuietHours"
+        ],
+        "summary": "Choose when your phones stay silent. Requires discovery:use.",
+        "description": "They count for every phone of the account. In these hours notifications go to the list in the app only. When the hours end, each phone gets one alert if something is still unread. Three things come through: a change or cancellation of a plan that starts within 12 hours, its reminder, and an accepted WE CAN NOW invitation. from and until are HH:mm and differ; timeZone is a name such as Asia/Kathmandu, and the app sends the new one when the phone travels. A wrong value returns 400 invalid_input with field.",
+        "operationId": "SaveQuietHours",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveQuietHoursRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveQuietHoursRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -23494,6 +25213,10 @@
               "null",
               "string"
             ]
+          },
+          "hasNoAccount": {
+            "type": "boolean",
+            "default": false
           }
         },
         "additionalProperties": false
@@ -23615,6 +25338,7 @@
           "role",
           "status",
           "username",
+          "appAccount",
           "createdAt",
           "closedAt"
         ],
@@ -23652,6 +25376,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "appAccount": {
+            "type": "string"
           }
         }
       },
@@ -24398,6 +26125,7 @@
           "refusal",
           "recordType",
           "recordId",
+          "feature",
           "reason",
           "createdAt"
         ],
@@ -24503,6 +26231,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "feature": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -25801,6 +27535,7 @@
           "endsAt",
           "timeZone",
           "venue",
+          "place",
           "onlineLink",
           "capacity",
           "workArrangement",
@@ -25913,6 +27648,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "place": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -26145,6 +27886,7 @@
           "refusal",
           "waitingRequests",
           "closesAt",
+          "change",
           "newCover"
         ],
         "type": "object",
@@ -26199,6 +27941,16 @@
                 "$ref": "#/components/schemas/NewCoverResponse"
               }
             ]
+          },
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommunityChangeResponse"
+              }
+            ]
           }
         }
       },
@@ -26210,7 +27962,8 @@
           "owner",
           "content",
           "sentAt",
-          "refusedBefore"
+          "refusedBefore",
+          "current"
         ],
         "type": "object",
         "properties": {
@@ -26242,6 +27995,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "current": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedContentResponse"
+              }
+            ]
           }
         }
       },
@@ -26877,6 +28640,7 @@
           "placeId",
           "onlineLink",
           "refusal",
+          "change",
           "newCover"
         ],
         "type": "object",
@@ -26921,6 +28685,16 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EventChangeResponse"
+              }
+            ]
           }
         }
       },
@@ -27716,6 +29490,7 @@
           "description",
           "deadline",
           "refusal",
+          "change",
           "application"
         ],
         "type": "object",
@@ -27748,6 +29523,16 @@
                 "$ref": "#/components/schemas/OwnApplicationResponse"
               }
             ]
+          },
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OpportunityChangeResponse"
+              }
+            ]
           }
         }
       },
@@ -27764,12 +29549,16 @@
       },
       "UpdateOpportunityResponse": {
         "required": [
-          "status"
+          "status",
+          "changeWaits"
         ],
         "type": "object",
         "properties": {
           "status": {
             "type": "string"
+          },
+          "changeWaits": {
+            "type": "boolean"
           }
         }
       },
@@ -28258,6 +30047,472 @@
           }
         },
         "additionalProperties": false
+      },
+      "CommunityChangeResponse": {
+        "required": [
+          "name",
+          "description",
+          "rules",
+          "category",
+          "scope",
+          "areaCode",
+          "visibility",
+          "sentAt"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "rules": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "areaCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "visibility": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EventChangeResponse": {
+        "required": [
+          "title",
+          "description",
+          "category",
+          "areaCode",
+          "venue",
+          "placeId",
+          "onlineLink",
+          "sentAt"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "areaCode": {
+            "type": "string"
+          },
+          "venue": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "placeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "onlineLink": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OpportunityChangeResponse": {
+        "required": [
+          "title",
+          "description",
+          "category",
+          "skills",
+          "workArrangement",
+          "areaCode",
+          "sentAt"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workArrangement": {
+            "type": "string"
+          },
+          "areaCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UpdateCommunityResponse": {
+        "required": [
+          "status",
+          "changeWaits"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "changeWaits": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UpdateEventResponse": {
+        "required": [
+          "status",
+          "changeWaits"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "changeWaits": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AppealResponse": {
+        "required": [
+          "appealId",
+          "person",
+          "restriction",
+          "text",
+          "sentAt",
+          "dueAt",
+          "decidedBy",
+          "reason",
+          "wasOwnDecision"
+        ],
+        "type": "object",
+        "properties": {
+          "appealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "person": {
+            "$ref": "#/components/schemas/ReviewedPersonResponse"
+          },
+          "restriction": {
+            "$ref": "#/components/schemas/AccountRestrictionResponse"
+          },
+          "text": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wasOwnDecision": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DecideAppealRequest": {
+        "required": [
+          "accept",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "accept": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DecideSignUpReviewRequest": {
+        "required": [
+          "answer",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RequestSignUpReviewRequest": {
+        "required": [
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "explanation": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SignUpReviewResponse": {
+        "required": [
+          "reviewId",
+          "accountId",
+          "matched",
+          "ban",
+          "keptUntil",
+          "explanation",
+          "sentAt",
+          "dueAt",
+          "bannedBy",
+          "reason",
+          "wasOwnDecision"
+        ],
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "matched": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ban": {
+            "$ref": "#/components/schemas/AccountRestrictionResponse"
+          },
+          "keptUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "explanation": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bannedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wasOwnDecision": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FeatureSwitchListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureSwitchResponse"
+            }
+          }
+        }
+      },
+      "FeatureSwitchResponse": {
+        "required": [
+          "feature",
+          "isOn",
+          "changedAt",
+          "changedBy",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string"
+          },
+          "isOn": {
+            "type": "boolean"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SetFeatureSwitchRequest": {
+        "required": [
+          "isOn",
+          "confirm",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "isOn": {
+            "type": "boolean"
+          },
+          "confirm": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "QuietHoursResponse": {
+        "required": [
+          "isOn",
+          "from",
+          "until",
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "isOn": {
+            "type": "boolean"
+          },
+          "from": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        }
+      },
+      "SaveQuietHoursRequest": {
+        "type": "object",
+        "properties": {
+          "isOn": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "until": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
@@ -28289,6 +30544,9 @@
   "tags": [
     {
       "name": "AccountNames"
+    },
+    {
+      "name": "AccountPage"
     },
     {
       "name": "AccountDeletion"
@@ -28360,13 +30618,22 @@
       "name": "PhoneAlerts"
     },
     {
+      "name": "QuietHours"
+    },
+    {
       "name": "AccountNotices"
+    },
+    {
+      "name": "Appeals"
     },
     {
       "name": "BannedWords"
     },
     {
       "name": "ContentChecks"
+    },
+    {
+      "name": "FeatureSwitches"
     },
     {
       "name": "OwnerlessCommunities"
@@ -28382,6 +30649,9 @@
     },
     {
       "name": "ReviewQueue"
+    },
+    {
+      "name": "SignUpReviews"
     },
     {
       "name": "StaffActions"

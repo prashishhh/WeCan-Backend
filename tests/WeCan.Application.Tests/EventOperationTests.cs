@@ -63,8 +63,9 @@ public sealed class EventOperationTests
             return DoneAsync("create", Record);
         }
 
-        public Task<Refusal?> UpdateAsync(Guid userId, Guid eventId, EventPlan plan, DateTimeOffset now,
-            CancellationToken cancellationToken) => DoneAsync("update");
+        public Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid eventId, EventPlan plan,
+            DateTimeOffset now, CancellationToken cancellationToken) =>
+            DoneAsync("update", new ChangedContent("published", ChangeWaits: true));
 
         public Task<Outcome<EventState>> PublishAsync(Guid userId, Guid eventId, DateTimeOffset now,
             CancellationToken cancellationToken) => DoneAsync("publish", EventState.Waiting);
@@ -177,7 +178,7 @@ public sealed class EventOperationTests
         var rules = new Rules();
         var update = new UpdateEventHandler(new FeatureGate(Caller, rules),
             new EventPlanCheck(new PublicTextCheck(rules), Clock), records, Clock);
-        Assert.Null(await update.HandleAsync(Record,
+        Assert.IsType<Outcome<ChangedContent>.Done>(await update.HandleAsync(Record,
             Valid with { RegistrationEndsAt = Clock.GetUtcNow().AddDays(-1) }, default));
         Assert.Equal(["update"], records.Calls);
     }

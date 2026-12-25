@@ -60,6 +60,15 @@ public static class NotificationRules
         NotificationKind.ApplicationReceived => "application_received",
         NotificationKind.ApplicationAccepted => "application_accepted",
         NotificationKind.ApplicationDeclined => "application_declined",
+        NotificationKind.CommunityChangeApproved => "community_change_approved",
+        NotificationKind.CommunityChangeRefused => "community_change_refused",
+        NotificationKind.EventChangeApproved => "event_change_approved",
+        NotificationKind.EventChangeRefused => "event_change_refused",
+        NotificationKind.OpportunityChangeApproved => "opportunity_change_approved",
+        NotificationKind.OpportunityChangeRefused => "opportunity_change_refused",
+        NotificationKind.EventChangeExpired => "event_change_expired",
+        NotificationKind.CommunityChanged => "community_changed",
+        NotificationKind.OpportunityChanged => "opportunity_changed",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notification kind.")
     };
 }

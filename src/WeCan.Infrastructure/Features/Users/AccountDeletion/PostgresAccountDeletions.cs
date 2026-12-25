@@ -5,9 +5,11 @@ using Npgsql;
 using NpgsqlTypes;
 using OpenIddict.Abstractions;
 using WeCan.Application.Features.Users.AccountDeletion;
+using WeCan.Domain.Features.Moderation;
 using WeCan.Domain.Features.Users;
 using WeCan.Infrastructure.Features.Login.Sessions;
 using WeCan.Infrastructure.Features.Login.SignInMethods;
+using WeCan.Infrastructure.Features.Moderation.BanRecords;
 using WeCan.Infrastructure.Features.Registration;
 using WeCan.Infrastructure.Features.Registration.CompleteRegistration;
 
@@ -30,9 +32,24 @@ namespace WeCan.Infrastructure.Features.Users.AccountDeletion;
 /// </remarks>
 internal sealed class PostgresAccountDeletions(
     [FromKeyedServices(DependencyInjection.AccountDeletionDatabase)] NpgsqlDataSource dataSource,
-    IOpenIddictAuthorizationManager authorizations) : IAccountDeletions
+    IOpenIddictAuthorizationManager authorizations, BanCodes bans) : IAccountDeletions
 {
-    public async Task<DeletionRequestOutcome> RequestAsync(Guid userId, Guid sessionId, DateTimeOffset signedInSince,
+    /// <summary>The lock that lets one account at a time be emptied. It is always taken first.</summary>
+    private const string CompletionLock = "account-deletion-completion";
+
+    public Task<DeletionRequestOutcome> RequestAsync(Guid userId, Guid sessionId, DateTimeOffset signedInSince,
+        DateTimeOffset now, CancellationToken cancellationToken) =>
+        ScheduleAsync(userId, new SessionProof(sessionId, signedInSince), stamp: null, now, cancellationToken);
+
+    public Task<DeletionRequestOutcome> RequestProvenAsync(Guid userId, string? credentialStamp, DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        ScheduleAsync(userId, session: null, credentialStamp, now, cancellationToken);
+
+    /// <summary>The session of the app that asks, and since when it must have signed in.</summary>
+    private sealed record SessionProof(Guid Id, DateTimeOffset SignedInSince);
+
+    // From the app only an active account asks, with its session. From the account page any account that may ask does.
+    private async Task<DeletionRequestOutcome> ScheduleAsync(Guid userId, SessionProof? session, string? stamp,
         DateTimeOffset now, CancellationToken cancellationToken)
     {
         var at = RegistrationSql.Truncate(now);
@@ -45,33 +62,23 @@ internal sealed class PostgresAccountDeletions(
             await LockAsync(connection, transaction, PostgresDeviceSessions.AdmissionLockPrefix + userId.ToString("D"),
                 cancellationToken);
             var account = await LockAccountAsync(connection, transaction, userId, cancellationToken);
-            if (account is not { Status: AccountStatus.Active })
+            if (account is null || !(session is null
+                    ? AccountPageRules.MayAskForDeletion(account.Status) && MatchesStamp(account, stamp)
+                    : account.Status == AccountStatus.Active))
             {
                 return new DeletionRequestOutcome.Unavailable();
             }
 
-            await using (var session = new NpgsqlCommand("""
-                SELECT created_at >= @since FROM wecan.user_sessions
-                WHERE id = @session AND user_id = @user AND revoked_at IS NULL AND expires_at > @now
-                """, connection, transaction))
+            if (session is not null
+                && await RefuseSessionAsync(connection, transaction, userId, session, at, cancellationToken)
+                    is { } refused)
             {
-                session.Add("session", NpgsqlDbType.Uuid, sessionId);
-                session.Add("user", NpgsqlDbType.Uuid, userId);
-                session.Add("since", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(signedInSince));
-                session.Add("now", NpgsqlDbType.TimestampTz, at);
-                switch (await session.ExecuteScalarAsync(cancellationToken))
-                {
-                    case true:
-                        break;
-                    case false:
-                        return new DeletionRequestOutcome.SignInTooOld();
-                    default:
-                        return new DeletionRequestOutcome.Unavailable();
-                }
+                return refused;
             }
 
             await using (var command = new NpgsqlCommand("""
-                UPDATE wecan.users SET status = 4, deletion_requested_at = @now, deletion_due_at = @due
+                UPDATE wecan.users
+                SET status = 4, deletion_requested_at = @now, deletion_due_at = @due, deactivated_at = NULL
                 WHERE id = @user;
                 UPDATE wecan.discovery_profiles SET visible_since = NULL, consent_document_id = NULL
                 WHERE user_id = @user AND visible_since IS NOT NULL;
@@ -111,6 +118,27 @@ internal sealed class PostgresAccountDeletions(
         }
 
         return new DeletionRequestOutcome.Scheduled(dueAt, email, ended.Count);
+    }
+
+    // Why the session of the app may not ask, or null when it may.
+    private static async Task<DeletionRequestOutcome?> RefuseSessionAsync(NpgsqlConnection connection,
+        NpgsqlTransaction transaction, Guid userId, SessionProof session, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT created_at >= @since FROM wecan.user_sessions
+            WHERE id = @session AND user_id = @user AND revoked_at IS NULL AND expires_at > @now
+            """, connection, transaction);
+        command.Add("session", NpgsqlDbType.Uuid, session.Id);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("since", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(session.SignedInSince));
+        command.Add("now", NpgsqlDbType.TimestampTz, now);
+        return await command.ExecuteScalarAsync(cancellationToken) switch
+        {
+            true => null,
+            false => new DeletionRequestOutcome.SignInTooOld(),
+            _ => new DeletionRequestOutcome.Unavailable()
+        };
     }
 
     public async Task<DateTimeOffset?> FindPendingAsync(Guid userId, DateTimeOffset now,
@@ -174,13 +202,27 @@ internal sealed class PostgresAccountDeletions(
             stamp = await reader.IsDBNullAsync(1, cancellationToken) ? null : reader.GetString(1);
         }
 
+        return await KeepAsync(connection, userId, stamp, at, cancellationToken);
+    }
+
+    public async Task<DeletionCancelOutcome> CancelProvenAsync(Guid userId, string? credentialStamp,
+        DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        return await KeepAsync(connection, userId, credentialStamp, RegistrationSql.Truncate(now), cancellationToken);
+    }
+
+    // The trigger on accounts turns "active" into suspended or banned while a restriction is in force.
+    private static async Task<DeletionCancelOutcome> KeepAsync(NpgsqlConnection connection, Guid userId, string? stamp,
+        DateTimeOffset at, CancellationToken cancellationToken)
+    {
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await LockAsync(connection, transaction, PostgresDeviceSessions.AdmissionLockPrefix + userId.ToString("D"),
             cancellationToken);
         var account = await LockAccountAsync(connection, transaction, userId, cancellationToken);
         // A password reset since the sign-in changed the stamp: the password that made the choice is no longer valid.
         if (account is not { Status: AccountStatus.PendingDeletion, DueAt: { } dueAt } pending || dueAt <= at
-            || (stamp is not null && !string.Equals(pending.SecurityStamp, stamp, StringComparison.Ordinal)))
+            || !MatchesStamp(pending, stamp))
         {
             return new DeletionCancelOutcome.Expired();
         }
@@ -236,6 +278,9 @@ internal sealed class PostgresAccountDeletions(
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        // One at a time on all servers: of two members who leave the same chat at the same moment, neither would see
+        // that the other one is gone, and the empty chat would stay.
+        await LockAsync(connection, transaction, CompletionLock, cancellationToken);
         await LockAsync(connection, transaction, PostgresDeviceSessions.AdmissionLockPrefix + userId.ToString("D"),
             cancellationToken);
         await LockAsync(connection, transaction, PostgresProviderLinks.AccountLock + userId.ToString("D"),
@@ -260,6 +305,8 @@ internal sealed class PostgresAccountDeletions(
             hold.Add("release", NpgsqlDbType.TimestampTz, AccountDeletionRules.UsernameReleaseAt(now));
             await hold.ExecuteNonQueryAsync(cancellationToken);
         }
+
+        await KeepBanCodesAsync(connection, transaction, userId, now, cancellationToken);
 
         // Every row with personal or sign-in data goes. Consent history and security events stay, attached to an
         // identifier that no longer leads to a person; ended sessions are removed by session cleanup.
@@ -299,10 +346,12 @@ internal sealed class PostgresAccountDeletions(
             DELETE FROM wecan.push_devices WHERE user_id = @user;
             DELETE FROM wecan.notification_settings WHERE user_id = @user;
             UPDATE wecan.messages SET sender_id = NULL, text = NULL, client_message_id = NULL WHERE sender_id = @user;
-            DELETE FROM wecan.conversation_members WHERE user_id = @user;
+            WITH mine AS (
+                DELETE FROM wecan.conversation_members WHERE user_id = @user RETURNING conversation_id)
             DELETE FROM wecan.conversations c
-            WHERE (c.kind = 2 OR @user IN (c.low_id, c.high_id))
-              AND NOT EXISTS (SELECT FROM wecan.conversation_members m WHERE m.conversation_id = c.id);
+            WHERE c.id IN (SELECT conversation_id FROM mine)
+              AND NOT EXISTS (SELECT FROM wecan.conversation_members m
+                              WHERE m.conversation_id = c.id AND m.user_id <> @user);
             DELETE FROM wecan.user_profiles WHERE user_id = @user;
             DELETE FROM wecan.user_claims WHERE user_id = @user;
             DELETE FROM wecan.user_tokens WHERE user_id = @user;
@@ -310,6 +359,9 @@ internal sealed class PostgresAccountDeletions(
             DELETE FROM wecan.session_selections WHERE user_id = @user;
             DELETE FROM wecan.password_reset_tokens WHERE user_id = @user;
             DELETE FROM wecan.deletion_cancellations WHERE user_id = @user;
+            DELETE FROM wecan.account_page_visits WHERE user_id = @user;
+            DELETE FROM wecan.appeals WHERE user_id = @user;
+            DELETE FROM wecan.sign_up_reviews WHERE user_id = @user;
             UPDATE wecan.users SET
                 status = 5, deleted_at = @now, deletion_requested_at = NULL, deletion_due_at = NULL,
                 username = NULL, normalized_username = NULL, email = NULL, normalized_email = NULL,
@@ -332,8 +384,50 @@ internal sealed class PostgresAccountDeletions(
         return new CompletedDeletion(userId, pending.Email);
     }
 
+    // The contacts of a banned person are about to be free for a new sign-up. Only keyed codes of them stay, for a limited
+    // time (decision C41). For everybody else the first statement returns nothing.
+    private async Task KeepBanCodesAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid userId,
+        DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (!bans.IsOn)
+        {
+            return;
+        }
+
+        var kinds = new List<short>();
+        var codes = new List<byte[]>();
+        await using (var contacts = new NpgsqlCommand("SELECT kind, contact FROM wecan.contacts_of_banned(@user)",
+            connection, transaction))
+        {
+            contacts.Add("user", NpgsqlDbType.Uuid, userId);
+            await using var reader = await contacts.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                kinds.Add(reader.GetInt16(0));
+                codes.Add(bans.Of((BanIdentifierKind)reader.GetInt16(0), reader.GetString(1)));
+            }
+        }
+
+        if (codes.Count == 0)
+        {
+            return;
+        }
+
+        await using var command = new NpgsqlCommand("SELECT wecan.keep_ban_codes(@user, @kinds, @codes, @now, @until)",
+            connection, transaction);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("kinds", NpgsqlDbType.Array | NpgsqlDbType.Smallint, kinds.ToArray());
+        command.Add("codes", NpgsqlDbType.Array | NpgsqlDbType.Bytea, codes.ToArray());
+        command.Add("now", NpgsqlDbType.TimestampTz, now);
+        command.Add("until", NpgsqlDbType.TimestampTz, bans.KeptUntil(now));
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     private sealed record LockedAccount(AccountStatus Status, string? Email, string? Username, string? SecurityStamp,
         DateTimeOffset? DueAt);
+
+    private static bool MatchesStamp(LockedAccount account, string? stamp) =>
+        stamp is null || string.Equals(account.SecurityStamp, stamp, StringComparison.Ordinal);
 
     private static async Task<LockedAccount?> LockAccountAsync(NpgsqlConnection connection,
         NpgsqlTransaction transaction, Guid userId, CancellationToken cancellationToken)

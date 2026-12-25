@@ -21,6 +21,10 @@ public sealed class CreateManagerTests
         await using var first = api.Registration.Host.WithWebHostBuilder(builder => builder.UseSetting(
             "ConnectionStrings:WeCanStaff", Environment.GetEnvironmentVariable("WECAN_TEST_FIRST_MANAGER")!));
         using var browser = TokenServerHost.Client(first);
+        var (unknown, answer) = await RunAsync(first.Services, "boss@example.com", "Boss",
+            "nobody_" + Guid.NewGuid().ToString("N")[..12], noAccount: null);
+        Assert.Equal(1, unknown);
+        Assert.Contains("No WeCan account", answer, StringComparison.Ordinal);
         var (code, output) = await RunAsync(first.Services, "boss@example.com", "Boss");
         Assert.Equal(0, code);
         var secret = await SetUpAsync(api, browser, Token(output));
@@ -54,6 +58,19 @@ public sealed class CreateManagerTests
         var (code, output) = await RunAsync(api.Registration.Host.Services, email, name);
         Assert.Equal(1, code);
         Assert.Contains("Usage", output, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(null, "yes")]
+    [InlineData("boss_own", "true")]
+    public async Task TheManagersOwnAccountIsNeverLeftOpenAsync(string? username, string? noAccount)
+    {
+        await using var api = new SignInApi();
+        var (code, output) = await RunAsync(api.Registration.Host.Services, "boss@example.com", "Boss", username,
+            noAccount);
+        Assert.Equal(1, code);
+        Assert.Contains("own WeCan username", output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -104,10 +121,11 @@ public sealed class CreateManagerTests
             .RunAsync(CancellationToken.None);
     }
 
-    private static async Task<(int Code, string Output)> RunAsync(IServiceProvider services, string? email, string? name)
+    private static async Task<(int Code, string Output)> RunAsync(IServiceProvider services, string? email, string? name,
+        string? username = null, string? noAccount = "true")
     {
         await using var output = new StringWriter();
-        var code = await CreateManagerCommand.RunAsync(services, email, name, output, CancellationToken.None);
+        var code = await CreateManagerCommand.RunAsync(services, email, name, username, noAccount, output, CancellationToken.None);
         return (code, output.ToString());
     }
 
