@@ -47,12 +47,13 @@ public sealed class RemoveConnectionTests
             .GetValue<Guid>());
 
         // A waiting request ends too, together with a notification that was not made yet.
-        await SentAsync(asha.Client, bikash.Id);
-        await DoneAsync(BlockAsync(bikash.Client, asha.Id));
-        await DoneAsync(UnblockAsync(bikash.Client, asha.Id));
+        using var deepa = await people.VisibleAsync();
+        await SentAsync(asha.Client, deepa.Id);
+        await DoneAsync(BlockAsync(deepa.Client, asha.Id));
+        await DoneAsync(UnblockAsync(deepa.Client, asha.Id));
         await people.DispatchAsync();
-        Assert.Empty(await ItemsAsync(RequestsAsync(bikash.Client)));
-        Assert.Empty(await ItemsAsync(NotificationsAsync(bikash.Client)));
+        Assert.Empty(await ItemsAsync(RequestsAsync(deepa.Client)));
+        Assert.Empty(await ItemsAsync(NotificationsAsync(deepa.Client)));
     }
 
     [Fact]

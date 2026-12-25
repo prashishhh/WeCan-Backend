@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Login.Sessions;
+using WeCan.Application.Features.Users.AccountPage;
 
 namespace WeCan.Application.Features.Login.SignIn;
 
@@ -23,6 +24,12 @@ public abstract record SignInResult
     /// password, so it reveals nothing to someone who does not know it.
     /// </summary>
     public sealed record AccountUnavailable : SignInResult;
+
+    /// <summary>
+    /// The sign-in was correct, but the account is suspended or banned. No session started. The page tells the rule and
+    /// the end, and offers an appeal and the deletion of the account.
+    /// </summary>
+    public sealed record Restricted(AccountPageVisit Visit) : SignInResult;
 
     /// <summary>Too many attempts for this address or from this network. Nothing was checked.</summary>
     /// <param name="RetryAfter">How long until the limit's window ends.</param>

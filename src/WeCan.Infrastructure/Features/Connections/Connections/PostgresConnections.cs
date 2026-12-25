@@ -2,10 +2,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Connections.Connections;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Chat;
 using WeCan.Domain.Features.Connections;
 using WeCan.Domain.Features.Notifications;
+using WeCan.Infrastructure.Features.Media;
 using WeCan.Infrastructure.Features.Notifications;
 using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Registration;
@@ -18,7 +20,8 @@ namespace WeCan.Infrastructure.Features.Connections.Connections;
 /// the account and the pair in that order too.
 /// </remarks>
 internal sealed class PostgresConnections(
-    [FromKeyedServices(DependencyInjection.ConnectionsDatabase)] NpgsqlDataSource dataSource) : IConnections
+    [FromKeyedServices(DependencyInjection.ConnectionsDatabase)] NpgsqlDataSource dataSource, IPhotoStorage storage)
+    : IConnections
 {
     public async Task<RequestSending> SendAsync(Guid userId, Guid otherId, Introduction? introduction,
         DateTimeOffset now, CancellationToken cancellationToken)
@@ -438,7 +441,7 @@ internal sealed class PostgresConnections(
     {
         var command = dataSource.CreateCommand($"""
             SELECT f.id, f.other_id, n.display_name, u.username, f.at, f.introduction, f.expires_at,
-                   l.conversation_id
+                   l.conversation_id, s.storage_key
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
                 SELECT c.id, o.id AS other_id, {time} AS at, c.introduction, c.expires_at
@@ -453,6 +456,7 @@ internal sealed class PostgresConnections(
             LEFT JOIN wecan.users u ON u.id = f.other_id
             LEFT JOIN wecan.user_profiles n ON n.user_id = f.other_id
             LEFT JOIN wecan.conversation_links l ON l.kind = 1 AND l.source_id = f.id
+            LEFT JOIN LATERAL ({ShownPhoto.MainOf("f.other_id")}) s ON true
             ORDER BY f.at DESC, f.id DESC
             """);
         command.Add("user", NpgsqlDbType.Uuid, userId);
@@ -462,6 +466,6 @@ internal sealed class PostgresConnections(
         return command;
     }
 
-    private static PersonName Person(NpgsqlDataReader reader) =>
-        new(reader.GetGuid(1), reader.GetString(2), reader.GetString(3));
+    private PersonName Person(NpgsqlDataReader reader) => new(reader.GetGuid(1), reader.GetString(2),
+        reader.GetString(3), ShownPhoto.Read(reader, 8, storage));
 }

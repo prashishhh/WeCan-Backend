@@ -28,6 +28,7 @@ GRANT SELECT, INSERT, DELETE ON wecan.user_languages TO wecan_discovery_profile;
 -- The lists. Areas are read through a view without their centres.
 GRANT SELECT ON wecan.interests TO wecan_discovery_profile;
 GRANT SELECT ON wecan.languages TO wecan_discovery_profile;
+GRANT SELECT ON wecan.activity_categories TO wecan_discovery_profile;
 GRANT SELECT ON wecan.area_choices TO wecan_discovery_profile;
 GRANT EXECUTE ON FUNCTION wecan.fold_area_name(text) TO wecan_discovery_profile;
 

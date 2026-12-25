@@ -49,6 +49,9 @@ public sealed class ExternalSignInHandlerTests
             Resolved.Add((identity, signUp));
             return Task.FromResult(resolution);
         }
+
+        public Task<Guid?> FindLinkedAsync(ExternalIdentity identity, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The sign-in page never looks up a link alone.");
     }
 
     private sealed class Events : ILoginEvents

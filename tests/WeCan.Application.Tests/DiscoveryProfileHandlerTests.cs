@@ -2,6 +2,7 @@ using WeCan.Application.Features.Profiles.ChangeDiscoveryVisibility;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Profiles.DiscoveryProfiles;
 using WeCan.Application.Features.Profiles.GetDiscoveryProfile;
+using WeCan.Application.Features.Profiles.ListActivityCategories;
 using WeCan.Application.Features.Profiles.ListInterests;
 using WeCan.Application.Features.Profiles.ListLanguages;
 using WeCan.Application.Features.Profiles.SaveDiscoveryProfile;
@@ -77,6 +78,9 @@ public sealed class DiscoveryProfileHandlerTests
 
         public Task<IReadOnlyList<Choice>?> LanguagesAsync(Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Choice>?>(eligible ? [new Choice("nepali", "Nepali", "नेपाली")] : null);
+
+        public Task<IReadOnlyList<Choice>?> ActivityCategoriesAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Choice>?>(eligible ? [new Choice("music", "Music", "सङ्गीत")] : null);
 
         public Task<IReadOnlyList<AreaChoice>?> SearchAreasAsync(Guid userId, AreaQuery query,
             CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<AreaChoice>?>(eligible ? [] : null);
@@ -225,6 +229,13 @@ public sealed class DiscoveryProfileHandlerTests
             await new ListLanguagesHandler(caller, new Lists(false)).HandleAsync(none));
         Assert.IsType<ListLanguagesResult.Forbidden>(
             await new ListLanguagesHandler(outsider, new Lists(true)).HandleAsync(none));
+
+        Assert.Single(Assert.IsType<ListActivityCategoriesResult.Found>(
+            await new ListActivityCategoriesHandler(caller, new Lists(true)).HandleAsync(none)).Items);
+        Assert.IsType<ListActivityCategoriesResult.NotEligible>(
+            await new ListActivityCategoriesHandler(caller, new Lists(false)).HandleAsync(none));
+        Assert.IsType<ListActivityCategoriesResult.Forbidden>(
+            await new ListActivityCategoriesHandler(outsider, new Lists(true)).HandleAsync(none));
 
         Assert.IsType<SearchAreasResult.Found>(
             await new SearchAreasHandler(caller, new Lists(true)).HandleAsync("pokhara", none));

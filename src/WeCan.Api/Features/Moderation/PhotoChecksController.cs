@@ -34,7 +34,7 @@ public sealed class PhotoChecksController(GetPhotoCheckHandler getPhotoCheckHand
     /// <summary>Opens a photo to check.</summary>
     [HttpGet(Name = "GetPhotoCheck")]
     [EndpointSummary("Staff: open a photo that waits for its check.")]
-    [EndpointDescription("Shows the person's other photos beside it, to compare the face. Returns 404 not_found for a photo that was refused or taken away, and for one that only somebody else on the team may check.")]
+    [EndpointDescription("Shows the person's other photos beside it, to compare the face. purpose says whether it is a profile photo or a cover, and cover names the event or community. Returns 404 not_found for a photo that was refused or taken away, and for one that only somebody else on the team may check.")]
     [ProducesResponseType<PhotoCheckResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetPhotoCheckAsync(Guid photoId, CancellationToken cancellationToken) =>
         await getPhotoCheckHandler.HandleAsync(photoId, cancellationToken) switch
@@ -51,7 +51,7 @@ public sealed class PhotoChecksController(GetPhotoCheckHandler getPhotoCheckHand
     [Consumes("application/json")]
     [RequestSizeLimit(4096)]
     [EndpointSummary("Staff: approve a waiting photo.")]
-    [EndpointDescription("showsFace says whether it shows the person's own face; the first photo of a profile has to. A photo that it replaces is taken away. The person gets a notification. Returns 409 main_photo_needs_face when it would replace the only photo with a face: refuse it instead. Returns 400 invalid_input without showsFace, and 404 not_found for a photo that does not wait any more.")]
+    [EndpointDescription("showsFace says whether it shows the person's own face; the first photo of a profile has to, and a cover does not: send false. An earlier cover is taken away. A photo that it replaces is taken away. The person gets a notification. Returns 409 main_photo_needs_face when it would replace the only photo with a face: refuse it instead. Returns 400 invalid_input without showsFace, and 404 not_found for a photo that does not wait any more.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -68,7 +68,7 @@ public sealed class PhotoChecksController(GetPhotoCheckHandler getPhotoCheckHand
     [Consumes("application/json")]
     [RequestSizeLimit(4096)]
     [EndpointSummary("Staff: refuse a waiting photo.")]
-    [EndpointDescription("Nobody else ever sees it. The person gets a notification and reads the refusal beside the photo: not_yourself, unclear, objectionable or contact_details. For a picture that is illegal or very serious, open the account afterwards and suspend it. Returns 400 invalid_input for another code, and 404 not_found for a photo that does not wait any more.")]
+    [EndpointDescription("Nobody else ever sees it. The person gets a notification and reads the refusal beside the photo: not_yourself, unclear, objectionable or contact_details. not_yourself is for profile photos only. For a picture that is illegal or very serious, open the account afterwards and suspend it. Returns 400 invalid_input for another code, and 404 not_found for a photo that does not wait any more.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> RefusePhotoAsync(Guid photoId, RefusePhotoRequest request,
@@ -84,7 +84,7 @@ public sealed class PhotoChecksController(GetPhotoCheckHandler getPhotoCheckHand
     [Consumes("application/json")]
     [RequestSizeLimit(4096)]
     [EndpointSummary("Staff: take an approved photo away.")]
-    [EndpointDescription("The rest of the profile stays, but it is hidden when no approved photo with a face is left. caseId closes a report about this person with it. The person gets a notification with the broken rule, never who reported it. Returns 400 invalid_input with the field, and 404 not_found for a photo that others do not see.")]
+    [EndpointDescription("The rest of the profile stays, but it is hidden when no approved photo with a face is left. caseId closes a report about this person, or about the event or community of a cover, with it. The person gets a notification with the broken rule, never who reported it. Returns 400 invalid_input with the field, and 404 not_found for a photo that others do not see.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> RemovePhotoAsync(Guid photoId, RemovePhotoRequest request,

@@ -25,8 +25,14 @@ public interface IAccountNames
 }
 
 /// <summary>An active account's names, with the time of each name's last change (null before the first one).</summary>
+/// <param name="DisplayName">The display name.</param>
+/// <param name="Username">The username.</param>
+/// <param name="DisplayNameChangedAt">When the person last changed the display name.</param>
+/// <param name="UsernameChangedAt">When the person last changed the username.</param>
+/// <param name="DisplayNameRequired">Whether staff required a new display name that is not chosen yet.</param>
+/// <param name="UsernameRequired">Whether staff required a new username that is not chosen yet.</param>
 public sealed record AccountNamesState(string DisplayName, string Username, DateTimeOffset? DisplayNameChangedAt,
-    DateTimeOffset? UsernameChangedAt);
+    DateTimeOffset? UsernameChangedAt, bool DisplayNameRequired = false, bool UsernameRequired = false);
 
 /// <summary>The outcome of one name change in the database.</summary>
 public abstract record NameChange
@@ -41,6 +47,9 @@ public abstract record NameChange
 
     /// <summary>Another account uses the username, or it is held after a rename or deletion. Nothing changed.</summary>
     public sealed record Taken : NameChange;
+
+    /// <summary>Staff refused this name for this person before. Nothing changed.</summary>
+    public sealed record NotAllowed : NameChange;
 
     /// <summary>The account is not active. Nothing changed.</summary>
     public sealed record Unavailable : NameChange;
