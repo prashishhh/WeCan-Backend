@@ -94,4 +94,5 @@ export WECAN_TEST_ACCOUNTS="Host=$cluster;Port=5432;Database=postgres;Username=w
 # Owner access lets tests publish a new document version. Use it only to arrange data, never as the app.
 export WECAN_TEST_OWNER="Host=$cluster;Port=5432;Database=postgres;Username=wecan_owner"
 export WECAN_TEST_DATABASE="Host=$cluster;Port=5432;Database=postgres;Username=wecan_reader"
-dotnet test WeCan.slnx -c Release --no-build "$@"
+# The full check runs parts of the API tests side by side, and names their project here.
+dotnet test "${WECAN_TEST_TARGET:-WeCan.slnx}" -c Release --no-build "$@"

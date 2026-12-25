@@ -34,7 +34,7 @@ else:
     results = Path(sys.argv[1])
     suites = set()
     executed = set()
-    for report in results.glob("*.trx"):
+    for report in results.rglob("*.trx"):
         tree = ET.parse(report)
         passed = {result.attrib["testId"] for result in tree.iterfind(".//{*}UnitTestResult")
                   if result.attrib["outcome"] == "Passed"}
