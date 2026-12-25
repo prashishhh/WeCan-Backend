@@ -146,9 +146,11 @@ using WeCan.Application.Features.Moderation.ApprovePhoto;
 using WeCan.Application.Features.Moderation.BanAccount;
 using WeCan.Application.Features.Moderation.CheckPlace;
 using WeCan.Application.Features.Moderation.CorrectPlace;
+using WeCan.Application.Features.Moderation.DecideAppeal;
 using WeCan.Application.Features.Moderation.DismissReportCase;
 using WeCan.Application.Features.Moderation.FindAccount;
 using WeCan.Application.Features.Moderation.GetAccountNotice;
+using WeCan.Application.Features.Moderation.GetAppeal;
 using WeCan.Application.Features.Moderation.GetContentCheck;
 using WeCan.Application.Features.Moderation.GetOwnerlessCommunity;
 using WeCan.Application.Features.Moderation.GetPhotoCheck;
@@ -255,16 +257,24 @@ using WeCan.Application.Features.Staff.SignInStaff;
 using WeCan.Application.Features.Staff.SignOutStaff;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
+using WeCan.Application.Features.Users.AccountPage;
 using WeCan.Application.Features.Users.CancelAccountDeletion;
 using WeCan.Application.Features.Users.ChangeDisplayName;
 using WeCan.Application.Features.Users.ChangeUsername;
 using WeCan.Application.Features.Users.CompleteAccountDeletions;
 using WeCan.Application.Features.Users.DeactivateAccount;
+using WeCan.Application.Features.Users.DeleteAccountOnPage;
 using WeCan.Application.Features.Users.GetAccountNames;
 using WeCan.Application.Features.Users.GetCurrentUser;
+using WeCan.Application.Features.Users.KeepAccountOnPage;
+using WeCan.Application.Features.Users.OpenAccountPage;
+using WeCan.Application.Features.Users.ProveAccount;
 using WeCan.Application.Features.Users.ReactivateAccount;
 using WeCan.Application.Features.Users.ReceiveAppleNotification;
 using WeCan.Application.Features.Users.RequestAccountDeletion;
+using WeCan.Application.Features.Users.SendAccountCode;
+using WeCan.Application.Features.Users.SendAppeal;
+using WeCan.Application.Features.Users.VerifyAccountCode;
 using WeCan.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -354,6 +364,7 @@ if (tokenServer)
         ? signIn
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanSignIn."));
     builder.Services.AddScoped<GetSignInPageHandler>();
+    builder.Services.AddScoped<PasswordGate>();
     builder.Services.AddScoped<SignInHandler>();
     // Linking a provider to an existing account, listing and removing links run on their own database role.
     builder.Services.AddProviderLinks(builder.Configuration.GetConnectionString("WeCanProviderLinks") is { Length: > 0 } links
@@ -407,6 +418,16 @@ if (tokenServer)
         ? deletion
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanAccountDeletion."));
     builder.Services.AddScoped<DeletionNotices>();
+    builder.Services.AddScoped<ScheduledDeletions>();
+    // The account page on the web: deletion without the app, and appeals of suspended and banned people.
+    builder.Services.AddScoped<AccountPageOpening>();
+    builder.Services.AddScoped<OpenAccountPageHandler>();
+    builder.Services.AddScoped<ProveAccountHandler>();
+    builder.Services.AddScoped<SendAccountCodeHandler>();
+    builder.Services.AddScoped<VerifyAccountCodeHandler>();
+    builder.Services.AddScoped<DeleteAccountOnPageHandler>();
+    builder.Services.AddScoped<KeepAccountOnPageHandler>();
+    builder.Services.AddScoped<SendAppealHandler>();
     builder.Services.AddScoped<RequestAccountDeletionHandler>();
     builder.Services.AddScoped<CancelAccountDeletionHandler>();
     builder.Services.AddScoped<CompleteAccountDeletionsHandler>();
@@ -671,6 +692,8 @@ if (tokenServer)
     builder.Services.AddScoped<GetPhotoCheckHandler>();
     builder.Services.AddScoped<ApprovePhotoHandler>();
     builder.Services.AddScoped<RefusePhotoHandler>();
+    builder.Services.AddScoped<GetAppealHandler>();
+    builder.Services.AddScoped<DecideAppealHandler>();
     builder.Services.AddScoped<GetContentCheckHandler>();
     builder.Services.AddScoped<ApproveContentHandler>();
     builder.Services.AddScoped<RefuseContentHandler>();

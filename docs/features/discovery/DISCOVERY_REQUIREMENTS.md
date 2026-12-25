@@ -338,7 +338,7 @@ Unblocking restores nothing.
 
 **Text filter (C23).** The filter covers bios, activity, event, community and opportunity texts, posts, replies and organizer updates. A refused text is not saved, and the app asks the person to change it. Notes sent with requests, invitations and applications are filtered too *(suggested)*. Private and group chats are never scanned.
 
-**Staff** can hide content, warn, suspend and lift a suspension. Only a manager can ban (C37). With one staff member at the start (C36), the manager covers for them and takes cases about them or their connections *(suggested)*. Every action records who, when and why. Checks and ordinary reports are handled within 24 hours, every day (C22). A person looks at an urgent report within one hour, and managers hear at once when somebody may be in danger (C43).
+**Staff** can hide content, warn, suspend and lift a suspension. Only a manager can ban (C37). Suspended and banned people read why, appeal and delete their account on the [account page](../users/ACCOUNT_PAGE.md) (C42). With one staff member at the start (C36), the manager covers for them and takes cases about them or their connections *(suggested)*. Every action records who, when and why. Checks and ordinary reports are handled within 24 hours, every day (C22). A person looks at an urgent report within one hour, and managers hear at once when somebody may be in danger (C43).
 
 ## 15. How the seven features work together
 

@@ -72,3 +72,6 @@ GRANT SELECT ON wecan.place_categories TO wecan_moderation;
 GRANT SELECT ON wecan.area_choices TO wecan_moderation;
 GRANT EXECUTE ON FUNCTION wecan.area_at(numeric, numeric) TO wecan_moderation;
 GRANT EXECUTE ON FUNCTION wecan.show_places(uuid[], timestamptz) TO wecan_moderation;
+
+-- Appeals (corrections, step 5). The text is emptied 12 months after the decision.
+GRANT SELECT, UPDATE (decided_at, accepted, text) ON wecan.appeals TO wecan_moderation;

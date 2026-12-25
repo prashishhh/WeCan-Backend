@@ -11,7 +11,7 @@ This page lists the work that is planned but not built yet, so that nothing agre
 | 5B | Deactivate and reactivate: every device signed out, nothing deleted, explicit reactivation at sign-in ([ACCOUNT_DEACTIVATION.md](features/users/ACCOUNT_DEACTIVATION.md)) | Built and merged |
 | 5C | Display name change every 14 days, username change every 30 days with a 30-day hold on the old name ([NAME_CHANGES.md](features/users/NAME_CHANGES.md)) | Built and merged |
 | 5D | Set a password on an account made with Google or Apple, so that its provider can be removed ([ADD_PASSWORD.md](features/login/ADD_PASSWORD.md)) | Built and merged |
-| 5E | Suspend, ban, appeals and support recovery | Suspend, ban and lift are built with [Discovery step D10](features/discovery/REPORT_REVIEW.md). Appeals and support recovery are **deferred** to the admin work below. |
+| 5E | Suspend, ban, appeals and support recovery | Suspend, ban and lift are built with [Discovery step D10](features/discovery/REPORT_REVIEW.md). [Appeals and the account page](features/users/ACCOUNT_PAGE.md) are built with the corrections of Module 2. Support recovery is **deferred** to the admin work below. |
 
 ## Module 2: Discovery
 
@@ -46,7 +46,7 @@ Agreed direction, to be planned in detail when the work starts:
 - **Separate staff accounts.** Staff accounts are kept apart from app users. There is no public registration: staff are invited by email and set a password from the invite. The first admin is created with a one-time server command.
 - **Admin sign-in.** Built with step D10: [staff accounts](features/discovery/STAFF_ACCOUNTS.md) with sessions of their own instead of a client on the token server ([decision 0006](decisions/0006-staff-sign-in.md)). An authenticator code (or passkey) is always required; short sessions; roles such as support and admin with the least access each needs. Access can be limited to an office network or VPN before launch.
 - **Audit.** Every admin action records who, when and a required reason.
-- **5E operations.** Built with step D10: [search and view an account; suspend for a period, ban permanently and lift either](features/discovery/REPORT_REVIEW.md). Still to build: human-reviewed appeals; support-assisted recovery with identity checks. Restrictions survive deletion, and must survive re-registration, which is not built yet; a recycled phone number alone never applies an old ban (REGISTRATION_REQUIREMENTS.md section 7).
+- **5E operations.** Built with step D10: [search and view an account; suspend for a period, ban permanently and lift either](features/discovery/REPORT_REVIEW.md). [Appeals](features/users/ACCOUNT_PAGE.md#appeals) are built too. Still to build: support-assisted recovery with identity checks. Restrictions survive deletion, and must survive re-registration, which is not built yet; a recycled phone number alone never applies an old ban (REGISTRATION_REQUIREMENTS.md section 7).
 - **Statistics.** Users, sign-ups per day or week, sign-up methods and active devices, as totals without personal data; sales and revenue once payments exist. Refreshed every few minutes or pushed live (for example SignalR).
 
 The account status check that blocks suspended and banned accounts at sign-in and on every request is already in place.

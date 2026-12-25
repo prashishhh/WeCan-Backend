@@ -125,3 +125,14 @@ GRANT EXECUTE ON FUNCTION wecan.forget_photos(uuid, timestamptz) TO wecan_accoun
 -- Phones and alert settings of the person are removed when a deletion completes (step D15).
 GRANT SELECT (user_id), DELETE ON wecan.push_devices TO wecan_account_deletion;
 GRANT SELECT (user_id), DELETE ON wecan.notification_settings TO wecan_account_deletion;
+
+-- The account page (corrections, step 5): a short visit after the person proved who they are, their own restriction through
+-- a function, and an appeal. The role cannot read restrictions or appeals.
+GRANT SELECT (id, user_id, token_hash, credential_stamp, expires_at, used_at),
+      INSERT (id, user_id, token_hash, credential_stamp, created_at, expires_at),
+      UPDATE (used_at),
+      DELETE
+    ON wecan.account_page_visits TO wecan_account_deletion;
+GRANT EXECUTE ON FUNCTION wecan.restriction_in_force(uuid) TO wecan_account_deletion;
+GRANT EXECUTE ON FUNCTION wecan.send_appeal(uuid, uuid, text, timestamptz) TO wecan_account_deletion;
+GRANT SELECT (user_id), DELETE ON wecan.appeals TO wecan_account_deletion;

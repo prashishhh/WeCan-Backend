@@ -31,9 +31,10 @@ public sealed class ApiPolicyTests
     private static readonly string[] ReviewedAnonymousOperations =
     [
         "AcceptStaffInvitation", "CompleteAppleSignIn", "CompleteGoogleSignIn", "CompletePasswordReset",
-        "GetSignInPage", "OpenStaffInvitation", "OpenStoredPhoto", "ReceiveAppleNotification",
-        "RedeemRegistrationHandoff", "ResendRegistrationOtp", "SignIn", "SignInStaff", "StartPasswordReset", "StartRegistration",
-        "VerifyPasswordResetOtp", "VerifyRegistrationOtp"
+        "DeleteAccountOnPage", "GetSignInPage", "KeepAccountOnPage", "OpenAccountPage", "OpenStaffInvitation",
+        "OpenStoredPhoto", "ProveAccount", "ReceiveAppleNotification", "RedeemRegistrationHandoff",
+        "ResendRegistrationOtp", "SendAccountCode", "SendAppeal", "SignIn", "SignInStaff", "StartPasswordReset",
+        "StartRegistration", "VerifyAccountCode", "VerifyPasswordResetOtp", "VerifyRegistrationOtp"
     ];
 
     // One key per test run, like one key shared by every production server, so limits counted through the

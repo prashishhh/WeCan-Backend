@@ -1,5 +1,7 @@
 using WeCan.Application.Features.Moderation.Accounts;
 using WeCan.Application.Features.Moderation.BanAccount;
+using WeCan.Application.Features.Moderation.Appeals;
+using WeCan.Application.Features.Moderation.DecideAppeal;
 using WeCan.Application.Features.Moderation.Decisions;
 using WeCan.Application.Features.Moderation.DismissReportCase;
 using WeCan.Application.Features.Moderation.LiftAccountRestriction;
@@ -53,6 +55,32 @@ public sealed class ModerationHandlerTests
         Assert.IsType<DecisionResult.Forbidden>(await LiftAsync(Access(StaffRole.Staff)));
         Assert.IsType<DecisionResult.ConfirmationRequired>(await LiftAsync(Access(StaffRole.Manager)));
         Assert.Empty(mail.Sent);
+    }
+
+    [Fact]
+    public async Task AnAppealIsAnsweredByEmailAndABanNeedsAConfirmedManagerAsync()
+    {
+        var appeals = new Appeals();
+        Task<DecisionResult> DecideAsync(StaffAccess? access, bool? accept, string? reason = "Looked again") =>
+            new DecideAppealHandler(new Caller(access), appeals, mail, clock)
+                .HandleAsync(Guid.NewGuid(), accept, reason, CancellationToken.None);
+
+        Assert.IsType<DecisionResult.Decided>(await DecideAsync(Access(StaffRole.Staff), accept: true));
+        Assert.IsType<DecisionResult.Decided>(await DecideAsync(Access(StaffRole.Staff), accept: false));
+        Assert.Equal([new ModerationNotice.RestrictionEnded(), new ModerationNotice.AppealRefused()], mail.Sent);
+        Assert.Equal([(true, false), (false, false)], appeals.Calls);
+
+        Assert.IsType<DecisionResult.Forbidden>(await DecideAsync(access: null, accept: true));
+        Assert.Equal(new DecisionResult.Invalid("accept"), await DecideAsync(Access(StaffRole.Staff), accept: null));
+        Assert.Equal(new DecisionResult.Invalid("reason"), await DecideAsync(Access(StaffRole.Staff), true, " "));
+        Assert.Equal(2, appeals.Calls.Count);
+
+        appeals.Outcome = new DecisionOutcome.OtherPersonNeeded();
+        Assert.IsType<DecisionResult.OtherPersonNeeded>(await DecideAsync(Access(StaffRole.Staff), accept: true));
+        appeals.Outcome = new DecisionOutcome.BanStays();
+        Assert.IsType<DecisionResult.Forbidden>(await DecideAsync(Access(StaffRole.Staff), accept: true));
+        Assert.IsType<DecisionResult.ConfirmationRequired>(await DecideAsync(Access(StaffRole.Manager), accept: true));
+        Assert.Equal(2, mail.Sent.Count);
     }
 
     [Fact]
@@ -180,6 +208,26 @@ public sealed class ModerationHandlerTests
             Calls.Add(call);
             return Task.FromResult(Outcome);
         }
+    }
+
+    private sealed class Appeals : IAppeals
+    {
+        public List<(bool Accept, bool MayDecideBan)> Calls { get; } = [];
+
+        public DecisionOutcome Outcome { get; set; } = new DecisionOutcome.Done(Email);
+
+        public Task<Appeal?> OpenAsync(Guid staffId, Guid appealId, DateTimeOffset now,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<DecisionOutcome> DecideAsync(Guid appealId, bool accept, bool mayDecideBan, StaffDecision decision,
+            CancellationToken cancellationToken)
+        {
+            Calls.Add((accept, mayDecideBan));
+            return Task.FromResult(Outcome);
+        }
+
+        public Task<int> RemoveTextsAsync(DateTimeOffset decidedBefore, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class Cases : IReportCases

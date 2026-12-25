@@ -19,6 +19,7 @@ Every route needs a live staff session. "Manager" routes refuse other staff.
 | SuspendAccount | `POST /api/v1/staff/accounts/{userId}/suspension` `{"days", "rule", "reason", "caseId"}` | Staff | 204 |
 | LiftAccountRestriction | `POST /api/v1/staff/accounts/{userId}/restriction-lift` `{"reason"}` | Staff; a manager for a ban | 204 |
 | BanAccount | `POST /api/v1/staff/accounts/{userId}/ban` `{"rule", "reason", "caseId"}` | Manager, with a recent code | 204 |
+| GetAppeal, DecideAppeal | [Appeals](../users/ACCOUNT_PAGE.md#appeals) | Staff; a manager for a ban | |
 | ListStaffActions | `GET /api/v1/staff/actions` | Manager | 200 a [page](SAFETY.md#lists-in-pages) of the record |
 | ListBannedWords | `GET /api/v1/staff/banned-words` | Staff | 200 `{"items"}` |
 | AddBannedWord | `POST /api/v1/staff/banned-words` `{"word", "language", "reason"}` | Staff | 204 |
@@ -34,7 +35,7 @@ All open reports about one record are one **case**, so a record that ten people 
 - Critical items come first, then urgent ones, then the longest waiting. One serious report is enough to raise the whole case. See [urgent reports](#urgent-reports).
 - `dueAt` is 24 hours after the first report (C22), or one hour after the case became urgent (C43). The dashboard marks what is close to it.
 - The list shows 50 items and counts the rest in `waiting`.
-- [Photos and covers](PHOTOS.md#the-check-by-staff) are in the same list as `photo`, new [communities](COMMUNITIES.md#the-check-by-staff), first [events](EVENTS.md#the-check-of-a-first-event) and every [listing](OPPORTUNITIES.md#the-check-by-staff) as `content_check`, and communities that lost their owner as `ownerless_community`. [Places](PLACES.md#the-work-of-the-team) are there as `place`, and are decided on their own page. The view `wecan.staff_queue` puts all of them together.
+- [Photos and covers](PHOTOS.md#the-check-by-staff) are in the same list as `photo`, new [communities](COMMUNITIES.md#the-check-by-staff), first [events](EVENTS.md#the-check-of-a-first-event) and every [listing](OPPORTUNITIES.md#the-check-by-staff) as `content_check`, and communities that lost their owner as `ownerless_community`. [Places](PLACES.md#the-work-of-the-team) are there as `place`, and [appeals](../users/ACCOUNT_PAGE.md#appeals) as `appeal`. Both are decided on their own page. The view `wecan.staff_queue` puts all of them together.
 
 ## Urgent reports
 
@@ -105,8 +106,9 @@ To remove the content and act on the account as well, remove first and then send
 - Nothing is deleted. After a restriction ends the person can sign in again and gets an email. The profile stays hidden until they show it again.
 - A ban can replace a suspension. To change the length of a suspension, staff lift it and set a new one, so the record shows both.
 - An account that is deactivated or waits for its deletion keeps that state. When the person comes back, the database makes it suspended or banned instead of active, so leaving and coming back avoids nothing (tested).
-- Every email about a rule names WeCan support for a second look. Appeals inside the app belong to a later part of the [roadmap](../../ROADMAP.md).
-- An account without a confirmed email address, for example one made with a phone number, gets no email. The sign-in page still refuses it.
+- A suspended or banned person learns the rule and the end on the [account page](../users/ACCOUNT_PAGE.md), where they can appeal once and delete the account. The email leads there. The sign-in page shows it after a correct password.
+- An account without a confirmed email address, for example one made with a phone number, gets no email. The account page tells that person the same.
+- The email about a warning names WeCan support for a second look.
 
 ## A name that has to go
 
@@ -143,6 +145,7 @@ An added word works on every server within a minute, for texts saved from then o
 | 409 `case_changed` | More reports arrived since the case was opened |
 | 409 `already_restricted`, `not_restricted` | The account is suspended or banned already, or is neither |
 | 409 `already_required` | The person has to choose this name already |
+| 409 `other_person_needed` | Somebody who did not restrict the account has to decide about the appeal |
 | 409 `already_listed` | The word is on the list |
 
 ## Data
@@ -170,5 +173,5 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 028, cre
 
 ## Later
 
-- The dashboard website, statistics, appeals and support recovery follow the [roadmap](../../ROADMAP.md#admin-dashboard-and-5e-deferred-built-last).
-- Appeals, and recognizing a banned person who signs up again, follow in the next steps of the [corrections](MODULE_2_REVIEW.md).
+- The dashboard website, statistics and support recovery follow the [roadmap](../../ROADMAP.md#admin-dashboard-and-5e-deferred-built-last).
+- Recognizing a banned person who signs up again follows in the next step of the [corrections](MODULE_2_REVIEW.md).

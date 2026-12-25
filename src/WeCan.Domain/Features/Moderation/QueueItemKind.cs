@@ -19,5 +19,8 @@ public enum QueueItemKind : short
     OwnerlessCommunity = 4,
 
     /// <summary>A place that was reported, or whose source says something new (decision C19).</summary>
-    Place = 5
+    Place = 5,
+
+    /// <summary>An appeal against a suspension or ban (decision C42).</summary>
+    Appeal = 6
 }

@@ -98,6 +98,8 @@ public static class StaffRules
         StaffActionKind.AccountOpened => "account_opened",
         StaffActionKind.DisplayNameRefused => "display_name_refused",
         StaffActionKind.UsernameRefused => "username_refused",
+        StaffActionKind.AppealAccepted => "appeal_accepted",
+        StaffActionKind.AppealRefused => "appeal_refused",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown staff action.")
     };
 

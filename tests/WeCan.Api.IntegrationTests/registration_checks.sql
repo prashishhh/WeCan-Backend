@@ -627,6 +627,9 @@ BEGIN
        OR has_column_privilege('wecan_account_deletion', 'wecan.community_replies', 'text', 'SELECT')
        OR has_table_privilege('wecan_account_deletion', 'wecan.community_replies', 'DELETE')
        OR has_column_privilege('wecan_account_deletion', 'wecan.media_files', 'storage_key', 'SELECT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.appeals', 'text', 'SELECT')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.appeals', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.account_page_visits', 'expires_at', 'UPDATE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_logins', 'INSERT, UPDATE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'INSERT')
        OR has_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'expires_at', 'UPDATE')
@@ -651,7 +654,8 @@ BEGIN
                             'now_sessions', 'now_invitations', 'activities', 'activity_members',
                             'communities', 'community_members', 'content_checks', 'community_posts',
                             'community_replies', 'events', 'event_registrations', 'opportunities',
-                            'opportunity_applications', 'push_devices', 'notification_settings')
+                            'opportunity_applications', 'push_devices', 'notification_settings',
+                            'account_page_visits', 'appeals')
       AND (has_table_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1162,7 +1166,9 @@ BEGIN
        OR has_table_privilege('wecan_moderation', 'wecan.places', 'DELETE')
        OR has_column_privilege('wecan_moderation', 'wecan.places', 'source', 'UPDATE')
        OR has_any_column_privilege('wecan_moderation', 'wecan.place_source_entries', 'INSERT, UPDATE')
-       OR has_any_column_privilege('wecan_moderation', 'wecan.place_categories', 'INSERT, UPDATE') THEN
+       OR has_any_column_privilege('wecan_moderation', 'wecan.place_categories', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.appeals', 'INSERT')
+       OR has_table_privilege('wecan_moderation', 'wecan.appeals', 'DELETE') THEN
         RAISE EXCEPTION 'wecan_moderation has the wrong privileges';
     END IF;
     SELECT string_agg(c.relname, ', ') INTO other
@@ -1172,7 +1178,8 @@ BEGIN
                             'user_profiles', 'discovery_profiles', 'account_restrictions', 'account_notices',
                             'outbox_events', 'user_sessions', 'password_reset_tokens', 'user_security_events',
                             'banned_words', 'media_files', 'content_checks', 'communities', 'community_members',
-                            'places', 'place_source_entries', 'place_corrections', 'place_categories', 'area_choices')
+                            'places', 'place_source_entries', 'place_corrections', 'place_categories', 'area_choices',
+                            'appeals')
       AND (has_table_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1181,10 +1188,11 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan'
-      AND c.relname IN ('staff_queue', 'report_cases', 'account_restrictions', 'account_notices')
+      AND c.relname IN ('staff_queue', 'report_cases', 'account_restrictions', 'account_notices', 'appeals')
       AND r.rolname LIKE 'wecan\_%'
       AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_moderation')
       AND NOT (r.rolname IN ('wecan_notifications', 'wecan_account_deletion') AND c.relname = 'account_notices')
+      AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname = 'appeals')
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1194,11 +1202,11 @@ BEGIN
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('staff_may_handle', 'remove_reported_content', 'join_report_case',
                                                 'raise_report_case', 'claim_staff_alerts', 'forget_photos',
-                                                'apply_account_restriction')
+                                                'apply_account_restriction', 'restriction_in_force', 'send_appeal')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('staff_may_handle', 'remove_reported_content'))
       AND NOT (r.rolname = 'wecan_staff' AND f.proname = 'claim_staff_alerts')
-      AND NOT (r.rolname = 'wecan_account_deletion' AND f.proname = 'forget_photos')
+      AND NOT (r.rolname = 'wecan_account_deletion' AND f.proname IN ('forget_photos', 'restriction_in_force', 'send_appeal'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected moderation function access: %', other;
