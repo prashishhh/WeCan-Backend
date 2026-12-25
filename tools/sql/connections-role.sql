@@ -30,3 +30,7 @@ GRANT EXECUTE ON FUNCTION wecan.open_private_chat(uuid, uuid, smallint, uuid, ti
     TO wecan_connections;
 GRANT EXECUTE ON FUNCTION wecan.end_chat_link(smallint, uuid, timestamptz) TO wecan_connections;
 GRANT SELECT (kind, source_id, conversation_id) ON wecan.conversation_links TO wecan_connections;
+
+-- The main photo beside a person's name (step D7).
+GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_connections;
+GRANT SELECT ON wecan.shown_photos TO wecan_connections;

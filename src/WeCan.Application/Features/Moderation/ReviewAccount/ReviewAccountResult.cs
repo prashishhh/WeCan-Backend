@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Moderation.Accounts;
+using WeCan.Application.Features.Moderation.Photos;
 
 namespace WeCan.Application.Features.Moderation.ReviewAccount;
 
@@ -7,8 +8,8 @@ public abstract record ReviewAccountResult
 {
     private ReviewAccountResult() { }
 
-    /// <summary>The account with its history.</summary>
-    public sealed record Found(AccountReview Account) : ReviewAccountResult;
+    /// <summary>The account with its history and photos.</summary>
+    public sealed record Found(AccountReview Account, IReadOnlyList<ReviewedPhoto> Photos) : ReviewAccountResult;
 
     /// <summary>There is no such account.</summary>
     public sealed record NotFound : ReviewAccountResult;

@@ -34,4 +34,16 @@ public static class PlainText
         var normalized = text.Normalize(NormalizationForm.FormC);
         return normalized.Length <= maxLength ? normalized : null;
     }
+
+    /// <summary>
+    /// The same for a text that may be left out. An empty one is none, and not a wrong one. Returns false for a wrong one.
+    /// </summary>
+    /// <param name="input">What the person wrote, or null.</param>
+    /// <param name="maxLength">The longest accepted text, in stored characters.</param>
+    /// <param name="text">The cleaned text, or null when there is none.</param>
+    public static bool TryCleanOptional(string? input, int maxLength, out string? text)
+    {
+        text = TryClean(input, maxLength);
+        return text is not null || string.IsNullOrWhiteSpace(input);
+    }
 }

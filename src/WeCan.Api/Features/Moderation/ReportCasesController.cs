@@ -32,12 +32,12 @@ public sealed class ReportCasesController(GetReportCaseHandler getReportCaseHand
     /// <summary>Opens a report case.</summary>
     [HttpGet("{caseId:guid}", Name = "GetReportCase")]
     [EndpointSummary("Staff: open the reports about one record.")]
-    [EndpointDescription("Each report holds a copy of the text as it was when it was reported, so a later edit hides nothing. A decided case stays readable; its notes and copies are removed after 12 months. Returns 404 not_found also for a case that only somebody else on the team may handle.")]
+    [EndpointDescription("Each report holds a copy of the text as it was when it was reported, so a later edit hides nothing. Opening a case is recorded. When evidenceRestricted is true, only a manager sees notes, copies and photos. A decided case stays readable; its notes and copies are removed after 12 months. Returns 404 not_found also for a case that only somebody else on the team may handle.")]
     [ProducesResponseType<ReportCaseResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetReportCaseAsync(Guid caseId, CancellationToken cancellationToken) =>
         await getReportCaseHandler.HandleAsync(caseId, cancellationToken) switch
         {
-            GetReportCaseResult.Found found => Ok(ReportCaseResponse.From(found.Case)),
+            GetReportCaseResult.Found found => Ok(ReportCaseResponse.From(found.Case, found.Photos)),
             GetReportCaseResult.NotFound =>
                 DiscoveryProblems.Coded(this, StatusCodes.Status404NotFound, "not_found"),
             GetReportCaseResult.Forbidden => Forbid(StaffAuthentication.SchemeName),
@@ -66,7 +66,7 @@ public sealed class ReportCasesController(GetReportCaseHandler getReportCaseHand
     [Consumes("application/json")]
     [RequestSizeLimit(4096)]
     [EndpointSummary("Staff: remove the reported content and close the case.")]
-    [EndpointDescription("A profile loses its bio and is hidden until the person writes a new one. A connection request loses its introduction. A message shows as deleted. The person gets a notification with the broken rule, never who reported it. To warn, suspend or ban as well, do it afterwards with the same caseId. Returns 400 invalid_input with the field, and 404 not_found for a case that is closed or that only somebody else may handle.")]
+    [EndpointDescription("A profile loses its bio and is hidden until the person writes a new one. A connection request loses its introduction. A message shows as deleted. A photo is taken away. A WE CAN NOW session or invitation loses its note. The person gets a notification with the broken rule, never who reported it. To warn, suspend or ban as well, do it afterwards with the same caseId. Returns 400 invalid_input with the field, and 404 not_found for a case that is closed or that only somebody else may handle.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> RemoveReportedContentAsync(Guid caseId, RemoveReportedContentRequest request,

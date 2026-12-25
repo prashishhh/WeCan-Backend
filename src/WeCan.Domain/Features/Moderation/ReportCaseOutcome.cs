@@ -10,5 +10,8 @@ public enum ReportCaseOutcome : short
     ContentRemoved = 2,
 
     /// <summary>The person was warned, suspended or banned.</summary>
-    AccountAction = 3
+    AccountAction = 3,
+
+    /// <summary>The reported place was corrected or hidden.</summary>
+    PlaceChanged = 4
 }

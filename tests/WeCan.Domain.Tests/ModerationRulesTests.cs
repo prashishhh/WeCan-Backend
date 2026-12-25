@@ -1,3 +1,4 @@
+using WeCan.Domain.Features.Media;
 using WeCan.Domain.Features.Moderation;
 using WeCan.Domain.Features.Notifications;
 using WeCan.Domain.Features.Safety;
@@ -16,12 +17,21 @@ public sealed class ModerationRulesTests
         foreach (var reason in Enum.GetValues<ReportReason>())
         {
             Assert.Equal(reason, ReportCodes.ParseReason(ReportCodes.Code(reason)));
-            Assert.Equal(reason == ReportReason.IncorrectPlaceData ? null : reason,
+            Assert.Equal(reason is ReportReason.IncorrectPlaceData or ReportReason.SelfHarm ? null : reason,
                 ModerationRules.Rule(ReportCodes.Code(reason)));
         }
 
         Assert.Null(ModerationRules.Rule(null));
         Assert.Null(ModerationRules.Rule("SCAM"));
+    }
+
+    [Fact]
+    public void AnUrgentCaseIsDueWithinAnHourAfterItBecameUrgent()
+    {
+        var since = new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(since.AddHours(24), ModerationRules.DueAt(since, urgentSince: null));
+        Assert.Equal(since.AddHours(6), ModerationRules.DueAt(since, since.AddHours(5)));
     }
 
     [Fact]
@@ -35,7 +45,44 @@ public sealed class ModerationRulesTests
         AssertCodes(Enum.GetValues<QueueItemKind>(), ModerationRules.Code);
         AssertCodes(Enum.GetValues<AccountStatus>(), ModerationRules.Code);
         AssertCodes(Enum.GetValues<NotificationKind>(), NotificationRules.Code);
+        AssertCodes(Enum.GetValues<PhotoState>(), PhotoRules.Code);
+        AssertCodes(Enum.GetValues<PhotoRefusal>(), PhotoRules.Code);
+        AssertCodes(Enum.GetValues<PhotoSize>(), PhotoRules.Code);
+        AssertCodes(Enum.GetValues<PhotoPurpose>(), PhotoRules.Code);
+        AssertCodes(Enum.GetValues<BanIdentifierKind>(), BanRecordRules.Code);
+        AssertCodes(Enum.GetValues<SignUpReviewState>(), BanRecordRules.Code);
         Assert.Throws<ArgumentOutOfRangeException>(() => ModerationRules.Code((RestrictionKind)9));
+    }
+
+    [Fact]
+    public void APhoneNumberAloneNeverStopsASignUp()
+    {
+        Assert.False(BanRecordRules.StopsSignUp([]));
+        Assert.False(BanRecordRules.StopsSignUp([BanIdentifierKind.Phone]));
+        Assert.True(BanRecordRules.StopsSignUp([BanIdentifierKind.Phone, BanIdentifierKind.Email]));
+        Assert.True(BanRecordRules.StopsSignUp([BanIdentifierKind.Google]));
+        Assert.Null(BanRecordRules.Answer("banned"));
+        Assert.Equal(SignUpReviewAnswer.DifferentPerson, BanRecordRules.Answer("different_person"));
+    }
+
+    [Fact]
+    public void ARefusalAndASizeAreReadByTheirExactCode()
+    {
+        Assert.All(Enum.GetValues<PhotoRefusal>(), refusal =>
+            Assert.Equal(refusal, PhotoRules.Refusal(PhotoRules.Code(refusal))));
+        Assert.All(Enum.GetValues<PhotoSize>(), size => Assert.Equal(size, PhotoRules.Size(PhotoRules.Code(size))));
+        Assert.Null(PhotoRules.Refusal("Unclear"));
+        Assert.Null(PhotoRules.Refusal(null));
+        Assert.Null(PhotoRules.Size("../large"));
+    }
+
+    [Fact]
+    public void ACoverDoesNotHaveToShowAPerson()
+    {
+        Assert.All(Enum.GetValues<PhotoRefusal>(), refusal => Assert.True(PhotoRules.Fits(refusal, PhotoPurpose.Profile)));
+        Assert.False(PhotoRules.Fits(PhotoRefusal.NotYourself, PhotoPurpose.EventCover));
+        Assert.False(PhotoRules.Fits(PhotoRefusal.NotYourself, PhotoPurpose.CommunityCover));
+        Assert.True(PhotoRules.Fits(PhotoRefusal.Unclear, PhotoPurpose.EventCover));
     }
 
     [Theory]

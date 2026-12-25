@@ -17,6 +17,11 @@ public abstract record ChangeUsernameResult
     /// <summary>Another account has the name, or it is held. Nothing changed.</summary>
     public sealed record Unavailable : ChangeUsernameResult;
 
+    /// <summary>
+    /// The name holds a banned word, looks like WeCan's own team, or was refused by staff before. Nothing changed.
+    /// </summary>
+    public sealed record NotAllowed : ChangeUsernameResult;
+
     /// <summary>The caller is not an active WeCan account. Nothing changed.</summary>
     public sealed record Forbidden : ChangeUsernameResult;
 }

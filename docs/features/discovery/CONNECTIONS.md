@@ -16,7 +16,7 @@ Step D3 lets two people connect by request, and adds the notification list that 
 | ListNotifications | `GET /api/v1/notifications` | 200 `{"items": [...], "unreadCount", "nextCursor"}` |
 | MarkNotificationRead | `PUT /api/v1/notifications/{notificationId}/read` | 204 |
 
-`person` holds `userId`, `displayName` and `username`. All operations need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. Lists have [pages](SAFETY.md#lists-in-pages).
+`person` holds `userId`, `displayName`, `username` and `photo`, the links to the main [photo](PHOTOS.md#opening-a-photo). All operations need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. Lists have [pages](SAFETY.md#lists-in-pages).
 
 ## Sending a request
 
@@ -33,7 +33,7 @@ The checks run in this order, and the first one that fails gives the answer:
 | The caller appears in People (C13) | 409 `profile_hidden` |
 | The other person appears in People, and did not decline this caller twice (C12) | 404 `not_found` |
 | 30 days have passed since a decline (C12) | 409 `request_too_soon` |
-| Fewer than 20 requests in 24 hours (C33), and fewer than 3 to the same person | 429 `rate_limited` with `Retry-After` |
+| Fewer than 20 requests in 24 hours (C33), and none to the same person in that time, also none that was taken back (C39) | 429 `rate_limited` with `Retry-After` |
 
 - **One answer for every closed door.** A person who does not exist, is hidden, was suspended, blocked the caller or declined for good gives the same 404. Nothing tells the caller which it was.
 - **Two people who ask each other.** The second one is led to the waiting request and answers it. It is never accepted silently.
@@ -65,8 +65,16 @@ A block, a request and an answer between the same two people take the same lock,
 | --- | --- | --- | --- |
 | `connection_requested` | The person who was asked | The request | It is answered, cancelled or expires |
 | `connection_accepted` | The sender | The connection | — |
+| `now_invitation_received`, `now_invitation_accepted`, `now_ending` | See [WE CAN NOW](NOW.md#notifications) | The invitation or session | It is answered or over |
+| `activity_requested`, `activity_accepted`, `activity_declined`, `activity_changed`, `activity_cancelled`, `activity_reminder`, `activity_invited`, `activity_place_hidden` | See [Activities](ACTIVITIES.md#notifications) | The activity | See there |
+| `community_replied` | See [Communities](COMMUNITIES.md#notifications) | The post | See there |
+| `community_approved`, `community_refused`, `community_requested`, `community_accepted`, `community_invited`, `community_role_changed` | See [Communities](COMMUNITIES.md#notifications) | The community | See there |
+| `event_approved`, `event_refused`, `event_check_expired`, `event_registered`, `event_registration_removed`, `event_changed`, `event_updated`, `event_cancelled`, `event_reminder`, `event_place_hidden` | See [Events](EVENTS.md#notifications) | The event | See there |
+| `opportunity_approved`, `opportunity_refused`, `opportunity_check_expired`, `opportunity_closing`, `application_received`, `application_accepted`, `application_declined` | See [Opportunities](OPPORTUNITIES.md#notifications) | The listing | See there |
+| `event_cover_approved`, `event_cover_refused`, `community_cover_approved`, `community_cover_refused` | The person whose [cover](PHOTOS.md#covers) was checked | The event or community | — |
 | `message_received` | The other person in a [chat](CHAT.md#notifications) | The chat | The chat is read to its end |
 | `report_reviewed` | A person whose [report](REPORT_REVIEW.md) was answered | The report | — |
+| `photo_approved`, `photo_refused` | The person whose [photo](PHOTOS.md#the-check-by-staff) was checked | The photo | — |
 | `warning_received`, `content_removed` | The person a decision of staff is about | The [notice](REPORT_REVIEW.md#operations) | — |
 
 - A notification names a record and never holds its text. The name in `actor` is the current one.
@@ -75,7 +83,7 @@ A block, a request and an answer between the same two people take the same lock,
 - Notifications are kept for 90 days, a technical default.
 - Later features add types. The app ignores one that it does not know.
 
-Phone notifications (C24), their settings and the devices they go to arrive with step D15, because they need the app.
+The important ones also reach the phone (C24), see [PHONE_ALERTS.md](PHONE_ALERTS.md).
 
 ### How an event becomes a notification
 
@@ -118,9 +126,8 @@ Both learn that two people may not deal with each other only as a yes or no, nev
 
 ## Local testing
 
-After pulling, run `bash tools/local-db.sh reset`. It applies migration 025, creates both roles and adds their connection strings to `.env` without changing other values. To send a request, switch People on in the local database as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). Nobody can appear in People before step D6 adds photos, so a real request can be sent only from then on. The Postman collection's folder "14. Connections and notifications" shows the lists and the refusals that work today.
+After pulling, run `bash tools/local-db.sh reset`. It applies migration 025, creates both roles and adds their connection strings to `.env` without changing other values. To send a request, switch People on in the local database as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). The other person needs an approved [photo](PHOTOS.md#local-testing) and a visible profile. The Postman collection's folder "14. Connections and notifications" shows the lists and the refusals that work today.
 
 ## Later
 
-- Step D7 adds the person's card and photo to these lists.
 - Step D15 sends the important types to the phone.
