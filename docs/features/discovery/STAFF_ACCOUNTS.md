@@ -1,6 +1,6 @@
 # Discovery D10, part 1 — staff accounts and sign-in
 
-This part gives WeCan's team its own accounts, sign-in and record of actions. Part 2 adds the work itself: the waiting list, report review and actions on accounts. It follows section 14 of the [requirements](DISCOVERY_REQUIREMENTS.md), decisions C21, C22, C36 and C37, and [decision 0006](../../decisions/0006-staff-sign-in.md).
+This part gives WeCan's team its own accounts, sign-in and record of actions. Part 2, [report review](REPORT_REVIEW.md), adds the work itself: the waiting list and actions on content and accounts. It follows section 14 of the [requirements](DISCOVERY_REQUIREMENTS.md), decisions C21, C22, C36 and C37, and [decision 0006](../../decisions/0006-staff-sign-in.md).
 
 The dashboard website does not exist yet. It gets its own repository and uses these routes.
 
@@ -15,11 +15,11 @@ The dashboard website does not exist yet. It gets its own repository and uses th
 | ConfirmStaffIdentity | `POST /api/v1/staff/sessions/current/confirmation` `{"code"}` | Staff and managers | 200 `{"confirmedUntil"}` |
 | SignOutStaff | `DELETE /api/v1/staff/sessions/current` | Staff and managers | 204 |
 | ListStaff | `GET /api/v1/staff/members` | Managers | 200 `{"items": [member]}` |
-| InviteStaff | `POST /api/v1/staff/members` `{"email", "name", "role", "reason", "username"}` | Managers | 201 `{"member", "emailSent"}` |
+| InviteStaff | `POST /api/v1/staff/members` `{"email", "name", "role", "reason", "username"}`, or `"hasNoAccount": true` instead of `username` | Managers | 201 `{"member", "emailSent"}` |
 | ResetStaffSignIn | `POST /api/v1/staff/members/{staffId}/sign-in-reset` `{"reason"}` | Managers | 200 `{"member", "emailSent"}` |
 | CloseStaffAccount | `POST /api/v1/staff/members/{staffId}/closure` `{"reason"}` | Managers | 204 |
 
-A **member** holds `staffId`, `name`, `email`, `role`, `status`, `username`, `createdAt` and `closedAt`.
+A **member** holds `staffId`, `name`, `email`, `role`, `status`, `username`, `appAccount` (`linked`, `none` or `unknown`), `createdAt` and `closedAt`.
 
 ## Two roles
 
@@ -29,7 +29,7 @@ A **member** holds `staffId`, `name`, `email`, `role`, `status`, `username`, `cr
 | Ban, and handle cases about a member of the team or their connections | No | Yes |
 | Invite, reset and close staff accounts | No | Yes |
 
-The first two rows come with part 2. A role is changed by closing the account and inviting the person again, so the record shows who had which role when.
+The first two rows are described in [report review](REPORT_REVIEW.md); [photos](PHOTOS.md#the-check-by-staff) have their own page, and [listings](OPPORTUNITIES.md#the-check-by-staff) theirs. A role is changed by closing the account and inviting the person again, so the record shows who had which role when.
 
 ## Joining the team
 
@@ -39,16 +39,18 @@ The first two rows come with part 2. A role is changed by closing the account an
 4. The person chooses a password under the rules of the app (15 to 128 characters, not a leaked one) and enters the first code.
 5. The person signs in with address, password and a new code.
 
-When the person has a WeCan account of their own, the manager enters its username. Cases about that account or its connections then go to somebody else (part 2).
+The manager always answers one question: which WeCan account is the person's own? Cases about that account or its connections then go to [somebody else](REPORT_REVIEW.md#who-may-decide-about-whom). The manager enters the username, or says that there is none (`hasNoAccount`). An invitation with neither or both is refused. `unknown` marks a member who was added before the question existed, or whose linked account is gone. The API cannot check an answer of "none", so the manager asks the person, and the list of the team shows it to every manager.
 
 ## The first manager
 
 Nobody can invite before a manager exists, so the first one is created on the server:
 
 ```bash
-create-manager --email <address> --name "<name>"     # as an argument of the API program
-bash tools/run-local.sh create-manager --email <address> --name "<name>"     # on a developer's computer
+create-manager --email <address> --name "<name>" --username <username>     # as an argument of the API program
+bash tools/run-local.sh create-manager --email <address> --name "<name>" --username <username>     # on a developer's computer
 ```
+
+`--username` is the manager's own WeCan account. A manager without one is created with `--no-account true` instead. A new link for the same manager keeps the answer that is stored.
 
 The command prints the link once and starts no web server. It refuses while another manager can sign in. For the only manager's own address it ends the old sign-in and gives a new link, which is the way back after a lost phone. Two managers are safer than one: the second can help without access to the server.
 
@@ -85,11 +87,11 @@ A dashboard that signs people in from its own server must pass on the person's a
 
 ## Record of actions
 
-`wecan.staff_actions` holds who did what to whom, when and why. Invitations, resets and closures always have a reason. Setups and sign-ins are recorded too. The database refuses every change and deletion, also from the owner of the table, and the API's role can add to the record but not read it. Part 2 adds the decisions about people and content.
+`wecan.staff_actions` holds who did what to whom, when and why. Invitations, resets and closures always have a reason. Setups and sign-ins are recorded too. The database refuses every change and deletion, also from the owner of the table, and the role `wecan_staff` can add to the record but not read it. [Report review](REPORT_REVIEW.md) adds the decisions about people, content and banned words, and lets managers read the record.
 
 ## Data
 
-Migration `027_staff_accounts.sql` only adds tables.
+Migration `027_staff_accounts.sql` only adds tables, and `050_manager_switches.sql` the answer that a member has no WeCan account.
 
 | Data | Purpose | Kept until |
 | --- | --- | --- |
@@ -111,6 +113,5 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 027, cre
 
 ## Later
 
-- Part 2: the waiting list, report review, warnings, suspensions, bans and the banned word list.
 - Passkeys for staff, once the dashboard website has its address (decision 0006).
 - The owner names the first staff member and the manager before launch.

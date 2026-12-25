@@ -63,6 +63,13 @@ internal static class RateLimits
     public const int ChatPerAccountPerMinute = 300;
 
     /// <summary>
+    /// Photos opened per client address while development serves them from a folder. In production the route serves
+    /// nothing, and the budget bounds what guessing at it costs.
+    /// </summary>
+    public const string Media = "media";
+    public const int MediaPerAddressPerHour = 3_000;
+
+    /// <summary>
     /// Requests per client address to staff sign-in and staff invitations. The attempts themselves are also limited
     /// across servers, per network address and per email address.
     /// </summary>

@@ -71,7 +71,7 @@ public sealed class ChatHandlerTests
     {
         foreach (var (sending, expected) in new (MessageSending, Type)[]
                  {
-                     (new MessageSending.Sent(new Message(Guid.NewGuid(), 1, null, null, default)),
+                     (new MessageSending.Sent(new Message(Guid.NewGuid(), 1, null, null, null, default)),
                          typeof(SendMessageResult.Sent)),
                      (new MessageSending.Closed(), typeof(SendMessageResult.Closed)),
                      (new MessageSending.LimitReached(TimeSpan.FromSeconds(3)), typeof(SendMessageResult.LimitReached)),
@@ -116,7 +116,7 @@ public sealed class ChatHandlerTests
     [Fact]
     public void APartKeepsTheOrderInWhichItWasWritten()
     {
-        static Message At(long sequence) => new(Guid.NewGuid(), sequence, null, null, default);
+        static Message At(long sequence) => new(Guid.NewGuid(), sequence, null, null, null, default);
         var older = MessageRange.TryCreate(5, null, 2)!.ToPage([At(4), At(3), At(2)]);
         Assert.Equal([3, 4], older.Messages.Select(message => message.Sequence));
         Assert.True(older.HasMore);
@@ -139,7 +139,7 @@ public sealed class ChatHandlerTests
         static Task<GetConversationResult> GetAsync(ConversationReading opening, CurrentCaller? caller = null) =>
             new GetConversationHandler(caller ?? Caller, new Conversations(opening: opening), Clock)
                 .HandleAsync(Chat, CancellationToken.None);
-        var found = new ConversationReading.Found(new Conversation(Chat, null, [ChatLinkKind.Connection], null, 0,
+        var found = new ConversationReading.Found(new Conversation(Chat, null, null, [ChatLinkKind.Connection], null, 0,
             true, null, default));
         Assert.Equal(["connection"],
             Assert.IsType<GetConversationResult.Found>(await GetAsync(found)).Conversation.MetThrough);

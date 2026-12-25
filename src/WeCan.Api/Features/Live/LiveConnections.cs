@@ -1,11 +1,87 @@
 namespace WeCan.Api.Features.Live;
 
-/// <summary>One open live connection.</summary>
-/// <param name="Id">The connection.</param>
-/// <param name="UserId">The account it belongs to.</param>
-/// <param name="SessionId">The device session of its token.</param>
-/// <param name="Abort">Closes it.</param>
-internal sealed record LiveConnection(string Id, Guid UserId, Guid SessionId, Action Abort);
+/// <summary>One open live connection, with the messages that wait for it.</summary>
+/// <remarks>
+/// Each connection has its own short line of messages, so a slow phone holds up nobody else, and every phone still
+/// hears its messages in order. At most one delivery empties the line at a time.
+/// </remarks>
+/// <param name="id">The connection.</param>
+/// <param name="userId">The account it belongs to.</param>
+/// <param name="sessionId">The device session of its token.</param>
+/// <param name="abort">Closes it.</param>
+internal sealed class LiveConnection(string id, Guid userId, Guid sessionId, Action abort)
+{
+    /// <summary>The most messages that wait for one phone. One that falls further behind reads everything again.</summary>
+    public const int MostWaiting = 100;
+
+    private readonly Lock gate = new();
+    private List<LiveMessage> waiting = [];
+    private bool isDelivering;
+
+    /// <summary>The connection.</summary>
+    public string Id { get; } = id;
+
+    /// <summary>The account it belongs to.</summary>
+    public Guid UserId { get; } = userId;
+
+    /// <summary>The device session of its token.</summary>
+    public Guid SessionId { get; } = sessionId;
+
+    /// <summary>Closes it.</summary>
+    public void Abort() => abort();
+
+    /// <summary>
+    /// Puts a message at the end of the line. A message that waits there already is not added twice, because the app
+    /// reads the change only after it hears of it.
+    /// </summary>
+    /// <returns>Whether the caller has to start a delivery, because none is running.</returns>
+    public bool Add(LiveMessage message)
+    {
+        lock (gate)
+        {
+            if (waiting.Contains(message))
+            {
+                return false;
+            }
+
+            if (waiting.Count >= MostWaiting)
+            {
+                // One request to read everything stands for all that was missed.
+                waiting.Clear();
+                message = LiveMessage.Refresh;
+            }
+
+            waiting.Add(message);
+            return !isDelivering && (isDelivering = true);
+        }
+    }
+
+    /// <summary>Takes everything that waits. An empty answer ends the delivery, and the next message starts a new one.</summary>
+    public IReadOnlyList<LiveMessage> Take()
+    {
+        lock (gate)
+        {
+            var taken = waiting;
+            waiting = [];
+            isDelivering = taken.Count > 0;
+            return taken;
+        }
+    }
+}
+
+/// <summary>One message to a phone.</summary>
+/// <param name="Name">What the app listens for: changed or refresh.</param>
+/// <param name="Change">What changed, or null when the app reads everything again.</param>
+internal sealed record LiveMessage(string Name, LiveChange? Change)
+{
+    /// <summary>Signals may have been missed.</summary>
+    public static LiveMessage Refresh { get; } = new(LiveHub.Refresh, Change: null);
+}
+
+/// <summary>What the app is told.</summary>
+/// <param name="Kind">What changed: conversation or notifications. The app ignores a kind it does not know.</param>
+/// <param name="Id">The record to read again, or null when the kind says it all.</param>
+internal sealed record LiveChange(string Kind, Guid? Id);
 
 /// <summary>The live connections of this server. Other servers keep their own.</summary>
 internal sealed class LiveConnections

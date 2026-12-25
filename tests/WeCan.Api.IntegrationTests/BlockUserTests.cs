@@ -13,7 +13,7 @@ public sealed class BlockUserTests
     [Fact]
     public async Task SuccessAsync()
     {
-        await using var api = WithApprovedPhotos();
+        await using var api = new SignInApi();
         var (asha, _, ashaId) = await SignedInAsync(api);
         var (bikash, _, bikashId) = await SignedInAsync(api);
         using (asha)
@@ -34,7 +34,7 @@ public sealed class BlockUserTests
     [Fact]
     public async Task ABlockWorksInBothDirectionsAsync()
     {
-        await using var api = WithApprovedPhotos();
+        await using var api = new SignInApi();
         var (asha, _, ashaId) = await SignedInAsync(api);
         var (bikash, _, bikashId) = await SignedInAsync(api);
         using (asha)
@@ -57,7 +57,7 @@ public sealed class BlockUserTests
     [Fact]
     public async Task OnlyEligiblePeopleWhoAppearCanBeDiscoveredAsync()
     {
-        await using var api = WithApprovedPhotos();
+        await using var api = new SignInApi();
         var (asha, _, ashaId) = await SignedInAsync(api);
         var (bikash, _, bikashId) = await SignedInAsync(api);
         using (asha)

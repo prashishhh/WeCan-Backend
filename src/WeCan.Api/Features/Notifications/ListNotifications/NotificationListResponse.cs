@@ -19,9 +19,9 @@ public sealed record NotificationListResponse(IReadOnlyList<NotificationResponse
 
 /// <summary>One notification. It never holds the text of a message or request.</summary>
 /// <param name="NotificationId">Its identifier.</param>
-/// <param name="Type">What happened: connection_requested, connection_accepted or message_received. The app ignores a type it does not know.</param>
+/// <param name="Type">What happened: connection_requested, connection_accepted, message_received, report_reviewed, warning_received, content_removed, photo_approved, photo_refused, now_invitation_received, now_invitation_accepted, now_ending, activity_requested, activity_accepted, activity_declined, activity_changed, activity_cancelled, activity_reminder, activity_invited, community_approved, community_refused, community_requested, community_accepted, community_invited, community_role_changed or community_replied. The app ignores a type it does not know.</param>
 /// <param name="Actor">Who caused it, or null when nobody did.</param>
-/// <param name="SubjectId">The request, connection or conversation it is about.</param>
+/// <param name="SubjectId">The request, connection, conversation, report or account notice it is about.</param>
 /// <param name="CreatedAt">When it happened, in UTC.</param>
 /// <param name="Read">Whether the caller has read it.</param>
 public sealed record NotificationResponse(Guid NotificationId, string Type, NotificationActorResponse? Actor,

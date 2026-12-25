@@ -12,6 +12,9 @@ GRANT USAGE ON SCHEMA wecan TO wecan_discovery_profile;
 GRANT EXECUTE ON FUNCTION wecan.can_use_discovery(uuid) TO wecan_discovery_profile;
 GRANT EXECUTE ON FUNCTION wecan.lock_discovery_account(uuid) TO wecan_discovery_profile;
 
+-- Whether the person has an approved photo that can come first (step D6).
+GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_discovery_profile;
+
 GRANT SELECT (user_id, area_code, bio, show_age, visible_since, consent_document_id, updated_at),
       INSERT (user_id, area_code, bio, show_age, created_at, updated_at),
       UPDATE (area_code, bio, show_age, visible_since, consent_document_id, updated_at)
@@ -25,6 +28,7 @@ GRANT SELECT, INSERT, DELETE ON wecan.user_languages TO wecan_discovery_profile;
 -- The lists. Areas are read through a view without their centres.
 GRANT SELECT ON wecan.interests TO wecan_discovery_profile;
 GRANT SELECT ON wecan.languages TO wecan_discovery_profile;
+GRANT SELECT ON wecan.activity_categories TO wecan_discovery_profile;
 GRANT SELECT ON wecan.area_choices TO wecan_discovery_profile;
 GRANT EXECUTE ON FUNCTION wecan.fold_area_name(text) TO wecan_discovery_profile;
 

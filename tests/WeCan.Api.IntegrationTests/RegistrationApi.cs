@@ -12,6 +12,8 @@ using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Registration;
 using WeCan.Application.Features.Registration.Delivery;
+using WeCan.Application.Features.Moderation.Accounts;
+using WeCan.Application.Features.Moderation.StaffAlerts;
 using WeCan.Application.Features.Staff.Invitations;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
@@ -63,6 +65,8 @@ internal sealed class RegistrationApi : IAsyncDisposable
         services.AddSingleton<IAccountDeletionEmailSender>(Sender);
         services.AddSingleton<IAccountDeactivationEmailSender>(Sender);
         services.AddSingleton<IStaffInvitationEmailSender>(Sender);
+        services.AddSingleton<IModerationEmailSender>(Sender);
+        services.AddSingleton<IStaffAlertEmailSender>(Sender);
         services.AddSingleton<IPhoneCodeSender>(PhoneSender);
         services.AddSingleton(new PhoneDeliverySettings(true, PhoneBudget));
         services.AddSingleton<TimeProvider>(Clock);
@@ -90,9 +94,30 @@ internal sealed class RegistrationApi : IAsyncDisposable
     internal sealed class RecordingSender
         : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
             ISignInMethodEmailSender, IAccountDeletionEmailSender, IAccountDeactivationEmailSender,
-            IStaffInvitationEmailSender
+            IStaffInvitationEmailSender, IModerationEmailSender, IStaffAlertEmailSender
     {
         public ConcurrentQueue<(string Email, Uri Link)> StaffInvitations { get; } = new();
+
+        public ConcurrentQueue<(string Email, ModerationNotice Notice)> ModerationNotices { get; } = new();
+
+        public ConcurrentQueue<(string Email, StaffAlert Alert)> StaffAlerts { get; } = new();
+
+        public Task<bool> SendStaffAlertAsync(string email, StaffAlert alert, CancellationToken cancellationToken)
+        {
+            if (Available)
+            {
+                StaffAlerts.Enqueue((email, alert));
+            }
+
+            return Task.FromResult(Available);
+        }
+
+        public Task<bool> SendModerationNoticeAsync(string email, ModerationNotice notice,
+            CancellationToken cancellationToken)
+        {
+            ModerationNotices.Enqueue((email, notice));
+            return Task.FromResult(Available);
+        }
 
         public Task<bool> SendStaffInvitationAsync(string email, Uri link, TimeSpan expiresIn,
             CancellationToken cancellationToken)

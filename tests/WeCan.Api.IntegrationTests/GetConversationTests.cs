@@ -51,6 +51,41 @@ public sealed class GetConversationTests
     }
 
     [Fact]
+    public async Task ANewNameDoesNotReachSomebodyWhoWasBlockedAsync()
+    {
+        await using var people = People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        var chat = await OpenAsync(asha, bikash);
+        await WrittenAsync(asha.Client, chat, "Hello");
+        var known = (await ChatAsync(bikash.Client, chat))["person"]!;
+        await SafetyApi.DoneAsync(SafetyApi.BlockAsync(asha.Client, bikash.Id));
+        var username = RegistrationCompletionApi.NewUsername();
+        await RenameAsync(asha.Id, "Somebody New", username);
+
+        var seen = await ChatAsync(bikash.Client, chat);
+        Assert.Equal(known["displayName"]!.GetValue<string>(), seen["person"]!["displayName"]!.GetValue<string>());
+        Assert.Equal(known["username"]!.GetValue<string>(), seen["person"]!["username"]!.GetValue<string>());
+        Assert.Equal(known["displayName"]!.GetValue<string>(),
+            seen["lastMessage"]!["senderName"]!.GetValue<string>());
+        using (var messages = await MessagesAsync(bikash.Client, chat))
+        {
+            Assert.DoesNotContain("Somebody New", await messages.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        // The person who blocks still sees the other's present name, and everybody does after unblocking.
+        await RenameAsync(bikash.Id, "Bikash Now", RegistrationCompletionApi.NewUsername());
+        Assert.Equal("Bikash Now", (await ChatAsync(asha.Client, chat))["person"]!["displayName"]!.GetValue<string>());
+        await SafetyApi.DoneAsync(SafetyApi.UnblockAsync(asha.Client, bikash.Id));
+        Assert.Equal(username, (await ChatAsync(bikash.Client, chat))["person"]!["username"]!.GetValue<string>());
+
+        static Task RenameAsync(Guid userId, string displayName, string username) => StaffApi.OwnerAsync("""
+            WITH shown AS (UPDATE wecan.user_profiles SET display_name = $2 WHERE user_id = $1)
+            UPDATE wecan.users SET username = $3, normalized_username = upper($3) WHERE id = $1
+            """, userId, displayName, username);
+    }
+
+    [Fact]
     public async Task DeniedAsync()
     {
         await using var people = People();

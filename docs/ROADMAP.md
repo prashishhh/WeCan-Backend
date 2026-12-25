@@ -11,11 +11,11 @@ This page lists the work that is planned but not built yet, so that nothing agre
 | 5B | Deactivate and reactivate: every device signed out, nothing deleted, explicit reactivation at sign-in ([ACCOUNT_DEACTIVATION.md](features/users/ACCOUNT_DEACTIVATION.md)) | Built and merged |
 | 5C | Display name change every 14 days, username change every 30 days with a 30-day hold on the old name ([NAME_CHANGES.md](features/users/NAME_CHANGES.md)) | Built and merged |
 | 5D | Set a password on an account made with Google or Apple, so that its provider can be removed ([ADD_PASSWORD.md](features/login/ADD_PASSWORD.md)) | Built and merged |
-| 5E | Suspend, ban, appeals and support recovery | **Deferred** to the admin work below |
+| 5E | Suspend, ban, appeals and support recovery | Suspend, ban and lift are built with [Discovery step D10](features/discovery/REPORT_REVIEW.md). [Appeals and the account page](features/users/ACCOUNT_PAGE.md) are built with the corrections of Module 2, and so is [recognizing a banned person who returns](features/discovery/RETURN_AFTER_BAN.md), off until a lawyer confirmed it. Support recovery is **deferred** to the admin work below. |
 
 ## Module 2: Discovery
 
-Requirements and design approved by the owner on 2026-12-24. Phase 1 comes next. The owner decided on 2026-12-24 that all seven features launch together in the first public release: People, WE CAN NOW, Activities, Events, Communities, Places and Opportunities. The client's phases 1A, 1B and 1C order the internal work only.
+Requirements and design approved by the owner on 2026-12-24. All sixteen steps are built, and the nine corrections of the [review](features/discovery/MODULE_2_REVIEW.md) too. What is still needed before launch is in the [readiness page](features/discovery/MODULE_2_LAUNCH_READINESS.md#9-before-the-public-launch). The owner decided on 2026-12-24 that all seven features launch together in the first public release: People, WE CAN NOW, Activities, Events, Communities, Places and Opportunities. The client's phases 1A, 1B and 1C order the internal work only.
 
 | Page | State |
 | --- | --- |
@@ -46,7 +46,7 @@ Agreed direction, to be planned in detail when the work starts:
 - **Separate staff accounts.** Staff accounts are kept apart from app users. There is no public registration: staff are invited by email and set a password from the invite. The first admin is created with a one-time server command.
 - **Admin sign-in.** Built with step D10: [staff accounts](features/discovery/STAFF_ACCOUNTS.md) with sessions of their own instead of a client on the token server ([decision 0006](decisions/0006-staff-sign-in.md)). An authenticator code (or passkey) is always required; short sessions; roles such as support and admin with the least access each needs. Access can be limited to an office network or VPN before launch.
 - **Audit.** Every admin action records who, when and a required reason.
-- **5E operations.** Search and view an account; suspend for a period, ban permanently and lift either; human-reviewed appeals; support-assisted recovery with identity checks. Restrictions survive deletion and re-registration; a recycled phone number alone never applies an old ban (REGISTRATION_REQUIREMENTS.md section 7).
+- **5E operations.** Built with step D10: [search and view an account; suspend for a period, ban permanently and lift either](features/discovery/REPORT_REVIEW.md). [Appeals](features/users/ACCOUNT_PAGE.md#appeals) are built too. Still to build: support-assisted recovery with identity checks. Restrictions survive deletion, and a ban is [recognized at a new sign-up](features/discovery/RETURN_AFTER_BAN.md) once the owner switches that on; a recycled phone number alone never applies an old ban (REGISTRATION_REQUIREMENTS.md section 7).
 - **Statistics.** Users, sign-ups per day or week, sign-up methods and active devices, as totals without personal data; sales and revenue once payments exist. Refreshed every few minutes or pushed live (for example SignalR).
 
 The account status check that blocks suspended and banned accounts at sign-in and on every request is already in place.
@@ -54,7 +54,7 @@ The account status check that blocks suspended and banned accounts at sign-in an
 ## Waiting on the Flutter app
 
 - Linking Google or Apple from the app's settings screen without a sign-in ([PROVIDER_LINKING.md](features/login/PROVIDER_LINKING.md)).
-- Push notifications (FCM) for "new device" and "password changed" alerts to phone accounts, which have no email. Push tokens belong to the device installation, not the session, so that they survive sign-out.
+- Push notifications (FCM) for "new device" and "password changed" alerts to phone accounts, which have no email. The sending exists since step D15 ([PHONE_ALERTS.md](features/discovery/PHONE_ALERTS.md)). These two kinds need alerts that are not part of Discovery and reach a phone after it was signed out.
 - The real app redirect address (placeholder `com.wecan.app:/oauth/callback`).
 - Installation binding for the registration token and for new-device detection, and a minimum app version before the installation header becomes required.
 
@@ -75,6 +75,7 @@ Items the earlier steps named as "before launch" or "later", collected here from
 | 1D | Moderation and impersonation review of usernames and display names | [PROFILE_STEPS.md](features/registration/PROFILE_STEPS.md) |
 | 1D, 1F | Before launch, verify: cleanup of expired drafts, trusted proxy configuration, capacity limits across replicas and telemetry redaction | [PROFILE_STEPS.md](features/registration/PROFILE_STEPS.md), [SHARED_LIMITS.md](features/registration/SHARED_LIMITS.md) |
 | 1F | Make the `X-Installation-Id` header required, after a minimum supported app version exists (breaking change for older builds) | [SHARED_LIMITS.md](features/registration/SHARED_LIMITS.md) |
+| D16 | Independent security review, named staff, documents, accounts for photos and phone alerts, first import of places | [LAUNCH_CHECKS.md](features/discovery/LAUNCH_CHECKS.md#before-launch) |
 | 1F, 2A | Set `Maximum Pool Size` per connection string so that all servers together stay under the database's `max_connections` | [SHARED_LIMITS.md](features/registration/SHARED_LIMITS.md) |
 | 2E | Every sign-in counts as a new device until installation binding exists, so the new-device email is sent on each sign-in | [MANAGE_DEVICES.md](features/login/MANAGE_DEVICES.md) |
 | 3A | WhatsApp: the budget alerts at 50%, 80% and 100% are log entries (event ids 4101, 4102); route them to monitoring that notifies someone, and check the real Nepal rate before launch | [WHATSAPP.md](features/registration/WHATSAPP.md), [decision 0004](decisions/0004-whatsapp-delivery.md) |

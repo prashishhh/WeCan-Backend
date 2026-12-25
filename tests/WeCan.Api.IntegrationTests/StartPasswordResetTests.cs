@@ -65,17 +65,21 @@ public sealed class StartPasswordResetTests
     }
 
     [Fact]
-    public async Task UnknownAndSuspendedAccountsGetTheSameAnswerAndNoCodeAsync()
+    public async Task UnknownAndDeletedAccountsGetTheSameAnswerAndNoCodeAsync()
     {
         await using var api = new SignInApi();
+        // Suspended and banned people do get a code: with it they prove who they are on the account page.
+        var (deleted, deletedId) = await api.RegisterAsync();
+        await AccountDeletionApi.ScheduleAsync(api.Registration, deleted);
+        api.Registration.Clock.Advance(Domain.Features.Users.AccountDeletionRules.RecoveryWindow
+            + TimeSpan.FromMinutes(1));
+        await AccountDeletionApi.CompleteDueAsync(api.Registration);
         var (email, userId) = await AccountAsync(api);
-        var (suspended, suspendedId) = await AccountAsync(api);
-        await RegistrationCompletionApi.OwnerExecuteAsync($"UPDATE wecan.users SET status = 2 WHERE id = '{suspendedId}'");
         var nobody = RegistrationApi.NewAddress();
         using var client = api.Registration.Host.CreateClient();
 
         var answers = new List<System.Text.Json.Nodes.JsonObject>();
-        foreach (var login in new[] { email, nobody, suspended })
+        foreach (var login in new[] { email, nobody, deleted })
         {
             using var response = await StartAsync(client, login);
             Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
@@ -91,7 +95,7 @@ public sealed class StartPasswordResetTests
         Assert.Single(api.Registration.Sender.ResetCodes);
 
         // Every request counts toward its address's send limit, with or without an account.
-        foreach (var login in new[] { email, nobody, suspended })
+        foreach (var login in new[] { email, nobody, deleted })
         {
             using var again = await StartAsync(client, login);
             Assert.Equal(HttpStatusCode.TooManyRequests, again.StatusCode);
@@ -99,7 +103,7 @@ public sealed class StartPasswordResetTests
         }
 
         Assert.Equal(0, await api.Registration.CountAsync(
-            "SELECT count(*) FROM wecan.verification_challenges WHERE user_id = $1", suspendedId));
+            "SELECT count(*) FROM wecan.verification_challenges WHERE user_id = $1", deletedId));
         Assert.Equal(1, await api.Registration.CountAsync(
             "SELECT count(*) FROM wecan.verification_challenges WHERE user_id = $1", userId));
     }

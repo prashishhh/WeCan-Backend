@@ -9,7 +9,7 @@ namespace WeCan.Application.Features.Profiles.ChangeDiscoveryVisibility;
 /// filled in, a photo approved by staff included. Hiding needs nothing, works at once and withdraws that consent.
 /// </remarks>
 public sealed class ChangeDiscoveryVisibilityHandler(ICurrentCaller caller, IDiscoveryProfiles profiles,
-    IApprovedPhotos photos, TimeProvider clock)
+    TimeProvider clock)
 {
     /// <summary>Runs the operation for the current caller.</summary>
     /// <param name="visible">Whether others may see the profile.</param>
@@ -31,9 +31,7 @@ public sealed class ChangeDiscoveryVisibilityHandler(ICurrentCaller caller, IDis
         }
         else if (consentDocumentId is { } document)
         {
-            var hasPhoto = await photos.AnyAsync(account.UserId, cancellationToken);
-            change = await profiles.ShowAsync(account.UserId, document, hasPhoto, clock.GetUtcNow(),
-                cancellationToken);
+            change = await profiles.ShowAsync(account.UserId, document, clock.GetUtcNow(), cancellationToken);
         }
         else
         {
