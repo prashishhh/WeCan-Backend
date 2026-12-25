@@ -121,6 +121,12 @@ public sealed class PhoneAlertOperationTests
             Settled.AddRange(alerts);
             return Task.CompletedTask;
         }
+
+        public Task<IReadOnlyList<HeldAlerts>> TakeHeldAsync(int most, DateTimeOffset now, DateTimeOffset until,
+            CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<HeldAlerts>>([]);
+
+        public Task SettleHeldAsync(IReadOnlyCollection<SettledHeldAlerts> phones,
+            CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class Sender(AlertOutcome outcome, TimeSpan? retryAfter = null) : IPhoneAlertSender

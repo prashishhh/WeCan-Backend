@@ -151,6 +151,29 @@ public sealed class ReportContentTests
     }
 
     [Fact]
+    public async Task ACommunityWithANewOwnerGetsACaseOfItsOwnAsync()
+    {
+        await using var people = CommunitiesApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var reporter = await people.VisibleAsync();
+        using var other = await people.VisibleAsync();
+        var id = await CommunitiesApi.OpenedByStaffAsync(people, asha.Client);
+        await CommunitiesApi.JoinedAsync(bikash.Client, id);
+        await DoneAsync(CommunitiesApi.RoleAsync(asha.Client, id, bikash.Id, "admin"));
+        var before = await ModerationApi.ReportedAsync(reporter.Client, id, "scam", "community");
+
+        await DoneAsync(CommunitiesApi.TransferAsync(asha.Client, id, bikash.Id));
+        var after = await ModerationApi.ReportedAsync(other.Client, id, "scam", "community");
+        Assert.NotEqual(before, after);
+        Assert.Equal(asha.Id, await PersonAsync(before));
+        Assert.Equal(bikash.Id, await PersonAsync(after));
+
+        static Task<Guid> PersonAsync(Guid caseId) =>
+            StaffApi.OwnerScalarAsync<Guid>("SELECT subject_id FROM wecan.report_cases WHERE id = $1", caseId);
+    }
+
+    [Fact]
     public async Task TheSameReportSentTwiceAtOnceIsOneReportAsync()
     {
         await using var api = new SignInApi();

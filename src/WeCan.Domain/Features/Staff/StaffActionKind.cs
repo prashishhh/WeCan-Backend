@@ -97,5 +97,11 @@ public enum StaffActionKind : short
     BanMatchCleared = 31,
 
     /// <summary>A match with a banned person stays.</summary>
-    BanMatchKept = 32
+    BanMatchKept = 32,
+
+    /// <summary>A manager opened a feature for everybody.</summary>
+    FeatureOpened = 33,
+
+    /// <summary>A manager closed a feature for everybody.</summary>
+    FeatureClosed = 34
 }

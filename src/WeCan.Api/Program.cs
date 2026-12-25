@@ -163,7 +163,9 @@ using WeCan.Application.Features.Moderation.LiftAccountRestriction;
 using WeCan.Application.Features.Moderation.ListBannedWords;
 using WeCan.Application.Features.Moderation.ListPlace;
 using WeCan.Application.Features.Moderation.ListReviewQueue;
+using WeCan.Application.Features.Moderation.ListFeatureSwitches;
 using WeCan.Application.Features.Moderation.ListStaffActions;
+using WeCan.Application.Features.Moderation.SetFeatureSwitch;
 using WeCan.Application.Features.Moderation.ListStaffPlaces;
 using WeCan.Application.Features.Moderation.NameCommunityOwner;
 using WeCan.Application.Features.Moderation.RefuseContent;
@@ -178,11 +180,13 @@ using WeCan.Application.Features.Moderation.SuspendAccount;
 using WeCan.Application.Features.Moderation.WarnAccount;
 using WeCan.Application.Features.Notifications.DispatchEvents;
 using WeCan.Application.Features.Notifications.GetNotificationSettings;
+using WeCan.Application.Features.Notifications.GetQuietHours;
 using WeCan.Application.Features.Notifications.ListNotifications;
 using WeCan.Application.Features.Notifications.MarkNotificationRead;
 using WeCan.Application.Features.Notifications.RegisterPhone;
 using WeCan.Application.Features.Notifications.RemovePhone;
 using WeCan.Application.Features.Notifications.SaveNotificationSettings;
+using WeCan.Application.Features.Notifications.SaveQuietHours;
 using WeCan.Application.Features.Notifications.SendPhoneAlerts;
 using WeCan.Application.Features.Now.AcceptNowInvitation;
 using WeCan.Application.Features.Now.BrowseNowSessions;
@@ -197,6 +201,7 @@ using WeCan.Application.Features.Now.ResumeNowSession;
 using WeCan.Application.Features.Now.SendNowInvitation;
 using WeCan.Application.Features.Now.StartNowSession;
 using WeCan.Application.Features.People.BrowsePeople;
+using WeCan.Application.Features.People.FindPersonByUsername;
 using WeCan.Application.Features.People.GetPerson;
 using WeCan.Application.Features.Opportunities.AcceptApplication;
 using WeCan.Application.Features.Opportunities.ApplyToOpportunity;
@@ -521,6 +526,7 @@ if (tokenServer)
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanPeople."));
     builder.Services.AddScoped<BrowsePeopleHandler>();
     builder.Services.AddScoped<GetPersonHandler>();
+    builder.Services.AddScoped<FindPersonByUsernameHandler>();
     builder.Services.AddScoped<FeatureGate>();
     builder.Services.AddScoped<PublicTextCheck>();
     builder.Services.AddScoped<KeepPlanTimeHandler>();
@@ -652,6 +658,8 @@ if (tokenServer)
     builder.Services.AddPhoneAlerts(pushCredentials);
     builder.Services.AddScoped<GetNotificationSettingsHandler>();
     builder.Services.AddScoped<SaveNotificationSettingsHandler>();
+    builder.Services.AddScoped<GetQuietHoursHandler>();
+    builder.Services.AddScoped<SaveQuietHoursHandler>();
     builder.Services.AddScoped<RegisterPhoneHandler>();
     builder.Services.AddScoped<RemovePhoneHandler>();
     builder.Services.AddScoped<SendPhoneAlertsHandler>();
@@ -725,6 +733,8 @@ if (tokenServer)
     builder.Services.AddScoped<BanAccountHandler>();
     builder.Services.AddScoped<LiftAccountRestrictionHandler>();
     builder.Services.AddScoped<ListStaffActionsHandler>();
+    builder.Services.AddScoped<ListFeatureSwitchesHandler>();
+    builder.Services.AddScoped<SetFeatureSwitchHandler>();
     builder.Services.AddScoped<AlertStaffHandler>();
     builder.Services.AddScoped<ListBannedWordsHandler>();
     builder.Services.AddScoped<AddBannedWordHandler>();
@@ -1002,7 +1012,8 @@ if (args is [CreateManagerCommand.Name, ..])
     // The startup code stays synchronous, so the architecture tests keep seeing it as the one place that uses
     // Infrastructure.
     Environment.ExitCode = CreateManagerCommand.RunAsync(app.Services, builder.Configuration["email"],
-        builder.Configuration["name"], Console.Out, CancellationToken.None).GetAwaiter().GetResult();
+        builder.Configuration["name"], builder.Configuration["username"], builder.Configuration["no-account"],
+        Console.Out, CancellationToken.None).GetAwaiter().GetResult();
     ((IDisposable)app).Dispose();
     return;
 }

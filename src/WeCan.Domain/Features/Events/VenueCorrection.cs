@@ -4,81 +4,63 @@ using System.Text;
 namespace WeCan.Domain.Features.Events;
 
 /// <summary>
-/// Tells a small correction of a venue from another venue (decision C47). A correction applies at once, and anything else
-/// waits for staff.
+/// Tells a correction of how a venue is written from a change of what it says (decision C47). A correction applies at
+/// once, and anything else waits for staff.
 /// </summary>
 public static class VenueCorrection
 {
-    /// <summary>How many letters may be added, left out or exchanged.</summary>
-    public const int Letters = 2;
-
-    // A shorter name is a different one after two letters.
-    private const int ShortestCorrected = 8;
-
     /// <summary>
-    /// Whether the text names the same venue: the same but for case, spaces, punctuation and up to
-    /// <see cref="Letters"/> letters. Numbers and single letters, as in "Hall 2" or "Gate B", have to stay.
+    /// Whether both texts say the same: every letter, number and sign in the same order, and only capitals, spaces and
+    /// punctuation differ. Two letters can lead people to another gate, as in "North" and "South", and no list of words
+    /// knows every name of a place. A corrected spelling therefore waits too.
     /// </summary>
-    /// <param name="approved">
-    /// The venue as staff last approved it, or as the event went public. Not the present one, because several small steps
-    /// could lead anywhere.
-    /// </param>
+    /// <param name="approved">The venue as staff last approved it, or as the event went public.</param>
     /// <param name="wanted">The new text.</param>
-    public static bool Is(string? approved, string? wanted)
+    public static bool Is(string? approved, string? wanted) =>
+        approved is null || wanted is null ? approved is null && wanted is null : Content(approved) == Content(wanted);
+
+    /// <summary>The text without what only formats it.</summary>
+    private static string Content(string text)
     {
-        if (approved is null || wanted is null)
+        var content = new StringBuilder();
+        Rune? before = null, beforeThat = null;
+        foreach (var rune in text.Normalize(NormalizationForm.FormKC).EnumerateRunes())
         {
-            return approved is null && wanted is null;
-        }
-
-        var before = Words(approved);
-        var after = Words(wanted);
-        var from = string.Concat(before);
-        var to = string.Concat(after);
-        return from == to || (Math.Min(from.Length, to.Length) >= ShortestCorrected
-            && before.Where(IsMarker).SequenceEqual(after.Where(IsMarker)) && Distance(from, to) <= Letters);
-    }
-
-    private static bool IsMarker(string word) =>
-        word.Any(char.IsDigit) || new StringInfo(word).LengthInTextElements == 1;
-
-    private static List<string> Words(string text)
-    {
-        var words = new List<string>();
-        var word = new StringBuilder();
-        foreach (var character in text.Normalize(NormalizationForm.FormKC).ToLowerInvariant().Append(' '))
-        {
-            if (char.IsLetterOrDigit(character) || char.GetUnicodeCategory(character) is UnicodeCategory.NonSpacingMark
-                or UnicodeCategory.SpacingCombiningMark)
+            if (!IsFormatting(rune))
             {
-                word.Append(character);
-            }
-            else if (word.Length > 0)
-            {
-                words.Add(word.ToString());
-                word.Clear();
-            }
-        }
+                if (Rune.IsDigit(rune))
+                {
+                    content.Append(Gap(content, before, beforeThat));
+                }
 
-        return words;
-    }
-
-    // The number of single letters to add, leave out or exchange, row by row.
-    private static int Distance(string from, string to)
-    {
-        var above = Enumerable.Range(0, to.Length + 1).ToArray();
-        for (var i = 1; i <= from.Length; i++)
-        {
-            var row = new int[to.Length + 1];
-            row[0] = i;
-            for (var j = 1; j <= to.Length; j++)
-            {
-                row[j] = Math.Min(Math.Min(row[j - 1], above[j]) + 1, above[j - 1] + (from[i - 1] == to[j - 1] ? 0 : 1));
+                content.Append(Rune.ToLowerInvariant(rune));
             }
 
-            above = row;
+            (beforeThat, before) = (before, rune);
         }
 
-        return above[^1];
+        return content.ToString();
     }
+
+    // "Hall 1, 2" is not hall 12, and "Floor -1" is not floor 1. A dash after a letter or a number, as in "Hall-2", or
+    // before a space only formats.
+    private static string Gap(StringBuilder content, Rune? before, Rune? beforeThat)
+    {
+        if (before is { } sign && Rune.GetUnicodeCategory(sign) == UnicodeCategory.DashPunctuation
+            && (beforeThat is not { } first || IsFormatting(first)))
+        {
+            return "-";
+        }
+
+        var afterNumber = content.Length > 0 && char.IsDigit(content[^1]);
+        return afterNumber && before is { } last && !Rune.IsDigit(last) ? " " : "";
+    }
+
+    // Signs such as + and arrows can show the way, so they are not formatting.
+    private static bool IsFormatting(Rune rune) => Rune.GetUnicodeCategory(rune) is UnicodeCategory.SpaceSeparator
+        or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator or UnicodeCategory.Control
+        or UnicodeCategory.Format or UnicodeCategory.ConnectorPunctuation or UnicodeCategory.DashPunctuation
+        or UnicodeCategory.OpenPunctuation or UnicodeCategory.ClosePunctuation
+        or UnicodeCategory.InitialQuotePunctuation or UnicodeCategory.FinalQuotePunctuation
+        or UnicodeCategory.OtherPunctuation;
 }

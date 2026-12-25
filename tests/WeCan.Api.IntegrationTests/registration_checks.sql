@@ -815,7 +815,8 @@ BEGIN
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('lock_pair', 'may_interact', 'can_discover', 'profile_report_copy',
                                                   'report_target', 'end_contact', 'end_contact_on_block',
-                                                  'keep_names_at_block', 'names_before_block', 'require_new_name')
+                                                  'keep_names_at_block', 'names_before_block', 'require_new_name',
+                                                  'plan_start', 'person_by_username')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_safety' AND f.proname IN ('lock_pair', 'report_target'))
       AND NOT (r.rolname = 'wecan_chat' AND f.proname = 'names_before_block')
@@ -823,8 +824,8 @@ BEGIN
       AND NOT (r.rolname IN ('wecan_connections', 'wecan_now', 'wecan_activities', 'wecan_communities', 'wecan_events')
                AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))
       AND NOT (r.rolname = 'wecan_opportunities' AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))
-      AND NOT (r.rolname = 'wecan_notifications' AND f.proname = 'may_interact')
-      AND NOT (r.rolname = 'wecan_people' AND f.proname = 'can_discover')
+      AND NOT (r.rolname = 'wecan_notifications' AND f.proname IN ('may_interact', 'plan_start'))
+      AND NOT (r.rolname = 'wecan_people' AND f.proname IN ('can_discover', 'person_by_username'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Safety function access: %', other;
@@ -861,6 +862,7 @@ BEGIN
       AND r.rolname LIKE 'wecan\_%'
       AND r.rolname NOT IN ('wecan_owner', 'wecan_discovery', 'wecan_writer', 'wecan_migrator')
       AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname = 'saved_items')
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname = 'feature_switches')
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1140,6 +1142,10 @@ BEGIN
        OR has_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'authenticator_secret', 'SELECT')
        OR has_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'email', 'SELECT')
        OR has_any_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'INSERT, UPDATE')
+       OR NOT has_column_privilege('wecan_moderation', 'wecan.feature_switches', 'is_on', 'UPDATE')
+       OR has_column_privilege('wecan_moderation', 'wecan.feature_switches', 'feature', 'UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.feature_switches', 'INSERT')
+       OR has_table_privilege('wecan_moderation', 'wecan.feature_switches', 'DELETE, TRUNCATE')
        OR has_column_privilege('wecan_moderation', 'wecan.users', 'password_hash', 'SELECT')
        OR has_column_privilege('wecan_moderation', 'wecan.users', 'security_stamp', 'SELECT')
        OR has_column_privilege('wecan_moderation', 'wecan.users', 'email', 'UPDATE')
@@ -1185,7 +1191,8 @@ BEGIN
       AND c.relname NOT IN ('staff_queue', 'report_cases', 'reports', 'staff_accounts', 'staff_actions', 'users',
                             'user_profiles', 'discovery_profiles', 'account_restrictions', 'account_notices',
                             'outbox_events', 'user_sessions', 'password_reset_tokens', 'user_security_events',
-                            'banned_words', 'media_files', 'content_checks', 'communities', 'community_members',
+                            'banned_words', 'feature_switches',
+                            'media_files', 'content_checks', 'communities', 'community_members',
                             'places', 'place_source_entries', 'place_corrections', 'place_categories', 'area_choices',
                             'appeals', 'ban_records', 'ban_identifiers', 'sign_up_reviews')
       AND (has_table_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
