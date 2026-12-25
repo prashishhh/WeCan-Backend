@@ -2,7 +2,9 @@
 # Start a private Unix-socket-only cluster. Never use a developer database.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export PATH="$(pg_config --bindir):$PATH"
+. tools/postgres-tools.sh
+use_postgres_tools
+require_postgres_16
 cluster=$(mktemp -d /tmp/wecan-pg.XXXXXXXX)
 cleanup() {
     if [[ -f "$cluster/data/postmaster.pid" ]]; then
