@@ -7,7 +7,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.RateLimiting;
@@ -28,9 +30,11 @@ public sealed class ApiPolicyTests
     // Each entry needs review under decision 0003, a rate limit and negative tests.
     private static readonly string[] ReviewedAnonymousOperations =
     [
-        "CompleteAppleSignIn", "CompleteGoogleSignIn", "CompletePasswordReset", "GetSignInPage",
-        "ReceiveAppleNotification", "RedeemRegistrationHandoff", "ResendRegistrationOtp", "SignIn",
-        "StartPasswordReset", "StartRegistration", "VerifyPasswordResetOtp", "VerifyRegistrationOtp"
+        "AcceptStaffInvitation", "CompleteAppleSignIn", "CompleteGoogleSignIn", "CompletePasswordReset",
+        "DeleteAccountOnPage", "GetSignInPage", "KeepAccountOnPage", "OpenAccountPage", "OpenStaffInvitation",
+        "OpenStoredPhoto", "ProveAccount", "ReceiveAppleNotification", "RedeemRegistrationHandoff",
+        "ResendRegistrationOtp", "SendAccountCode", "SendAppeal", "SignIn", "SignInStaff", "StartPasswordReset",
+        "StartRegistration", "VerifyAccountCode", "VerifyPasswordResetOtp", "VerifyRegistrationOtp"
     ];
 
     // One key per test run, like one key shared by every production server, so limits counted through the
@@ -235,6 +239,12 @@ public sealed class ApiPolicyTests
                 && p.ParameterType.Name == operation + "Handler");
             Assert.All(parameters, p => Assert.Equal("WeCan.Application", p.ParameterType.Assembly.GetName().Name));
             Assert.Equal(typeof(CancellationToken), action.MethodInfo.GetParameters().Last().ParameterType);
+            if (action.Parameters.Any(p => p.BindingInfo?.BindingSource == BindingSource.Body
+                    || p.BindingInfo?.BindingSource == BindingSource.Form))
+            {
+                Assert.True(route.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize < 32 * 1024 * 1024,
+                    $"{operation} reads a body without a limit for its size.");
+            }
         }
 
         var baseline = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "openapi.json")))!;

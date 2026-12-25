@@ -1,0 +1,44 @@
+using WeCan.Domain.Features.Connections;
+using WeCan.Domain.Features.Notifications;
+using Xunit;
+
+namespace WeCan.Domain.Tests;
+
+public sealed class ConnectionRulesTests
+{
+    [Theory]
+    [InlineData("  Namaste!\r\nI hike too.  ", "Namaste!\nI hike too.")]
+    [InlineData("नमस्ते", "नमस्ते")]
+    public void AnIntroductionIsCleaned(string input, string expected) =>
+        Assert.Equal(expected, Introduction.TryCreate(input)?.Value);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    [InlineData("a\u202Eb")]
+    [InlineData("a\0b")]
+    [InlineData("a\uFFFDb")]
+    public void AWrongIntroductionIsRefused(string? input) => Assert.Null(Introduction.TryCreate(input));
+
+    [Fact]
+    public void AnIntroductionHasAtMostTwoHundredCharacters()
+    {
+        Assert.NotNull(Introduction.TryCreate(new string('a', Introduction.MaxLength)));
+        Assert.Null(Introduction.TryCreate(new string('a', Introduction.MaxLength + 1)));
+        // Stored in form C, this text would grow past the limit.
+        Assert.Null(Introduction.TryCreate(new string('\u0958', Introduction.MaxLength)));
+    }
+
+    // A request that was declined must not be forgotten before the sender may ask again.
+    [Fact]
+    public void AReportStaysPossibleUntilTheSenderMayAskAgain() =>
+        Assert.True(ConnectionRules.KeptAfterClosing >= ConnectionRules.AskAgainAfter);
+
+    [Fact]
+    public void EveryNotificationKindHasItsOwnCode()
+    {
+        var kinds = Enum.GetValues<NotificationKind>();
+        Assert.Equal(kinds.Length, kinds.Select(NotificationRules.Code).Distinct().Count());
+        Assert.Throws<ArgumentOutOfRangeException>(() => NotificationRules.Code(0));
+    }
+}

@@ -48,6 +48,45 @@ internal static class RateLimits
     public const string AppleNotifications = "apple-notifications";
     public const int AppleNotificationsPerAddressPerHour = 600;
 
+    /// <summary>
+    /// Discovery requests per account, all its routes together. An area search sends a request at each pause in typing,
+    /// so the budget leaves room for quick use while bounding what one account can ask of the database.
+    /// </summary>
+    public const string Discovery = "discovery";
+    public const int DiscoveryPerAccountPerMinute = 120;
+
+    /// <summary>
+    /// Chat requests per account, all its routes and new live connections together. A quick exchange reads and marks
+    /// once for each message, so the budget is wider than the limit on sending, which the database counts.
+    /// </summary>
+    public const string Chat = "chat";
+    public const int ChatPerAccountPerMinute = 300;
+
+    /// <summary>
+    /// Photos opened per client address while development serves them from a folder. In production the route serves
+    /// nothing, and the budget bounds what guessing at it costs.
+    /// </summary>
+    public const string Media = "media";
+    public const int MediaPerAddressPerHour = 3_000;
+
+    /// <summary>
+    /// Requests per client address to staff sign-in and staff invitations. The attempts themselves are also limited
+    /// across servers, per network address and per email address.
+    /// </summary>
+    public const string StaffSignIn = "staff-sign-in";
+    public const int StaffSignInPerAddressPerHour = 120;
+
+    /// <summary>Requests per member of the team, all staff routes together.</summary>
+    public const string Staff = "staff";
+    public const int StaffPerAccountPerMinute = 300;
+
+    /// <summary>
+    /// Requests per client address to staff routes, counted before the bearer is looked up. The whole team may work
+    /// behind one office address or behind the dashboard's own server, so the budget is wide.
+    /// </summary>
+    public const string StaffAddress = "staff-address";
+    public const int StaffPerAddressPerHour = 20_000;
+
     /// <summary>Forgot-password codes one client address may request per hour, across all servers.</summary>
     public const int PasswordResetSendsPerHour = 10;
 

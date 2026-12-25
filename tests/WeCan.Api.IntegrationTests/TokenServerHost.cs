@@ -16,6 +16,9 @@ internal static class TokenServerHost
     public const string Verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
     public const string Challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 
+    /// <summary>The synthetic key of the codes that are kept after a ban, one for each run.</summary>
+    public static readonly string BanKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
     private static readonly Lazy<Keys> SharedKeys = new(Keys.Create);
 
     public static Keys TestKeys => SharedKeys.Value;
@@ -40,7 +43,27 @@ internal static class TokenServerHost
             ["ConnectionStrings:WeCanProviderLinks"] = Environment.GetEnvironmentVariable("WECAN_TEST_PROVIDER_LINKS")!,
             ["ConnectionStrings:WeCanAccountDeletion"] =
                 Environment.GetEnvironmentVariable("WECAN_TEST_ACCOUNT_DELETION")!,
-            ["ConnectionStrings:WeCanAccountNames"] = Environment.GetEnvironmentVariable("WECAN_TEST_ACCOUNT_NAMES")!
+            ["ConnectionStrings:WeCanAccountNames"] = Environment.GetEnvironmentVariable("WECAN_TEST_ACCOUNT_NAMES")!,
+            ["ConnectionStrings:WeCanDiscoveryProfile"] =
+                Environment.GetEnvironmentVariable("WECAN_TEST_DISCOVERY_PROFILE")!,
+            ["ConnectionStrings:WeCanSafety"] = Environment.GetEnvironmentVariable("WECAN_TEST_SAFETY")!,
+            ["ConnectionStrings:WeCanDiscovery"] = Environment.GetEnvironmentVariable("WECAN_TEST_DISCOVERY")!,
+            ["ConnectionStrings:WeCanChat"] = Environment.GetEnvironmentVariable("WECAN_TEST_CHAT")!,
+            ["ConnectionStrings:WeCanConnections"] = Environment.GetEnvironmentVariable("WECAN_TEST_CONNECTIONS")!,
+            ["ConnectionStrings:WeCanNotifications"] = Environment.GetEnvironmentVariable("WECAN_TEST_NOTIFICATIONS")!,
+            ["ConnectionStrings:WeCanStaff"] = Environment.GetEnvironmentVariable("WECAN_TEST_STAFF")!,
+            ["ConnectionStrings:WeCanModeration"] = Environment.GetEnvironmentVariable("WECAN_TEST_MODERATION")!,
+            ["ConnectionStrings:WeCanPhotos"] = Environment.GetEnvironmentVariable("WECAN_TEST_PHOTOS")!,
+            ["ConnectionStrings:WeCanPeople"] = Environment.GetEnvironmentVariable("WECAN_TEST_PEOPLE")!,
+            ["ConnectionStrings:WeCanNow"] = Environment.GetEnvironmentVariable("WECAN_TEST_NOW")!,
+            ["ConnectionStrings:WeCanActivities"] = Environment.GetEnvironmentVariable("WECAN_TEST_ACTIVITIES")!,
+            ["ConnectionStrings:WeCanCommunities"] = Environment.GetEnvironmentVariable("WECAN_TEST_COMMUNITIES")!,
+            ["ConnectionStrings:WeCanEvents"] = Environment.GetEnvironmentVariable("WECAN_TEST_EVENTS")!,
+            ["ConnectionStrings:WeCanPlaces"] = Environment.GetEnvironmentVariable("WECAN_TEST_PLACES")!,
+            ["ConnectionStrings:WeCanOpportunities"] = Environment.GetEnvironmentVariable("WECAN_TEST_OPPORTUNITIES")!,
+            ["Staff:DashboardUrl"] = "https://staff.wecan.test",
+            ["BanRecords:Enabled"] = "true",
+            ["BanRecords:Key"] = BanKey
         };
         foreach (var (key, value) in overrides)
         {

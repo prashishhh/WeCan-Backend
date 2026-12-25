@@ -20,4 +20,16 @@ internal static class Policies
 
     /// <summary>A WeCan access token may change the display name and username of its own account.</summary>
     public const string EditOwnProfile = "profile:edit";
+
+    /// <summary>A WeCan access token may use Discovery as its own account, starting with its own profile.</summary>
+    public const string UseDiscovery = "discovery:use";
+
+    /// <summary>A WeCan access token may read and write in its own account's chats and hold the live connection.</summary>
+    public const string UseChat = "chat:use";
+
+    /// <summary>A live staff session may do the daily work of the dashboard. No token of the app ever has this.</summary>
+    public const string WorkAsStaff = "staff:work";
+
+    /// <summary>A live staff session of a manager may also ban, manage the team and read the record.</summary>
+    public const string ManageStaff = "staff:manage";
 }

@@ -1,0 +1,259 @@
+using System.Net;
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using WeCan.Api.Common;
+using WeCan.Api.Features.Live;
+using WeCan.Domain.Features.Discovery;
+using Xunit;
+using static WeCan.Api.IntegrationTests.ChatApi;
+using static WeCan.Api.IntegrationTests.ConnectionsApi;
+using static WeCan.Api.IntegrationTests.SafetyApi;
+
+namespace WeCan.Api.IntegrationTests;
+
+/// <summary>The live connection: who may open it, what it says, and when it falls silent.</summary>
+[Collection(RegistrationDocuments.Name)]
+public sealed class LiveConnectionTests
+{
+    /// <summary>How long a test waits for a signal that must come.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
+
+    [Fact]
+    public async Task BothPeopleHearOfAMessageOnAnyServerAndNeverItsTextAsync()
+    {
+        await using var people = Live();
+        await using var second = Live();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var stranger = await people.VisibleAsync();
+        var chat = await OpenAsync(asha, bikash);
+        using var here = await ConnectAsync(people, asha);
+        // The two servers share the signing key and the database, as they do in production.
+        using var elsewhere = await ConnectAsync(second, bikash);
+        using var outside = await ConnectAsync(people, stranger);
+
+        await WrittenAsync(asha.Client, chat, "Top secret");
+        foreach (var phone in new[] { here, elsewhere })
+        {
+            var signal = await HearAsync(phone, item => Kind(item) == "conversation");
+            Assert.Equal(chat, signal["arguments"]![0]!["id"]!.GetValue<Guid>());
+            Assert.DoesNotContain("secret", signal.ToJsonString(), StringComparison.Ordinal);
+            Assert.DoesNotContain(asha.Id.ToString(), signal.ToJsonString(), StringComparison.Ordinal);
+        }
+
+        await people.DispatchAsync();
+        await HearAsync(elsewhere, item => Kind(item) == "notifications");
+
+        // A block is heard as a changed chat. The person outside hears first of what concerns them.
+        await DoneAsync(BlockAsync(bikash.Client, asha.Id));
+        await HearAsync(here, item => Kind(item) == "conversation");
+        var own = await OpenAsync(asha, stranger);
+        Assert.Equal(own, (await HearAsync(outside, item => Kind(item) == "conversation"))["arguments"]![0]!["id"]!
+            .GetValue<Guid>());
+    }
+
+    [Fact]
+    public async Task ADeviceThatIsSignedOutHearsNothingMoreAsync()
+    {
+        await using var people = Live();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        var chat = await OpenAsync(asha, bikash);
+        using var phone = await ConnectAsync(people, bikash);
+        await people.Api.Registration.ExecuteAsync(
+            "UPDATE wecan.user_sessions SET revoked_at = now() WHERE user_id = $1", bikash.Id);
+        await WrittenAsync(asha.Client, chat, "Hi");
+        Assert.Empty(await UntilClosedAsync(phone));
+    }
+
+    [Fact]
+    public async Task WhoWasRemovedWhileOnlineHearsNothingMoreOfTheGroupAsync()
+    {
+        await using var people = Live();
+        people.Switches.On.Add(DiscoveryFeature.Activities);
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        var activity = await ActivitiesApi.PublishedAsync(people, asha.Client);
+        await ActivitiesApi.JoinedAsync(bikash.Client, activity);
+        var group = await ActivitiesApi.ChatOfAsync(asha.Client, activity);
+        var own = await OpenAsync(asha, bikash);
+        using var phone = await ConnectAsync(people, bikash);
+
+        // The removal itself is heard, so the app takes the chat away. What is written after it is not.
+        await DoneAsync(ActivitiesApi.DecideAsync(asha.Client, activity, bikash.Id, "remove"));
+        Assert.Equal(group, await NextChatAsync(phone));
+        await WrittenAsync(asha.Client, group, "Only for the others");
+        await RefusedAsync(MessagesAsync(bikash.Client, group), HttpStatusCode.NotFound, "not_found");
+        await WrittenAsync(asha.Client, own, "Between the two");
+        Assert.Equal(own, await NextChatAsync(phone));
+    }
+
+    [Fact]
+    public async Task NothingOfAPersonBlockedAMomentAgoIsHeardAsync()
+    {
+        await using var people = Live();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+        var blocked = await OpenAsync(asha, bikash);
+        var other = await OpenAsync(bikash, chandra);
+        using var phone = await ConnectAsync(people, bikash);
+
+        await DoneAsync(BlockAsync(bikash.Client, asha.Id));
+        Assert.Equal(blocked, await NextChatAsync(phone));
+        using var refused = await WriteAsync(asha.Client, blocked, "Still there?");
+        Assert.False(refused.IsSuccessStatusCode);
+        using var read = await ReadToAsync(asha.Client, blocked, 0);
+        await WrittenAsync(chandra.Client, other, "Hello");
+        Assert.Equal(other, await NextChatAsync(phone));
+    }
+
+    [Fact]
+    public async Task TheConnectionEndsWithItsTokenAsync()
+    {
+        await using var people = Live();
+        using var asha = await people.VisibleAsync();
+        // The server closes it by the real clock, so the token is issued 15 minutes ago, all but a few seconds.
+        var clock = people.Api.Registration.Clock;
+        clock.Advance(DateTimeOffset.UtcNow.AddSeconds(5).AddMinutes(-15) - clock.GetUtcNow());
+        using var again = await people.AgainAsync(asha);
+        using var phone = await ConnectAsync(people, again);
+        Assert.Empty(await UntilClosedAsync(phone));
+    }
+
+    [Fact]
+    public async Task OnlyTheNewestConnectionsOfAnAccountStayAsync()
+    {
+        await using var people = Live();
+        using var asha = await people.VisibleAsync();
+        using var first = await ConnectAsync(people, asha);
+        var others = new List<WebSocket>();
+        for (var i = 0; i < LiveConnections.PerAccount; i++)
+        {
+            others.Add(await ConnectAsync(people, asha));
+        }
+
+        await UntilClosedAsync(first);
+        Assert.All(others, socket => Assert.Equal(WebSocketState.Open, socket.State));
+        others.ForEach(socket => socket.Dispose());
+    }
+
+    [Fact]
+    public async Task DeniedAsync()
+    {
+        await using var people = Live();
+        using var asha = await people.VisibleAsync();
+        var token = asha.Client.DefaultRequestHeaders.Authorization!.Parameter!;
+        await Assert.ThrowsAnyAsync<Exception>(() => OpenSocketAsync(people, token: null));
+        // A token in the address is ignored, so no address that could be logged ever needs one.
+        await Assert.ThrowsAnyAsync<Exception>(() => OpenSocketAsync(people, token: null, "?access_token=" + token));
+        using var narrow = await AccountNamesApi.ClientAsync(people.Api, asha.Email, DiscoveryProfileApi.Scope);
+        await Assert.ThrowsAnyAsync<Exception>(() =>
+            OpenSocketAsync(people, narrow.DefaultRequestHeaders.Authorization!.Parameter));
+
+        // The slower ways of connecting are off, and nothing but the hub exists beside the reviewed routes.
+        using var polling = await asha.Client.GetAsync(new Uri(LiveHub.Route + "?id=1", UriKind.Relative));
+        Assert.False(polling.IsSuccessStatusCode);
+        var routes = people.Api.Registration.Host.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>().Where(route => route.Metadata.GetMetadata<ControllerActionDescriptor>() is null)
+            .ToArray();
+        Assert.Equal([LiveHub.Route, LiveHub.Route + "/negotiate"],
+            routes.Select(route => route.RoutePattern.RawText!).Order(StringComparer.Ordinal));
+        Assert.All(routes, route =>
+        {
+            Assert.Contains(route.Metadata.GetOrderedMetadata<IAuthorizeData>(), item => item.Policy == Policies.UseChat);
+            Assert.Equal(RateLimits.Chat, route.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName);
+        });
+    }
+
+    /// <summary>The API with the service that passes signals on, which other test hosts leave out.</summary>
+    private static ConnectionsApi Live() => People(services => services.AddHostedService<LiveDeliveryService>());
+
+    /// <summary>The chat that the next signal about a chat names.</summary>
+    private static async Task<Guid> NextChatAsync(WebSocket phone) =>
+        (await HearAsync(phone, item => Kind(item) == "conversation"))["arguments"]![0]!["id"]!.GetValue<Guid>();
+
+    private static string? Kind(JsonObject message) => message["arguments"]?[0]?["kind"]?.GetValue<string>();
+
+    private static async Task<WebSocket> ConnectAsync(ConnectionsApi people, Member member)
+    {
+        var socket = await OpenSocketAsync(people, member.Client.DefaultRequestHeaders.Authorization!.Parameter);
+        await socket.SendAsync(Encoding.UTF8.GetBytes("{\"protocol\":\"json\",\"version\":1}\u001e"),
+            WebSocketMessageType.Text, endOfMessage: true, CancellationToken.None);
+        using var patience = new CancellationTokenSource(Patience);
+        Assert.Empty((await ReceiveAsync(socket, patience.Token))!.Single());
+        // The hub knows the connection only shortly after the handshake is answered.
+        var connections = people.Api.Registration.Host.Services.GetRequiredService<LiveConnections>();
+        while (connections.Of([member.Id]).Count == 0)
+        {
+            await Task.Delay(10, patience.Token);
+        }
+
+        return socket;
+    }
+
+    private static Task<WebSocket> OpenSocketAsync(ConnectionsApi people, string? token, string query = "")
+    {
+        var client = people.Api.Registration.Host.Server.CreateWebSocketClient();
+        if (token is not null)
+        {
+            client.ConfigureRequest = request => request.Headers.Authorization = "Bearer " + token;
+        }
+
+        return client.ConnectAsync(new Uri("wss://localhost" + LiveHub.Route + query), CancellationToken.None);
+    }
+
+    /// <summary>Waits for the message a test expects, passing over keep-alives and others.</summary>
+    private static async Task<JsonObject> HearAsync(WebSocket socket, Func<JsonObject, bool> expected)
+    {
+        using var patience = new CancellationTokenSource(Patience);
+        while (await ReceiveAsync(socket, patience.Token) is { } messages)
+        {
+            if (messages.FirstOrDefault(expected) is { } found)
+            {
+                return found;
+            }
+        }
+
+        throw new InvalidOperationException("The connection closed before the signal came.");
+    }
+
+    /// <summary>The signals that still came before the server closed the connection.</summary>
+    private static async Task<List<JsonObject>> UntilClosedAsync(WebSocket socket)
+    {
+        var heard = new List<JsonObject>();
+        using var patience = new CancellationTokenSource(Patience);
+        while (await ReceiveAsync(socket, patience.Token) is { } messages)
+        {
+            heard.AddRange(messages.Where(message => Kind(message) is not null));
+        }
+
+        return heard;
+    }
+
+    private static async Task<JsonObject[]?> ReceiveAsync(WebSocket socket, CancellationToken cancellationToken)
+    {
+        var buffer = new byte[4096];
+        WebSocketReceiveResult received;
+        try
+        {
+            received = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken);
+        }
+        catch (Exception closed) when (closed is WebSocketException or IOException)
+        {
+            return null;
+        }
+
+        return received.MessageType is WebSocketMessageType.Close
+            ? null
+            : [.. Encoding.UTF8.GetString(buffer, 0, received.Count)
+                .Split('\u001e', StringSplitOptions.RemoveEmptyEntries)
+                .Select(message => JsonNode.Parse(message)!.AsObject())];
+    }
+}

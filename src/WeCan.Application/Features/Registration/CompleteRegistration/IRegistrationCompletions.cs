@@ -1,3 +1,5 @@
+using WeCan.Domain.Features.Moderation;
+
 namespace WeCan.Application.Features.Registration.CompleteRegistration;
 
 /// <summary>Turns a finished draft into an account exactly once.</summary>
@@ -40,6 +42,16 @@ public abstract record CompletionOutcome
     /// linked to one.
     /// </summary>
     public sealed record IdentityConflict : CompletionOutcome;
+
+    /// <summary>
+    /// A verified contact belonged to a banned person. A manager has to look at it, and the person can ask for that.
+    /// Nothing was saved.
+    /// </summary>
+    public sealed record ReviewRequired(SignUpReviewState State) : CompletionOutcome
+    {
+        /// <summary>The stable code of where the review stands.</summary>
+        public string StateCode => BanRecordRules.Code(State);
+    }
 
     /// <summary>A password was sent for a Google or Apple sign-up, which has none. Nothing was saved.</summary>
     public sealed record PasswordNotAccepted : CompletionOutcome;
