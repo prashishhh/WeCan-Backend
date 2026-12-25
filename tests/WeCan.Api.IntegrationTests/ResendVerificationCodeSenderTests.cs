@@ -2,8 +2,10 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
+using WeCan.Application.Features.Moderation.Accounts;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
+using WeCan.Domain.Features.Safety;
 using WeCan.Infrastructure.Features.Registration.Delivery;
 using Xunit;
 
@@ -69,6 +71,23 @@ public sealed class ResendVerificationCodeSenderTests
         Assert.Empty(logs.Lines);
     }
 
+    [Fact]
+    public async Task AStaffInvitationHoldsTheLinkAndIsNeverLoggedAsync()
+    {
+        var (sender, handler, logs) = Create((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError)));
+        var link = new Uri("https://staff.example/invitation#synthetic-secret");
+        Assert.False(await sender.SendStaffInvitationAsync(Email, link, TimeSpan.FromHours(48), CancellationToken.None));
+        var json = JsonNode.Parse(Assert.Single(handler.Received).Body)!;
+        foreach (var part in new[] { "text", "html" })
+        {
+            Assert.Contains(link.AbsoluteUri, json[part]!.GetValue<string>(), StringComparison.Ordinal);
+            Assert.Contains("48 hours", json[part]!.GetValue<string>(), StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("synthetic-secret", string.Concat(logs.Lines), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(DeletionNotice.Requested, "will be deleted", "Keep my account")]
     [InlineData(DeletionNotice.Cancelled, "will not be deleted", "chose to keep")]
@@ -120,6 +139,38 @@ public sealed class ResendVerificationCodeSenderTests
         Assert.Contains(subject, json["subject"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Contains(text, json["text"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Contains(text, json["html"]!.GetValue<string>(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EachModerationNoticeNamesTheRuleAndTheNextStepAsync()
+    {
+        (ModerationNotice Notice, string Subject, string Text, string Next)[] notices =
+        [
+            (new ModerationNotice.Warned(ReportReason.Scam), "warning", "scams and asking for money", "contact WeCan support"),
+            (new ModerationNotice.Suspended(ReportReason.Harassment,
+                new DateTimeOffset(2027, 1, 8, 10, 0, 0, TimeSpan.Zero)), "is suspended",
+                "until 8 January 2027 at 10:00 UTC, because it broke our rule on harassment",
+                "ask our team to look at it again"),
+            (new ModerationNotice.Banned(ReportReason.Impersonation), "is banned",
+                "pretending to be somebody else", "ask our team to look at it again"),
+            (new ModerationNotice.RestrictionEnded(), "again", "You can sign in again", "Your profile stays hidden"),
+            (new ModerationNotice.AppealRefused(), "answer to your appeal", "stays as it is", "to delete your account")
+        ];
+        foreach (var (notice, subject, text, next) in notices)
+        {
+            var (sender, handler, _) = Create((_, _) =>
+                Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
+
+            Assert.True(await sender.SendModerationNoticeAsync(Email, notice, CancellationToken.None));
+
+            var json = JsonNode.Parse(Assert.Single(handler.Received).Body)!;
+            Assert.Contains(subject, json["subject"]!.GetValue<string>(), StringComparison.Ordinal);
+            foreach (var body in new[] { json["text"]!.GetValue<string>(), json["html"]!.GetValue<string>() })
+            {
+                Assert.Contains(text, body, StringComparison.Ordinal);
+                Assert.Contains(next, body, StringComparison.Ordinal);
+            }
+        }
     }
 
     [Theory]

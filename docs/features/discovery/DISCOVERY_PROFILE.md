@@ -2,7 +2,7 @@
 
 Step D1 lets a person set up the profile that Discovery will show to others: what they look for, their interests, city or municipality, bio and languages. It also gives them the switch to appear or stay hidden. It is the first step of [Phase 1](DISCOVERY_DESIGN.md#7-build-order) and follows sections 3, 4 and 19 of the [requirements](DISCOVERY_REQUIREMENTS.md), [decision 0003](../../decisions/0003-token-issuance.md) (note 16) for the new scope, and the coding standard's least-privilege roles.
 
-**Nobody can appear to others yet.** A profile needs a photo approved by staff (C6, C7), and photos arrive in step D6. Until then the switch answers 409 `profile_incomplete` with `photo`. No route shows one person's profile to another.
+A profile needs a [photo](PHOTOS.md) approved by staff that shows the person's own face (C6, C7, C38). Until then the switch answers 409 `profile_incomplete` with `photo`. [People](PEOPLE.md) shows it to others.
 
 ## Operations
 
@@ -44,7 +44,7 @@ An active account with a recorded birth date and an age of 18 or over, by the UT
 - **`missing`** names the required answers that are still open, in the order the app asks for them: `intents`, `interests`, `area`, `bio`, `photo`.
 - **A visible profile stays complete.** Emptying a required answer returns 409 `profile_incomplete`. The person hides first.
 - **Contact details** are found in Nepali and full-width digits too, with spaces or dashes between them. The check stops ordinary mistakes. Someone who writes a number in words or names a social media account can still get past it, which reports and staff handle.
-- **Banned words** (C23) are checked from step D2, before any profile can be shown.
+- **Banned words** (C23) in the bio return 400 `text_not_allowed`, see [SAFETY.md](SAFETY.md#banned-words).
 
 ## Appearing and hiding
 
@@ -78,7 +78,7 @@ The two boundary sets were made independently. The recorded land area of 748 of 
 
 Only plain data was taken. No package is a dependency of this backend, and none of their code runs here. **The app must credit the sources** on its "About" or licences screen, for example: "Area data: Survey Department of Nepal and OCHA (CC BY 3.0 IGO), Nepali Canonical Local Levels and Open Knowledge Nepal (CC BY 4.0), modified."
 
-A centre describes an area, not a person. It will serve rounded distances (C30) in step D7. The API never returns it, and the profile role cannot read it.
+A centre describes an area, not a person. It serves the [rounded distances](PEOPLE.md#distance) of People (C30). The API never returns it, and the profile role cannot read it.
 
 ## Concurrency
 
@@ -105,7 +105,7 @@ Apple's [App Review Guidelines](https://developer.apple.com/app-store/review/gui
 
 | Guideline | Here |
 | --- | --- |
-| 1.2 User-generated content: filtering, reporting, blocking and a published contact | No profile can be shown before these exist: blocking, reporting and the word filter come in D2, the staff check of photos in D6 |
+| 1.2 User-generated content: filtering, reporting, blocking and a published contact | No profile can be shown before these exist: [blocking, reporting and the word filter](SAFETY.md) (D2) and the [staff check of photos](PHOTOS.md#the-check-by-staff) (D6) |
 | 5.1.1 Collect only what is needed, with consent that can be withdrawn | Languages and showing the age are optional. Appearing is a separate choice, and hiding withdraws it at once. |
 | 5.1.1(v) Account deletion in the app | The deletion removes this data as well |
 | 5.1.2 and 5.1.5 Location only where it is needed | The person picks an area by name. The backend never asks for GPS or stores a position. |
@@ -119,5 +119,3 @@ After pulling, run `bash tools/local-db.sh reset`: it applies migrations 020 and
 - The `discovery` document must be written, reviewed and published. Without it nobody can appear.
 - The owner reviews the interests, the languages and their Nepali names.
 - The app shows the data credit above.
-- The photo check is read before the profile is locked. Step D6 must read it inside the same transaction, so a photo removed at that moment cannot leave a profile visible.
-- Suspending an account (step D10) must hide the profile in the same way as deactivation. Until then a suspended account is refused by the eligibility check.

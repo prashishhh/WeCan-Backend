@@ -71,7 +71,7 @@ public sealed class SaveDiscoveryProfileTests
     [Fact]
     public async Task AVisibleProfileMustStayCompleteAsync()
     {
-        await using var api = WithApprovedPhotos();
+        await using var api = new SignInApi();
         var (client, _, userId) = await DiscoveryProfileApi.SignedInAsync(api);
         using (client)
         {
@@ -132,6 +132,27 @@ public sealed class SaveDiscoveryProfileTests
             // Nothing was stored by any refused request.
             Assert.Equal(0, await api.Registration.CountAsync(
                 "SELECT count(*) FROM wecan.discovery_profiles WHERE user_id = $1", userId));
+        }
+    }
+
+    [Theory]
+    [InlineData("I enjoy trekking and good coffee, bitch.")]
+    [InlineData("I enjoy trekking and good coffee, B I T C H.")]
+    [InlineData("मलाई पदयात्रा र चिया मन पर्छ, मुजि।")]
+    public async Task ABannedWordIsRefusedAndNothingIsSavedAsync(string bio)
+    {
+        await using var api = new SignInApi();
+        var (client, _, _) = await DiscoveryProfileApi.SignedInAsync(api);
+        using (client)
+        {
+            using var saved = await SaveAsync(client, Answers());
+            await OkAsync(saved);
+            using var refused = await SaveAsync(client, Answers(("bio", bio), ("showAge", false)));
+            await AssertProblemAsync(refused, HttpStatusCode.BadRequest, "text_not_allowed");
+            using var read = await DiscoveryProfileApi.ReadAsync(client);
+            var profile = await OkAsync(read);
+            Assert.Equal(Bio, profile["bio"]!.GetValue<string>());
+            Assert.True(profile["showAge"]!.GetValue<bool>());
         }
     }
 

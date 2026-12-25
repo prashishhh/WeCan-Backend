@@ -25,6 +25,9 @@ public abstract record SaveDiscoveryProfileResult
     /// <summary>The bio holds a phone number, an email address or a link. Nothing changed.</summary>
     public sealed record ContactDetails : SaveDiscoveryProfileResult;
 
+    /// <summary>The bio holds a banned word. Nothing changed.</summary>
+    public sealed record TextNotAllowed : SaveDiscoveryProfileResult;
+
     /// <summary>There are more than five languages, a repeat, or one that is not on the list. Nothing changed.</summary>
     public sealed record InvalidLanguages : SaveDiscoveryProfileResult;
 

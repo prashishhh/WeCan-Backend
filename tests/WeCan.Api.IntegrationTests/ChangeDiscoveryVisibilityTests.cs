@@ -18,7 +18,7 @@ public sealed class ChangeDiscoveryVisibilityTests
     [Fact]
     public async Task SuccessAsync()
     {
-        await using var api = WithApprovedPhotos();
+        await using var api = new SignInApi();
         var (client, _, userId) = await DiscoveryProfileApi.SignedInAsync(api);
         using (client)
         {
@@ -55,7 +55,7 @@ public sealed class ChangeDiscoveryVisibilityTests
     [InlineData("/api/v1/account/deletion", 4)]
     public async Task AnAccountThatStopsBeingActiveIsHiddenAndStaysHiddenAsync(string route, short status)
     {
-        await using var api = WithApprovedPhotos();
+        await using var api = new SignInApi();
         var (client, email, userId) = await DiscoveryProfileApi.SignedInAsync(api, DiscoveryScopes);
         using (client)
         {
@@ -82,7 +82,7 @@ public sealed class ChangeDiscoveryVisibilityTests
     [Fact]
     public async Task ACompletedDeletionRemovesTheProfileAsync()
     {
-        await using var api = WithApprovedPhotos();
+        await using var api = new SignInApi();
         var (client, email, userId) = await DiscoveryProfileApi.SignedInAsync(api);
         using (client)
         {
@@ -106,7 +106,7 @@ public sealed class ChangeDiscoveryVisibilityTests
     [Fact]
     public async Task ADeactivationAndAnAppearanceAtOnceNeverLeaveAVisibleProfileAsync()
     {
-        await using var api = WithApprovedPhotos();
+        await using var api = new SignInApi();
         for (var round = 0; round < 5; round++)
         {
             var (client, _, userId) = await DiscoveryProfileApi.SignedInAsync(api, DiscoveryScopes);
@@ -151,10 +151,11 @@ public sealed class ChangeDiscoveryVisibilityTests
             Assert.Equal(0, await ConsentsAsync(api.Registration, userId, action: 1));
         }
 
-        await using var approved = WithApprovedPhotos();
+        await using var approved = new SignInApi();
         var (ready, _, readyId) = await DiscoveryProfileApi.SignedInAsync(approved);
         using (ready)
         {
+            await PhotosApi.ApprovedAsync(readyId);
             using var saved = await SaveAsync(ready, Answers());
             await OkAsync(saved);
 

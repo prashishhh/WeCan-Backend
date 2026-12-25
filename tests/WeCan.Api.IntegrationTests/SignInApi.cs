@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Infrastructure.Identity.Tokens;
 using Xunit;
 using static WeCan.Api.IntegrationTests.RegistrationCompletionApi;
@@ -19,12 +20,19 @@ internal sealed partial class SignInApi : IAsyncDisposable
 
     public SignInApi(IPAddress? clientAddress = null, Action<IServiceCollection>? services = null)
     {
-        Registration = new RegistrationApi(clientAddress, services,
+        Registration = new RegistrationApi(clientAddress, more =>
+            {
+                more.AddSingleton<IPhotoStorage>(Photos);
+                services?.Invoke(more);
+            },
             [.. TokenServerHost.Settings().Select(setting => (setting.Key, setting.Value))]);
     }
 
     /// <summary>The API with the token server on, a recording email sender and a controllable clock.</summary>
     public RegistrationApi Registration { get; }
+
+    /// <summary>The files of the photos that were added.</summary>
+    public PhotoShelf Photos { get; } = new();
 
     /// <summary>A browser: HTTPS on the issuer's host, keeping cookies and never following redirects.</summary>
     public HttpClient Browser() => TokenServerHost.Client(Registration.Host);

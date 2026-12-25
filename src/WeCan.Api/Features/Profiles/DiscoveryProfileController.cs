@@ -50,7 +50,7 @@ public sealed class DiscoveryProfileController(GetDiscoveryProfileHandler getDis
     [Consumes("application/json")]
     [RequestSizeLimit(16 * 1024)]
     [EndpointSummary("Save your Discovery answers, finished or not. Requires discovery:use.")]
-    [EndpointDescription("Replaces every answer. An empty list or null keeps a question open, so an unfinished setup can be saved; saving never makes the profile visible. intents: friendship, socializing, activities, study, fitness, exploration, professional_networking. Up to 10 interests and 5 languages, by code and without repeats. bio: 20–300 characters. Returns 400 invalid_intents, invalid_interests, invalid_area, invalid_bio, invalid_languages, or contact_details_not_allowed for a phone number, email address or link in the bio. A visible profile must stay complete: 409 profile_incomplete names the fields in missing.")]
+    [EndpointDescription("Replaces every answer. An empty list or null keeps a question open, so an unfinished setup can be saved; saving never makes the profile visible. intents: friendship, socializing, activities, study, fitness, exploration, professional_networking. Up to 10 interests and 5 languages, by code and without repeats. bio: 20–300 characters. Returns 400 invalid_intents, invalid_interests, invalid_area, invalid_bio, invalid_languages, or contact_details_not_allowed for a phone number, email address or link in the bio, and text_not_allowed for a banned word in it. A visible profile must stay complete: 409 profile_incomplete names the fields in missing.")]
     [ProducesResponseType<DiscoveryProfileResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -68,6 +68,7 @@ public sealed class DiscoveryProfileController(GetDiscoveryProfileHandler getDis
             SaveDiscoveryProfileResult.InvalidArea => Invalid("invalid_area"),
             SaveDiscoveryProfileResult.InvalidBio => Invalid("invalid_bio"),
             SaveDiscoveryProfileResult.ContactDetails => Invalid("contact_details_not_allowed"),
+            SaveDiscoveryProfileResult.TextNotAllowed => Invalid("text_not_allowed"),
             SaveDiscoveryProfileResult.InvalidLanguages => Invalid("invalid_languages"),
             SaveDiscoveryProfileResult.Incomplete incomplete => DiscoveryProblems.Incomplete(this, incomplete.Missing),
             SaveDiscoveryProfileResult.NotEligible => DiscoveryProblems.NotAvailable(this),

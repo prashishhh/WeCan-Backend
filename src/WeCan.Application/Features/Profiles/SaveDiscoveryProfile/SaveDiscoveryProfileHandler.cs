@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Profiles.DiscoveryProfiles;
+using WeCan.Application.Features.Safety.PublicText;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Domain.Features.Profiles;
 
@@ -13,7 +14,7 @@ namespace WeCan.Application.Features.Profiles.SaveDiscoveryProfile;
 /// <para>Saving never makes a profile visible.</para>
 /// </remarks>
 public sealed class SaveDiscoveryProfileHandler(ICurrentCaller caller, IDiscoveryProfiles profiles,
-    IApprovedPhotos photos, TimeProvider clock)
+    IPublicTextFilter filter, TimeProvider clock)
 {
     /// <summary>Runs the operation for the current caller.</summary>
     public async Task<SaveDiscoveryProfileResult> HandleAsync(SaveDiscoveryProfileCommand command,
@@ -58,12 +59,16 @@ public sealed class SaveDiscoveryProfileHandler(ICurrentCaller caller, IDiscover
             return new SaveDiscoveryProfileResult.InvalidLanguages();
         }
 
+        if (bio is not null && !await filter.AllowsAsync(bio.Value, cancellationToken))
+        {
+            return new SaveDiscoveryProfileResult.TextNotAllowed();
+        }
+
         var answers = new DiscoveryProfileAnswers(intents, interests, command.AreaCode, bio, languages,
             command.ShowAge);
         return await profiles.SaveAsync(account.UserId, answers, clock.GetUtcNow(), cancellationToken) switch
         {
-            ProfileSave.Saved saved => new SaveDiscoveryProfileResult.Saved(DiscoveryProfileView.From(saved.Profile,
-                await photos.AnyAsync(account.UserId, cancellationToken))),
+            ProfileSave.Saved saved => new SaveDiscoveryProfileResult.Saved(DiscoveryProfileView.From(saved.Profile)),
             ProfileSave.UnknownChoice { Field: ChoiceField.Interests } =>
                 new SaveDiscoveryProfileResult.InvalidInterests(),
             ProfileSave.UnknownChoice { Field: ChoiceField.Area } => new SaveDiscoveryProfileResult.InvalidArea(),
