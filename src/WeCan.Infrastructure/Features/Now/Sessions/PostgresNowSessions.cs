@@ -43,7 +43,7 @@ internal sealed class PostgresNowSessions(
         }
 
         // Two phones take turns here, so the second one finds the session of the first. The index is the last defence.
-        await NowSql.TakeTurnAsync(connection, transaction, "now", userId, cancellationToken);
+        await DiscoveryAccountSql.TakeTurnAsync(connection, transaction, "now", userId, cancellationToken);
         if (await ReadOpenAsync(connection, transaction, userId, cancellationToken) is { } open)
         {
             if (open.EndsAt > now)
@@ -61,7 +61,7 @@ internal sealed class PostgresNowSessions(
             return new NowStarting.Incomplete(missing);
         }
 
-        if (!await NowSql.LockVisibilityAsync(connection, transaction, userId, cancellationToken))
+        if (!await DiscoveryAccountSql.LockVisibilityAsync(connection, transaction, userId, cancellationToken))
         {
             return new NowStarting.CallerHidden();
         }
@@ -253,11 +253,16 @@ internal sealed class PostgresNowSessions(
                    EXISTS (SELECT FROM wecan.now_invitations o WHERE o.session_id = s.id AND o.inviter_id = @user),
                    {NowSql.DetailColumns}
             FROM (
-                SELECT * FROM wecan.now_sessions s
-                WHERE s.status = {(short)NowStatus.Active} AND s.ends_at > @now
-                  AND (@at::timestamptz IS NULL OR (s.starts_at, s.id) < (@at, @after))
-                  AND {NowSql.MeantForUser}
-                ORDER BY s.starts_at DESC, s.id DESC
+                SELECT * FROM (
+                    SELECT * FROM wecan.now_sessions s
+                    WHERE s.status = {(short)NowStatus.Active} AND s.ends_at > @now
+                      AND (@at::timestamptz IS NULL OR (s.starts_at, s.id) < (@at, @after))
+                      AND {NowSql.InAudience}
+                    ORDER BY s.starts_at DESC, s.id DESC
+                    OFFSET 0
+                ) i
+                WHERE wecan.can_discover(@user, i.user_id)
+                ORDER BY i.starts_at DESC, i.id DESC
                 LIMIT @limit
             ) s
             JOIN wecan.users u ON u.id = s.user_id
@@ -297,7 +302,7 @@ internal sealed class PostgresNowSessions(
             foreach (var (id, userId) in due)
             {
                 await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-                await NowSql.HoldAccountAsync(connection, transaction, userId, cancellationToken);
+                await DiscoveryAccountSql.HoldAccountAsync(connection, transaction, userId, cancellationToken);
                 if (await TellEndingAsync(connection, transaction, id, now, cancellationToken))
                 {
                     await Outbox.AddAsync(connection, transaction, NotificationKind.NowEnding, userId, actorId: null,

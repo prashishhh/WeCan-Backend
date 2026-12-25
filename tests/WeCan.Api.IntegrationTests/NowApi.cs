@@ -103,13 +103,6 @@ internal static class NowApi
     public static Task<HttpResponseMessage> ListAsync(HttpClient client, string query = "?direction=received") =>
         DiscoveryProfileApi.GetAsync(client, Invitations + query);
 
-    /// <summary>Asserts that a call is refused with this status and code.</summary>
-    public static async Task RefusedAsync(Task<HttpResponseMessage> call, HttpStatusCode status, string code)
-    {
-        using var response = await call;
-        await DiscoveryProfileApi.AssertProblemAsync(response, status, code);
-    }
-
     /// <summary>Closes finished sessions and tells about ending ones, as the background service does.</summary>
     public static async Task KeepTimeAsync(ConnectionsApi people)
     {

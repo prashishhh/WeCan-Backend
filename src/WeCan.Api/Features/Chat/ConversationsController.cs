@@ -88,14 +88,16 @@ public sealed class ConversationsController(ListConversationsHandler listConvers
     /// <summary>Leaves a chat.</summary>
     [HttpPost("{conversationId:guid}/leave", Name = "LeaveConversation")]
     [EndpointSummary("Leave a chat. Requires chat:use.")]
-    [EndpointDescription("The chat disappears for the caller and accepts no new messages from either person. The other one keeps what was written. Leaving does not end a connection. The same chat returns when the two agree to be in contact again. Leaving again gives the same answer. Returns 404 not_found for a chat the caller was never in.")]
+    [EndpointDescription("The chat disappears for the caller and accepts no new messages from either person. The other one keeps what was written. Leaving does not end a connection. The same chat returns when the two agree to be in contact again. Leaving again gives the same answer. The chat of an activity can be left once it is closed; before that, 409 leave_activity_first, and the person leaves the activity. Returns 404 not_found for a chat the caller was never in.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> LeaveConversationAsync(Guid conversationId,
         CancellationToken cancellationToken) =>
         await leaveConversationHandler.HandleAsync(conversationId, cancellationToken) switch
         {
             LeaveConversationResult.Left => NoContent(),
+            LeaveConversationResult.ActivityOpen => Coded(StatusCodes.Status409Conflict, "leave_activity_first"),
             LeaveConversationResult.NotFound => Coded(StatusCodes.Status404NotFound, "not_found"),
             LeaveConversationResult.NotEligible => DiscoveryProblems.NotAvailable(this),
             LeaveConversationResult.Forbidden => Forbid(),

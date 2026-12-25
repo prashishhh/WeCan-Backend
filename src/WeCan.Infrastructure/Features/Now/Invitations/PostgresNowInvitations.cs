@@ -36,7 +36,7 @@ internal sealed class PostgresNowInvitations(
         }
 
         // The invitations of one person take turns, so several at once cannot pass the limit.
-        await NowSql.TakeTurnAsync(connection, transaction, "now-invitations", userId, cancellationToken);
+        await DiscoveryAccountSql.TakeTurnAsync(connection, transaction, "now-invitations", userId, cancellationToken);
         var missing = await ProfileSetupSql.MissingAsync(connection, transaction, userId, needsPhoto: true,
             cancellationToken);
         if (missing.Count > 0)
@@ -44,14 +44,14 @@ internal sealed class PostgresNowInvitations(
             return new InvitationSending.Incomplete(missing);
         }
 
-        var visible = await NowSql.LockVisibilityAsync(connection, transaction, userId, cancellationToken);
+        var visible = await DiscoveryAccountSql.LockVisibilityAsync(connection, transaction, userId, cancellationToken);
         if (await FindPublisherAsync(connection, transaction, sessionId, cancellationToken) is not { } publisherId
             || publisherId == userId)
         {
             return new InvitationSending.NotFound();
         }
 
-        await LockPeopleAsync(connection, transaction, userId, publisherId, cancellationToken);
+        await DiscoveryAccountSql.LockPairAsync(connection, transaction, userId, publisherId, cancellationToken);
         if (await ReadSessionAsync(connection, transaction, userId, sessionId, cancellationToken) is not { } session
             || !session.MeantForUser)
         {
@@ -122,7 +122,7 @@ internal sealed class PostgresNowInvitations(
         }
 
         var otherId = action is InvitationAction.Cancel ? parties.PublisherId : parties.InviterId;
-        await LockPeopleAsync(connection, transaction, userId, otherId, cancellationToken);
+        await DiscoveryAccountSql.LockPairAsync(connection, transaction, userId, otherId, cancellationToken);
         if (await LockAsync(connection, transaction, userId, otherId, parties.SessionId, invitationId,
             cancellationToken) is not { } row)
         {
@@ -296,16 +296,6 @@ internal sealed class PostgresNowInvitations(
         return await reader.ReadAsync(cancellationToken)
             ? new Parties(reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2))
             : null;
-    }
-
-    private static async Task LockPeopleAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid userId,
-        Guid otherId, CancellationToken cancellationToken)
-    {
-        await NowSql.HoldAccountAsync(connection, transaction, otherId, cancellationToken);
-        await using var command = new NpgsqlCommand("SELECT wecan.lock_pair(@one, @other)", connection, transaction);
-        command.Add("one", NpgsqlDbType.Uuid, userId);
-        command.Add("other", NpgsqlDbType.Uuid, otherId);
-        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task<HeldSession?> ReadSessionAsync(NpgsqlConnection connection,

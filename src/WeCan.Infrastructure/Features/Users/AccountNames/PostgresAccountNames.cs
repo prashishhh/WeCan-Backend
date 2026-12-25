@@ -26,7 +26,11 @@ internal sealed class PostgresAccountNames(
     [FromKeyedServices(DependencyInjection.AccountNamesDatabase)] NpgsqlDataSource dataSource) : IAccountNames
 {
     private const string LockedAccount = """
-        SELECT u.username, u.username_changed_at, p.display_name, p.display_name_changed_at
+        SELECT u.username, u.username_changed_at, p.display_name, p.display_name_changed_at,
+               EXISTS (SELECT FROM wecan.name_requirements r
+                       WHERE r.user_id = u.id AND r.name_kind = 1 AND r.met_at IS NULL),
+               EXISTS (SELECT FROM wecan.name_requirements r
+                       WHERE r.user_id = u.id AND r.name_kind = 2 AND r.met_at IS NULL)
         FROM wecan.users u JOIN wecan.user_profiles p ON p.user_id = u.id
         WHERE u.id = @user AND u.status = 1 AND u.username IS NOT NULL
         """;
@@ -55,9 +59,16 @@ internal sealed class PostgresAccountNames(
             return new NameChange.Saved(displayName, state.DisplayNameChangedAt);
         }
 
-        if (NameChangeRules.NextDisplayNameChange(state.DisplayNameChangedAt, now) is { } next)
+        if (!state.DisplayNameRequired
+            && NameChangeRules.NextDisplayNameChange(state.DisplayNameChangedAt, now) is { } next)
         {
             return new NameChange.TooSoon(next);
+        }
+
+        if (await WasRefusedAsync(connection, transaction, userId, NameKind.DisplayName, displayName,
+            cancellationToken))
+        {
+            return new NameChange.NotAllowed();
         }
 
         await using (var command = new NpgsqlCommand("""
@@ -70,6 +81,7 @@ internal sealed class PostgresAccountNames(
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        await MeetRequirementAsync(connection, transaction, userId, NameKind.DisplayName, now, cancellationToken);
         await RegistrationSql.RecordEventAsync(connection, transaction, AccountEvents.DisplayNameChanged, now,
             cancellationToken, userId);
         await transaction.CommitAsync(cancellationToken);
@@ -90,12 +102,24 @@ internal sealed class PostgresAccountNames(
         // Usernames are stored in lowercase, so a change of letter case alone arrives here as the same value.
         if (string.Equals(state.Username, username, StringComparison.Ordinal))
         {
+            // The placeholder that staff left behind is no answer to a required change.
+            if (state.UsernameRequired)
+            {
+                return new NameChange.NotAllowed();
+            }
+
             return new NameChange.Saved(username, state.UsernameChangedAt);
         }
 
-        if (NameChangeRules.NextUsernameChange(state.UsernameChangedAt, now) is { } next)
+        if (!state.UsernameRequired
+            && NameChangeRules.NextUsernameChange(state.UsernameChangedAt, now) is { } next)
         {
             return new NameChange.TooSoon(next);
+        }
+
+        if (await WasRefusedAsync(connection, transaction, userId, NameKind.Username, username, cancellationToken))
+        {
+            return new NameChange.NotAllowed();
         }
 
         foreach (var name in new[] { state.Username, username }.Order(StringComparer.Ordinal))
@@ -143,6 +167,7 @@ internal sealed class PostgresAccountNames(
             }
         }
 
+        await MeetRequirementAsync(connection, transaction, userId, NameKind.Username, now, cancellationToken);
         await RegistrationSql.RecordEventAsync(connection, transaction, AccountEvents.UsernameChanged, now,
             cancellationToken, userId);
         await transaction.CommitAsync(cancellationToken);
@@ -166,5 +191,33 @@ internal sealed class PostgresAccountNames(
                 : await reader.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken),
             await reader.IsDBNullAsync(1, cancellationToken)
                 ? null
-                : await reader.GetFieldValueAsync<DateTimeOffset>(1, cancellationToken));
+                : await reader.GetFieldValueAsync<DateTimeOffset>(1, cancellationToken),
+            reader.GetBoolean(4), reader.GetBoolean(5));
+
+    // A person cannot answer the team with the name it refused.
+    private static async Task<bool> WasRefusedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid userId, NameKind kind, string name, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT EXISTS (SELECT FROM wecan.name_requirements
+                           WHERE user_id = @user AND name_kind = @kind AND lower(refused_name) = lower(@name))
+            """, connection, transaction);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("kind", NpgsqlDbType.Smallint, (short)kind);
+        command.Add("name", NpgsqlDbType.Text, name);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    private static async Task MeetRequirementAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid userId, NameKind kind, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            UPDATE wecan.name_requirements SET met_at = greatest(@now, required_at)
+            WHERE user_id = @user AND name_kind = @kind AND met_at IS NULL
+            """, connection, transaction);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("kind", NpgsqlDbType.Smallint, (short)kind);
+        command.Add("now", NpgsqlDbType.TimestampTz, now);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
 }

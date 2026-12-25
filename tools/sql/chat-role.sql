@@ -24,3 +24,10 @@ GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_chat;
 -- The main photo beside a person's name (step D7).
 GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_chat;
 GRANT SELECT ON wecan.shown_photos TO wecan_chat;
+
+-- The group chat of an activity shows its title. Two people with a block between them do not read each other there, and
+-- the role learns only that they do not (step D9).
+GRANT SELECT (id, title, removed_at) ON wecan.activities TO wecan_chat;
+GRANT EXECUTE ON FUNCTION wecan.stops_seeing(uuid, uuid) TO wecan_chat;
+-- The names somebody had when they blocked the reader. It answers nothing else about blocks.
+GRANT EXECUTE ON FUNCTION wecan.names_before_block(uuid, uuid) TO wecan_chat;

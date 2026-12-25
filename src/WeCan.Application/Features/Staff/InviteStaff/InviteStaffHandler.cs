@@ -42,9 +42,14 @@ public sealed class InviteStaffHandler(ICurrentStaff caller, IStaffAccounts acco
         }
 
         var username = Username.TryCreate(command.Username);
-        if (command.Username is not null && username is null)
+        if (username is null && (command.Username is not null || !command.HasNoAccount))
         {
             return new InviteStaffResult.Invalid("username");
+        }
+
+        if (username is not null && command.HasNoAccount)
+        {
+            return new InviteStaffResult.Invalid("hasNoAccount");
         }
 
         if (ActionReason.TryCreate(command.Reason) is not { } reason)

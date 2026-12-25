@@ -1,6 +1,6 @@
 using WeCan.Application.Features.Media.Images;
 
-namespace WeCan.Api.Features.Media.AddProfilePhoto;
+namespace WeCan.Api.Features.Media;
 
 /// <summary>The file of a form. The web server counted its bytes, so the length is not the sender's word.</summary>
 internal sealed class FormPhoto(IFormFile file) : IUploadedFile

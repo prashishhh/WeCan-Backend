@@ -22,7 +22,7 @@ public static class PhotoRules
     public const int SmallSide = 480;
 
     /// <summary>Uploads of one account in <see cref="UploadWindow"/>, the refused ones included.</summary>
-    public const int UploadsPerWindow = 20;
+    public const int UploadsPerWindow = 10;
 
     /// <summary>The window of <see cref="UploadsPerWindow"/>.</summary>
     public static readonly TimeSpan UploadWindow = TimeSpan.FromDays(1);
@@ -45,6 +45,21 @@ public static class PhotoRules
         PhotoState.Removed => "removed",
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unknown photo state.")
     };
+
+    /// <summary>The stable code of a purpose.</summary>
+    public static string Code(PhotoPurpose purpose) => purpose switch
+    {
+        PhotoPurpose.Profile => "profile",
+        PhotoPurpose.EventCover => "event_cover",
+        PhotoPurpose.CommunityCover => "community_cover",
+        _ => throw new ArgumentOutOfRangeException(nameof(purpose), purpose, "Unknown photo purpose.")
+    };
+
+    /// <summary>
+    /// Whether a picture for this purpose can be refused for this reason. A cover does not have to show a person.
+    /// </summary>
+    public static bool Fits(PhotoRefusal refusal, PhotoPurpose purpose) =>
+        purpose is PhotoPurpose.Profile || refusal is not PhotoRefusal.NotYourself;
 
     /// <summary>The stable code of a refusal.</summary>
     public static string Code(PhotoRefusal refusal) => refusal switch

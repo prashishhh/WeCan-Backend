@@ -12,25 +12,30 @@ internal static class PhotoSql
     /// <summary>The columns that <see cref="Read"/> expects, in this order.</summary>
     public const string Columns = "m.id, m.storage_key, m.state, m.shows_face";
 
-    /// <summary>A person's photos that wait or are approved, in order.</summary>
+    /// <summary>A person's profile photos that wait or are approved, in order.</summary>
     public static async Task<IReadOnlyList<StoredPhoto>> OfPersonAsync(NpgsqlConnection connection, Guid userId,
         CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand($"""
             SELECT {Columns} FROM wecan.media_files m
-            WHERE m.owner_id = @user AND m.state IN (1, 2) ORDER BY m.position NULLS LAST, m.uploaded_at, m.id
+            WHERE m.owner_id = @user AND m.purpose = 1 AND m.state IN (1, 2)
+            ORDER BY m.position NULLS LAST, m.uploaded_at, m.id
             """, connection);
         command.Add("user", NpgsqlDbType.Uuid, userId);
         return await ReadAllAsync(command, cancellationToken);
     }
 
-    /// <summary>The photos that reports about this person copied, also those taken away since.</summary>
+    /// <summary>
+    /// The photos that reports about this person copied, also those taken away since. The cover of a community may be from
+    /// one of its admins.
+    /// </summary>
     public static async Task<IReadOnlyList<StoredPhoto>> OfCaseAsync(NpgsqlConnection connection, Guid userId,
         Guid[] photoIds, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand($"""
             SELECT {Columns} FROM wecan.media_files m
-            WHERE m.owner_id = @user AND m.id = ANY(@photos) ORDER BY m.uploaded_at, m.id
+            WHERE (m.owner_id = @user OR m.purpose = 3) AND m.id = ANY(@photos)
+            ORDER BY m.uploaded_at, m.id
             """, connection);
         command.Add("user", NpgsqlDbType.Uuid, userId);
         command.Add("photos", NpgsqlDbType.Array | NpgsqlDbType.Uuid, photoIds);

@@ -43,7 +43,7 @@ public sealed class LeaveConversationTests
         Assert.Equal(chat, (await AccountNamesApi.OkAsync(repeated))["conversationId"]!.GetValue<Guid>());
         await AssertReadOnlyAsync(bikash.Client, chat);
         await DoneAsync(ConnectionsApi.RemoveAsync(asha.Client, connection));
-        Assert.Equal(chat, await OpenAsync(asha, bikash));
+        Assert.Equal(chat, await OpenAsync(bikash, asha));
         await WrittenAsync(asha.Client, chat, "Back");
         Assert.Equal(["Hi", "Back"], await TextsAsync(asha.Client, chat));
     }
