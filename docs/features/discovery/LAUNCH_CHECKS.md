@@ -111,7 +111,7 @@ This is the builder's own review. The [coding standard](../../CODING_STANDARD.md
 
 ### Set up by an operator
 
-1. Database: apply migrations 020 to 044, create the roles from `tools/sql`, and set the connection strings with their [pool sizes](../registration/SHARED_LIMITS.md#database-connections). A connection pooler in front of the database has to pass the startup option `jit=off` on, or set it itself.
+1. Database: apply migrations 020 to 050, create the roles from `tools/sql`, and set the connection strings with their [pool sizes](../registration/SHARED_LIMITS.md#database-connections). A connection pooler in front of the database has to pass the startup option `jit=off` on, or set it itself.
 2. Photos: the Cloudflare account with a private bucket.
 3. Phone alerts: the Firebase project with its key.
 4. Places: `Places__SourceUrl`, then look at the first import by category and district.
@@ -121,5 +121,5 @@ This is the builder's own review. The [coding standard](../../CODING_STANDARD.md
 
 1. The staff member signs in and sees the empty queue.
 2. The two people who test the app sign up, appear in People, chat, report each other and delete one account.
-3. Switch the features on, [one line for each](SHARED_PARTS.md#feature-switches). Within 15 seconds every server follows. The same line with `false` closes a feature again, without a new release.
+3. A manager [switches the features on](FEATURE_SWITCHES.md), one at a time. Within 15 seconds every server follows. The same switch closes a feature again, without a new release.
 4. Watch the log for `Unhandled failure`, `Dependency unavailable` and `Shared rate limit`, and the staff queue for anything older than 24 hours (C22).

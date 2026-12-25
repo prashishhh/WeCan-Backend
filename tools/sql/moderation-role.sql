@@ -20,6 +20,9 @@ GRANT SELECT, UPDATE (status, closed_at, note, content_copy) ON wecan.reports TO
 GRANT SELECT (id, name, role, status, app_user_id) ON wecan.staff_accounts TO wecan_moderation;
 GRANT SELECT, INSERT ON wecan.staff_actions TO wecan_moderation;
 
+-- The feature switches, for managers (corrections, step 7).
+GRANT SELECT, UPDATE (is_on, changed_at) ON wecan.feature_switches TO wecan_moderation;
+
 -- The person a decision is about. The email address is read to tell them.
 GRANT SELECT (id, status, username, normalized_username, email, normalized_email, email_confirmed, phone_number,
               phone_number_confirmed),

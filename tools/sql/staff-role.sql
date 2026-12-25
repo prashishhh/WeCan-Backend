@@ -9,7 +9,7 @@ CREATE ROLE wecan_staff LOGIN;
 GRANT USAGE ON SCHEMA wecan TO wecan_staff;
 
 GRANT SELECT,
-      INSERT (id, email, normalized_email, name, role, app_user_id, created_at),
+      INSERT (id, email, normalized_email, name, role, app_user_id, has_no_app_account, created_at),
       UPDATE (status, password_hash, authenticator_secret, authenticator_step, set_up_at, closed_at)
     ON wecan.staff_accounts TO wecan_staff;
 GRANT SELECT, INSERT, DELETE, UPDATE (authenticator_secret, ended_at) ON wecan.staff_invitations TO wecan_staff;

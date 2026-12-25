@@ -163,7 +163,9 @@ using WeCan.Application.Features.Moderation.LiftAccountRestriction;
 using WeCan.Application.Features.Moderation.ListBannedWords;
 using WeCan.Application.Features.Moderation.ListPlace;
 using WeCan.Application.Features.Moderation.ListReviewQueue;
+using WeCan.Application.Features.Moderation.ListFeatureSwitches;
 using WeCan.Application.Features.Moderation.ListStaffActions;
+using WeCan.Application.Features.Moderation.SetFeatureSwitch;
 using WeCan.Application.Features.Moderation.ListStaffPlaces;
 using WeCan.Application.Features.Moderation.NameCommunityOwner;
 using WeCan.Application.Features.Moderation.RefuseContent;
@@ -725,6 +727,8 @@ if (tokenServer)
     builder.Services.AddScoped<BanAccountHandler>();
     builder.Services.AddScoped<LiftAccountRestrictionHandler>();
     builder.Services.AddScoped<ListStaffActionsHandler>();
+    builder.Services.AddScoped<ListFeatureSwitchesHandler>();
+    builder.Services.AddScoped<SetFeatureSwitchHandler>();
     builder.Services.AddScoped<AlertStaffHandler>();
     builder.Services.AddScoped<ListBannedWordsHandler>();
     builder.Services.AddScoped<AddBannedWordHandler>();
@@ -1002,7 +1006,8 @@ if (args is [CreateManagerCommand.Name, ..])
     // The startup code stays synchronous, so the architecture tests keep seeing it as the one place that uses
     // Infrastructure.
     Environment.ExitCode = CreateManagerCommand.RunAsync(app.Services, builder.Configuration["email"],
-        builder.Configuration["name"], Console.Out, CancellationToken.None).GetAwaiter().GetResult();
+        builder.Configuration["name"], builder.Configuration["username"], builder.Configuration["no-account"],
+        Console.Out, CancellationToken.None).GetAwaiter().GetResult();
     ((IDisposable)app).Dispose();
     return;
 }

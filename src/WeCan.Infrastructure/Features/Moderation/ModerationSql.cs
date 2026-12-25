@@ -1,6 +1,7 @@
 using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Moderation.Decisions;
+using WeCan.Domain.Features.Discovery;
 using WeCan.Domain.Features.Media;
 using WeCan.Domain.Features.Moderation;
 using WeCan.Domain.Features.Notifications;
@@ -20,7 +21,7 @@ internal static class ModerationSql
     /// <summary>What a decision is recorded with, besides who, why and when.</summary>
     internal sealed record Details(Guid? UserId = null, Guid? CaseId = null, ReportReason? Rule = null,
         DateTimeOffset? EndsAt = null, string? Word = null, Guid? PhotoId = null, PhotoRefusal? Refusal = null,
-        ReportTarget? Record = null, Guid? RecordId = null);
+        ReportTarget? Record = null, Guid? RecordId = null, DiscoveryFeature? Feature = null);
 
     /// <summary>
     /// Whether this member of the team may decide about this person. Asked inside each decision, so a staff account
@@ -42,9 +43,10 @@ internal static class ModerationSql
     {
         await using var command = new NpgsqlCommand("""
             INSERT INTO wecan.staff_actions (id, staff_id, kind, reason, created_at, subject_user_id, case_id, rule,
-                                             ends_at, word, photo_id, refusal, record_type, record_id)
+                                             ends_at, word, photo_id, refusal, record_type, record_id,
+                                             feature)
             VALUES (@id, @staff, @kind, @reason, @now, @user, @case, @rule, @ends, @word, @photo, @refusal,
-                    @type, @record)
+                    @type, @record, @feature)
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, Guid.CreateVersion7());
         command.Add("staff", NpgsqlDbType.Uuid, decision.StaffId);
@@ -61,6 +63,7 @@ internal static class ModerationSql
         command.Add("refusal", NpgsqlDbType.Smallint, details.Refusal is { } refusal ? (short)refusal : DBNull.Value);
         command.Add("type", NpgsqlDbType.Smallint, details.Record is { } record ? (short)record : DBNull.Value);
         command.Add("record", NpgsqlDbType.Uuid, (object?)details.RecordId ?? DBNull.Value);
+        command.Add("feature", NpgsqlDbType.Smallint, details.Feature is { } feature ? (short)feature : DBNull.Value);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 

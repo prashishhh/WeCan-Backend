@@ -861,6 +861,7 @@ BEGIN
       AND r.rolname LIKE 'wecan\_%'
       AND r.rolname NOT IN ('wecan_owner', 'wecan_discovery', 'wecan_writer', 'wecan_migrator')
       AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname = 'saved_items')
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname = 'feature_switches')
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1140,6 +1141,10 @@ BEGIN
        OR has_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'authenticator_secret', 'SELECT')
        OR has_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'email', 'SELECT')
        OR has_any_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'INSERT, UPDATE')
+       OR NOT has_column_privilege('wecan_moderation', 'wecan.feature_switches', 'is_on', 'UPDATE')
+       OR has_column_privilege('wecan_moderation', 'wecan.feature_switches', 'feature', 'UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.feature_switches', 'INSERT')
+       OR has_table_privilege('wecan_moderation', 'wecan.feature_switches', 'DELETE, TRUNCATE')
        OR has_column_privilege('wecan_moderation', 'wecan.users', 'password_hash', 'SELECT')
        OR has_column_privilege('wecan_moderation', 'wecan.users', 'security_stamp', 'SELECT')
        OR has_column_privilege('wecan_moderation', 'wecan.users', 'email', 'UPDATE')
@@ -1185,7 +1190,8 @@ BEGIN
       AND c.relname NOT IN ('staff_queue', 'report_cases', 'reports', 'staff_accounts', 'staff_actions', 'users',
                             'user_profiles', 'discovery_profiles', 'account_restrictions', 'account_notices',
                             'outbox_events', 'user_sessions', 'password_reset_tokens', 'user_security_events',
-                            'banned_words', 'media_files', 'content_checks', 'communities', 'community_members',
+                            'banned_words', 'feature_switches',
+                            'media_files', 'content_checks', 'communities', 'community_members',
                             'places', 'place_source_entries', 'place_corrections', 'place_categories', 'area_choices',
                             'appeals', 'ban_records', 'ban_identifiers', 'sign_up_reviews')
       AND (has_table_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
