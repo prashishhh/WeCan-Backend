@@ -108,13 +108,13 @@ public sealed class RegistrationProfileHandlerTests
         var caller = new Caller(null);
         var token = CancellationToken.None;
         Assert.IsType<ProfileResult.VerificationRequired>(await new SavePersonalDetailsHandler(caller, profiles,
-            new Clock()).HandleAsync("Name", "Public", Birthday, token));
+            NameChecks.Create(), new Clock()).HandleAsync("Name", "Public", Birthday, token));
         Assert.IsType<ProfileResult.VerificationRequired>(
-            await new CheckUsernameAvailabilityHandler(caller, profiles).HandleAsync("alice", token));
+            await new CheckUsernameAvailabilityHandler(caller, profiles, NameChecks.Create()).HandleAsync("alice", token));
         Assert.IsType<ProfileResult.VerificationRequired>(
-            await new SuggestUsernamesHandler(caller, profiles).HandleAsync(token));
+            await new SuggestUsernamesHandler(caller, profiles, NameChecks.Create()).HandleAsync(token));
         Assert.IsType<ProfileResult.VerificationRequired>(
-            await new SaveUsernameHandler(caller, profiles).HandleAsync("alice", token));
+            await new SaveUsernameHandler(caller, profiles, NameChecks.Create()).HandleAsync("alice", token));
         Assert.Equal(0, profiles.Calls);
     }
 
@@ -123,7 +123,7 @@ public sealed class RegistrationProfileHandlerTests
     {
         var profiles = new Profiles();
         var clock = new Clock { Current = Now.AddHours(-12).AddTicks(-1) };
-        var handler = new SavePersonalDetailsHandler(new Caller(Owner), profiles, clock);
+        var handler = new SavePersonalDetailsHandler(new Caller(Owner), profiles, NameChecks.Create(), clock);
         var rejected = await handler.HandleAsync("Private", "Public", Birthday, CancellationToken.None);
         Assert.IsType<ProfileResult.AgeIneligible>(rejected);
         Assert.True(profiles.Ended);
@@ -131,7 +131,7 @@ public sealed class RegistrationProfileHandlerTests
 
         var fresh = new Profiles();
         clock.Current = clock.Current.AddTicks(1);
-        var accepted = await new SavePersonalDetailsHandler(new Caller(Owner), fresh, clock)
+        var accepted = await new SavePersonalDetailsHandler(new Caller(Owner), fresh, NameChecks.Create(), clock)
             .HandleAsync(" Private ", " Public ", Birthday, CancellationToken.None);
         Assert.Equal(new ProfileResult.DetailsSaved(false), accepted);
         Assert.Equal("Private", fresh.Saved?.FullName);
@@ -147,7 +147,8 @@ public sealed class RegistrationProfileHandlerTests
     {
         using var source = new CancellationTokenSource();
         var profiles = new Profiles { AvailableCount = available };
-        var result = await new SuggestUsernamesHandler(new Caller(Owner), profiles).HandleAsync(source.Token);
+        var result = await new SuggestUsernamesHandler(new Caller(Owner), profiles,
+            NameChecks.Create()).HandleAsync(source.Token);
         var names = Assert.IsType<ProfileResult.Suggestions>(result).Usernames;
         Assert.Equal(expected, names.Count);
         if (expected > 0)
@@ -164,8 +165,8 @@ public sealed class RegistrationProfileHandlerTests
         using var source = new CancellationTokenSource();
         var profiles = new Profiles();
         var caller = new Caller(Owner);
-        var check = new CheckUsernameAvailabilityHandler(caller, profiles);
-        var save = new SaveUsernameHandler(caller, profiles);
+        var check = new CheckUsernameAvailabilityHandler(caller, profiles, NameChecks.Create());
+        var save = new SaveUsernameHandler(caller, profiles, NameChecks.Create());
         Assert.IsType<ProfileResult.Invalid>(await check.HandleAsync("Admin", source.Token));
         Assert.IsType<ProfileResult.Invalid>(await save.HandleAsync("Admin", source.Token));
         Assert.Equal(0, profiles.Calls);
@@ -175,5 +176,25 @@ public sealed class RegistrationProfileHandlerTests
         await source.CancelAsync();
         await Assert.ThrowsAsync<OperationCanceledException>(() => save.HandleAsync("bob", source.Token));
         Assert.Equal(2, profiles.Calls);
+    }
+
+    [Theory]
+    [InlineData("turnip_99")]
+    [InlineData("wecan.nepal")]
+    [InlineData("the_admin")]
+    public async Task ABadNameNeverReachesTheDraftAsync(string name)
+    {
+        var profiles = new Profiles();
+        var caller = new Caller(Owner);
+
+        Assert.IsType<ProfileResult.NameNotAllowed>(await new SaveUsernameHandler(caller, profiles, NameChecks.Create())
+            .HandleAsync(name, CancellationToken.None));
+        Assert.IsType<ProfileResult.NameNotAllowed>(await new CheckUsernameAvailabilityHandler(caller, profiles,
+            NameChecks.Create()).HandleAsync(name, CancellationToken.None));
+        Assert.IsType<ProfileResult.NameNotAllowed>(await new SavePersonalDetailsHandler(caller, profiles,
+            NameChecks.Create(), new Clock()).HandleAsync("Private", name, Birthday, CancellationToken.None));
+
+        Assert.Equal(0, profiles.Calls);
+        Assert.Null(profiles.Saved);
     }
 }

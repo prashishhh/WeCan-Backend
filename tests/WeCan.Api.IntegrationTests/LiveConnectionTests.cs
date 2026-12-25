@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using WeCan.Api.Common;
 using WeCan.Api.Features.Live;
+using WeCan.Domain.Features.Discovery;
 using Xunit;
 using static WeCan.Api.IntegrationTests.ChatApi;
 using static WeCan.Api.IntegrationTests.ConnectionsApi;
@@ -72,6 +73,48 @@ public sealed class LiveConnectionTests
     }
 
     [Fact]
+    public async Task WhoWasRemovedWhileOnlineHearsNothingMoreOfTheGroupAsync()
+    {
+        await using var people = Live();
+        people.Switches.On.Add(DiscoveryFeature.Activities);
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        var activity = await ActivitiesApi.PublishedAsync(people, asha.Client);
+        await ActivitiesApi.JoinedAsync(bikash.Client, activity);
+        var group = await ActivitiesApi.ChatOfAsync(asha.Client, activity);
+        var own = await OpenAsync(asha, bikash);
+        using var phone = await ConnectAsync(people, bikash);
+
+        // The removal itself is heard, so the app takes the chat away. What is written after it is not.
+        await DoneAsync(ActivitiesApi.DecideAsync(asha.Client, activity, bikash.Id, "remove"));
+        Assert.Equal(group, await NextChatAsync(phone));
+        await WrittenAsync(asha.Client, group, "Only for the others");
+        await RefusedAsync(MessagesAsync(bikash.Client, group), HttpStatusCode.NotFound, "not_found");
+        await WrittenAsync(asha.Client, own, "Between the two");
+        Assert.Equal(own, await NextChatAsync(phone));
+    }
+
+    [Fact]
+    public async Task NothingOfAPersonBlockedAMomentAgoIsHeardAsync()
+    {
+        await using var people = Live();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+        var blocked = await OpenAsync(asha, bikash);
+        var other = await OpenAsync(bikash, chandra);
+        using var phone = await ConnectAsync(people, bikash);
+
+        await DoneAsync(BlockAsync(bikash.Client, asha.Id));
+        Assert.Equal(blocked, await NextChatAsync(phone));
+        using var refused = await WriteAsync(asha.Client, blocked, "Still there?");
+        Assert.False(refused.IsSuccessStatusCode);
+        using var read = await ReadToAsync(asha.Client, blocked, 0);
+        await WrittenAsync(chandra.Client, other, "Hello");
+        Assert.Equal(other, await NextChatAsync(phone));
+    }
+
+    [Fact]
     public async Task TheConnectionEndsWithItsTokenAsync()
     {
         await using var people = Live();
@@ -131,6 +174,10 @@ public sealed class LiveConnectionTests
 
     /// <summary>The API with the service that passes signals on, which other test hosts leave out.</summary>
     private static ConnectionsApi Live() => People(services => services.AddHostedService<LiveDeliveryService>());
+
+    /// <summary>The chat that the next signal about a chat names.</summary>
+    private static async Task<Guid> NextChatAsync(WebSocket phone) =>
+        (await HearAsync(phone, item => Kind(item) == "conversation"))["arguments"]![0]!["id"]!.GetValue<Guid>();
 
     private static string? Kind(JsonObject message) => message["arguments"]?[0]?["kind"]?.GetValue<string>();
 

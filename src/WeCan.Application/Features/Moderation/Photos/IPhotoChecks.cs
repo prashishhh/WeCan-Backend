@@ -14,9 +14,11 @@ public interface IPhotoChecks
     /// <summary>A photo with its person, or null when there is none or somebody else has to look at it.</summary>
     Task<PhotoCheck?> FindAsync(Guid staffId, Guid photoId, CancellationToken cancellationToken);
 
-    /// <summary>Lets others see a waiting photo. One that it replaces is taken away.</summary>
+    /// <summary>Lets others see a waiting photo. One that it replaces is taken away, as is the earlier cover.</summary>
     /// <param name="photoId">The photo.</param>
-    /// <param name="showsFace">Whether it shows the person's own face, so that it can come first (decision C38).</param>
+    /// <param name="showsFace">
+    /// Whether it shows the person's own face, so that it can come first (decision C38). Means nothing for a cover.
+    /// </param>
     /// <param name="decision">Who and when.</param>
     /// <param name="cancellationToken">Cancels the decision before it commits.</param>
     Task<DecisionOutcome> ApproveAsync(Guid photoId, bool showsFace, StaffDecision decision,
@@ -43,6 +45,19 @@ public sealed record StoredPhoto(Guid Id, string StorageKey, PhotoState State, b
 /// <param name="Photo">The photo.</param>
 /// <param name="Replaces">The photo whose place it would take, or null.</param>
 /// <param name="UploadedAt">Since when it waits.</param>
-/// <param name="Others">The person's other photos that wait or are approved, to compare the face with.</param>
+/// <param name="Purpose">What it is for.</param>
+/// <param name="Cover">What it is the cover of, or null for a profile photo.</param>
+/// <param name="Others">
+/// The person's other profile photos that wait or are approved, to compare the face with. None for a cover.
+/// </param>
 public sealed record PhotoCheck(ReviewedPerson Person, StoredPhoto Photo, Guid? Replaces, DateTimeOffset UploadedAt,
-    IReadOnlyList<StoredPhoto> Others);
+    PhotoPurpose Purpose, CoveredItem? Cover, IReadOnlyList<StoredPhoto> Others)
+{
+    /// <summary>The stable code of the purpose.</summary>
+    public string PurposeCode => PhotoRules.Code(Purpose);
+}
+
+/// <summary>The event or community that a cover belongs to.</summary>
+/// <param name="Id">The event or community.</param>
+/// <param name="Title">Its title or name.</param>
+public sealed record CoveredItem(Guid Id, string Title);

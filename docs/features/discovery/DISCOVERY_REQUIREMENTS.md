@@ -1,6 +1,6 @@
 # WeCan Discovery requirements
 
-**Status — Approved by the owner on 2026-12-24. Built so far: the [Discovery profile](DISCOVERY_PROFILE.md), [Safety](SAFETY.md), [connections and notifications](CONNECTIONS.md), [chat](CHAT.md), [staff accounts](STAFF_ACCOUNTS.md), [report review](REPORT_REVIEW.md), [photos](PHOTOS.md), [People](PEOPLE.md), [WE CAN NOW](NOW.md), [Activities](ACTIVITIES.md), [Communities](COMMUNITIES.md), and the [feature switches and saved items](SHARED_PARTS.md).** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
+**Status — Approved by the owner on 2026-12-24. Built so far: the [Discovery profile](DISCOVERY_PROFILE.md), [Safety](SAFETY.md), [connections and notifications](CONNECTIONS.md), [chat](CHAT.md), [staff accounts](STAFF_ACCOUNTS.md), [report review](REPORT_REVIEW.md), [photos and covers](PHOTOS.md), [People](PEOPLE.md), [WE CAN NOW](NOW.md), [Activities](ACTIVITIES.md), [Communities](COMMUNITIES.md), [Events](EVENTS.md), [Places](PLACES.md), [Opportunities](OPPORTUNITIES.md), [phone alerts](PHONE_ALERTS.md), the [first screen and My Discovery](DISCOVERY_HOME.md), the [search](SEARCH.md), and the [feature switches and saved items](SHARED_PARTS.md). The [launch checks](LAUNCH_CHECKS.md) say what was tested across all of them, and the [readiness page](MODULE_2_LAUNCH_READINESS.md) what is still needed before launch. The decisions of 2026-12-25 are built too.** [Section 2](#2-confirmed-decisions) holds the owner's own decisions and [section 19](#19-small-defaults) the small defaults.
 
 Discovery is Module 2. It helps a person find other people and things to do together. Three pages describe it:
 
@@ -74,6 +74,16 @@ Only the owner's own decisions are listed here, with their date.
 | C36 | One staff member does the checks at the start, every day, Saturdays and holidays included (T15). | 2026-12-24 |
 | C37 | Only a manager can ban a person (T12). | 2026-12-24 |
 | C38 | A profile photo must show the person's own face (T2). | 2026-12-24 |
+| C39 | Limits: 100 profiles an hour; 20 connection requests a day, and 1 to the same person in 24 hours, a cancelled one included; photos of at most 10 MB and 10 uploads a day; activities of at most 7 days; events with at most 1,000 seats and at most 180 days ahead; 20 posts and 100 replies a day in communities; listings open for 60 days by default; 500 saved items. | 2026-12-25 |
+| C40 | The banned words also apply to usernames and display names, at registration and at each change. Names that look like WeCan are protected. Staff can require a new name, without the usual waiting time and with a record. This extends C23. | 2026-12-25 |
+| C41 | After a permanent ban, protected keyed codes of the verified contacts are kept for two years from the completed deletion of the account, and removed when the ban ends. No raw contacts and no tracking of devices. A phone number alone never bans anybody. People review each match. The time is a setting, and a lawyer checks this before it is switched on. | 2026-12-25 |
+| C42 | A suspension lasts at most 90 days, and only managers ban or end a ban. Suspended and banned people learn why and until when, can appeal, and can delete their account after proving who they are, also on a web page. | 2026-12-25 |
+| C43 | New reasons for reports: a person under 18, self-harm, child abuse, and a credible threat. A person looks at an urgent report within one hour, and imminent danger goes to a manager at once. Other reports keep the 24 hours of C22. No answer time is promised in public until enough staff exist. | 2026-12-25 |
+| C44 | People are found by their exact username only. Shared goals do not matter for that. Visibility, eligibility, blocking, privacy, account status and limits always do. | 2026-12-25 |
+| C45 | Each person can set quiet hours in their own time zone. Notices stay in the app, and nothing floods the phone afterwards. | 2026-12-25 |
+| C46 | Managers switch features on and off through the dashboard, with a reason, a confirmation and a record. | 2026-12-25 |
+| C47 | Changes of the title, description, category, external links or cover of something approved wait for staff, also for trusted organizers. The approved version stays visible. Date, time, seats and corrections of how a venue is written (capitals, spaces, punctuation) apply at once, and the people who take part are told. Any other change of a venue, such as another gate, another location or an unverified address, waits for staff. This replaces the free changes under C17 and C18. | 2026-12-25 |
+| C48 | The new points of the client's policy document, such as fees, venue bookings and identity documents, come [later](MODULE_2_REVIEW.md#11-the-clients-policy-document). | 2026-12-25 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -180,7 +190,7 @@ Nothing can be invited or accepted after the end time, even when cleanup is late
 | Field | Rule |
 | --- | --- |
 | Title, description, category, area | Required |
-| Start, end, time zone | Required. The end is after the start and the start is in the future, at most 90 days ahead (C33). |
+| Start, end, time zone | Required. The end is after the start and the start is in the future, at most 90 days ahead (C33), and it lasts at most 7 days (C39). |
 | Meeting place | Optional public place, chosen from Places or typed *(suggested)*. Never a private home. Shown to accepted members only, unless the host shows it to everyone (C16). |
 | Capacity | Host included *(guide)*, 2 to 50 *(suggested)* |
 | Joining | Open, or the host approves *(guide)* |
@@ -311,7 +321,7 @@ Text only. No photos, files, voice or calls.
 | Chat | New message, grouped per chat |
 | Safety | Result of an own report, action on own content |
 
-A notification refers to a record and never copies message text. Nothing arrives from a blocked person. Phone notifications are opt-in, cover only the important types (C24), and never show the text of a message. They need the Flutter app.
+A notification refers to a record and never copies message text. Nothing arrives from a blocked person. Phone notifications are opt-in, cover only the important types (C24), and never show the text of a message. How they work is in [PHONE_ALERTS.md](PHONE_ALERTS.md).
 
 ## 14. Safety
 
@@ -324,11 +334,11 @@ A notification refers to a record and never copies message text. Nothing arrives
 
 Unblocking restores nothing.
 
-**Report.** Any profile, message, session, activity, event, community, post, place or listing can be reported. Reasons *(guide)*: harassment, impersonation, scam, unsafe activity, objectionable content and incorrect place data. A report keeps a copy of the reported text. Only authorized staff can read it. The reported person never learns who reported them.
+**Report.** Any profile, message, session, activity, event, community, post, place or listing can be reported. Reasons *(guide)*: harassment, impersonation, scam, unsafe activity, objectionable content and incorrect place data. Since C43 also: a person under 18, self-harm, child abuse and a credible threat. A report keeps a copy of the reported text. Only authorized staff can read it. The reported person never learns who reported them.
 
 **Text filter (C23).** The filter covers bios, activity, event, community and opportunity texts, posts, replies and organizer updates. A refused text is not saved, and the app asks the person to change it. Notes sent with requests, invitations and applications are filtered too *(suggested)*. Private and group chats are never scanned.
 
-**Staff** can hide content, warn, suspend and lift a suspension. Only a manager can ban (C37). With one staff member at the start (C36), the manager covers for them and takes cases about them or their connections *(suggested)*. Every action records who, when and why. Checks and reports are handled within 24 hours, every day (C22). Threats and other urgent reports come first, and the dashboard marks anything close to the limit *(suggested)*.
+**Staff** can hide content, warn, suspend and lift a suspension. Only a manager can ban (C37). Suspended and banned people read why, appeal and delete their account on the [account page](../users/ACCOUNT_PAGE.md) (C42). A banned person who [comes back](RETURN_AFTER_BAN.md) with the same verified contact is looked at by a manager (C41). With one staff member at the start (C36), the manager covers for them and takes cases about them or their connections *(suggested)*. Every action records who, when and why. Checks and ordinary reports are handled within 24 hours, every day (C22). A person looks at an urgent report within one hour, and managers hear at once when somebody may be in danger (C43).
 
 ## 15. How the seven features work together
 
@@ -473,9 +483,9 @@ The owner chose a check by staff instead of a paid or outside check (C7). The ch
 | Need | For | Status |
 | --- | --- | --- |
 | Flutter app screens for all seven features | Launch | Not started |
-| OpenStreetMap data for all of Nepal | Places | Chosen (C19). To do: test how complete it is in Nepal, which matters more now that Places is the only content on day one (C31), legal check of the licence, and choose how the data is downloaded. |
+| OpenStreetMap data for all of Nepal | Places | Chosen (C19). The import is [built](PLACES.md#the-refresh). [Before launch](PLACES.md#before-launch): test how complete it is in Nepal, which matters more now that Places is the only content on day one (C31), and a legal check of the licence. |
 | A Cloudflare account for image storage | Photos and covers | Chosen (C34). The account is needed before launch; [how to set it up](PHOTOS.md#setting-up-cloudflare-r2). |
-| Push service and store accounts | Phone notifications, needed at launch (C24) | Waits for the app |
+| Push service and store accounts | Phone notifications, needed at launch (C24) | The sending is [built](PHONE_ALERTS.md). It waits for the app, a [Firebase setup](PHONE_ALERTS.md#setting-up-firebase) and the Apple membership. |
 | Official list of Nepal's areas with Nepali names and the centre of each | Area choice | To be sourced and checked |
 | Named people to review reports every day, weekends included (C22) | Launch | The owner's team (C32), one person at the start (C36). To be named before launch, with a manager. If that person is ill and nobody covers, the 24-hour rule is missed. |
 | Legal and privacy review, updated terms and privacy policy | Launch | Not started |
@@ -515,13 +525,13 @@ Every topic was decided on 2026-12-24. The answers are in section 2.
 | Hidden or returning | Hiding does not cancel a request already sent. After reactivating an account, the profile stays hidden until the person turns it on. |
 | People | Distance is rounded and measured between the two cities. An introduction has up to 200 characters. A request expires after 14 days. |
 | NOW | The note has up to 140 characters. Pausing does not extend the end time. |
-| Activities | 2 to 50 people, starting at most 90 days ahead. The host can invite connections, and members cannot. No repeating activities at launch. |
-| Events | Registration closes at the start unless the organizer sets an earlier time. Organizers can send updates to everyone registered, without a group chat. After staff remove an event for breaking the rules, that organizer's next event is checked again. |
+| Activities | 2 to 50 people, starting at most 90 days ahead and lasting at most 7 days (C39). The host can invite connections, and members cannot. No repeating activities at launch. |
+| Events | At most 1,000 seats, starting at most 180 days ahead (C39). Registration closes at the start unless the organizer sets an earlier time. Organizers can send updates to everyone registered, without a group chat. After staff remove an event for breaking the rules, that organizer's next event is checked again. A [changed text, link or venue](CONTENT_CHANGES.md) of a published event waits for a check (C47). |
 | Communities | Roles are owner, admin, moderator and member. Text posts and replies only. The posts of someone who leaves stay under their name, and they can delete them. |
 | Places | People can report wrong details, but not suggest new places at launch. The team's corrections survive a data refresh. |
-| Opportunities | A listing without a deadline closes after 60 days. Changing a published listing sends it back for a check. A person can apply again after withdrawing, but not after being declined. |
+| Opportunities | A listing without a deadline closes after 60 days. A [changed text of a published listing](CONTENT_CHANGES.md) waits for a check while the approved one stays (C47). A person can apply again after withdrawing, but not after being declined. |
 | Chat | Up to 2,000 characters a message. The chat becomes read-only when a connection is removed. An activity's group chat closes 7 days after the activity ends. |
-| Daily limits per person | 20 connection requests, 20 NOW invitations, 20 applications, 10 reports, 5 activities, 3 events, 3 listings and 1 community. |
+| Daily limits per person | 20 connection requests, 20 NOW invitations, 20 applications, 10 ordinary and 30 urgent reports, 5 activities, 3 events, 3 listings and 1 community. From C39: 1 connection request to the same person, 10 photos, 20 posts and 100 replies in communities. An hour: 100 profiles. In all: 500 saved items. |
 | Keeping times | A report's copy is deleted 12 months after the case is closed. Finished plans stay in the history of the people who took part, for as long as their accounts exist. |
 | Staff | Nobody handles a report about themselves or a connection: the manager takes it. Urgent reports come first. |
 | Empty lists | The app says that a list is empty and offers all of Nepal, or creating the first one. |

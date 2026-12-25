@@ -6,7 +6,8 @@ using WeCan.Application.Features.Staff.Sessions;
 namespace WeCan.Application.Features.Moderation.ReviewAccount;
 
 /// <summary>Shows an account with its past cases and decisions, without contacts or birth date.</summary>
-public sealed class ReviewAccountHandler(ICurrentStaff caller, IAccountReviews accounts, IPhotoStorage storage)
+public sealed class ReviewAccountHandler(ICurrentStaff caller, IAccountReviews accounts, IPhotoStorage storage,
+    TimeProvider clock)
 {
     /// <summary>Runs the operation.</summary>
     public async Task<ReviewAccountResult> HandleAsync(Guid userId, CancellationToken cancellationToken)
@@ -17,7 +18,7 @@ public sealed class ReviewAccountHandler(ICurrentStaff caller, IAccountReviews a
             return new ReviewAccountResult.Forbidden();
         }
 
-        return await accounts.FindAsync(access.StaffId, userId, cancellationToken) switch
+        return await accounts.OpenAsync(access.StaffId, userId, clock.GetUtcNow(), cancellationToken) switch
         {
             AccountReviewOutcome.Found found => new ReviewAccountResult.Found(found.Account,
                 ReviewedPhoto.From(found.Account.Photos, storage)),

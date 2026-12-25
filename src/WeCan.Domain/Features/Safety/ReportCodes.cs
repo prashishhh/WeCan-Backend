@@ -12,6 +12,10 @@ public static class ReportCodes
         "unsafe_activity" => ReportReason.UnsafeActivity,
         "objectionable_content" => ReportReason.ObjectionableContent,
         "incorrect_place_data" => ReportReason.IncorrectPlaceData,
+        "under_age" => ReportReason.UnderAge,
+        "self_harm" => ReportReason.SelfHarm,
+        "child_abuse" => ReportReason.ChildAbuse,
+        "threat" => ReportReason.Threat,
         _ => null
     };
 
@@ -28,6 +32,10 @@ public static class ReportCodes
         "community" => ReportTarget.Community,
         "community_post" => ReportTarget.CommunityPost,
         "community_reply" => ReportTarget.CommunityReply,
+        "event" => ReportTarget.Event,
+        "place" => ReportTarget.Place,
+        "opportunity" => ReportTarget.Opportunity,
+        "opportunity_application" => ReportTarget.OpportunityApplication,
         _ => null
     };
 
@@ -40,6 +48,10 @@ public static class ReportCodes
         ReportReason.UnsafeActivity => "unsafe_activity",
         ReportReason.ObjectionableContent => "objectionable_content",
         ReportReason.IncorrectPlaceData => "incorrect_place_data",
+        ReportReason.UnderAge => "under_age",
+        ReportReason.SelfHarm => "self_harm",
+        ReportReason.ChildAbuse => "child_abuse",
+        ReportReason.Threat => "threat",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown report reason.")
     };
 
@@ -56,6 +68,10 @@ public static class ReportCodes
         ReportTarget.Community => "community",
         ReportTarget.CommunityPost => "community_post",
         ReportTarget.CommunityReply => "community_reply",
+        ReportTarget.Event => "event",
+        ReportTarget.Place => "place",
+        ReportTarget.Opportunity => "opportunity",
+        ReportTarget.OpportunityApplication => "opportunity_application",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown report target.")
     };
 }

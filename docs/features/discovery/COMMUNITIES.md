@@ -1,6 +1,6 @@
 # Discovery D11 — communities
 
-Step D11 lets a person open a group around a topic, with members, roles and a check by staff before others see it. It follows section 9 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C18, C25, C26, C27 and C33. Members write posts and replies, and make [activities](ACTIVITIES.md#activities-of-a-community) for the community. Events of a community and a cover image come with step D12.
+Step D11 lets a person open a group around a topic, with members, roles and a check by staff before others see it. It follows section 9 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C18, C25, C26, C27 and C33. Members write posts and replies, and make [activities](ACTIVITIES.md#activities-of-a-community) for the community. They also make [events](EVENTS.md#events-of-a-community) for it. A cover image comes with step D12.
 
 ## Operations
 
@@ -8,8 +8,10 @@ Step D11 lets a person open a group around a topic, with members, roles and a ch
 | --- | --- | --- |
 | BrowseCommunities | `GET /api/v1/communities?category=&area=&scope=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}`, the newest first |
 | CreateCommunity | `POST /api/v1/communities` | 201 `{"communityId"}`, a draft |
-| GetCommunity | `GET /api/v1/communities/{communityId}` | 200 `{"card", "description", "rules", "owner", "refusal", "waitingRequests", "closesAt"}` |
+| GetCommunity | `GET /api/v1/communities/{communityId}` | 200 `{"card", "description", "rules", "owner", "refusal", "waitingRequests", "closesAt", "newCover"}` |
 | UpdateCommunity | `PUT /api/v1/communities/{communityId}` | 204 |
+| SetCommunityCover | `PUT /api/v1/communities/{communityId}/cover`, a form with `file` | 204, the picture [waits for staff](PHOTOS.md#covers) |
+| RemoveCommunityCover | `DELETE /api/v1/communities/{communityId}/cover` | 204 |
 | SubmitCommunity | `POST /api/v1/communities/{communityId}/publish` | 204 |
 | CloseCommunity | `POST /api/v1/communities/{communityId}/close` | 204 |
 | JoinCommunity | `POST /api/v1/communities/{communityId}/join` | 200 `{"status"}`: `accepted` or `pending` |
@@ -30,6 +32,8 @@ Step D11 lets a person open a group around a topic, with members, roles and a ch
 | DeleteCommunityReply | `DELETE /api/v1/communities/replies/{replyId}` | 204 |
 | MarkCommunityRead | `PUT /api/v1/communities/{communityId}/read` `{"postId"}` | 204 |
 
+The card holds `cover` with the links to the approved [cover](PHOTOS.md#covers), or null. `newCover` is one that waits or was refused, with `state`, `refusal` and `links`, for the owner and admins only.
+
 All need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. While Communities is [switched off](SHARED_PARTS.md#feature-switches), every route answers 404. Lists have [pages](SAFETY.md#lists-in-pages).
 
 ## What an owner enters
@@ -47,7 +51,7 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 
 - A wrong value answers 400 `invalid_input` with `field`.
 - Strangers read these texts. They refuse phone numbers, email addresses and links with `contact_details_not_allowed`, as a safety default for the owner to confirm, and [banned words](SAFETY.md#banned-words) with `text_not_allowed`. Both name the `field`.
-- A change sends every field again. The owner and admins can make it. In an active community it shows at once, after the same text checks and without a new check by staff. Reports are the second line of defence.
+- A change sends every field again. The owner and admins can make it. In an active community, [new texts wait for staff](CONTENT_CHANGES.md) while others see the approved ones.
 - A person creates one community in 24 hours (C33). Closing, leaving or handing it over makes no room for another. The next one answers 429 `rate_limited` with `Retry-After`.
 
 ## States
@@ -85,7 +89,7 @@ any → closed                              by its owner, after 30 days without 
 
 | Permission | Member | Moderator | Admin | Owner |
 | --- | --- | --- | --- | --- |
-| See who is in it, write, make activities for it, leave | ✓ | ✓ | ✓ | ✓ |
+| See who is in it, write, make activities and events for it, leave | ✓ | ✓ | ✓ | ✓ |
 | Delete the posts and replies of others | | ✓ | ✓ | ✓ |
 | Edit it, invite, answer requests, remove members and moderators | | | ✓ | ✓ |
 | Remove admins, change roles, hand it over, close it | | | | ✓ |
@@ -125,11 +129,11 @@ pending, accepted, invited → left     by the person
 
 ## The check by staff
 
-Every new community waits for staff (C18). It is in their [waiting list](REPORT_REVIEW.md#the-waiting-list) as `content_check` with `targetType` `community`.
+Every new community waits for staff (C18). It is in their [waiting list](REPORT_REVIEW.md#the-waiting-list) as `content_check` with `targetType` `community`. The same operations serve the [first event](EVENTS.md#the-check-of-a-first-event) of an organizer and every [opportunity](OPPORTUNITIES.md#the-check-by-staff).
 
 | Operation | Route | Who | Answer |
 | --- | --- | --- | --- |
-| GetContentCheck | `GET /api/v1/staff/checks/{checkId}` | Staff | 200 what the owner sent, who they are, and how often it was refused before |
+| GetContentCheck | `GET /api/v1/staff/checks/{checkId}` | Staff | 200 what the owner sent, who they are, how often it was refused before, and `current` for a [change](CONTENT_CHANGES.md#for-staff) |
 | ApproveContent | `POST /api/v1/staff/checks/{checkId}/approval` | Staff | 204 |
 | RefuseContent | `POST /api/v1/staff/checks/{checkId}/refusal` `{"message"}` | Staff | 204 |
 | GetOwnerlessCommunity | `GET /api/v1/staff/communities/{communityId}` | Staff | 200 the community, its former owner and up to 50 members who could take over |
@@ -154,6 +158,9 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 | `type` | Told | Taken back when |
 | --- | --- | --- |
 | `community_approved`, `community_refused` | The owner | — |
+| `community_change_approved`, `community_change_refused` | The owner or admin who sent the [change](CONTENT_CHANGES.md) | — |
+| `community_changed` | The members, when staff approved a change | — |
+| `community_cover_approved`, `community_cover_refused` | The owner or admin who added the cover | — |
 | `community_requested` | The owner and every admin, once while anybody waits | Nobody waits any more, or the person loses the role |
 | `community_accepted` | The person | — |
 | `community_invited` | The invited person | It is answered or taken back |
@@ -164,7 +171,7 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 
 ## Reports and saved items
 
-- The [report](SAFETY.md#reports) target `community` is for everyone but its owner. It copies the owner's public profile with the name, description and rules. "Hide content" by [staff](REPORT_REVIEW.md) closes the community and shows it to nobody, its members included.
+- The [report](SAFETY.md#reports) target `community` is for everyone but its owner. It copies the owner's public profile with the name, description, rules and cover. "Hide content" by [staff](REPORT_REVIEW.md) closes the community and shows it to nobody, its members included.
 - The targets `community_post` and `community_reply` are for everyone who can read the text but its author. The report copies the text, its time and the name of the community. "Hide content" deletes the text.
 - A community can be [saved](SHARED_PARTS.md#saved-items). The list shows its name and area while the person may see it.
 
@@ -188,8 +195,8 @@ The new role `wecan_communities` in [tools/sql/communities-role.sql](../../../to
 
 | Part | Use |
 | --- | --- |
-| `wecan.content_checks` with `send_check`, `withdraw_check` and `decide_check` | The check of a first event (D12) and of every opportunity (D14). Each adds its target type and what opens it. |
-| `wecan.may_link_community`, `wecan.community_link` and `PlanCommunity` | Who may make a plan for a community, and which viewer reads its name. Events use the same (D12). |
+| `wecan.content_checks` with `send_check`, `withdraw_check` and `decide_check` | The check of a first [event](EVENTS.md) and of every [opportunity](OPPORTUNITIES.md). Each adds its target type and what opens it. |
+| `wecan.may_link_community`, `wecan.community_link` and `PlanCommunity` | Who may make a plan for a community, and which viewer reads its name. [Events](EVENTS.md) use the same. |
 | `GroupPerson` with `GroupPersonSql` | How a person is named in a group, with the photo and username only when the reader may see them |
 
 ## App review

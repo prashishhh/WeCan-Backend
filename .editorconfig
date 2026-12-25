@@ -14,3 +14,7 @@ dotnet_diagnostic.CA2016.severity = error
 dotnet_diagnostic.CA1068.severity = error
 dotnet_diagnostic.CA1849.severity = error
 dotnet_analyzer_diagnostic.category-Security.severity = error
+
+# The handler of an operation is named after it, and the operations of events end in Event. They are no .NET event handlers.
+[src/WeCan.Application/Features/Events/**.cs]
+dotnet_diagnostic.CA1711.severity = none

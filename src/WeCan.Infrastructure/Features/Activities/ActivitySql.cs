@@ -7,6 +7,7 @@ using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Domain.Features.Activities;
 using WeCan.Domain.Features.Notifications;
 using WeCan.Infrastructure.Features.Notifications;
+using WeCan.Infrastructure.Features.Plans;
 using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Registration;
@@ -81,7 +82,7 @@ internal static class ActivitySql
 
     /// <summary>An activity under a lock that lets its changes take turns.</summary>
     public sealed record LockedActivity(Guid HostId, ActivityState State, DateTimeOffset StartsAt,
-        DateTimeOffset EndsAt, int Capacity, ActivityJoining Joining, int Going)
+        DateTimeOffset EndsAt, int Capacity, ActivityJoining Joining, int Going, Guid? CommunityId, PlanPlace Place)
     {
         /// <summary>Whether no seat is left.</summary>
         public bool IsFull => Going >= Capacity;
@@ -102,7 +103,8 @@ internal static class ActivitySql
 
         await using var command = new NpgsqlCommand("""
             SELECT a.host_id, a.state, a.starts_at, a.ends_at, a.capacity, a.joining,
-                   1 + (SELECT count(*)::int FROM wecan.activity_members WHERE activity_id = a.id AND state = 2)
+                   1 + (SELECT count(*)::int FROM wecan.activity_members WHERE activity_id = a.id AND state = 2),
+                   a.community_id, a.place_id, a.area_code
             FROM wecan.activities a WHERE a.id = @id AND a.removed_at IS NULL
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, activityId);
@@ -111,7 +113,10 @@ internal static class ActivitySql
             ? new LockedActivity(reader.GetGuid(0), (ActivityState)reader.GetInt16(1),
                 await reader.GetFieldValueAsync<DateTimeOffset>(2, cancellationToken),
                 await reader.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken), reader.GetInt16(4),
-                (ActivityJoining)reader.GetInt16(5), reader.GetInt32(6))
+                (ActivityJoining)reader.GetInt16(5), reader.GetInt32(6),
+                await reader.IsDBNullAsync(7, cancellationToken) ? null : reader.GetGuid(7),
+                new PlanPlace(await reader.IsDBNullAsync(8, cancellationToken) ? null : reader.GetGuid(8),
+                    reader.GetString(9)))
             : null;
     }
 
