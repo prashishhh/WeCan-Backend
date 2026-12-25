@@ -29,7 +29,7 @@ Build output goes to the ignored `.artifacts/` directory. SDK and package settin
 
 ## Run the same checks as CI
 
-Use Bash, PostgreSQL server tools (pg_config, initdb, pg_ctl and psql) on macOS or Linux as a non-root user, Python 3.9+, Gitleaks 8.30.1 and the exact SDK in global.json. Install that SDK side by side with any existing versions. From the repository root run
+Use Bash (3.2 of macOS is enough) on macOS or Linux as a non-root user, the server tools of [PostgreSQL 16 with XML support](#postgresql-16-with-xml-support), Python 3.9+, Gitleaks 8.30.1 and the exact SDK in global.json. Install that SDK side by side with any existing versions. From the repository root run
 
 ```sh
 bash tools/check.sh
@@ -42,6 +42,20 @@ The command exits on failure. It scans the backend working directory for secrets
 - The OpenAPI test compares JSON structurally against contracts/openapi.json. For an intentional change, inspect the generated document in test output, review the diff and update the baseline in the same PR. A new baseline does not establish backward compatibility.
 - For a dependency update, edit Directory.Packages.props, run `dotnet restore WeCan.slnx --force-evaluate` at the repository root, review lock file changes and rerun the gate. The explicit Microsoft.Bcl.Cryptography pin addresses GHSA-jhxf-6qff-p2jg.
 - Missing mandatory suites, zero-test reports and skipped tests fail the gate. All four test suites must run. Each operation needs a named policy, matching application handler and executed success and denial integration tests. The test script applies migrations to a private, temporary PostgreSQL cluster.
+
+### PostgreSQL 16 with XML support
+
+Local development and the tests need PostgreSQL 16 or later, built with XML support (`--with-libxml`). Version 14 stops at migration 045, and the test that looks for traces of a deleted account uses `query_to_xml` and `xpath`. The packages of Homebrew, Ubuntu and the PostgreSQL project have XML support. The scripts use `initdb`, `pg_ctl` and `psql` of the installation that `pg_config` belongs to, so the right one has to come first on `PATH`:
+
+```sh
+brew install postgresql@16                                  # macOS
+export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+pg_config --version                                         # PostgreSQL 16 or later
+pg_config --configure | grep -c with-libxml                 # 1
+```
+
+- `tools/test-postgres.sh`, and with it `tools/check.sh`, creates a temporary cluster for each run and removes it. It never touches another database. An installation that is too old or has no XML support is refused with a reason before a test runs.
+- `tools/local-db.sh` keeps the development database in `.local/postgres`. A database that an older version created stays as it is: `start` says which version made it. Only `reset` deletes it, with everything in it, so copy what is still needed first.
 
 ## Merging into main
 
