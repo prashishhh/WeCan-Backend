@@ -18,10 +18,10 @@ public sealed record DiscoveryProfileView(IReadOnlyList<string> Intents, IReadOn
     IReadOnlyList<string> Missing, DiscoveryConsentDocument? ConsentDocument)
 {
     /// <summary>Describes a stored profile and what it still needs.</summary>
-    internal static DiscoveryProfileView From(DiscoveryProfileState state, bool hasApprovedPhoto) => new(
+    internal static DiscoveryProfileView From(DiscoveryProfileState state) => new(
         [.. state.Intents.Select(IntentCodes.Code)], state.Interests, state.Area, state.Bio, state.Languages,
         state.ShowAge, state.IsVisible,
         ProfileFieldCodes.Codes(DiscoveryProfileRules.Missing(state.Intents.Count > 0, state.Interests.Count > 0,
-            state.Area is not null, state.Bio is not null, hasApprovedPhoto)),
+            state.Area is not null, state.Bio is not null, state.HasMainPhoto)),
         state.ConsentDocument);
 }

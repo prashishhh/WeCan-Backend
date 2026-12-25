@@ -1,5 +1,4 @@
-using System.Globalization;
-using System.Text;
+using WeCan.Domain.Text;
 
 namespace WeCan.Domain.Features.Safety;
 
@@ -16,25 +15,6 @@ public sealed class ReportNote
     public string Value { get; }
 
     /// <summary>Returns null when the text is empty or too long, or holds control, direction-changing or broken characters.</summary>
-    public static ReportNote? TryCreate(string? input)
-    {
-        if (string.IsNullOrWhiteSpace(input) || input.Length > MaxLength)
-        {
-            return null;
-        }
-
-        var text = input.Trim().ReplaceLineEndings("\n");
-        foreach (var rune in text.EnumerateRunes())
-        {
-            if (rune.Value is not ('\n' or 0x200C or 0x200D) && (rune == Rune.ReplacementChar
-                || Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format))
-            {
-                return null;
-            }
-        }
-
-        // Form C can lengthen a few rare characters, so the limit is checked again.
-        var normalized = text.Normalize(NormalizationForm.FormC);
-        return normalized.Length <= MaxLength ? new ReportNote(normalized) : null;
-    }
+    public static ReportNote? TryCreate(string? input) =>
+        PlainText.TryClean(input, MaxLength) is { } text ? new ReportNote(text) : null;
 }

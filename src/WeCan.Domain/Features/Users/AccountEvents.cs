@@ -50,4 +50,13 @@ public static class AccountEvents
     /// when the account has another way to sign in.
     /// </summary>
     public const string AppleIdDeleted = "account.apple_id_deleted";
+
+    /// <summary>Staff suspended the account. Every device was signed out at the same time.</summary>
+    public const string Suspended = "account.suspended";
+
+    /// <summary>A manager banned the account. Every device was signed out at the same time.</summary>
+    public const string Banned = "account.banned";
+
+    /// <summary>A suspension ended, or staff took a suspension or ban back.</summary>
+    public const string RestrictionEnded = "account.restriction_ended";
 }

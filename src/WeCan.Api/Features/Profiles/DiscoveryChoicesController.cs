@@ -4,13 +4,16 @@ using Microsoft.AspNetCore.RateLimiting;
 using WeCan.Api.Common;
 using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Profiles.SearchAreas;
+using WeCan.Application.Features.Profiles.ListActivityCategories;
 using WeCan.Application.Features.Profiles.ListInterests;
 using WeCan.Application.Features.Profiles.ListLanguages;
 using WeCan.Application.Features.Profiles.SearchAreas;
 
 namespace WeCan.Api.Features.Profiles;
 
-/// <summary>The lists a Discovery profile is filled in from: interests, languages and the areas of Nepal.</summary>
+/// <summary>
+/// The lists that people choose from in Discovery: interests, languages, categories and the areas of Nepal.
+/// </summary>
 /// <remarks>
 /// The lists hold no personal data. They still need <c>discovery:use</c> and an account that may use Discovery, so no
 /// part of Discovery opens for anyone else. An area is chosen by name; the app never sends a position.
@@ -26,7 +29,8 @@ namespace WeCan.Api.Features.Profiles;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public sealed class DiscoveryChoicesController(ListInterestsHandler listInterestsHandler,
-    ListLanguagesHandler listLanguagesHandler, SearchAreasHandler searchAreasHandler) : ControllerBase
+    ListLanguagesHandler listLanguagesHandler, ListActivityCategoriesHandler listActivityCategoriesHandler,
+    SearchAreasHandler searchAreasHandler) : ControllerBase
 {
     /// <summary>Lists the interests.</summary>
     [HttpGet("interests", Name = "ListInterests")]
@@ -54,6 +58,20 @@ public sealed class DiscoveryChoicesController(ListInterestsHandler listInterest
             ListLanguagesResult.NotEligible => DiscoveryProblems.NotAvailable(this),
             ListLanguagesResult.Forbidden => Forbid(),
             _ => throw new InvalidOperationException("Unexpected languages outcome.")
+        };
+
+    /// <summary>Lists the categories.</summary>
+    [HttpGet("categories", Name = "ListActivityCategories")]
+    [EndpointSummary("List what people do together, to choose a category from. Requires discovery:use.")]
+    [EndpointDescription("The complete list with English and Nepali names, by English name and with other last. WE CAN NOW takes one of its codes.")]
+    [ProducesResponseType<ChoiceListResponse>(StatusCodes.Status200OK, "application/json")]
+    public async Task<IActionResult> ListActivityCategoriesAsync(CancellationToken cancellationToken) =>
+        await listActivityCategoriesHandler.HandleAsync(cancellationToken) switch
+        {
+            ListActivityCategoriesResult.Found found => Ok(ChoiceListResponse.From(found.Items)),
+            ListActivityCategoriesResult.NotEligible => DiscoveryProblems.NotAvailable(this),
+            ListActivityCategoriesResult.Forbidden => Forbid(),
+            _ => throw new InvalidOperationException("Unexpected categories outcome.")
         };
 
     /// <summary>Finds cities and municipalities by name.</summary>

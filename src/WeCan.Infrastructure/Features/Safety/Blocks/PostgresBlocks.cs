@@ -3,6 +3,7 @@ using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Safety.Blocks;
 using WeCan.Application.Paging;
+using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Registration;
 
 namespace WeCan.Infrastructure.Features.Safety.Blocks;
@@ -20,7 +21,7 @@ internal sealed class PostgresBlocks(
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (!await SafetySql.LockAccountAsync(connection, transaction, userId, cancellationToken))
+        if (!await DiscoveryAccountSql.LockAsync(connection, transaction, userId, cancellationToken))
         {
             return BlockChange.NotEligible;
         }
@@ -52,7 +53,7 @@ internal sealed class PostgresBlocks(
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (!await SafetySql.LockAccountAsync(connection, transaction, userId, cancellationToken))
+        if (!await DiscoveryAccountSql.LockAsync(connection, transaction, userId, cancellationToken))
         {
             return BlockChange.NotEligible;
         }

@@ -1,3 +1,5 @@
+using Amazon.Runtime;
+using Amazon.S3;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -9,6 +11,21 @@ using Npgsql;
 using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
 using WeCan.Application.Failures;
+using WeCan.Application.Features.Activities.Activities;
+using WeCan.Application.Features.Activities.Members;
+using WeCan.Application.Features.Chat.Conversations;
+using WeCan.Application.Features.Communities.Communities;
+using WeCan.Application.Features.Communities.Members;
+using WeCan.Application.Features.Communities.Posts;
+using WeCan.Application.Features.Connections.Connections;
+using WeCan.Application.Features.Discovery.CleanUpDiscovery;
+using WeCan.Application.Features.Discovery.OwnItems;
+using WeCan.Application.Features.Discovery.SavedItems;
+using WeCan.Application.Features.Discovery.Switches;
+using WeCan.Application.Features.Events.Events;
+using WeCan.Application.Features.Events.Registrations;
+using WeCan.Application.Features.Events.Updates;
+using WeCan.Application.Features.Live;
 using WeCan.Application.Features.Login.AddPassword;
 using WeCan.Application.Features.Login.Cleanup;
 using WeCan.Application.Features.Login.CompletePasswordReset;
@@ -19,6 +36,36 @@ using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Login.StartPasswordReset;
 using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
+using WeCan.Application.Features.Media.Covers;
+using WeCan.Application.Features.Media.Images;
+using WeCan.Application.Features.Media.ProfilePhotos;
+using WeCan.Application.Features.Media.Storage;
+using WeCan.Application.Features.Moderation.Accounts;
+using WeCan.Application.Features.Moderation.ActionRecord;
+using WeCan.Application.Features.Moderation.FeatureSwitches;
+using WeCan.Application.Features.Moderation.Appeals;
+using WeCan.Application.Features.Moderation.BanRecords;
+using WeCan.Application.Features.Moderation.BannedWords;
+using WeCan.Application.Features.Moderation.ContentChecks;
+using WeCan.Application.Features.Moderation.Notices;
+using WeCan.Application.Features.Moderation.OwnerlessCommunities;
+using WeCan.Application.Features.Moderation.Photos;
+using WeCan.Application.Features.Moderation.Places;
+using WeCan.Application.Features.Moderation.ReportCases;
+using WeCan.Application.Features.Moderation.StaffAlerts;
+using WeCan.Application.Features.Moderation.WaitingList;
+using WeCan.Application.Features.Notifications.NotificationList;
+using WeCan.Application.Features.Notifications.PhoneAlerts;
+using WeCan.Application.Features.Notifications.Phones;
+using WeCan.Application.Features.Notifications.QuietTimes;
+using WeCan.Application.Features.Now.Invitations;
+using WeCan.Application.Features.Now.Sessions;
+using WeCan.Application.Features.People.VisiblePeople;
+using WeCan.Application.Features.Opportunities.Applications;
+using WeCan.Application.Features.Opportunities.Opportunities;
+using WeCan.Application.Features.Places.Places;
+using WeCan.Application.Features.Places.RefreshPlaces;
+using WeCan.Application.Features.Plans.KeepPlanTime;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Profiles.DiscoveryProfiles;
 using WeCan.Application.Features.Registration;
@@ -28,6 +75,7 @@ using WeCan.Application.Features.Registration.CompleteRegistration;
 using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Application.Features.Registration.GetRegistrationProgress;
 using WeCan.Application.Features.Registration.RedeemRegistrationHandoff;
+using WeCan.Application.Features.Registration.RequestSignUpReview;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.StartRegistration;
@@ -35,19 +83,66 @@ using WeCan.Application.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Application.Features.Safety.Blocks;
 using WeCan.Application.Features.Safety.PublicText;
 using WeCan.Application.Features.Safety.Reports;
+using WeCan.Application.Features.Staff.Accounts;
+using WeCan.Application.Features.Staff.Invitations;
+using WeCan.Application.Features.Staff.Sessions;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Application.Features.Users.AccountNames;
+using WeCan.Application.Features.Users.AccountPage;
 using WeCan.Application.Features.Users.AppleNotifications;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure.Failures;
+using WeCan.Infrastructure.Features.Activities.Activities;
+using WeCan.Infrastructure.Features.Activities.Members;
+using WeCan.Infrastructure.Features.Chat.Conversations;
+using WeCan.Infrastructure.Features.Communities.Communities;
+using WeCan.Infrastructure.Features.Communities.Members;
+using WeCan.Infrastructure.Features.Communities.Posts;
+using WeCan.Infrastructure.Features.Connections.Connections;
+using WeCan.Infrastructure.Features.Discovery.SavedItems;
+using WeCan.Infrastructure.Features.Discovery.Switches;
+using WeCan.Infrastructure.Features.Events.Events;
+using WeCan.Infrastructure.Features.Events.Registrations;
+using WeCan.Infrastructure.Features.Events.Updates;
+using WeCan.Infrastructure.Features.Live;
 using WeCan.Infrastructure.Features.Login.AddPassword;
 using WeCan.Infrastructure.Features.Login.ExternalSignIn;
 using WeCan.Infrastructure.Features.Login.PasswordReset;
 using WeCan.Infrastructure.Features.Login.Sessions;
 using WeCan.Infrastructure.Features.Login.SignIn;
 using WeCan.Infrastructure.Features.Login.SignInMethods;
+using WeCan.Infrastructure.Features.Media.Covers;
+using WeCan.Infrastructure.Features.Media.Images;
+using WeCan.Infrastructure.Features.Media.ProfilePhotos;
+using WeCan.Infrastructure.Features.Media.Storage;
+using WeCan.Infrastructure.Features.Moderation.Accounts;
+using WeCan.Infrastructure.Features.Moderation.ActionRecord;
+using WeCan.Infrastructure.Features.Moderation.FeatureSwitches;
+using WeCan.Infrastructure.Features.Moderation.Appeals;
+using WeCan.Infrastructure.Features.Moderation.BanRecords;
+using WeCan.Infrastructure.Features.Moderation.BannedWords;
+using WeCan.Infrastructure.Features.Moderation.ContentChecks;
+using WeCan.Infrastructure.Features.Moderation.Notices;
+using WeCan.Infrastructure.Features.Moderation.OwnerlessCommunities;
+using WeCan.Infrastructure.Features.Moderation.Photos;
+using WeCan.Infrastructure.Features.Moderation.Places;
+using WeCan.Infrastructure.Features.Moderation.ReportCases;
+using WeCan.Infrastructure.Features.Moderation.StaffAlerts;
+using WeCan.Infrastructure.Features.Moderation.WaitingList;
+using WeCan.Infrastructure.Features.Notifications.NotificationList;
+using WeCan.Infrastructure.Features.Notifications.PhoneAlerts;
+using WeCan.Infrastructure.Features.Notifications.PhoneAlerts.Firebase;
+using WeCan.Infrastructure.Features.Notifications.Phones;
+using WeCan.Infrastructure.Features.Notifications.QuietTimes;
+using WeCan.Infrastructure.Features.Now.Invitations;
+using WeCan.Infrastructure.Features.Now.Sessions;
+using WeCan.Infrastructure.Features.People.VisiblePeople;
+using WeCan.Infrastructure.Features.Opportunities;
+using WeCan.Infrastructure.Features.Opportunities.Applications;
+using WeCan.Infrastructure.Features.Places;
+using WeCan.Infrastructure.Features.Places.OpenStreetMap;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Profiles.DiscoveryProfiles;
 using WeCan.Infrastructure.Features.Registration;
@@ -55,6 +150,7 @@ using WeCan.Infrastructure.Features.Registration.Cleanup;
 using WeCan.Infrastructure.Features.Registration.CompleteRegistration;
 using WeCan.Infrastructure.Features.Registration.Delivery;
 using WeCan.Infrastructure.Features.Registration.RedeemRegistrationHandoff;
+using WeCan.Infrastructure.Features.Registration.RequestSignUpReview;
 using WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
 using WeCan.Infrastructure.Features.Registration.SaveRegistrationConsents;
 using WeCan.Infrastructure.Features.Registration.StartRegistration;
@@ -62,9 +158,14 @@ using WeCan.Infrastructure.Features.Registration.VerifyRegistrationOtp;
 using WeCan.Infrastructure.Features.Safety.Blocks;
 using WeCan.Infrastructure.Features.Safety.PublicText;
 using WeCan.Infrastructure.Features.Safety.Reports;
+using WeCan.Infrastructure.Features.Staff;
+using WeCan.Infrastructure.Features.Staff.Accounts;
+using WeCan.Infrastructure.Features.Staff.Invitations;
+using WeCan.Infrastructure.Features.Staff.Sessions;
 using WeCan.Infrastructure.Features.Users.AccountDeactivation;
 using WeCan.Infrastructure.Features.Users.AccountDeletion;
 using WeCan.Infrastructure.Features.Users.AccountNames;
+using WeCan.Infrastructure.Features.Users.AccountPage;
 using WeCan.Infrastructure.Features.Users.AppleNotifications;
 using WeCan.Infrastructure.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Identity;
@@ -94,6 +195,26 @@ public static class DependencyInjection
     internal const string AccountNamesDatabase = "account-names";
     internal const string DiscoveryProfileDatabase = "discovery-profile";
     internal const string SafetyDatabase = "safety";
+    internal const string DiscoveryDatabase = "discovery";
+    internal const string ConnectionsDatabase = "connections";
+    internal const string NotificationsDatabase = "notifications";
+    internal const string ChatDatabase = "chat";
+    internal const string StaffDatabase = "staff";
+    internal const string ModerationDatabase = "moderation";
+    internal const string PhotoDatabase = "photos";
+    internal const string PeopleDatabase = "people";
+    internal const string NowDatabase = "now";
+    internal const string ActivitiesDatabase = "activities";
+    internal const string CommunitiesDatabase = "communities";
+
+    /// <summary>The key of the data source of Events.</summary>
+    internal const string EventsDatabase = "events";
+
+    /// <summary>The key of the data source of Places.</summary>
+    internal const string PlacesDatabase = "places";
+
+    /// <summary>The key of the data source of Opportunities.</summary>
+    internal const string OpportunitiesDatabase = "opportunities";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -156,6 +277,11 @@ public static class DependencyInjection
         services.AddKeyedSingleton(RegistrationDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddSingleton(new VerificationKey(verificationKey));
         services.AddSingleton<IVerificationHasher, HmacVerificationHasher>();
+        // Names are checked at registration, which also runs without Discovery. AddSafety replaces it with the same
+        // filter on its own role.
+        services.AddSingleton<IPublicTextFilter>(provider => new PostgresPublicTextFilter(
+            provider.GetRequiredKeyedService<NpgsqlDataSource>(RegistrationDatabase),
+            provider.GetRequiredService<TimeProvider>()));
         if (string.IsNullOrWhiteSpace(resendApiKey))
         {
             services.AddSingleton<UnavailableVerificationCodeSender>();
@@ -172,6 +298,12 @@ public static class DependencyInjection
             services.AddSingleton<IAccountDeletionEmailSender>(provider =>
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
             services.AddSingleton<IAccountDeactivationEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<IStaffInvitationEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<IModerationEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<IStaffAlertEmailSender>(provider =>
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
         }
         else
@@ -200,6 +332,12 @@ public static class DependencyInjection
                 provider.GetRequiredService<ResendVerificationCodeSender>());
             services.AddSingleton<IAccountDeactivationEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<IStaffInvitationEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<IModerationEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<IStaffAlertEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
         }
 
         services.AddScoped<IRegistrationTokens, PostgresRegistrationTokens>();
@@ -222,8 +360,22 @@ public static class DependencyInjection
     {
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(AccountsDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<ISignUpReviews, PostgresSignUpReviews>();
         return services.AddScoped<IRegistrationCompletions, PostgresRegistrationCompletions>();
     }
+
+    /// <summary>
+    /// Registers how a banned person is recognized after their account was deleted. Required by
+    /// <see cref="AddAccountCreation"/> and <see cref="AddAccountDeletion"/>, also when it is off.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="isOn">Whether codes are kept and compared. Off until a lawyer confirmed it.</param>
+    /// <param name="key">Base64 key of at least 32 bytes, used for nothing else. Required when it is on.</param>
+    /// <param name="keptForMonths">How long codes are kept after the deletion, or null for two years.</param>
+    /// <param name="verificationKey">The key of sign-up codes, which must be another one.</param>
+    public static IServiceCollection AddBanRecords(this IServiceCollection services, bool isOn, string? key,
+        int? keptForMonths, string? verificationKey) =>
+        services.AddSingleton(new BanCodes(isOn, key, keptForMonths, verificationKey));
 
     /// <summary>
     /// Registers phone number parsing and WhatsApp code delivery. Without an access token nothing is sent and phone
@@ -361,6 +513,7 @@ public static class DependencyInjection
         services.AddScoped<IAccountEvents, PostgresAccountEvents>();
         services.AddScoped<IAppleIdentityChanges, PostgresAppleIdentityChanges>();
         services.AddScoped<IAccountDeactivations, PostgresAccountDeactivations>();
+        services.AddScoped<IAccountPageVisits, PostgresAccountPageVisits>();
         services.AddScoped<IAppleNotificationReader, OpenIddictAppleNotificationReader>();
         return services.AddScoped<IAppleAccessRevocation, OpenIddictAppleAccessRevocation>();
     }
@@ -391,7 +544,6 @@ public static class DependencyInjection
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(DiscoveryProfileDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryProfiles, PostgresDiscoveryProfiles>();
-        services.AddSingleton<IApprovedPhotos, NoApprovedPhotos>();
         return services.AddScoped<IChoiceLists, PostgresChoiceLists>();
     }
 
@@ -408,6 +560,352 @@ public static class DependencyInjection
         services.AddScoped<IBlocks, PostgresBlocks>();
         services.AddScoped<IReports, PostgresReports>();
         return services.AddSingleton<IPublicTextFilter, PostgresPublicTextFilter>();
+    }
+
+    /// <summary>
+    /// Registers what the features of Discovery share: the switches that open each one, and saved items. Their database
+    /// role reads the switches without being able to change them.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the shared Discovery database role.</param>
+    public static IServiceCollection AddDiscovery(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(DiscoveryDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddSingleton<IFeatureSwitches, PostgresFeatureSwitches>();
+        services.AddScoped<IDiscoveryAccess, PostgresDiscoveryAccess>();
+        return services.AddScoped<ISavedItems, PostgresSavedItems>();
+    }
+
+    /// <summary>
+    /// Registers connection requests and connections with their own database role, which leaves an event for each
+    /// notification but reads none, and learns of a block only that two people may not deal with each other.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the connections database role.</param>
+    public static IServiceCollection AddConnections(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(ConnectionsDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryCleanup, ConnectionCleanup>();
+        return services.AddScoped<IConnections, PostgresConnections>();
+    }
+
+    /// <summary>
+    /// Registers the list of people and their profiles with their own database role, which only reads and never reaches
+    /// a birth date, a full name, a contact or a block.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the people database role.</param>
+    public static IServiceCollection AddPeople(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(PeopleDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        return services.AddScoped<IVisiblePeople, PostgresVisiblePeople>();
+    }
+
+    /// <summary>
+    /// Registers Activities with their own database role, which keeps activities and their members and reads no contact,
+    /// birth date, block or message.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the Activities database role.</param>
+    public static IServiceCollection AddActivities(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(ActivitiesDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryCleanup, ActivityCleanup>();
+        services.AddScoped<ISavableItems, SavableActivities>();
+        services.AddScoped<IOwnItems, PostgresOwnActivities>();
+        services.AddScoped<IPlanTimes, PostgresActivities>();
+        services.AddScoped<IActivityMembers, PostgresActivityMembers>();
+        return services.AddScoped<IActivities, PostgresActivities>();
+    }
+
+    /// <summary>
+    /// Registers Communities with their own database role, which keeps communities and their members and reads no
+    /// contact, message or report.
+    /// </summary>
+    /// <param name="services">The services to add to.</param>
+    /// <param name="connectionString">Connection string for the Communities database role.</param>
+    public static IServiceCollection AddCommunities(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(CommunitiesDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryCleanup, CommunityCleanup>();
+        services.AddScoped<ISavableItems, SavableCommunities>();
+        services.AddScoped<IOwnItems, PostgresOwnCommunities>();
+        services.AddScoped<ICommunityMembers, PostgresCommunityMembers>();
+        services.AddScoped<ICommunityPosts, PostgresCommunityPosts>();
+        services.AddScoped<IDiscoveryCleanup, CommunityPostCleanup>();
+        return services.AddScoped<ICommunities, PostgresCommunities>();
+    }
+
+    /// <summary>
+    /// Registers Events with their own database role, which keeps events, registrations and updates and reads no contact,
+    /// birth date, block or message.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the Events database role.</param>
+    public static IServiceCollection AddEvents(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(EventsDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryCleanup, EventCleanup>();
+        services.AddScoped<ISavableItems, SavableEvents>();
+        services.AddScoped<IOwnItems, PostgresOwnEvents>();
+        services.AddScoped<IPlanTimes, PostgresEvents>();
+        services.AddScoped<IEventRegistrations, PostgresEventRegistrations>();
+        services.AddScoped<IEventUpdates, PostgresEventUpdates>();
+        return services.AddScoped<IEvents, PostgresEvents>();
+    }
+
+    /// <summary>
+    /// Registers Opportunities with their own database role, which keeps listings and reads no contact, birth date, block
+    /// or message.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the Opportunities database role.</param>
+    public static IServiceCollection AddOpportunities(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(OpportunitiesDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryCleanup, OpportunityCleanup>();
+        services.AddScoped<ISavableItems, SavableOpportunities>();
+        services.AddScoped<IOwnItems, PostgresOwnOpportunities>();
+        services.AddScoped<IOwnItems, PostgresOwnApplications>();
+        services.AddScoped<IPlanTimes, PostgresOpportunities>();
+        services.AddScoped<IOpportunityApplications, PostgresOpportunityApplications>();
+        return services.AddScoped<IOpportunities, PostgresOpportunities>();
+    }
+
+    /// <summary>
+    /// Registers Places with their own database role, which reads the listed places and nothing about people, and the
+    /// source they come from (decision 0008).
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the Places database role.</param>
+    /// <param name="sourceAddress">
+    /// Where to download the extract of OpenStreetMap, over https. When absent, places are not refreshed.
+    /// </param>
+    public static IServiceCollection AddPlaces(this IServiceCollection services, string connectionString,
+        string? sourceAddress)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(PlacesDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<ISavableItems, SavablePlaces>();
+        services.AddScoped<IPlaceRefreshes, PostgresPlaceRefreshes>();
+        if (!string.IsNullOrWhiteSpace(sourceAddress))
+        {
+            if (!Uri.TryCreate(sourceAddress, UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttps
+                || address.UserInfo.Length > 0)
+            {
+                throw new InvalidOperationException("Configure Places:SourceUrl as an https address without a password.");
+            }
+
+            services.AddSingleton(new OsmPlaceSourceOptions(address));
+            services.AddSingleton<IPlaceSource>(provider => new OsmPlaceSource(CreatePlaceClient(),
+                provider.GetRequiredService<OsmPlaceSourceOptions>()));
+        }
+
+        return services.AddScoped<IPlaces, PostgresPlaces>();
+    }
+
+    // The server of the extract asks nobody to sign in, but wants to know which program asks.
+    private static HttpClient CreatePlaceClient()
+    {
+        var client = new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+        {
+            Timeout = TimeSpan.FromMinutes(30)
+        };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("WeCan-Backend/1.0");
+        return client;
+    }
+
+    /// <summary>
+    /// Registers WE CAN NOW with its own database role, which keeps sessions and invitations and reads no contact, birth
+    /// date, block or message.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the WE CAN NOW database role.</param>
+    public static IServiceCollection AddNow(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(NowDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryCleanup, NowCleanup>();
+        services.AddScoped<INowInvitations, PostgresNowInvitations>();
+        return services.AddScoped<INowSessions, PostgresNowSessions>();
+    }
+
+    /// <summary>
+    /// Registers the notification list with its own database role, which turns the events of every feature into
+    /// notifications and reads none of the records they refer to.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the notifications database role.</param>
+    public static IServiceCollection AddNotifications(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(NotificationsDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IDiscoveryCleanup, NotificationCleanup>();
+        services.AddScoped<IDiscoveryCleanup, PhoneCleanup>();
+        services.AddScoped<IPhones, PostgresPhones>();
+        services.AddScoped<IQuietTimes, PostgresQuietTimes>();
+        services.AddScoped<IPhoneAlerts, PostgresPhoneAlerts>();
+        return services.AddScoped<INotifications, PostgresNotifications>();
+    }
+
+    /// <summary>
+    /// Registers the push service that brings alerts to phones. Without a key file nothing is prepared or sent, and
+    /// notifications stay in the app.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="credentialsPath">The key file of the Google service account, or nothing.</param>
+    public static IServiceCollection AddPhoneAlerts(this IServiceCollection services, string? credentialsPath)
+    {
+        if (string.IsNullOrWhiteSpace(credentialsPath))
+        {
+            return services.AddSingleton<IPhoneAlertSender, UnavailablePhoneAlertSender>();
+        }
+
+        var settings = FirebaseSettings.Read(credentialsPath);
+        return services.AddSingleton<IPhoneAlertSender>(provider =>
+        {
+            var client = new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
+            var clock = provider.GetRequiredService<TimeProvider>();
+            return new FirebaseAlertSender(client, settings,
+                new GoogleAccessTokens(client, settings, clock, provider.GetRequiredService<ILogger<GoogleAccessTokens>>()),
+                clock, provider.GetRequiredService<ILogger<FirebaseAlertSender>>());
+        });
+    }
+
+    /// <summary>
+    /// Registers text chat and the signals of the live connection with their own database role, which adds and reads
+    /// messages but cannot change one, open a chat or add a member.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the chat database role.</param>
+    public static IServiceCollection AddChat(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(ChatDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddSingleton<ILiveSignals, PostgresLiveSignals>();
+        return services.AddScoped<IConversations, PostgresConversations>();
+    }
+
+    /// <summary>
+    /// Registers staff accounts and staff sign-in with their own database role, which reaches no report, profile or chat.
+    /// Requires <see cref="AddRegistration"/> and <see cref="AddInfrastructure"/>, whose Identity rules check a new
+    /// password.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the staff database role.</param>
+    /// <param name="dashboardUrl">The root address of the dashboard website, which invitation links open.</param>
+    /// <param name="development">Whether an address without HTTPS is accepted.</param>
+    public static IServiceCollection AddStaff(this IServiceCollection services, string connectionString,
+        string? dashboardUrl, bool development)
+    {
+        var options = SecureConnectionString(connectionString);
+        if (!Uri.TryCreate(dashboardUrl, UriKind.Absolute, out var address)
+            || !(address.Scheme == Uri.UriSchemeHttps || (development && address.Scheme == Uri.UriSchemeHttp))
+            || address.PathAndQuery != "/" || address.Fragment.Length > 0 || address.UserInfo.Length > 0)
+        {
+            throw new InvalidOperationException(
+                "Configure Staff:DashboardUrl with the HTTPS address of the staff dashboard, without a path.");
+        }
+
+        services.AddKeyedSingleton(StaffDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddSingleton(new StaffDashboard(address));
+        services.AddSingleton<AuthenticatorSecretProtector>();
+        services.AddScoped<IStaffAccounts, PostgresStaffAccounts>();
+        services.AddScoped<IStaffAlerts, PostgresStaffAlerts>();
+        services.AddScoped<IStaffInvitations, PostgresStaffInvitations>();
+        services.AddScoped<IStaffSessions, PostgresStaffSessions>();
+        return services.AddScoped<IDiscoveryCleanup, PostgresStaffCleanup>();
+    }
+
+    /// <summary>
+    /// Registers a person's own photos with their own database role, the image library that stores them anew, and the
+    /// storage of their files.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the photos database role.</param>
+    /// <param name="r2">
+    /// The settings AccountId, Bucket, AccessKeyId and SecretAccessKey of Cloudflare R2, all or none.
+    /// </param>
+    /// <param name="folder">A folder that takes the place of Cloudflare during development, or null.</param>
+    /// <param name="origin">The address of this API, which the links to a folder start with.</param>
+    public static IServiceCollection AddProfilePhotos(this IServiceCollection services, string connectionString,
+        IConfiguration r2, string? folder, string? origin)
+    {
+        ArgumentNullException.ThrowIfNull(r2);
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(PhotoDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IProfilePhotos, PostgresProfilePhotos>();
+        services.AddScoped<ICovers, PostgresCovers>();
+        services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();
+        if (R2Options.Create(r2["AccountId"], r2["Bucket"], r2["AccessKeyId"], r2["SecretAccessKey"]) is { } bucket)
+        {
+            if (!string.IsNullOrWhiteSpace(folder))
+            {
+                throw new InvalidOperationException("Configure either R2 or PhotoStorage:Folder, not both.");
+            }
+
+            services.AddSingleton(bucket);
+            services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(
+                new BasicAWSCredentials(bucket.AccessKeyId, bucket.SecretAccessKey),
+                R2PhotoStorage.Configuration(bucket)));
+            services.AddSingleton<IPhotoStorage, R2PhotoStorage>();
+            return services.AddSingleton<IStoredPhotoFiles, NoPhotoStorage>();
+        }
+
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            services.AddSingleton<IPhotoStorage, NoPhotoStorage>();
+            return services.AddSingleton<IStoredPhotoFiles, NoPhotoStorage>();
+        }
+
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var address))
+        {
+            throw new InvalidOperationException("PhotoStorage:Folder needs TokenServer:Issuer for its addresses.");
+        }
+
+        services.AddSingleton(provider => new FolderPhotoStorage(Path.GetFullPath(folder), address,
+            provider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IPhotoStorage>(provider => provider.GetRequiredService<FolderPhotoStorage>());
+        return services.AddSingleton<IStoredPhotoFiles>(provider => provider.GetRequiredService<FolderPhotoStorage>());
+    }
+
+    /// <summary>
+    /// Registers the work of staff with its own database role, which reads reported copies and never a chat. Requires
+    /// <see cref="AddRegistration"/>, <see cref="AddNotifications"/> and the token server.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the moderation database role.</param>
+    public static IServiceCollection AddModeration(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(ModerationDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IWaitingList, PostgresWaitingList>();
+        services.AddScoped<IReportCases, PostgresReportCases>();
+        services.AddScoped<IPhotoChecks, PostgresPhotoChecks>();
+        services.AddScoped<IContentChecks, PostgresContentChecks>();
+        services.AddScoped<IOwnerlessCommunities, PostgresOwnerlessCommunities>();
+        services.AddScoped<IPlaceDesk, PostgresPlaceDesk>();
+        services.AddScoped<IDiscoveryCleanup, ContentCheckCleanup>();
+        services.AddScoped<IAccountReviews, PostgresAccountReviews>();
+        services.AddScoped<IAccountRestrictions, PostgresAccountRestrictions>();
+        services.AddScoped<IAppeals, PostgresAppeals>();
+        services.AddScoped<IDiscoveryCleanup, AppealTextCleanup>();
+        services.AddScoped<IBanRecords, PostgresBanRecords>();
+        services.AddScoped<IDiscoveryCleanup, BanRecordCleanup>();
+        services.AddScoped<IDiscoveryCleanup, OldRecordCleanup>();
+        services.AddScoped<IStaffActionRecord, PostgresStaffActionRecord>();
+        services.AddScoped<IFeatureSwitchDesk, PostgresFeatureSwitchDesk>();
+        services.AddScoped<IBannedWordEditor, PostgresBannedWordEditor>();
+        services.AddScoped<IAccountNotices, PostgresAccountNotices>();
+        services.AddScoped<IDiscoveryCleanup, RestrictionCleanup>();
+        return services.AddScoped<IDiscoveryCleanup, ReportCopyCleanup>();
     }
 
     /// <summary>
@@ -504,7 +1002,8 @@ public static class DependencyInjection
                     .RegisterScopes(OpenIddictConstants.Scopes.OfflineAccess, TokenServerSettings.ProfileReadScope,
                         TokenServerSettings.ManageSessionsScope, TokenServerSettings.ManageSignInMethodsScope,
                         TokenServerSettings.DeleteAccountScope, TokenServerSettings.DeactivateAccountScope,
-                        TokenServerSettings.EditProfileScope, TokenServerSettings.UseDiscoveryScope)
+                        TokenServerSettings.EditProfileScope, TokenServerSettings.UseDiscoveryScope,
+                        TokenServerSettings.UseChatScope)
                     .SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
                     .SetRefreshTokenLifetime(TimeSpan.FromDays(30))
                     // A used refresh token still works for 30 seconds, so a response lost on a mobile network does
@@ -664,6 +1163,9 @@ public static class DependencyInjection
 
         options.IncludeErrorDetail = false;
         options.LogParameters = false;
+        // Every request reads a page or a row. PostgreSQL guesses the cost of several queries far too high, and
+        // would then spend longer on compiling them than on running them.
+        options.Options = $"{options.Options} -c jit=off".TrimStart();
         return options.ConnectionString;
     }
 }

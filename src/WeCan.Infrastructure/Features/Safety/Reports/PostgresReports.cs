@@ -3,6 +3,7 @@ using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Safety.Reports;
 using WeCan.Domain.Features.Safety;
+using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Registration;
 
 namespace WeCan.Infrastructure.Features.Safety.Reports;
@@ -10,7 +11,7 @@ namespace WeCan.Infrastructure.Features.Safety.Reports;
 /// <summary>Reports on the Safety role, which adds them but never reads their note or copied text.</summary>
 /// <remarks>
 /// The reports of one person take turns on a lock of their own, so several at once can neither pass the daily limit nor
-/// record the same thing twice.
+/// record the same thing twice for the same reason.
 /// </remarks>
 internal sealed class PostgresReports(
     [FromKeyedServices(DependencyInjection.SafetyDatabase)] NpgsqlDataSource dataSource) : IReports
@@ -21,7 +22,7 @@ internal sealed class PostgresReports(
         var now = RegistrationSql.Truncate(report.At);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (!await SafetySql.LockAccountAsync(connection, transaction, report.ReporterId, cancellationToken))
+        if (!await DiscoveryAccountSql.LockAsync(connection, transaction, report.ReporterId, cancellationToken))
         {
             return new ReportFiling.NotEligible();
         }
@@ -38,7 +39,7 @@ internal sealed class PostgresReports(
             return new ReportFiling.Filed(earlier);
         }
 
-        if (await LimitEndsAsync(connection, transaction, report.ReporterId, now, cancellationToken) is { } ends)
+        if (await LimitEndsAsync(connection, transaction, report, now, cancellationToken) is { } ends)
         {
             return new ReportFiling.LimitReached(ends - now);
         }
@@ -47,8 +48,8 @@ internal sealed class PostgresReports(
         await using var command = new NpgsqlCommand("""
             INSERT INTO wecan.reports (id, reporter_id, target_type, target_id, subject_id, reason, note, content_copy,
                                        created_at)
-            SELECT @id, @user, @type, @target, @target, @reason, @note, copy, @now
-            FROM wecan.profile_report_copy(@target) copy WHERE copy IS NOT NULL
+            SELECT @id, @user, @type, @target, t.subject_id, @reason, @note, t.content_copy, @now
+            FROM wecan.report_target(@user, @type, @target) t
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, id);
         command.Add("user", NpgsqlDbType.Uuid, report.ReporterId);
@@ -72,26 +73,34 @@ internal sealed class PostgresReports(
         await using var command = new NpgsqlCommand("""
             SELECT id FROM wecan.reports
             WHERE reporter_id = @user AND target_type = @type AND target_id = @target AND status = 1
+              AND reason = @reason
             """, connection, transaction);
         command.Add("user", NpgsqlDbType.Uuid, report.ReporterId);
         command.Add("type", NpgsqlDbType.Smallint, (short)report.Target);
         command.Add("target", NpgsqlDbType.Uuid, report.TargetId);
+        command.Add("reason", NpgsqlDbType.Smallint, (short)report.Reason);
         return (Guid?)await command.ExecuteScalarAsync(cancellationToken);
     }
 
-    // The limit is reached while the tenth newest report is younger than the window, and ends when it leaves it.
+    // Urgent and ordinary reports have a limit each. It is reached while its last allowed report is younger than the
+    // window, and ends when that one leaves it.
     private static async Task<DateTimeOffset?> LimitEndsAsync(NpgsqlConnection connection,
-        NpgsqlTransaction transaction, Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
+        NpgsqlTransaction transaction, NewReport report, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        var urgent = ReportRules.IsUrgent(report.Reason);
         await using var command = new NpgsqlCommand("""
             SELECT created_at + @window FROM wecan.reports
-            WHERE reporter_id = @user AND created_at > @now - @window
+            WHERE reporter_id = @user AND created_at > @now - @window AND (reason = ANY(@urgent)) = @is_urgent
             ORDER BY created_at DESC OFFSET @before LIMIT 1
             """, connection, transaction);
-        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("user", NpgsqlDbType.Uuid, report.ReporterId);
+        command.Add("urgent", NpgsqlDbType.Array | NpgsqlDbType.Smallint,
+            Enum.GetValues<ReportReason>().Where(ReportRules.IsUrgent).Select(reason => (short)reason).ToArray());
+        command.Add("is_urgent", NpgsqlDbType.Boolean, urgent);
         command.Add("now", NpgsqlDbType.TimestampTz, now);
         command.Add("window", NpgsqlDbType.Interval, ReportRules.Window);
-        command.Add("before", NpgsqlDbType.Integer, ReportRules.PerWindow - 1);
+        command.Add("before", NpgsqlDbType.Integer,
+            (urgent ? ReportRules.UrgentPerWindow : ReportRules.PerWindow) - 1);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
             ? await reader.GetFieldValueAsync<DateTimeOffset>(0, cancellationToken)

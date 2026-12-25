@@ -18,6 +18,10 @@ namespace WeCan.Infrastructure.Features.Profiles.DiscoveryProfiles;
 /// profile take turns on the profile row, so the last save wins as a whole and answers are never mixed.
 /// </para>
 /// <para>
+/// The photo is read after the profile is locked. Whatever takes the last photo with a face away locks the profile first
+/// and then hides it, so a profile is never visible without one.
+/// </para>
+/// <para>
 /// The consent record is written in the transaction that changes the visibility, so neither exists without the other.
 /// </para>
 /// </remarks>
@@ -38,7 +42,7 @@ internal sealed class PostgresDiscoveryProfiles(
                      ORDER BY i.interest_code),
                ARRAY(SELECT l.language_code FROM wecan.user_languages l WHERE l.user_id = @user
                      ORDER BY l.language_code),
-               d.id, d.version, d.document_url, {AreaRow.Columns}
+               d.id, d.version, d.document_url, wecan.main_photo(@user) IS NOT NULL, {AreaRow.Columns}
         FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
         LEFT JOIN wecan.discovery_profiles p ON p.user_id = @user
         LEFT JOIN wecan.area_choices a ON a.code = p.area_code
@@ -58,7 +62,7 @@ internal sealed class PostgresDiscoveryProfiles(
         now = RegistrationSql.Truncate(now);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (!await LockAccountAsync(connection, transaction, userId, cancellationToken))
+        if (!await DiscoveryAccountSql.LockAsync(connection, transaction, userId, cancellationToken))
         {
             return new ProfileSave.NotEligible();
         }
@@ -118,13 +122,13 @@ internal sealed class PostgresDiscoveryProfiles(
         return new ProfileSave.Saved(saved);
     }
 
-    public async Task<VisibilityChange> ShowAsync(Guid userId, Guid consentDocumentId, bool hasApprovedPhoto,
-        DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<VisibilityChange> ShowAsync(Guid userId, Guid consentDocumentId, DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         now = RegistrationSql.Truncate(now);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (!await LockAccountAsync(connection, transaction, userId, cancellationToken))
+        if (!await DiscoveryAccountSql.LockAsync(connection, transaction, userId, cancellationToken))
         {
             return new VisibilityChange.NotEligible();
         }
@@ -133,7 +137,7 @@ internal sealed class PostgresDiscoveryProfiles(
         var state = await ReadAsync(connection, transaction, userId, cancellationToken)
             ?? throw new InvalidOperationException("The locked account stopped being eligible.");
         var missing = DiscoveryProfileRules.Missing(state.Intents.Count > 0, state.Interests.Count > 0,
-            state.Area is not null, state.Bio is not null, hasApprovedPhoto);
+            state.Area is not null, state.Bio is not null, state.HasMainPhoto);
         if (locked is null || missing.Count > 0)
         {
             return new VisibilityChange.Incomplete(missing);
@@ -179,7 +183,7 @@ internal sealed class PostgresDiscoveryProfiles(
         now = RegistrationSql.Truncate(now);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (!await LockAccountAsync(connection, transaction, userId, cancellationToken))
+        if (!await DiscoveryAccountSql.LockAsync(connection, transaction, userId, cancellationToken))
         {
             return new VisibilityChange.NotEligible();
         }
@@ -204,15 +208,6 @@ internal sealed class PostgresDiscoveryProfiles(
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new VisibilityChange.Done();
-    }
-
-    private static async Task<bool> LockAccountAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
-        Guid userId, CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand("SELECT wecan.lock_discovery_account(@user)", connection,
-            transaction);
-        command.Add("user", NpgsqlDbType.Uuid, userId);
-        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
     /// <summary>A locked profile, with the document it is shown under, or null while it is hidden.</summary>
@@ -292,11 +287,12 @@ internal sealed class PostgresDiscoveryProfiles(
         return new DiscoveryProfileState(
             [.. (await reader.GetFieldValueAsync<short[]>(3, cancellationToken)).Select(value => (Intent)value)],
             await reader.GetFieldValueAsync<string[]>(4, cancellationToken),
-            await reader.IsDBNullAsync(9, cancellationToken) ? null : AreaRow.Read(reader, 9),
+            await reader.IsDBNullAsync(10, cancellationToken) ? null : AreaRow.Read(reader, 10),
             await reader.IsDBNullAsync(0, cancellationToken) ? null : reader.GetString(0),
             await reader.GetFieldValueAsync<string[]>(5, cancellationToken),
             reader.GetBoolean(1),
             reader.GetBoolean(2),
+            reader.GetBoolean(9),
             await reader.IsDBNullAsync(6, cancellationToken)
                 ? null
                 : new DiscoveryConsentDocument(reader.GetGuid(6), reader.GetString(7), DocumentUrl(reader.GetString(8))));

@@ -1,8 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
-using Microsoft.Extensions.DependencyInjection;
-using WeCan.Application.Features.Profiles.DiscoveryProfiles;
 using Xunit;
 
 namespace WeCan.Api.IntegrationTests;
@@ -14,21 +13,17 @@ internal static class DiscoveryProfileApi
     public const string Scope = "discovery:use offline_access";
     public const string Bio = "I enjoy trekking and good coffee.";
 
-    /// <summary>
-    /// The API as it will be once staff approve photos (step D6), so that appearing can be tested against the real
-    /// database before then.
-    /// </summary>
-    public static SignInApi WithApprovedPhotos() =>
-        new(services: services => services.AddSingleton<IApprovedPhotos, ApprovedPhotos>());
-
-    private sealed class ApprovedPhotos : IApprovedPhotos
-    {
-        public Task<bool> AnyAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(true);
-    }
+    // Who a client is signed in as, so that a test only names the client.
+    private static readonly ConditionalWeakTable<HttpClient, object> Owners = [];
 
     /// <summary>Registers an account, signs in with the given scope and returns a client for it.</summary>
-    public static Task<(HttpClient Client, string Email, Guid UserId)> SignedInAsync(SignInApi api,
-        string scope = Scope) => AccountNamesApi.SignedInAsync(api, scope);
+    public static async Task<(HttpClient Client, string Email, Guid UserId)> SignedInAsync(SignInApi api,
+        string scope = Scope)
+    {
+        var person = await AccountNamesApi.SignedInAsync(api, scope);
+        Owners.Add(person.Client, person.UserId);
+        return person;
+    }
 
     /// <summary>A complete set of answers, with any of them replaced.</summary>
     public static JsonObject Answers(params (string Name, JsonNode? Value)[] changes)
@@ -62,9 +57,15 @@ internal static class DiscoveryProfileApi
         client.PutAsJsonAsync(new Uri(Route + "/visibility", UriKind.Relative),
             new { visible, consentDocumentId = document });
 
-    /// <summary>Saves complete answers and appears under the current document, which is returned.</summary>
+    /// <summary>Saves complete answers with an approved photo and appears under the current document, which is returned.</summary>
     public static async Task<Guid> AppearAsync(HttpClient client)
     {
+        // Somebody who signed in again has their photo already.
+        if (Owners.TryGetValue(client, out var owner) && (await PhotosApi.ListAsync(client)).Count == 0)
+        {
+            await PhotosApi.ApprovedAsync((Guid)owner);
+        }
+
         using var saved = await SaveAsync(client, Answers());
         var document = (await AccountNamesApi.OkAsync(saved))["consentDocument"]!["documentId"]!.GetValue<Guid>();
         using var shown = await VisibilityAsync(client, visible: true, document);
@@ -99,7 +100,8 @@ internal static class DiscoveryProfileApi
     /// <summary>
     /// Asserts that a route refuses a caller without a token, without the scope, suspended or without a birth date.
     /// </summary>
-    public static async Task AssertClosedAsync(SignInApi api, Func<HttpClient, Task<HttpResponseMessage>> call)
+    public static async Task AssertClosedAsync(SignInApi api, Func<HttpClient, Task<HttpResponseMessage>> call,
+        string scope = Scope)
     {
         using var anonymous = api.Registration.Host.CreateClient();
         using var unauthenticated = await call(anonymous);
@@ -112,7 +114,7 @@ internal static class DiscoveryProfileApi
             Assert.Equal(HttpStatusCode.Forbidden, unscoped.StatusCode);
         }
 
-        var (client, _, userId) = await SignedInAsync(api);
+        var (client, _, userId) = await SignedInAsync(api, scope);
         using (client)
         {
             await api.Registration.ExecuteAsync(
