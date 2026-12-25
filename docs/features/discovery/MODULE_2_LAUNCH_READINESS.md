@@ -1,13 +1,15 @@
 # Module 2 launch readiness
 
-**State on 2026-12-25 at commit `169b799`, before any correction.** The findings (R1 to R31) and the correction plan are in [MODULE_2_REVIEW.md](MODULE_2_REVIEW.md).
+**State on 2026-12-25, after the nine corrections and the independent review.** It covers pull requests 36 to 70. The findings and what became of them are in [MODULE_2_REVIEW.md](MODULE_2_REVIEW.md).
 
 ## 1. Recommendation
 
+Merging and launching are two decisions. A merge puts the code on `main`. It switches nothing on and shows nothing to anybody.
+
 | Question | Answer |
 | --- | --- |
-| Ready to merge? | **Not yet.** Seven P1 findings come first (steps B1 to B4), and the owner asked for a final review after them |
-| Ready for the public? | **No.** The app, the dashboard, the outside accounts, the legal texts and an independent security review are missing |
+| Ready to merge? | **Yes, once the owner approves it in words** and the checks on GitHub are green. No P0 or P1 finding is open |
+| Ready for the public? | **No.** The app, the dashboard, the outside accounts, the legal texts, the staff and an independent security review are missing. [Section 9](#9-before-the-public-launch) lists what is left |
 | Anything that must stop at once? | No. Nothing is merged or deployed |
 
 ## 2. Test results
@@ -17,26 +19,29 @@ Measured on 2026-12-25 on one machine with four processor cores.
 | Check | Result | Notes |
 | --- | --- | --- |
 | Conventions (`tools/verify.py`), secrets, locked restore with the vulnerability audit, format, Release build without warnings | Passed | |
-| Architecture tests | 7 of 7 passed | |
-| Domain tests | 531 of 531 passed | |
-| Application tests | 433 of 433 passed | |
-| Integration tests, with authorization, migrations, database rights, contract, concurrency and lifecycle | 1,102 of 1,114 passed in the full run, **12 failed and then passed alone** | All 12 failed with the same message: the machine's limit for watched files was reached, because several test runs were going at once. So `check.sh` ended with 1 here. Its last step, a count of test results, did not run |
-| "Backend standards" on GitHub | Passed on the last commit of all 23 pull requests | For `169b799` on 2026-12-24 |
-| Contract of Module 1 | Unchanged | 32 operations compared with `main` |
-| Module 1 on the new database | Passed | All 476 integration tests of `main`, with the code of `main`, against migrations 001 to 043. 106 of them needed a second run for the same machine limit |
-| Upgrade from Module 1 | Passed | 50,000 accounts, no account changed |
-| Speed, 20,000 people, four servers, 40 readers | Passed: 95 of 100 within 157 ms, half within 28 ms, slowest 597 ms | The target is 500 ms. The day before it was 79, 16 and 297 ms, so the figures move with the machine |
-| Six temporary tests for suspected faults | All six faults confirmed | R4 to R8 and R18 |
+| Architecture, domain and application tests | 7, 683 and 461, all passed | |
+| Integration tests, with authorization, migrations, database rights, contract, concurrency and lifecycle | **1,216 of 1,216 passed** | All of Module 1 and Module 2 together, with the corrections of pull request 70. All tests together: 2,367 |
+| The full check with Bash 3.2, the version of macOS | Passed, every group found its tests: 262, 346, 239 and 369 of the API | Run on Linux with Bash 3.2.48. Not run on a Mac |
+| Independent review of pull request 69 | All 2,321 tests of that revision passed, two findings | [Both are corrected](MODULE_2_REVIEW.md#found-by-the-independent-review) |
+| "Backend standards" on GitHub | Passed on the last commit of 36 to 69 | 70: see the pull request. The check now runs the API tests in four parts side by side, because it had reached its limit of 20 minutes. It takes about 9 |
+| All seven features together | Passed | `VisibilityTests` and `DeletionTraceTests`, with every switch on |
+| Contract of Module 1 | Compatible | All 32 operations of `main` are there. `GET /account/names` has two new fields, `displayNameRequired` and `usernameRequired`. Nothing was removed, renamed or made stricter in form. New names have to pass the word filter |
+| Module 1 on the new database | Passed | All 476 integration tests of `main`, with the code of `main`, against migrations 001 to 051 |
+| Upgrade from Module 1, a failed migration, and recovery | Passed | 50,000 accounts, no account changed. [The rehearsal](#rollout-recovery-and-rollback) |
+| Database rights | Passed | `registration_checks.sql` lists what each of the 29 roles may do. Compared with Module 1, roles only gained rights that a feature needs |
+| Speed, 20,000 people, four servers, 40 readers | Passed: 95 of 100 within 140 ms, half within 24 ms, slowest 602 ms | The target is 500 ms for 95 of 100. The slowest address, `/people`, needs 231 ms |
+| A slow connection | Passed | 1,000 phones, 50 of them stuck: the others heard 30 signals in order in under 5 seconds |
+| The account page in a browser | Passed | Chromium, phone size: wrong password, a suspension with its rule and end, an appeal, and a deletion |
 
 ### Not tested, and why
 
 | Kind | What |
 | --- | --- |
 | Tested with stand-ins only | Google and Apple sign-in, Apple's notices, email, WhatsApp codes, Firebase phone alerts, photo storage, the map download |
-| Needs outside accounts | Firebase, Cloudflare R2, Amazon SES or Resend, WhatsApp, Apple and Google credentials |
-| Needs real phones | Phone alerts, a lost connection during a chat, sign-in and return to the app, photo upload over mobile data |
+| Needs outside accounts | Firebase, Cloudflare R2, Amazon SES, WhatsApp, Apple and Google credentials |
+| Needs real phones | Phone alerts and quiet hours, a lost connection during a chat, sign-in and return to the app, photo upload over mobile data |
 | Needs hosting like production | Speed, several servers behind one address, WebSockets, about 185 database connections for each server, backup and restore |
-| Not tested at all | Migrating a real copy of production, a rollback, use over many days, the dashboard and the app, which do not exist |
+| Not tested at all | Migrating a real copy of production, use over many days, the dashboard and the app, which do not exist |
 | Not done | An independent security review and a penetration test |
 
 The speed figures come from a local machine. They say nothing certain about production.
@@ -48,8 +53,10 @@ What other app users see of a person in each state. It comes from reading the co
 | State | Lists, search, first screen, details | Saved items | Their plans, listings, sessions | Private chat | Live updates and alerts |
 | --- | --- | --- | --- | --- | --- |
 | Active, hidden from People | Not in People or WE CAN NOW | Entry without a title | Their public plans stay | Goes on | Yes |
-| Blocked, either way | Nothing | Entry without a title | Nothing | Closed for writing, history stays. **R18:** the new name shows | None between the two |
+| Blocked, either way | Nothing | Entry without a title | Nothing | Closed for writing, history stays with the name of that time | None between the two |
 | Suspended or banned | Nothing | Entry without a title | Nothing | No new messages reach the person | Sessions ended, none sent |
+| Warned | As before. Nobody else learns of it | As before | As before | As before | Yes |
+| Left or removed from a plan or community | Only what everybody may see | Entry without a title | Nothing meant for members | The group chat is gone for the person | None of the group |
 | Deactivated or waiting for deletion | Nothing | Entry without a title | Hidden or cancelled (C25) | Name and photo hidden | None |
 | Deleted | Nothing | Entry without a title | Removed | The other person keeps the chat, without a name | None |
 | No birth date, or under 18 | Nothing | Entry without a title | Nothing | Discovery refuses the person | None |
@@ -57,8 +64,8 @@ What other app users see of a person in each state. It comes from reading the co
 
 | Role | May | May not |
 | --- | --- | --- |
-| Staff | Read cases, warn, remove content, suspend up to 90 days, check photos and listings | Ban, lift a ban, decide about themselves, their own connections (R19) or other staff |
-| Manager | The same, and ban, lift a ban, invite and remove staff | Decide about themselves. Use the switches (R13) |
+| Staff | Read cases, warn, remove content, suspend up to 90 days, check photos and listings | Ban, lift a ban, decide about themselves, their own connections or other staff. See the evidence of child abuse |
+| Manager | The same, and ban, lift a ban, answer matches with a banned person, see restricted evidence, switch features, invite and remove staff | Decide about themselves |
 | App user | Nothing of this. The routes for staff ask for another sign-in | — |
 
 ## 4. Outside services and secrets
@@ -68,17 +75,17 @@ What other app users see of a person in each state. It comes from reading the co
 | Hosting with PostgreSQL 16 or later and WebSockets | Everything | Not chosen |
 | Cloudflare R2, private bucket | Photos | Built, account missing |
 | Firebase | Phone alerts | Built, project missing |
-| Amazon SES or Resend | Codes, notices, staff alerts | Resend built, SES not (R22) |
+| Amazon SES | Codes, notices, staff alerts | Decided for production, not built yet (R22). Resend is built and stays for development |
 | WhatsApp | Codes for phone numbers | See the Module 1 documents, account missing |
 | Google and Apple developer accounts | Sign-in, stores | Owner |
 | Download of the map data | Places | Built, never run with the real file |
 | Monitoring and alarms | Noticing a failure | Missing. There is no health address and no metrics |
 
-Secrets stay in the secret store of the hosting. The fingerprints of [section 6 of the review](MODULE_2_REVIEW.md#6-proposal-returning-after-a-ban) need a key of their own.
+Secrets stay in the secret store of the hosting. The fingerprints of [section 6 of the review](MODULE_2_REVIEW.md#6-proposal-returning-after-a-ban) need a key of their own, which exists only when the owner switches them on.
 
 ## 5. The admin dashboard
 
-It does not exist, and C21 wants it before launch. The backend offers 40 operations for staff. Minimum for the launch:
+It does not exist, and C21 wants it before launch. The backend offers 47 operations for staff. Minimum for the launch:
 
 1. Sign-in with the six-digit code, invitations, and removing staff.
 2. The queue with levels, and one page for each kind of case: report, photo, community, event, listing, place, change after approval, name, appeal, return after a ban.
@@ -113,16 +120,18 @@ It does not exist, and C21 wants it before launch. The backend offers 40 operati
 
 ## 8. Before the merge
 
-- [ ] The owner approves the plan
-- [ ] Steps B1 to B4, and the others if they come before the merge
-- [ ] Every requirement page says the new decisions
-- [ ] The full check passes on the last commit, here and on GitHub
-- [ ] Final review of the whole branch (Phase C)
+- [x] The owner approved the plan (2026-12-25)
+- [x] Steps B1 to B9
+- [x] Every requirement page says the new decisions
+- [x] The full check passes here on the last commit with code
+- [x] Final review of the whole branch
+- [x] The two findings of the independent review are corrected
+- [ ] "Backend standards" is green on the last commit on GitHub
 - [ ] The owner's explicit approval to merge
 
 ## 9. Before the public launch
 
-- [ ] Every P1 and P2 finding is closed or accepted by the owner in writing
+- [ ] Amazon SES, decided for production email, is built and tried with the real account (R22)
 - [ ] Independent security review, and its findings closed
 - [ ] Dashboard and app finished, and tested on real iPhones and Android phones
 - [ ] Every service of section 4 connected and tried
@@ -137,17 +146,35 @@ The other steps for operators are in [LAUNCH_CHECKS.md](LAUNCH_CHECKS.md#before-
 
 ## Rollout, recovery and rollback
 
-A first version. It has to be tried on a copy before it is used.
+Rehearsed on 2026-12-25 on a private copy of a Module 1 database with 50,000 made-up accounts. It has to be repeated on a copy of the real database, on the real hosting, before it is used there.
 
-**Before.** Back up the database and restore it once to prove that it works. Keep all seven switches off.
+**Before.** Back up the database, restore the backup into a new database, and compare the number of accounts. Keep all seven switches off.
 
 **Rollout.**
 
-1. Apply migrations 020 to 043, and the later ones, in order. Each runs in one transaction, so a failure leaves nothing half done. On a test database with 50,000 accounts each took 11 to 78 ms and changed no account. Set `lock_timeout` in the session, because not every migration sets it.
-2. Create the database roles with the scripts in `tools/sql`, and set the connection strings.
-3. Add the missing records for accounts that were suspended before (R23). There are none today.
-4. Start the new version next to the old one. The old one works on the new database, see the test results.
-5. Try sign-in, then switch features on one at a time.
+1. Apply the migrations after the last one that ran, in order. For a Module 1 database these are 020 to 051. Each runs in one transaction. Set `lock_timeout` in the session, because not every migration sets it.
+2. Run `tools/apply-roles.sh` as the owner of the database. It creates the 16 new roles and adds the new grants to the roles of Module 1. A script in `tools/sql` alone stops at a role that exists. Then set the passwords and the connection strings.
+3. List the accounts that were suspended before staff could keep a record (R23):
+
+   ```sql
+   SELECT u.id FROM wecan.users u
+   WHERE u.status = 2 AND NOT EXISTS (
+       SELECT FROM wecan.account_restrictions r WHERE r.user_id = u.id AND r.ended_at IS NULL);
+   ```
+
+   Staff cannot lift these, and they never end by themselves. A member of staff looks at each one and suspends it again with a reason. It then has an end, a notice and a record, and can be lifted or appealed. This is a decision about a person, so no script makes it. There are no such accounts today.
+4. Start the new version next to the old one, and then stop the old one. The old one works on the new database, see the test results.
+5. Try sign-in, then let a manager [switch features on](FEATURE_SWITCHES.md), one at a time.
+
+**What the rehearsal showed.**
+
+| Step | Result |
+| --- | --- |
+| Backup and restore | 0.6 and 1.0 seconds, all accounts identical |
+| Migrations 020 to 051 | 1.5 seconds together, the slowest 75 ms, no account changed |
+| Roles | 16 created, 12 extended. A second run changed no grant |
+| A migration made to fail half way (026) | It undid itself completely. After the cause was removed, it and all later ones ran through |
+| Restored copy, then upgraded | The same tables, functions and constraints as the original |
 
 **When something goes wrong.**
 
@@ -155,24 +182,33 @@ A first version. It has to be tried on a copy before it is used.
 | --- | --- |
 | One feature | Switch it off. Every server follows within 15 seconds, and nothing is lost |
 | The new version | Go back to the version before. The new tables stay and do no harm |
-| A migration fails | It undid itself. Correct it with a **new** migration, and start again |
-| Data is damaged | Switches off, restore the backup into a new database, compare, and only then change over |
+| A migration fails | It undid itself. Remove the cause, or correct it with a **new** migration, and start again |
+| Data is damaged | Switches off, restore the backup into a new database, compare, and only then change over. What people did after the backup is lost, so the hosting should also offer recovery to a moment in time |
 
 There are no migrations that go backwards. Removing the new tables would delete what people wrote, so it is never the first step.
 
 ## 10. Merge order
 
-Every pull request builds on the one before. All were open and without conflicts, with "Backend standards" passed on their last commit, on 2026-12-25.
+Every pull request builds on the one before, and each branch holds the whole branch before it (checked with Git). Merging only a part would leave known P1 findings on `main`, so the whole stack goes in together.
 
-| Order | Pull requests | Content |
-| --- | --- | --- |
-| 1 | 36, 37, 38 | Profile and areas, block and report, shared parts |
-| 2 | 39, 40 | Connections, chat |
-| 3 | 41, 42, 43 | Staff, moderation, photos |
-| 4 | 44, 45, 46 | People, WE CAN NOW, Activities |
-| 5 | 47, 48, 49, 50 | Communities, posts, Events, covers |
-| 6 | 51, 52, 53, 54 | Places, places in plans, Opportunities, applications |
-| 7 | 55, 56, 57, 58 | Phone alerts, first screen, search, launch checks |
-| 8 | This review, then B1 and the next ones in order | Corrections |
+| Pull requests | Content |
+| --- | --- |
+| 36, 37, 38 | Profile and areas, block and report, shared parts |
+| 39, 40 | Connections, chat |
+| 41, 42, 43 | Staff, moderation, photos |
+| 44, 45, 46 | People, WE CAN NOW, Activities |
+| 47, 48, 49, 50 | Communities, posts, Events, covers |
+| 51, 52, 53, 54 | Places, places in plans, Opportunities, applications |
+| 55, 56, 57, 58 | Phone alerts, first screen, search, launch checks |
+| 59 | The first review |
+| 60 to 68 | Corrections B1 to B9 |
+| 69 | The final review |
+| 70 | Corrections after the independent review, and this report |
 
-After each merge, the next pull request gets `main` as its base, and its check has to pass again. Merging a part of the stack leaves known P1 findings on `main`, so the whole stack should go in together, after the corrections. The switches stay off in any case.
+**Exact order: from the top down, 70, 69, 68 and so on to 37, and 36 last.** Each one goes into the branch of the one before it, always with "Create a merge commit". Only 36 goes into `main`, and by then it holds everything.
+
+- `main` changes once, from Module 1 to the complete Module 2. It never holds a half-built state.
+- The rules of `main` ask for a check on an up-to-date branch. This way it runs once for everything. From the bottom up it would have to run 35 times, about 9 minutes each.
+- "Squash and merge" must not be used inside the stack. It writes new commits, and the next pull request then conflicts with its own content.
+
+Before the last merge: "Backend standards" and "Owner approval" are green on 36, and its content is identical to 70 (`git diff` between the two is empty). Every switch stays off after the merge.

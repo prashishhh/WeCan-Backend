@@ -6,14 +6,14 @@ An event, a community or an opportunity that is public stays as staff approved i
 
 | Kind | Waits for staff | Applies at once |
 | --- | --- | --- |
-| [Event](EVENTS.md) | Title, description, category, online link, another venue, another area | Start, end, time zone, seats, end of registration, visibility, community, a small correction of the venue |
+| [Event](EVENTS.md) | Title, description, category, online link, another venue, another area | Start, end, time zone, seats, end of registration, visibility, community, another way of writing the same venue |
 | [Community](COMMUNITIES.md) | Name, description, rules, category, scope, area, a visibility for more people | How people join, a visibility for fewer people |
 | [Opportunity](OPPORTUNITIES.md) | Title, description, category, skills, arrangement, area | Deadline, community |
 | [Cover](PHOTOS.md#covers) | Every new image, since the first version | Taking one away |
 
 The text filters and the usual limits apply to every change, whether it waits or not. A draft changes as a whole, because nobody else sees it.
 
-**A small correction of a venue** is the same text but for case, spaces, punctuation and up to 2 letters. A number or a single letter, as in "Hall 2" or "Gate B", has to stay the same. The new text is compared with the venue that staff approved or that was published, so several small steps never lead to another address. Everything else is another venue and waits, whether it is a place from the list or a free address. Staff see `place` when it is a listed one. An address without it was verified by nobody.
+**A correction of a venue applies at once** when only capitals, spaces and punctuation differ, in any script: "Community Hall North Gate" may become "Community hall, north gate". Every letter, number and sign has to stay, in the same order. A letter or two can send people to another entrance, as in "North Gate" and "South Gate", "Gate A" and "Gate B", or "पूर्वी ढोका" and "पश्चिमी ढोका", and no list of words knows every name of a place. A corrected spelling therefore waits for staff as well. "Hall 1, 2" is not "Hall 12", and "Floor -1" is not "Floor 1". The new text is compared with the venue that staff approved or that was published. Everything else is another venue and waits, whether it is a place from the list or a free address. Staff see `place` when it is a listed one. An address without it was verified by nobody.
 
 ## For the person who changes something
 

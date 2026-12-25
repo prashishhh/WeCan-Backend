@@ -15,7 +15,7 @@ This page lists the work that is planned but not built yet, so that nothing agre
 
 ## Module 2: Discovery
 
-Requirements and design approved by the owner on 2026-12-24. All sixteen steps are built. What is still needed before launch is in the [launch checks](features/discovery/LAUNCH_CHECKS.md#before-launch). The owner decided on 2026-12-24 that all seven features launch together in the first public release: People, WE CAN NOW, Activities, Events, Communities, Places and Opportunities. The client's phases 1A, 1B and 1C order the internal work only.
+Requirements and design approved by the owner on 2026-12-24. All sixteen steps are built, and the nine corrections of the [review](features/discovery/MODULE_2_REVIEW.md) too. What is still needed before launch is in the [readiness page](features/discovery/MODULE_2_LAUNCH_READINESS.md#9-before-the-public-launch). The owner decided on 2026-12-24 that all seven features launch together in the first public release: People, WE CAN NOW, Activities, Events, Communities, Places and Opportunities. The client's phases 1A, 1B and 1C order the internal work only.
 
 | Page | State |
 | --- | --- |

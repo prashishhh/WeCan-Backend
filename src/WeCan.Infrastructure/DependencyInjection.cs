@@ -57,6 +57,7 @@ using WeCan.Application.Features.Moderation.WaitingList;
 using WeCan.Application.Features.Notifications.NotificationList;
 using WeCan.Application.Features.Notifications.PhoneAlerts;
 using WeCan.Application.Features.Notifications.Phones;
+using WeCan.Application.Features.Notifications.QuietTimes;
 using WeCan.Application.Features.Now.Invitations;
 using WeCan.Application.Features.Now.Sessions;
 using WeCan.Application.Features.People.VisiblePeople;
@@ -134,6 +135,7 @@ using WeCan.Infrastructure.Features.Notifications.NotificationList;
 using WeCan.Infrastructure.Features.Notifications.PhoneAlerts;
 using WeCan.Infrastructure.Features.Notifications.PhoneAlerts.Firebase;
 using WeCan.Infrastructure.Features.Notifications.Phones;
+using WeCan.Infrastructure.Features.Notifications.QuietTimes;
 using WeCan.Infrastructure.Features.Now.Invitations;
 using WeCan.Infrastructure.Features.Now.Sessions;
 using WeCan.Infrastructure.Features.People.VisiblePeople;
@@ -748,6 +750,7 @@ public static class DependencyInjection
         services.AddScoped<IDiscoveryCleanup, NotificationCleanup>();
         services.AddScoped<IDiscoveryCleanup, PhoneCleanup>();
         services.AddScoped<IPhones, PostgresPhones>();
+        services.AddScoped<IQuietTimes, PostgresQuietTimes>();
         services.AddScoped<IPhoneAlerts, PostgresPhoneAlerts>();
         return services.AddScoped<INotifications, PostgresNotifications>();
     }

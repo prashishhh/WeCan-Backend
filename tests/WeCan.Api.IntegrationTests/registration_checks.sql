@@ -815,7 +815,8 @@ BEGIN
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('lock_pair', 'may_interact', 'can_discover', 'profile_report_copy',
                                                   'report_target', 'end_contact', 'end_contact_on_block',
-                                                  'keep_names_at_block', 'names_before_block', 'require_new_name')
+                                                  'keep_names_at_block', 'names_before_block', 'require_new_name',
+                                                  'plan_start', 'person_by_username')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_safety' AND f.proname IN ('lock_pair', 'report_target'))
       AND NOT (r.rolname = 'wecan_chat' AND f.proname = 'names_before_block')
@@ -823,8 +824,8 @@ BEGIN
       AND NOT (r.rolname IN ('wecan_connections', 'wecan_now', 'wecan_activities', 'wecan_communities', 'wecan_events')
                AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))
       AND NOT (r.rolname = 'wecan_opportunities' AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))
-      AND NOT (r.rolname = 'wecan_notifications' AND f.proname = 'may_interact')
-      AND NOT (r.rolname = 'wecan_people' AND f.proname = 'can_discover')
+      AND NOT (r.rolname = 'wecan_notifications' AND f.proname IN ('may_interact', 'plan_start'))
+      AND NOT (r.rolname = 'wecan_people' AND f.proname IN ('can_discover', 'person_by_username'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Safety function access: %', other;

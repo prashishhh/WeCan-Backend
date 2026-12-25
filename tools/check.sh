@@ -18,7 +18,7 @@ for letters in "A B C" "D E F G H I J K L" "S T U"; do
     names=()
     for letter in $letters; do
         names+=("$prefix$letter")
-        rest+=("${prefix/\~/!\~}$letter")
+        rest+=("FullyQualifiedName!~WeCan.Api.IntegrationTests.$letter")
     done
     filters+=("$(IFS='|'; echo "${names[*]}")")
     targets+=(tests/WeCan.Api.IntegrationTests)

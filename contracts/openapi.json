@@ -16976,7 +16976,7 @@
           "Events"
         ],
         "summary": "Change your event before it starts. Requires discovery:use.",
-        "description": "Replaces every field. For a published event, the time, the seats and small corrections of the venue apply at once. A new title, description, category or link, another venue and another area wait for staff: changeWaits is then true, others see the approved version until staff decide, and a later change replaces the waiting one. Sending the approved values again drops it. Registered people are told about a new time, venue or link and about every approved change, and can give their seat back. Returns the same 400 answers as creating; 409 waiting_for_check while staff look at it; 409 already_started; 409 event_closed when it is over or cancelled; 409 capacity_below_registered; and 404 not_found for an event the caller does not organize.",
+        "description": "Replaces every field. For a published event, the time, the seats and another way of writing the same venue (capitals, spaces and punctuation) apply at once. A new title, description, category or link, any other change of the venue and another area wait for staff: changeWaits is then true, others see the approved version until staff decide, and a later change replaces the waiting one. Sending the approved values again drops it. Registered people are told about a new time, venue or link and about every approved change, and can give their seat back. Returns the same 400 answers as creating; 409 waiting_for_check while staff look at it; 409 already_started; 409 event_closed when it is over or cancelled; 409 capacity_below_registered; and 404 not_found for an event the caller does not organize.",
         "operationId": "UpdateEvent",
         "parameters": [
           {
@@ -23062,6 +23062,291 @@
             "Staff": []
           }
         ]
+      }
+    },
+    "/api/v1/people/by-username": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Open the profile of the person with this exact username. Requires discovery:use.",
+        "description": "username is the whole name without @; capitals do not matter. There is no search for a part of a name, a display name, an email address or a phone number. Goals and interests are not compared. Everything else is as when a profile is opened by its userId: the same answer, the same 404 not_found for a person who cannot be seen, for a name that nobody has and for the caller\u0027s own, and the same limit of 100 profiles an hour, which every attempt counts towards.",
+        "operationId": "FindPersonByUsername",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonProfileResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/quiet-hours": {
+      "get": {
+        "tags": [
+          "QuietHours"
+        ],
+        "summary": "Show when your phones stay silent. Requires discovery:use.",
+        "description": "isOn is false until the person switches the hours on. Until something is saved, the times are the suggestion 22:00 to 07:00.",
+        "operationId": "GetQuietHours",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuietHoursResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "QuietHours"
+        ],
+        "summary": "Choose when your phones stay silent. Requires discovery:use.",
+        "description": "They count for every phone of the account. In these hours notifications go to the list in the app only. When the hours end, each phone gets one alert if something is still unread. Three things come through: a change or cancellation of a plan that starts within 12 hours, its reminder, and an accepted WE CAN NOW invitation. from and until are HH:mm and differ; timeZone is a name such as Asia/Kathmandu, and the app sends the new one when the phone travels. A wrong value returns 400 invalid_input with field.",
+        "operationId": "SaveQuietHours",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveQuietHoursRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveQuietHoursRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -30175,6 +30460,59 @@
           }
         },
         "additionalProperties": false
+      },
+      "QuietHoursResponse": {
+        "required": [
+          "isOn",
+          "from",
+          "until",
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "isOn": {
+            "type": "boolean"
+          },
+          "from": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        }
+      },
+      "SaveQuietHoursRequest": {
+        "type": "object",
+        "properties": {
+          "isOn": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "until": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
@@ -30278,6 +30616,9 @@
     },
     {
       "name": "PhoneAlerts"
+    },
+    {
+      "name": "QuietHours"
     },
     {
       "name": "AccountNotices"
