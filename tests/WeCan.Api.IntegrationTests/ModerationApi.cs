@@ -28,6 +28,10 @@ internal static class ModerationApi
     /// <summary>An appeal in the staff API.</summary>
     public static string Appeals(Guid appealId, string action = "") => $"/api/v1/staff/appeals/{appealId}{action}";
 
+    /// <summary>A match with a banned person in the staff API.</summary>
+    public static string SignUpReviews(Guid reviewId, string action = "") =>
+        $"/api/v1/staff/sign-up-reviews/{reviewId}{action}";
+
     public static JsonObject Dismiss(int reportCount = 1) => new() { ["reportCount"] = reportCount, ["reason"] = Why };
 
     /// <summary>The body of a warning, a ban or a content removal.</summary>
@@ -90,6 +94,7 @@ internal static class ModerationApi
             """);
         await OwnerAsync("SELECT wecan.withdraw_check(target_type, target_id) FROM wecan.content_checks");
         await OwnerAsync("UPDATE wecan.appeals SET decided_at = sent_at, accepted = false WHERE decided_at IS NULL");
+        await OwnerAsync("UPDATE wecan.sign_up_reviews SET decided_at = sent_at, answer = 2 WHERE decided_at IS NULL");
         await OwnerAsync("SELECT wecan.close_community(id, read_only_at) FROM wecan.communities WHERE state = 4");
     }
 

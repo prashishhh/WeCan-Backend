@@ -91,5 +91,17 @@ public enum StaffActionKind : short
     AppealAccepted = 29,
 
     /// <summary>An appeal was refused, and the suspension or ban stays.</summary>
-    AppealRefused = 30
+    AppealRefused = 30,
+
+    /// <summary>A contact of a banned person belongs to somebody else now.</summary>
+    BanMatchCleared = 31,
+
+    /// <summary>A match with a banned person stays.</summary>
+    BanMatchKept = 32,
+
+    /// <summary>A manager opened a feature for everybody.</summary>
+    FeatureOpened = 33,
+
+    /// <summary>A manager closed a feature for everybody.</summary>
+    FeatureClosed = 34
 }
