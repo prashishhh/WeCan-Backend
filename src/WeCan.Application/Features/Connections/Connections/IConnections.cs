@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Connections;
 
@@ -68,7 +69,8 @@ public enum RequestDirection
 /// <param name="UserId">The account.</param>
 /// <param name="DisplayName">The name shown to others.</param>
 /// <param name="Username">The unique name.</param>
-public sealed record PersonName(Guid UserId, string DisplayName, string Username);
+/// <param name="Photo">Where to open their main photo, or null while they have none.</param>
+public sealed record PersonName(Guid UserId, string DisplayName, string Username, PhotoLinks? Photo);
 
 /// <summary>A request that waits for an answer.</summary>
 /// <param name="Id">The request.</param>

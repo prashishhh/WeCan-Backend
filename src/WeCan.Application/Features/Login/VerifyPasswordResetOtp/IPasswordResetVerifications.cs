@@ -10,6 +10,11 @@ public interface IPasswordResetVerifications
     /// </summary>
     /// <returns>True when the code was right and the token stored.</returns>
     Task<bool> VerifyAsync(ResetCodeAttempt attempt, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Ends a live reset token without setting a password and returns its account, for the account page, or returns null.
+    /// </summary>
+    Task<Guid?> UseTokenAsync(byte[] tokenVerifier, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 /// <summary>One attempt at a reset code, with the token to issue if it is right.</summary>

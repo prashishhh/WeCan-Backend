@@ -11,6 +11,9 @@ public abstract record LeaveConversationResult
     /// <summary>The caller has no such chat.</summary>
     public sealed record NotFound : LeaveConversationResult;
 
+    /// <summary>The chat of an activity is still open. The caller leaves the activity instead.</summary>
+    public sealed record ActivityOpen : LeaveConversationResult;
+
     /// <summary>The account is not active, has no birth date or is under 18.</summary>
     public sealed record NotEligible : LeaveConversationResult;
 

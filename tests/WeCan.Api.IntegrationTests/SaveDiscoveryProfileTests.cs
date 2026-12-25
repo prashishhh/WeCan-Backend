@@ -71,7 +71,7 @@ public sealed class SaveDiscoveryProfileTests
     [Fact]
     public async Task AVisibleProfileMustStayCompleteAsync()
     {
-        await using var api = WithApprovedPhotos();
+        await using var api = new SignInApi();
         var (client, _, userId) = await DiscoveryProfileApi.SignedInAsync(api);
         using (client)
         {

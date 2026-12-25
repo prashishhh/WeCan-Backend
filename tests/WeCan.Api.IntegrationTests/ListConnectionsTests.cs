@@ -29,8 +29,10 @@ public sealed class ListConnectionsTests
         Assert.Equal(others[..2], items.Select(item => item!["person"]!["userId"]!.GetValue<Guid>()));
         Assert.Equal(["connectionId", "person", "conversationId", "connectedAt"],
             items[0]!.AsObject().Select(member => member.Key));
-        Assert.Equal(["userId", "displayName", "username"],
+        Assert.Equal(["userId", "displayName", "username", "photo"],
             items[0]!["person"]!.AsObject().Select(member => member.Key));
+        Assert.StartsWith("https://photos.wecan.test/", items[0]!["person"]!["photo"]!["small"]!.GetValue<string>(),
+            StringComparison.Ordinal);
         var rest = await ItemsAsync(ListAsync(asha.Client, "?limit=2&cursor=" + page["nextCursor"]));
         Assert.Equal(others[2], Assert.Single(rest)!["person"]!["userId"]!.GetValue<Guid>());
 

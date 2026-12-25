@@ -31,6 +31,14 @@ internal sealed class PostgresChoiceLists(
             ORDER BY c.name_en
             """, userId, cancellationToken);
 
+    public Task<IReadOnlyList<Choice>?> ActivityCategoriesAsync(Guid userId, CancellationToken cancellationToken) =>
+        ListAsync("""
+            SELECT c.code, c.name_en, c.name_ne
+            FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
+            LEFT JOIN wecan.activity_categories c ON c.is_active
+            ORDER BY c.code = 'other', c.name_en
+            """, userId, cancellationToken);
+
     // The text is compared as a plain string, never as a pattern, so % and _ have no special meaning.
     public async Task<IReadOnlyList<AreaChoice>?> SearchAreasAsync(Guid userId, AreaQuery query,
         CancellationToken cancellationToken)

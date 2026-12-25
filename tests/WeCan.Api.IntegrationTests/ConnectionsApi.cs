@@ -24,7 +24,7 @@ internal sealed class ConnectionsApi : IAsyncDisposable
     public ConnectionsApi(string scope = DiscoveryProfileApi.Scope, Action<IServiceCollection>? more = null)
     {
         this.scope = scope;
-        Api = DiscoveryProfileApi.WithApprovedPhotos(services =>
+        Api = new SignInApi(services: services =>
         {
             services.AddSingleton<IFeatureSwitches>(Switches);
             more?.Invoke(services);
@@ -116,6 +116,13 @@ internal sealed class ConnectionsApi : IAsyncDisposable
     {
         using var response = await call;
         return (await AccountNamesApi.OkAsync(response))["items"]!.AsArray();
+    }
+
+    /// <summary>Asserts that a call is refused with this status and code.</summary>
+    public static async Task RefusedAsync(Task<HttpResponseMessage> call, HttpStatusCode status, string code)
+    {
+        using var response = await call;
+        await DiscoveryProfileApi.AssertProblemAsync(response, status, code);
     }
 
     /// <summary>Turns the waiting events into notifications, as the background service does.</summary>
