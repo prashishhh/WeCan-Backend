@@ -42,13 +42,16 @@ public sealed class ListReviewQueueTests
             Assert.Equal("profile", first["targetType"]!.GetValue<string>());
             Assert.Equal(dipa.Id, first["userId"]!.GetValue<Guid>());
             Assert.True(first["urgent"]!.GetValue<bool>());
-            Assert.Equal(TimeSpan.FromHours(24), first["dueAt"]!.GetValue<DateTimeOffset>()
+            Assert.False(first["critical"]!.GetValue<bool>());
+            Assert.Equal(TimeSpan.FromHours(1), first["dueAt"]!.GetValue<DateTimeOffset>()
                 - first["waitingSince"]!.GetValue<DateTimeOffset>());
+            Assert.Equal(TimeSpan.FromHours(24), items[1]!["dueAt"]!.GetValue<DateTimeOffset>()
+                - items[1]!["waitingSince"]!.GetValue<DateTimeOffset>());
         }
 
         // A later urgent report moves the whole case up.
         using var esha = await people.HiddenAsync();
-        await ReportedAsync(esha.Client, chandra.Id, "harassment");
+        await ReportedAsync(esha.Client, chandra.Id, "threat");
         using var again = await GetAsync(staff.Client, Queue);
         Assert.Equal(calm, (await OkAsync(again))["items"]![0]!["itemId"]!.GetValue<Guid>());
     }

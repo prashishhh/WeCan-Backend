@@ -8,9 +8,9 @@ public static class ConnectionRules
 
     /// <summary>
     /// The most requests one person sends to the same person within <see cref="Window"/>, so that taking a request back
-    /// and sending it again cannot be used to disturb someone.
+    /// and sending it again cannot be used to disturb someone (decision C39).
     /// </summary>
-    public const int PerPersonAndWindow = 3;
+    public const int PerPersonAndWindow = 1;
 
     /// <summary>The declines by one person after which the sender cannot ask them again (decision C12).</summary>
     public const int FinalDeclines = 2;

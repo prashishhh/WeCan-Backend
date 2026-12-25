@@ -26,6 +26,14 @@ public sealed record BrowseEventsQuery
     [FromQuery(Name = "community")]
     public Guid? CommunityId { get; init; }
 
+    /// <summary>The place that they take place at.</summary>
+    [FromQuery(Name = "place")]
+    public Guid? PlaceId { get; init; }
+
+    /// <summary>What to search for.</summary>
+    [FromQuery(Name = "q")]
+    public string? Text { get; init; }
+
     /// <summary>The cursor of the page before.</summary>
     [FromQuery(Name = "cursor")]
     public string? Cursor { get; init; }
@@ -35,5 +43,6 @@ public sealed record BrowseEventsQuery
     public int? Limit { get; init; }
 
     /// <summary>Maps the address to the application's command.</summary>
-    internal BrowseEventsCommand ToCommand() => new(Categories, AreaCode, From, To, CommunityId, Cursor, Limit);
+    internal BrowseEventsCommand ToCommand() =>
+        new(Categories, AreaCode, From, To, CommunityId, PlaceId, Text, Cursor, Limit);
 }

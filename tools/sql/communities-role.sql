@@ -9,6 +9,7 @@ CREATE ROLE wecan_communities LOGIN;
 GRANT USAGE ON SCHEMA wecan TO wecan_communities;
 
 GRANT EXECUTE ON FUNCTION wecan.can_use_discovery(uuid) TO wecan_communities;
+GRANT EXECUTE ON FUNCTION wecan.search_query(text) TO wecan_communities;
 GRANT EXECUTE ON FUNCTION wecan.lock_discovery_account(uuid) TO wecan_communities;
 GRANT EXECUTE ON FUNCTION wecan.hold_account(uuid) TO wecan_communities;
 GRANT EXECUTE ON FUNCTION wecan.lock_pair(uuid, uuid) TO wecan_communities;
@@ -35,6 +36,10 @@ GRANT EXECUTE ON FUNCTION wecan.sees_community(uuid, uuid) TO wecan_communities;
 GRANT EXECUTE ON FUNCTION wecan.reads_community(uuid, uuid) TO wecan_communities;
 GRANT EXECUTE ON FUNCTION wecan.stops_seeing(uuid, uuid) TO wecan_communities;
 GRANT EXECUTE ON FUNCTION wecan.send_check(smallint, uuid, uuid, jsonb, timestamptz) TO wecan_communities;
+-- Changes of public content that wait for staff.
+GRANT EXECUTE ON FUNCTION wecan.propose_change(smallint, uuid, uuid, jsonb, jsonb, jsonb, timestamptz) TO wecan_communities;
+GRANT EXECUTE ON FUNCTION wecan.withdraw_change(smallint, uuid) TO wecan_communities;
+GRANT EXECUTE ON FUNCTION wecan.waiting_change(smallint, uuid) TO wecan_communities;
 GRANT EXECUTE ON FUNCTION wecan.close_community(uuid, timestamptz) TO wecan_communities;
 GRANT EXECUTE ON FUNCTION wecan.settle_community_requests(uuid, timestamptz) TO wecan_communities;
 GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at)
@@ -47,6 +52,7 @@ GRANT SELECT (low_id, high_id, status) ON wecan.connections TO wecan_communities
 GRANT SELECT (id, username) ON wecan.users TO wecan_communities;
 GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_communities;
 GRANT SELECT ON wecan.shown_photos TO wecan_communities;
+GRANT SELECT ON wecan.covers TO wecan_communities;
 GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_communities;
 GRANT SELECT ON wecan.area_choices TO wecan_communities;
 GRANT SELECT ON wecan.activity_categories TO wecan_communities;

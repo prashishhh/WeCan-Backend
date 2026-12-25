@@ -1,6 +1,6 @@
 # Discovery D12 — events with registration
 
-Step D12 lets a person organize a free gathering for a wider audience. People register and get a seat, and the organizer writes them updates. It follows section 8 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C5, C17, C23, C25, C27 and C33. Cover images come with the second part of this step, and a venue from the list of places with step D13.
+Step D12 lets a person organize a free gathering for a wider audience. People register and get a seat, and the organizer writes them updates. It follows section 8 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C5, C17, C23, C25, C27 and C33. Cover images come with the second part of this step.
 
 ## Operations
 
@@ -8,8 +8,10 @@ Step D12 lets a person organize a free gathering for a wider audience. People re
 | --- | --- | --- |
 | BrowseEvents | `GET /api/v1/events?category=&area=&from=&to=&community=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}`, the soonest first |
 | CreateEvent | `POST /api/v1/events` | 201 `{"eventId"}`, a draft |
-| GetEvent | `GET /api/v1/events/{eventId}` | 200 `{"card", "description", "venue", "onlineLink", "refusal"}` |
+| GetEvent | `GET /api/v1/events/{eventId}` | 200 `{"card", "description", "venue", "placeId", "onlineLink", "refusal", "newCover"}` |
 | UpdateEvent | `PUT /api/v1/events/{eventId}` | 204 |
+| SetEventCover | `PUT /api/v1/events/{eventId}/cover`, a form with `file` | 204, the picture [waits for staff](PHOTOS.md#covers) |
+| RemoveEventCover | `DELETE /api/v1/events/{eventId}/cover` | 204 |
 | PublishEvent | `POST /api/v1/events/{eventId}/publish` | 200 `{"status"}`: `published` or `waiting_for_check` |
 | CancelEvent | `POST /api/v1/events/{eventId}/cancel` | 204 |
 | RegisterForEvent | `PUT /api/v1/events/{eventId}/registration` | 204 |
@@ -18,6 +20,8 @@ Step D12 lets a person organize a free gathering for a wider audience. People re
 | RemoveEventRegistration | `DELETE /api/v1/events/{eventId}/registrations/{userId}` | 204 |
 | ListEventUpdates | `GET /api/v1/events/{eventId}/updates?cursor=&limit=` | 200 `{"items": [{"updateId", "text", "sentAt"}], "nextCursor"}`, the newest first |
 | SendEventUpdate | `POST /api/v1/events/{eventId}/updates` `{"clientUpdateId", "text"}` | 201 `{"updateId"}` |
+
+The card holds `cover` with the links to the approved [cover](PHOTOS.md#covers), or null. `newCover` is one that waits or was refused, with `state`, `refusal` and `links`, for the organizer only.
 
 All need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. While Events is [switched off](SHARED_PARTS.md#feature-switches), every route answers 404. Lists have [pages](SAFETY.md#lists-in-pages).
 
@@ -29,9 +33,10 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 | `description` | Up to 2,000 characters |
 | `category` | A code from `GET /api/v1/discovery/categories` |
 | `areaCode` | A city or municipality |
-| `startsAt`, `endsAt` | The start is in the future, at most 90 days ahead. The end is after it, at most 14 days later. |
+| `startsAt`, `endsAt` | The start is in the future, at most 180 days ahead (C39). The end is after it, at most 14 days later. |
 | `timeZone` | A name from the IANA list, such as `Asia/Kathmandu` |
 | `venue` | Up to 200 characters, for everyone to see. The app asks for a public place, never a private home. |
+| `placeId` | Optional, a [place](PLACES.md#plans-at-a-place) from the list, in the area of the event. Without a `venue`, its name and address are used. |
 | `onlineLink` | An `https` address of a named site, up to 500 characters, without a user name or password in it. Only the organizer and registered people read it. |
 | `capacity` | 1 to 1,000. The organizer takes no seat. |
 | `registrationEndsAt` | Optional, not after the start. Without it, registration ends at the start. |
@@ -66,7 +71,7 @@ Staff check the first event of an organizer before others see it (C17), and so e
 - While staff look at it, nothing in it can change (409 `waiting_for_check`), so they decide about exactly what will be shown. The organizer can still cancel it.
 - A refused event carries what staff wrote in `refusal`, for its organizer only. It can be changed and sent again.
 - An event whose start passes while it waits never goes public. It is a draft again, and its organizer is told. The app warns when a first event starts in less than 24 hours.
-- A published event can be edited without a new check. The text filters apply, registered people are told what changed, and reports are the second line of defence.
+- A [change of a published event](CONTENT_CHANGES.md) applies at once for the time, the seats and the way the venue is written. A new text, link or venue waits for staff, while others see the approved version.
 
 ## Who sees what
 
@@ -122,10 +127,13 @@ registered → removed          by the organizer
 | `type` | Told | Taken back when |
 | --- | --- | --- |
 | `event_approved`, `event_refused` | The organizer | — |
+| `event_cover_approved`, `event_cover_refused` | The organizer | — |
+| `event_change_approved`, `event_change_refused`, `event_change_expired` | The organizer, about a [change](CONTENT_CHANGES.md) | — |
 | `event_check_expired` | The organizer, when the start passed before staff decided | — |
 | `event_registered` | The person, as a confirmation | They give the seat back, or the event is cancelled |
 | `event_registration_removed` | The person, without a reason | — |
-| `event_changed` | Everyone registered, when the area, the venue, the link or the time changes | The event is cancelled |
+| `event_place_hidden` | The organizer, when staff [hide the place](PLACES.md#plans-at-a-place) of a coming event | — |
+| `event_changed` | Everyone registered, when the time changes, and when staff approve [another change](CONTENT_CHANGES.md#notifications) | The event is cancelled |
 | `event_updated` | Everyone registered, about the newest update only | They give the seat back |
 | `event_reminder` | The organizer and everyone registered, 24 hours before the start, or 2 hours before when it was published later than that | The event is cancelled |
 | `event_cancelled` | Everyone registered | — |
@@ -138,12 +146,12 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 
 ## Reports and saved items
 
-- The [report](SAFETY.md#reports) target `event` is for everyone but the organizer. It copies the organizer's public profile with the title, description, venue, link and last 10 updates. "Hide content" by [staff](REPORT_REVIEW.md) cancels the event and shows it to nobody, its organizer included.
+- The [report](SAFETY.md#reports) target `event` is for everyone but the organizer. It copies the organizer's public profile with the title, description, venue, link, last 10 updates and cover. "Hide content" by [staff](REPORT_REVIEW.md) cancels the event and shows it to nobody, its organizer included.
 - An event can be [saved](SHARED_PARTS.md#saved-items). The list shows its title, area and start while the person may see it.
 
 ## Data
 
-Migration `035_events.sql` adds the tables below, functions and a trigger, and widens notifications, reports and the check by staff. It changes no existing data, and an older API version keeps working beside it.
+Migration `035_events.sql` adds the tables below, functions and a trigger, and widens notifications, reports and the check by staff. Migration `036_covers.sql` adds [covers](PHOTOS.md#covers). They change no existing data, and an older API version keeps working beside them.
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
@@ -163,7 +171,7 @@ The new role `wecan_events` in [tools/sql/events-role.sql](../../../tools/sql/ev
 | `PlanFilter` and `PlanSql` | One filter and one check of category, area and community, shared with Activities |
 | `OnlineLink` | An https address that is safe to show |
 
-Step D13 adds a place, and step D15 the notifications on the phone and the list of a person's own events. A "verified" badge for organizers is not part of the launch, because there is no way yet to verify one.
+Step D15 adds the notifications on the phone and the list of a person's own events. A "verified" badge for organizers is not part of the launch, because there is no way yet to verify one.
 
 ## App review
 
@@ -173,4 +181,4 @@ Step D13 adds a place, and step D15 the notifications on the phone and the list 
 
 ## Local testing
 
-After pulling, run `bash tools/local-db.sh reset`. It applies migration 035, creates the role and adds ConnectionStrings__WeCanEvents to `.env` without changing other values. Switch Events on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). An organizer and a guest, each with an approved [photo](PHOTOS.md#local-testing), and a [staff account](STAFF_ACCOUNTS.md#local-testing) are needed. Then use the Postman folder "23. Events".
+After pulling, run `bash tools/local-db.sh reset`. It applies migrations 035 and 036, creates the role and adds ConnectionStrings__WeCanEvents to `.env` without changing other values. Switch Events on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). An organizer and a guest, each with an approved [photo](PHOTOS.md#local-testing), and a [staff account](STAFF_ACCOUNTS.md#local-testing) are needed. Then use the Postman folder "23. Events".

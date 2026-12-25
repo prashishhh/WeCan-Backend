@@ -6,7 +6,7 @@ These five operations extend [OTP verification](REGISTRATION_DESIGN.md#3-propose
 
 Send the opaque registration token from verification as a bearer credential over HTTPS. Only the verified applicant may access the linked draft. A registration ID, account JWT, support role or device header grants no access. The token expires after 30 minutes or at the original 24-hour draft deadline, whichever comes first. Re-verification replaces it. Every operation rechecks the credential, and writes lock the draft and token before rechecking the deadlines.
 
-The full name and date of birth remain private. The display name requires an explicit choice. No 1D operation publishes a name or sends data to a third party. Show the applicant the proposed public name and handle before completion. Never log credentials, request bodies, generated suggestions or query strings. Configure proxy and application telemetry accordingly and verify redaction at the sink before release. Responses containing draft data use `no-store`.
+The full name and date of birth remain private. The display name requires an explicit choice. A display name or username with a banned word, or one that looks like the WeCan team, is refused with 400 `name_not_allowed`, by the [same rules](../users/NAME_CHANGES.md#names-that-are-not-allowed) as a later change. No 1D operation publishes a name or sends data to a third party. Show the applicant the proposed public name and handle before completion. Never log credentials, request bodies, generated suggestions or query strings. Configure proxy and application telemetry accordingly and verify redaction at the sink before release. Responses containing draft data use `no-store`.
 
 ## Contract
 

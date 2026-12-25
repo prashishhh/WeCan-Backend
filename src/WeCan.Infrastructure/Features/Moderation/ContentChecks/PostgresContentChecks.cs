@@ -28,7 +28,8 @@ internal sealed class PostgresContentChecks(
         await using var command = dataSource.CreateCommand("""
             SELECT k.target_type, k.target_id, u.id, u.username, n.display_name, u.status, k.content, k.sent_at,
                    (SELECT count(*)::int FROM wecan.content_checks b
-                    WHERE b.target_type = k.target_type AND b.target_id = k.target_id AND NOT b.is_approved)
+                    WHERE b.target_type = k.target_type AND b.target_id = k.target_id AND NOT b.is_approved),
+                   k.current
             FROM wecan.content_checks k
             JOIN wecan.users u ON u.id = k.owner_id AND u.status = 1
             LEFT JOIN wecan.user_profiles n ON n.user_id = u.id
@@ -42,7 +43,9 @@ internal sealed class PostgresContentChecks(
                 new ReviewedPerson(reader.GetGuid(2), await reader.TextAsync(3, cancellationToken),
                     await reader.TextAsync(4, cancellationToken), (AccountStatus)reader.GetInt16(5)),
                 JsonSerializer.Deserialize<CheckedContent>(reader.GetString(6), CopyFormat)!,
-                await reader.GetFieldValueAsync<DateTimeOffset>(7, cancellationToken), reader.GetInt32(8))
+                await reader.GetFieldValueAsync<DateTimeOffset>(7, cancellationToken), reader.GetInt32(8),
+                await reader.IsDBNullAsync(9, cancellationToken)
+                    ? null : JsonSerializer.Deserialize<CheckedContent>(reader.GetString(9), CopyFormat))
             : null;
     }
 
@@ -52,7 +55,7 @@ internal sealed class PostgresContentChecks(
         ArgumentNullException.ThrowIfNull(decision);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (await ReadAsync(connection, transaction, checkId, cancellationToken) is not var (target, targetId, ownerId)
+        if (await ReadAsync(connection, transaction, checkId, cancellationToken) is not var (target, targetId, ownerId, isChange)
             || !await ModerationSql.MayHandleAsync(connection, transaction, decision.StaffId, ownerId,
                 cancellationToken))
         {
@@ -73,7 +76,7 @@ internal sealed class PostgresContentChecks(
             }
         }
 
-        await ModerationSql.TellAsync(connection, transaction, Notice(target, approve), ownerId, targetId, decision.At,
+        await ModerationSql.TellAsync(connection, transaction, Notice(target, approve, isChange), ownerId, targetId, decision.At,
             cancellationToken);
         await ModerationSql.RecordAsync(connection, transaction,
             approve ? StaffActionKind.ContentApproved : StaffActionKind.ContentRefused, decision,
@@ -90,25 +93,33 @@ internal sealed class PostgresContentChecks(
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private static NotificationKind Notice(ReportTarget target, bool approve) => target switch
+    private static NotificationKind Notice(ReportTarget target, bool approve, bool isChange) => target switch
     {
+        ReportTarget.Community when isChange => approve
+            ? NotificationKind.CommunityChangeApproved : NotificationKind.CommunityChangeRefused,
+        ReportTarget.Event when isChange => approve
+            ? NotificationKind.EventChangeApproved : NotificationKind.EventChangeRefused,
+        ReportTarget.Opportunity when isChange => approve
+            ? NotificationKind.OpportunityChangeApproved : NotificationKind.OpportunityChangeRefused,
         ReportTarget.Community when approve => NotificationKind.CommunityApproved,
         ReportTarget.Community => NotificationKind.CommunityRefused,
         ReportTarget.Event when approve => NotificationKind.EventApproved,
         ReportTarget.Event => NotificationKind.EventRefused,
+        ReportTarget.Opportunity when approve => NotificationKind.OpportunityApproved,
+        ReportTarget.Opportunity => NotificationKind.OpportunityRefused,
         _ => throw new InvalidOperationException("Unexpected checked content.")
     };
 
-    private static async Task<(ReportTarget Target, Guid TargetId, Guid OwnerId)?> ReadAsync(
+    private static async Task<(ReportTarget Target, Guid TargetId, Guid OwnerId, bool IsChange)?> ReadAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, Guid checkId, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand(
-            "SELECT target_type, target_id, owner_id FROM wecan.content_checks WHERE id = @check", connection,
+            "SELECT target_type, target_id, owner_id, change IS NOT NULL FROM wecan.content_checks WHERE id = @check", connection,
             transaction);
         command.Add("check", NpgsqlDbType.Uuid, checkId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? ((ReportTarget)reader.GetInt16(0), reader.GetGuid(1), reader.GetGuid(2))
+            ? ((ReportTarget)reader.GetInt16(0), reader.GetGuid(1), reader.GetGuid(2), reader.GetBoolean(3))
             : null;
     }
 }

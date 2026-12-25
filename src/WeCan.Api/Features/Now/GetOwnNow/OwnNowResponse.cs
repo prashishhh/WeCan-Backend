@@ -10,12 +10,7 @@ public sealed record OwnNowResponse(OwnNowSessionResponse? Session, NowDetailsRe
 {
     /// <summary>Maps the application's state to the contract.</summary>
     internal static OwnNowResponse From(OwnNow own) => new(
-        own.Session is { } session
-            ? new OwnNowSessionResponse(session.Id, session.StatusCode, NowDetailsResponse.From(session.Details),
-                session.WaitingInvitations, session.Match is { } match
-                    ? new NowMatchResponse(match.InvitationId, PersonResponse.From(match.Person), match.ConversationId)
-                    : null)
-            : null,
+        own.Session is { } session ? OwnNowSessionResponse.From(session) : null,
         own.LastChoices is { } last ? NowDetailsResponse.From(last) : null);
 }
 
@@ -26,7 +21,15 @@ public sealed record OwnNowResponse(OwnNowSessionResponse? Session, NowDetailsRe
 /// <param name="WaitingInvitations">How many invitations wait for an answer.</param>
 /// <param name="Match">The person whose invitation was accepted, or null.</param>
 public sealed record OwnNowSessionResponse(Guid SessionId, string Status, NowDetailsResponse Details,
-    int WaitingInvitations, NowMatchResponse? Match);
+    int WaitingInvitations, NowMatchResponse? Match)
+{
+    /// <summary>Maps the application's session to the contract.</summary>
+    internal static OwnNowSessionResponse From(OwnNowSession session) => new(session.Id, session.StatusCode,
+        NowDetailsResponse.From(session.Details), session.WaitingInvitations,
+        session.Match is { } match
+            ? new NowMatchResponse(match.InvitationId, PersonResponse.From(match.Person), match.ConversationId)
+            : null);
+}
 
 /// <summary>An accepted invitation.</summary>
 /// <param name="InvitationId">Its identifier.</param>

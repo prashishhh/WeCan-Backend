@@ -6,6 +6,9 @@ using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Domain.Features.Events;
 using WeCan.Domain.Features.Notifications;
+using WeCan.Infrastructure.Features.Media;
+using WeCan.Infrastructure.Features.Media.Covers;
+using WeCan.Infrastructure.Features.Plans;
 using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Registration;
@@ -36,11 +39,12 @@ internal static class EventSql
         e.capacity, (SELECT count(*)::int FROM wecan.event_registrations r WHERE r.event_id = e.id AND r.state = 1),
         coalesce(e.registration_ends_at, e.starts_at), e.visibility, e.state, coalesce(me.state = 1, false),
         e.organizer_id = @user, b.id, b.name, {GroupPersonSql.Columns("e.organizer_id")},
-        {AreaRow.Columns.Replace("a.", "z.", StringComparison.Ordinal)}
+        {AreaRow.Columns.Replace("a.", "z.", StringComparison.Ordinal)},
+        ({CoverSql.ShownOf("e.id")})
         """;
 
     /// <summary>How many columns a card has.</summary>
-    public const int CardWidth = 30;
+    public const int CardWidth = 31;
 
     /// <summary>The joins of a card, after an event <c>e</c>.</summary>
     public static readonly string CardJoins = $"""
@@ -58,7 +62,8 @@ internal static class EventSql
         reader.GetString(7), GroupPersonSql.Read(reader, 18, storage), reader.GetBoolean(8), reader.GetInt16(9),
         reader.GetInt32(10), reader.GetFieldValue<DateTimeOffset>(11), (EventVisibility)reader.GetInt16(12),
         (EventState)reader.GetInt16(13), reader.GetBoolean(14), reader.GetBoolean(15),
-        reader.IsDBNull(16) ? null : new PlanCommunity(reader.GetGuid(16), reader.GetString(17)));
+        reader.IsDBNull(16) ? null : new PlanCommunity(reader.GetGuid(16), reader.GetString(17)),
+        ShownPhoto.Read(reader, CardWidth - 1, storage));
 
     /// <summary>
     /// Keeps the accounts of the organizer and the registered people from changing, in one order, before the event is
@@ -80,7 +85,7 @@ internal static class EventSql
     /// <summary>An event under a lock that lets its changes take turns.</summary>
     public sealed record LockedEvent(Guid OrganizerId, EventState State, DateTimeOffset StartsAt, DateTimeOffset EndsAt,
         DateTimeOffset RegistrationEndsAt, int Capacity, int Registered, Guid? CommunityId, bool WasPublished,
-        DateTimeOffset? ClosedAt)
+        DateTimeOffset? ClosedAt, PlanPlace Place)
     {
         /// <summary>Whether no seat is left.</summary>
         public bool IsFull => Registered >= Capacity;
@@ -104,7 +109,7 @@ internal static class EventSql
         await using var command = new NpgsqlCommand("""
             SELECT e.organizer_id, e.state, e.starts_at, e.ends_at, coalesce(e.registration_ends_at, e.starts_at),
                    e.capacity, (SELECT count(*)::int FROM wecan.event_registrations WHERE event_id = e.id AND state = 1),
-                   e.community_id, e.published_at IS NOT NULL, e.closed_at
+                   e.community_id, e.published_at IS NOT NULL, e.closed_at, e.place_id, e.area_code
             FROM wecan.events e WHERE e.id = @id AND e.removed_at IS NULL
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, eventId);
@@ -116,7 +121,9 @@ internal static class EventSql
                 await reader.GetFieldValueAsync<DateTimeOffset>(4, cancellationToken), reader.GetInt16(5),
                 reader.GetInt32(6), await reader.IsDBNullAsync(7, cancellationToken) ? null : reader.GetGuid(7),
                 reader.GetBoolean(8), await reader.IsDBNullAsync(9, cancellationToken)
-                    ? null : await reader.GetFieldValueAsync<DateTimeOffset>(9, cancellationToken))
+                    ? null : await reader.GetFieldValueAsync<DateTimeOffset>(9, cancellationToken),
+                new PlanPlace(await reader.IsDBNullAsync(10, cancellationToken) ? null : reader.GetGuid(10),
+                    reader.GetString(11)))
             : null;
     }
 

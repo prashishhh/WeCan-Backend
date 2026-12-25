@@ -19,5 +19,17 @@ public enum ReportReason
     ObjectionableContent = 5,
 
     /// <summary>Wrong details of a place. Only a place can be reported for this.</summary>
-    IncorrectPlaceData = 6
+    IncorrectPlaceData = 6,
+
+    /// <summary>Somebody who seems to be under 18.</summary>
+    UnderAge = 7,
+
+    /// <summary>Somebody who may hurt themselves, or content that leads others to it. It is a call for help.</summary>
+    SelfHarm = 8,
+
+    /// <summary>Exploitation or abuse of a child.</summary>
+    ChildAbuse = 9,
+
+    /// <summary>A believable threat, or somebody in danger now.</summary>
+    Threat = 10
 }

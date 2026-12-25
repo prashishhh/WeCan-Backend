@@ -20,14 +20,14 @@ internal sealed class PostgresPasswordResetVerifications(
     [FromKeyedServices(DependencyInjection.PasswordResetDatabase)] NpgsqlDataSource dataSource)
     : IPasswordResetVerifications
 {
-    // A live recovery code of an active, deactivated or pending-deletion account. Ended, expired and used-up codes are not
+    // A live recovery code of any account that is not deleted. Ended, expired and used-up codes are not
     // matched.
     private const string LiveCode = """
         SELECT c.code_verifier, c.user_id
         FROM wecan.verification_challenges c
         JOIN wecan.users u ON u.id = c.user_id
         WHERE c.id = @reset AND c.purpose = @purpose AND c.invalidated_at IS NULL AND c.expires_at > @now
-          AND u.status IN (1, 3, 4)
+          AND u.status IN (1, 2, 3, 4, 6)
         FOR UPDATE OF c
         """;
 
@@ -99,5 +99,19 @@ internal sealed class PostgresPasswordResetVerifications(
             cancellationToken, userId);
         await transaction.CommitAsync(cancellationToken);
         return true;
+    }
+
+    public async Task<Guid?> UseTokenAsync(byte[] tokenVerifier, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tokenVerifier);
+        await using var command = dataSource.CreateCommand("""
+            UPDATE wecan.password_reset_tokens SET revoked_at = greatest(@now, issued_at)
+            WHERE token_verifier = @verifier AND revoked_at IS NULL AND expires_at > @now
+            RETURNING user_id
+            """);
+        command.Add("verifier", NpgsqlDbType.Bytea, tokenVerifier);
+        command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
+        return await command.ExecuteScalarAsync(cancellationToken) is Guid userId ? userId : null;
     }
 }

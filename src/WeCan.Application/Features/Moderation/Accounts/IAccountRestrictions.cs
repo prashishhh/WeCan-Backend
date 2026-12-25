@@ -1,9 +1,10 @@
 using WeCan.Application.Features.Moderation.Decisions;
 using WeCan.Domain.Features.Safety;
+using WeCan.Domain.Features.Users;
 
 namespace WeCan.Application.Features.Moderation.Accounts;
 
-/// <summary>Warnings, suspensions and bans, on the moderation role.</summary>
+/// <summary>Warnings, required new names, suspensions and bans, on the moderation role.</summary>
 /// <remarks>
 /// A suspension or ban signs out every device and hides the profile in the same transaction. The database keeps an
 /// account under a restriction from becoming active by any other way, such as keeping it after a deletion request.
@@ -12,6 +13,11 @@ public interface IAccountRestrictions
 {
     /// <summary>Warns a person inside the app.</summary>
     Task<DecisionOutcome> WarnAsync(AccountAction action, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Takes a name away, tells the person, and lets them choose a new one without the usual wait.
+    /// </summary>
+    Task<DecisionOutcome> RequireNewNameAsync(AccountAction action, NameKind kind, CancellationToken cancellationToken);
 
     /// <summary>Suspends an account until a time.</summary>
     Task<DecisionOutcome> SuspendAsync(AccountAction action, DateTimeOffset endsAt,

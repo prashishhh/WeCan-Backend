@@ -1,10 +1,13 @@
 using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Communities.Communities;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Outcomes;
 using WeCan.Domain.Features.Communities;
 using WeCan.Domain.Features.Notifications;
+using WeCan.Infrastructure.Features.Media;
+using WeCan.Infrastructure.Features.Media.Covers;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Registration;
 
@@ -26,11 +29,12 @@ internal static class CommunitySql
                 SELECT FROM wecan.community_posts p
                 WHERE p.community_id = c.id AND p.created_at > greatest(me.joined_at, me.posts_read_at)
                   AND p.text IS NOT NULL AND p.author_id <> @user AND NOT wecan.stops_seeing(@user, p.author_id)
-                LIMIT {CommunityRules.NewPostsCounted}) fresh) END
+                LIMIT {CommunityRules.NewPostsCounted}) fresh) END,
+        ({CoverSql.ShownOf("c.id")})
         """;
 
     /// <summary>How many columns a card has.</summary>
-    public const int CardWidth = 22;
+    public const int CardWidth = 23;
 
     /// <summary>The joins of a card, after a community <c>c</c>.</summary>
     public const string CardJoins = """
@@ -40,7 +44,7 @@ internal static class CommunitySql
         """;
 
     /// <summary>Reads a card whose columns start at the first one.</summary>
-    public static CommunityCard ReadCard(NpgsqlDataReader reader)
+    public static CommunityCard ReadCard(NpgsqlDataReader reader, IPhotoStorage storage)
     {
         CommunityMemberState? mine = reader.IsDBNull(10) ? null : (CommunityMemberState)reader.GetInt16(10);
         return new CommunityCard(reader.GetGuid(0), reader.GetString(1),
@@ -50,7 +54,7 @@ internal static class CommunitySql
             (CommunityState)reader.GetInt16(8), reader.GetInt32(9), mine,
             mine is CommunityMemberState.Accepted ? (CommunityRole)reader.GetInt16(11) : null,
             reader.IsDBNull(12) ? null : reader.GetFieldValue<DateTimeOffset>(12),
-            reader.IsDBNull(CardWidth - 1) ? null : reader.GetInt32(CardWidth - 1));
+            reader.IsDBNull(21) ? null : reader.GetInt32(21), ShownPhoto.Read(reader, CardWidth - 1, storage));
     }
 
     /// <summary>The stored row about one person.</summary>

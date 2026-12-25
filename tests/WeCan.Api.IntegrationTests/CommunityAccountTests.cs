@@ -133,7 +133,7 @@ public sealed class CommunityAccountTests
         var id = await OpenedByStaffAsync(people, asha.Client);
         await DoneAsync(SavedItemsApi.SaveAsync(bikash.Client, "community", id));
         Assert.Contains("Lakeside walkers", (await ItemsAsync(SavedItemsApi.ListAsync(bikash.Client))).ToJsonString());
-        await DoneAsync(UpdateAsync(asha.Client, id, Plan(("visibility", "invite_only"))));
+        Assert.False(await ChangedAsync(asha.Client, id, Plan(("visibility", "invite_only"))));
         Assert.DoesNotContain("Lakeside walkers",
             (await ItemsAsync(SavedItemsApi.ListAsync(bikash.Client))).ToJsonString());
     }

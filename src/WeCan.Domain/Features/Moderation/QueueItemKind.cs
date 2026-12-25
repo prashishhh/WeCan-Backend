@@ -16,5 +16,14 @@ public enum QueueItemKind : short
     ContentCheck = 3,
 
     /// <summary>A read-only community that needs an owner (decision C26).</summary>
-    OwnerlessCommunity = 4
+    OwnerlessCommunity = 4,
+
+    /// <summary>A place that was reported, or whose source says something new (decision C19).</summary>
+    Place = 5,
+
+    /// <summary>An appeal against a suspension or ban (decision C42).</summary>
+    Appeal = 6,
+
+    /// <summary>A sign-up or a new account that matches a banned person (decision C41).</summary>
+    SignUpReview = 7
 }

@@ -44,7 +44,7 @@ internal sealed class PostgresNowInvitations(
             return new InvitationSending.Incomplete(missing);
         }
 
-        var visible = await NowSql.LockVisibilityAsync(connection, transaction, userId, cancellationToken);
+        var visible = await DiscoveryAccountSql.LockVisibilityAsync(connection, transaction, userId, cancellationToken);
         if (await FindPublisherAsync(connection, transaction, sessionId, cancellationToken) is not { } publisherId
             || publisherId == userId)
         {

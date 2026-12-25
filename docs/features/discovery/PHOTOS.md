@@ -35,7 +35,7 @@ Every route of the person answers with all their photos as they are afterwards, 
 
 ## What happens to an upload
 
-1. The cheap checks come first: the account, a free place, and at most 20 uploads in 24 hours.
+1. The cheap checks come first: the account, a free place, and at most 10 uploads in 24 hours.
 2. The content decides whether it is a JPEG, PNG or WebP. The name and type that the phone sends are ignored.
 3. The size of the picture is read before its pixels, so a small file that claims a huge picture is refused without using memory.
 4. The picture is turned upright and drawn anew in two sizes, 480 and 1440 pixels on the longest side. **Its location, camera details and every other note are gone**, and so is anything hidden in the file. The original is never stored.
@@ -83,6 +83,24 @@ GetPhotoCheck shows the photo beside the person's others, to compare the face. S
 - Staff open the reported photos with the case, also when the person took them away in the meantime.
 - RemoveReportedContent on a photo case, or RemovePhoto on any approved photo, takes it away and tells the person the broken rule. RemovePhoto with a `caseId` closes that case, for example when one photo of a reported profile is the problem.
 
+## Covers
+
+An event and a community can each have one cover image. It is optional.
+
+| Operation | Route | Who | Answer |
+| --- | --- | --- | --- |
+| SetEventCover, RemoveEventCover | `PUT` and `DELETE /api/v1/events/{eventId}/cover` | The organizer | 204 |
+| SetCommunityCover, RemoveCommunityCover | `PUT` and `DELETE /api/v1/communities/{communityId}/cover` | The owner and admins | 204 |
+
+- An upload is treated like a profile photo: the same file rules, the same two sizes, and one shared limit of 10 uploads in 24 hours.
+- **A new cover waits for staff**, also on a draft. The approved one stays visible until then. Another upload replaces the one that waits or was refused.
+- Staff find covers in the waiting list among the photos. GetPhotoCheck says so with `purpose` `event_cover` or `community_cover`, and `cover` names the event or community. `showsFace` means nothing for a cover, so the dashboard sends false. `not_yourself` cannot be a reason to refuse one.
+- The person who added it gets `event_cover_approved`, `event_cover_refused`, `community_cover_approved` or `community_cover_refused`. The reason is beside the picture, in `newCover` of the event or community.
+- A cover is never a profile photo. It does not count toward the four, and cannot make a profile visible.
+- When an event or community is over, the approved cover stays with it and a waiting one is dropped: 409 `event_closed` or `community_closed` for a change. Removal by staff takes every cover away.
+- A cover belongs to the account that added it. When that account is deleted, the cover goes too, and the community goes on without one.
+- A cover is reported with its event or community, not on its own. The report keeps the picture that was shown (`coverId`), like the photos of a profile. RemovePhoto with the `caseId` takes only the cover away and closes the case.
+
 ## Errors
 
 | Status and `code` | When |
@@ -91,32 +109,35 @@ GetPhotoCheck shows the photo beside the person's others, to compare the face. S
 | 400 `photo_too_small` | A side has fewer than 400 pixels |
 | 413 `photo_too_large` | More than 10 MB, or too many pixels |
 | 400 `invalid_input` | The order does not name each photo once. Load the photos again. |
-| 404 `not_found` | Not one of the caller's photos |
+| 404 `not_found` | Not one of the caller's photos, or an event or community that the caller may not see |
+| 403 `role_required` | The cover of a community, by a member who is no admin |
+| 409 `event_closed`, `community_closed` | The cover of something that is over |
 | 409 `limit_reached` | Four photos already |
 | 409 `first_photo_needs_face` | The new order would put a photo without a face first |
-| 429 `rate_limited` | 20 uploads in 24 hours, with `Retry-After` |
+| 429 `rate_limited` | 10 uploads in 24 hours, with `Retry-After` |
 | 503 `photos_unavailable` | The storage is not set up or does not answer |
 
 A request that is far above the limit is cut off by the web server and answers 400. The app makes a photo smaller before sending it.
 
 ## Data
 
-Migration `029_photos.sql` adds two tables and extends the reports, the waiting list, the notifications and the record of staff actions.
+Migration `029_photos.sql` adds two tables and extends the reports, the waiting list, the notifications and the record of staff actions. Migration `036_covers.sql` lets a picture belong to an event or a community, and changes no existing one.
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
 | Approved photo | Showing the person | People who may see the profile, staff | The person or staff take it away, or the account is deleted |
 | Waiting photo | The check | Its person and staff | It is decided |
 | Refused photo | Telling the person what was wrong | Its person | 30 days |
+| Cover | Showing an event or community | Who may see that event or community, staff | It is replaced or removed, or the account that added it is deleted |
 | Photo in a report | Judging the report | Staff | The copy of the report is deleted, 12 months after the case is closed (C33) |
 
 A deleted row always leaves a note in `media_removals`, written by a trigger. An hourly job deletes the files and tries again until the storage confirms it. An upload is noted there before its files are stored, so one that breaks off leaves nothing behind.
 
-Completing an account deletion removes every photo, also a reported one. Logs never contain a key or an address of a photo.
+Completing an account deletion removes every photo. One that a report shows stays for staff until the copy of the report is deleted, so nobody takes evidence away by leaving (C27). Logs never contain a key or an address of a photo.
 
 ## Database role
 
-The new role `wecan_photos` in [tools/sql/photos-role.sql](../../../tools/sql/photos-role.sql), connected through ConnectionStrings__WeCanPhotos, which the API requires while the token server is on. It adds, orders and removes photos. It cannot approve one, and reaches no account, profile or report. Approving belongs to `wecan_moderation`, which cannot add a photo. [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts both.
+The new role `wecan_photos` in [tools/sql/photos-role.sql](../../../tools/sql/photos-role.sql), connected through ConnectionStrings__WeCanPhotos, which the API requires while the token server is on. It adds, orders and removes photos. It cannot approve one, and reaches no account, profile, event, community or report. A function in the database tells it whether somebody may change a cover. Approving belongs to `wecan_moderation`, which cannot add a photo. [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts both.
 
 ## App review
 
@@ -142,5 +163,4 @@ Run the Postman folder "16. Staff accounts" up to "Sign in" first. The folder "1
 
 ## Later
 
-- Step D12 adds cover images of communities and events, with the same check.
 - An automatic check, when the number of photos asks for it.

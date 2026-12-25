@@ -10,15 +10,19 @@ namespace WeCan.Application.Features.Moderation.ReportCases;
 /// <param name="Target">The kind of record.</param>
 /// <param name="TargetId">The record.</param>
 /// <param name="Subject">The person responsible for it.</param>
-/// <param name="IsUrgent">Whether it comes first.</param>
+/// <param name="IsCritical">Whether somebody may be in danger now.</param>
+/// <param name="UrgentSince">Since when it comes first, or null.</param>
+/// <param name="IsRestricted">
+/// Whether it may show the abuse of a child. Only a manager sees its notes, copies and photos.
+/// </param>
 /// <param name="OpenedAt">When the first report arrived.</param>
 /// <param name="ClosedAt">When it was decided, or null while it is open.</param>
 /// <param name="Outcome">How it was decided, or null while it is open.</param>
 /// <param name="ReportCount">How many reports it has.</param>
 /// <param name="Reports">The newest reports.</param>
 /// <param name="Photos">The photos that the reports copied, while their files are kept.</param>
-public sealed record ReportCase(Guid Id, ReportTarget Target, Guid TargetId, ReviewedPerson Subject, bool IsUrgent,
-    DateTimeOffset OpenedAt, DateTimeOffset? ClosedAt, ReportCaseOutcome? Outcome, int ReportCount,
+public sealed record ReportCase(Guid Id, ReportTarget Target, Guid TargetId, ReviewedPerson Subject, bool IsCritical,
+    DateTimeOffset? UrgentSince, bool IsRestricted, DateTimeOffset OpenedAt, DateTimeOffset? ClosedAt, ReportCaseOutcome? Outcome, int ReportCount,
     IReadOnlyList<ReviewedReport> Reports, IReadOnlyList<StoredPhoto> Photos)
 {
     /// <summary>The stable code of the kind of record.</summary>
@@ -27,8 +31,8 @@ public sealed record ReportCase(Guid Id, ReportTarget Target, Guid TargetId, Rev
     /// <summary>The stable code of the outcome, or null.</summary>
     public string? OutcomeCode => Outcome is { } outcome ? ModerationRules.Code(outcome) : null;
 
-    /// <summary>Until when it should be handled (decision C22).</summary>
-    public DateTimeOffset DueAt => OpenedAt + ModerationRules.HandledWithin;
+    /// <summary>Until when it should be handled, or looked at when it is urgent (decisions C22 and C43).</summary>
+    public DateTimeOffset DueAt => ModerationRules.DueAt(OpenedAt, UrgentSince);
 }
 
 /// <summary>A person as staff see them. Contacts and the birth date are left out.</summary>
@@ -72,5 +76,7 @@ public sealed record ReviewedReport(Guid Id, Guid ReporterId, string? ReporterUs
 /// <param name="Text">The text of a message.</param>
 /// <param name="SentAt">When the message was sent.</param>
 /// <param name="Photos">The photos of a profile that were shown, or the one that was reported.</param>
+/// <param name="Cover">The cover of an event or community that was shown.</param>
 public sealed record ReportedCopy(string? DisplayName, string? Username, string? Bio, string? Introduction,
-    string? Note, string? Title, string? Description, string? Details, string? Text, DateTimeOffset? SentAt, IReadOnlyList<Guid>? Photos);
+    string? Note, string? Title, string? Description, string? Details, string? Text, DateTimeOffset? SentAt,
+    IReadOnlyList<Guid>? Photos, Guid? Cover);

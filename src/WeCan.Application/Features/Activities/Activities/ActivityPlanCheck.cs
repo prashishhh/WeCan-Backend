@@ -36,8 +36,8 @@ public sealed class ActivityPlanCheck(PublicTextCheck texts, TimeProvider clock)
             return Invalid("areaCode");
         }
 
-        if (PlanTime.TryCreate(command.StartsAt, command.EndsAt, command.TimeZone, ActivityRules.LongestDuration,
-            clock.GetUtcNow()) is not { } time)
+        if (PlanTime.TryCreate(command.StartsAt, command.EndsAt, command.TimeZone, ActivityRules.FarthestStart,
+            ActivityRules.LongestDuration, clock.GetUtcNow()) is not { } time)
         {
             return Invalid("time");
         }
@@ -83,7 +83,7 @@ public sealed class ActivityPlanCheck(PublicTextCheck texts, TimeProvider clock)
             ("costNote", cost)], cancellationToken) is { } refusal
             ? new Outcome<ActivityPlan>.Refused(refusal)
             : new Outcome<ActivityPlan>.Done(new ActivityPlan(title, description, category, area, time, place,
-                placeForEveryone, command.Capacity, joining, visibility, command.CommunityId, cost));
+                command.PlaceId, placeForEveryone, command.Capacity, joining, visibility, command.CommunityId, cost));
     }
 
     private static Outcome<ActivityPlan>.Refused Invalid(string field) => new(new Refusal.Invalid(field));

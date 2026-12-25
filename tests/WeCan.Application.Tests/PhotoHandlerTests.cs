@@ -1,9 +1,19 @@
+using WeCan.Application.Features.Communities.RemoveCommunityCover;
+using WeCan.Application.Features.Communities.SetCommunityCover;
+using WeCan.Application.Features.Discovery.Switches;
+using WeCan.Application.Features.Events.RemoveEventCover;
+using WeCan.Application.Features.Events.SetEventCover;
 using WeCan.Application.Features.Media.AddProfilePhoto;
+using WeCan.Application.Features.Media.Covers;
 using WeCan.Application.Features.Media.Images;
 using WeCan.Application.Features.Media.ProfilePhotos;
 using WeCan.Application.Features.Media.Storage;
+using WeCan.Application.Features.Media.Uploads;
 using WeCan.Application.Features.Users.GetCurrentUser;
+using WeCan.Application.Outcomes;
 using WeCan.Application.RateLimiting;
+using WeCan.Domain.Features.Discovery;
+using WeCan.Domain.Features.Media;
 using Xunit;
 
 namespace WeCan.Application.Tests;
@@ -92,6 +102,60 @@ public sealed class PhotoHandlerTests
     }
 
     [Fact]
+    public async Task ACoverIsCheckedAndStoredInTheSameOrderAsync()
+    {
+        var covers = new Covers(steps);
+        var change = new CoverChange(covers, Upload(), TimeProvider.System);
+        var subject = new CoverSubject(PhotoPurpose.EventCover, Guid.NewGuid());
+        Task<CoverResult> SetAsync() => change.AddAsync(Guid.NewGuid(), subject, new File(), CancellationToken.None);
+
+        Assert.IsType<CoverResult.Added>(await SetAsync());
+        Assert.Equal(["may change", "limit", "process", "reserve", "save", "add cover"], steps);
+        Assert.Equal(storage.Key, covers.Added);
+
+        steps.Clear();
+        processor.Outcome = new PhotoProcessing.TooSmall();
+        Assert.Equal(new CoverResult.NotStored(new PhotoUploadResult.TooSmall()), await SetAsync());
+        Assert.Equal(["may change", "limit", "process"], steps);
+
+        steps.Clear();
+        covers.Refusal = new Refusal.RoleRequired();
+        Assert.Equal(new CoverResult.Refused(new Refusal.RoleRequired()), await SetAsync());
+        Assert.Equal(["may change"], steps);
+
+        steps.Clear();
+        storage.IsAvailable = false;
+        Assert.Equal(new CoverResult.NotStored(new PhotoUploadResult.Unavailable()), await SetAsync());
+        Assert.Empty(steps);
+    }
+
+    [Theory]
+    [InlineData(false, false, "NotFound")]
+    [InlineData(true, true, "Forbidden")]
+    [InlineData(true, false, null)]
+    public async Task EveryCoverOperationAsksTheGateFirstAsync(bool open, bool outsider, string? expected)
+    {
+        var covers = new Covers(steps);
+        var change = new CoverChange(covers, Upload(), TimeProvider.System);
+        var gate = new FeatureGate(new Caller(outsider ? new CallerIdentity.External("https://id.test", "a") : Person),
+            new Switches(open));
+        var id = Guid.NewGuid();
+        Refusal?[] refusals =
+        [
+            (await new SetEventCoverHandler(gate, change).HandleAsync(id, new File(), default)
+                as CoverResult.Refused)?.Reason,
+            (await new SetCommunityCoverHandler(gate, change).HandleAsync(id, new File(), default)
+                as CoverResult.Refused)?.Reason,
+            await new RemoveEventCoverHandler(gate, covers, TimeProvider.System).HandleAsync(id, default),
+            await new RemoveCommunityCoverHandler(gate, covers, TimeProvider.System).HandleAsync(id, default)
+        ];
+        Assert.All(refusals, refusal => Assert.Equal(expected, refusal?.GetType().Name));
+        Assert.Equal(expected is null
+            ? [PhotoPurpose.EventCover, PhotoPurpose.CommunityCover, PhotoPurpose.EventCover, PhotoPurpose.CommunityCover]
+            : [], covers.Changed);
+    }
+
+    [Fact]
     public async Task FilesStayNotedUntilTheStorageDeletedThemAsync()
     {
         var cleanup = new PhotoCleanup(photos, storage, TimeProvider.System);
@@ -107,9 +171,51 @@ public sealed class PhotoHandlerTests
     }
 
     private Task<ProfilePhotosResult> AddAsync(CallerIdentity? caller = null) =>
-        new AddProfilePhotoHandler(new Caller(caller ?? Person), photos, processor, storage, limits,
+        new AddProfilePhotoHandler(new Caller(caller ?? Person), photos,
+            Upload(),
             new ProfilePhotoReader(photos, storage), TimeProvider.System)
             .HandleAsync(new File(), replaces: null, CancellationToken.None);
+
+    private PhotoUpload Upload() => new(photos, processor, storage, limits, TimeProvider.System);
+
+    private sealed class Covers(List<string> steps) : ICovers
+    {
+        public Refusal? Refusal { get; set; }
+
+        public string? Added { get; private set; }
+
+        public List<PhotoPurpose> Changed { get; } = [];
+
+        public Task<Refusal?> CanChangeAsync(Guid userId, CoverSubject subject, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            steps.Add("may change");
+            return Task.FromResult(Refusal);
+        }
+
+        public Task<Refusal?> AddAsync(Guid userId, CoverSubject subject, string storageKey, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            steps.Add("add cover");
+            Changed.Add(subject.Purpose);
+            Added = storageKey;
+            return Task.FromResult<Refusal?>(null);
+        }
+
+        public Task<Refusal?> RemoveAsync(Guid userId, CoverSubject subject, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            Changed.Add(subject.Purpose);
+            return Task.FromResult<Refusal?>(null);
+        }
+    }
+
+    private sealed class Switches(bool open) : IFeatureSwitches
+    {
+        public Task<IReadOnlySet<DiscoveryFeature>> OnAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlySet<DiscoveryFeature>>(
+                open ? new HashSet<DiscoveryFeature> { DiscoveryFeature.Events, DiscoveryFeature.Communities } : []);
+    }
 
     private sealed class File : IUploadedFile
     {
