@@ -268,7 +268,7 @@ internal sealed class PostgresAccountDeletions(
             WHERE provider_key IN (SELECT provider_key FROM wecan.user_logins
                                    WHERE user_id = @user AND login_provider = 'Apple');
             DELETE FROM wecan.user_logins WHERE user_id = @user;
-            DELETE FROM wecan.media_files WHERE owner_id = @user;
+            SELECT wecan.forget_photos(@user, @now);
             DELETE FROM wecan.discovery_profiles WHERE user_id = @user;
             DELETE FROM wecan.blocks WHERE blocker_id = @user OR blocked_id = @user;
             DELETE FROM wecan.saved_items WHERE user_id = @user;

@@ -25,8 +25,8 @@ public sealed class ReportContentTests
             using var sent = await ReportAsync(asha, bikashId, "scam", " Asked for money.\r\nTwice. ");
             var id = await ReportIdAsync(sent);
 
-            // A second report while the first is open is the same report.
-            using var again = await ReportAsync(asha, bikashId, "harassment");
+            // A second report for the same reason while the first is open is the same report.
+            using var again = await ReportAsync(asha, bikashId, "scam");
             Assert.Equal(id, await ReportIdAsync(again));
 
             // The copy keeps the text as it was.
@@ -89,7 +89,7 @@ public sealed class ReportContentTests
         var (client, email, userId) = await DiscoveryProfileApi.SignedInAsync(api);
         using (client)
         {
-            var answers = await Task.WhenAll(targets.Select(target => ReportAsync(client, target)));
+            var answers = await Task.WhenAll(targets.Select(target => ReportAsync(client, target, "scam")));
             Assert.Equal(ReportRules.PerWindow, answers.Count(answer => answer.StatusCode == HttpStatusCode.Accepted));
             var limited = Assert.Single(answers, answer => answer.StatusCode == HttpStatusCode.TooManyRequests);
             await AssertProblemAsync(limited, HttpStatusCode.TooManyRequests, "rate_limited");
@@ -97,6 +97,17 @@ public sealed class ReportContentTests
             Array.ForEach(answers, answer => answer.Dispose());
             Assert.Equal(ReportRules.PerWindow, await api.Registration.CountAsync(
                 "SELECT count(*) FROM wecan.reports WHERE reporter_id = $1", userId));
+
+            // Somebody in danger can still call for help, up to a limit of its own.
+            await api.Registration.ExecuteAsync("""
+                INSERT INTO wecan.reports (id, reporter_id, target_type, target_id, subject_id, reason, content_copy,
+                                           created_at)
+                SELECT gen_random_uuid(), $1, 3, gen_random_uuid(), $2, 1, '{}', $3 FROM generate_series(1, $4)
+                """, userId, targets[0], api.Registration.Clock.GetUtcNow(), ReportRules.UrgentPerWindow - 1);
+            using var urgent = await ReportAsync(client, targets[0], "threat");
+            await ReportIdAsync(urgent);
+            using var flood = await ReportAsync(client, targets[1], "threat");
+            await AssertProblemAsync(flood, HttpStatusCode.TooManyRequests, "rate_limited");
         }
 
         // A day later the person can report again. The sign-in is new, because the old token expired.
@@ -104,6 +115,39 @@ public sealed class ReportContentTests
         using var next = await ClientAsync(api, email, DiscoveryProfileApi.Scope);
         using var accepted = await ReportAsync(next, (await api.RegisterAsync()).UserId);
         await ReportIdAsync(accepted);
+    }
+
+    [Theory]
+    [InlineData("under_age", false)]
+    [InlineData("self_harm", true)]
+    [InlineData("child_abuse", true)]
+    [InlineData("threat", true)]
+    public async Task ALaterUrgentReasonJoinsTheOpenCaseAndRaisesItAsync(string reason, bool critical)
+    {
+        await using var api = new SignInApi();
+        var (_, target) = await api.RegisterAsync();
+        var (client, _, _) = await DiscoveryProfileApi.SignedInAsync(api);
+        using (client)
+        {
+            var caseId = await ModerationApi.ReportedAsync(client, target, "scam");
+            Assert.Equal((false, false), await LevelAsync(caseId));
+            await StaffApi.OwnerAsync("UPDATE wecan.report_cases SET first_opened_at = opened_at WHERE id = $1", caseId);
+
+            // Somebody has seen the case, but not as urgent as it is now.
+            Assert.Equal(caseId, await ModerationApi.ReportedAsync(client, target, reason, note: "It is worse."));
+            Assert.Equal((true, critical), await LevelAsync(caseId));
+            Assert.Equal(1, await api.Registration.CountAsync(
+                "SELECT count(*) FROM wecan.report_cases WHERE id = $1 AND first_opened_at IS NULL", caseId));
+            Assert.Equal("open 0 2", await ModerationApi.CaseStateAsync(caseId));
+
+            // A later ordinary report changes nothing about that.
+            await ModerationApi.ReportedAsync(client, target, "impersonation");
+            Assert.Equal((true, critical), await LevelAsync(caseId));
+        }
+
+        static async Task<(bool, bool)> LevelAsync(Guid caseId) => (
+            await StaffApi.OwnerScalarAsync<bool>("SELECT is_urgent FROM wecan.report_cases WHERE id = $1", caseId),
+            await StaffApi.OwnerScalarAsync<bool>("SELECT is_critical FROM wecan.report_cases WHERE id = $1", caseId));
     }
 
     [Fact]

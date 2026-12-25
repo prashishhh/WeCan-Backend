@@ -119,7 +119,7 @@ GRANT SELECT (conversation_id, user_id), DELETE ON wecan.conversation_members TO
 GRANT SELECT (id, kind, low_id, high_id), DELETE ON wecan.conversations TO wecan_account_deletion;
 
 -- Photos are removed when a deletion completes, and a trigger has their files deleted (step D6).
-GRANT SELECT (owner_id), DELETE ON wecan.media_files TO wecan_account_deletion;
+GRANT EXECUTE ON FUNCTION wecan.forget_photos(uuid, timestamptz) TO wecan_account_deletion;
 
 -- Phones and alert settings of the person are removed when a deletion completes (step D15).
 GRANT SELECT (user_id), DELETE ON wecan.push_devices TO wecan_account_deletion;

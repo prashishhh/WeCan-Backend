@@ -16,3 +16,6 @@ GRANT SELECT, INSERT, DELETE, UPDATE (authenticator_secret, ended_at) ON wecan.s
 GRANT SELECT, INSERT, DELETE, UPDATE (last_used_at, confirmed_at, ended_at) ON wecan.staff_sessions TO wecan_staff;
 GRANT INSERT (id, staff_id, kind, subject_staff_id, reason, created_at) ON wecan.staff_actions TO wecan_staff;
 GRANT SELECT (id, status, username, normalized_username) ON wecan.users TO wecan_staff;
+
+-- The alerts by email. The function answers with addresses and counts, and never says what a case is about.
+GRANT EXECUTE ON FUNCTION wecan.claim_staff_alerts(timestamptz, interval, interval, interval) TO wecan_staff;

@@ -7,6 +7,7 @@ using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Moderation.Accounts;
+using WeCan.Application.Features.Moderation.StaffAlerts;
 using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Application.Features.Staff.Invitations;
 using WeCan.Application.Features.Users.AccountDeactivation;
@@ -31,7 +32,7 @@ internal sealed partial class ResendVerificationCodeSender(
     TimeSpan? timeout = null)
     : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
         ISignInMethodEmailSender, IAccountDeletionEmailSender, IAccountDeactivationEmailSender,
-        IStaffInvitationEmailSender, IModerationEmailSender
+        IStaffInvitationEmailSender, IModerationEmailSender, IStaffAlertEmailSender
 {
     internal static readonly Uri Endpoint = new("https://api.resend.com/emails");
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
@@ -310,6 +311,29 @@ internal sealed partial class ResendVerificationCodeSender(
             string.Join("\n\n", paragraphs), string.Concat(paragraphs.Select(text => $"<p>{text}</p>")));
     }
 
+    public Task<bool> SendStaffAlertAsync(string email, StaffAlert alert, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(alert);
+        var lines = new List<string>();
+        AddCount(alert.Critical, "new report(s) in which somebody may be in danger now. Look at them at once.");
+        AddCount(alert.Urgent, "new urgent report(s). Look at them within one hour.");
+        AddCount(alert.Overdue, "report(s) that have waited too long.");
+        lines.Add("Open the staff dashboard to read them. This email holds no details on purpose.");
+        return SendAsync(new ResendMessage(options.From, [email],
+            alert.Critical > 0 ? "WeCan staff: act now" : alert.Urgent > 0 ? "WeCan staff: urgent report"
+                : "WeCan staff: a report waits too long",
+            string.Join("\n\n", lines), string.Concat(lines.Select(line => $"<p>{line}</p>"))), cancellationToken);
+
+        // Every line is a number and fixed text, so nothing needs HTML escaping.
+        void AddCount(int count, string text)
+        {
+            if (count > 0)
+            {
+                lines.Add($"{count.ToString(CultureInfo.InvariantCulture)} {text}");
+            }
+        }
+    }
+
     private static string RuleText(ReportReason rule) => rule switch
     {
         ReportReason.Harassment => "harassment",
@@ -317,6 +341,9 @@ internal sealed partial class ResendVerificationCodeSender(
         ReportReason.Scam => "scams and asking for money",
         ReportReason.UnsafeActivity => "putting people in danger",
         ReportReason.ObjectionableContent => "objectionable content",
+        ReportReason.UnderAge => "the minimum age of 18",
+        ReportReason.ChildAbuse => "protecting children",
+        ReportReason.Threat => "threats",
         _ => throw new ArgumentOutOfRangeException(nameof(rule))
     };
 

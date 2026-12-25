@@ -12,6 +12,10 @@ public static class ReportCodes
         "unsafe_activity" => ReportReason.UnsafeActivity,
         "objectionable_content" => ReportReason.ObjectionableContent,
         "incorrect_place_data" => ReportReason.IncorrectPlaceData,
+        "under_age" => ReportReason.UnderAge,
+        "self_harm" => ReportReason.SelfHarm,
+        "child_abuse" => ReportReason.ChildAbuse,
+        "threat" => ReportReason.Threat,
         _ => null
     };
 
@@ -44,6 +48,10 @@ public static class ReportCodes
         ReportReason.UnsafeActivity => "unsafe_activity",
         ReportReason.ObjectionableContent => "objectionable_content",
         ReportReason.IncorrectPlaceData => "incorrect_place_data",
+        ReportReason.UnderAge => "under_age",
+        ReportReason.SelfHarm => "self_harm",
+        ReportReason.ChildAbuse => "child_abuse",
+        ReportReason.Threat => "threat",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown report reason.")
     };
 

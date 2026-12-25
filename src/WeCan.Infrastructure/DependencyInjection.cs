@@ -49,6 +49,7 @@ using WeCan.Application.Features.Moderation.OwnerlessCommunities;
 using WeCan.Application.Features.Moderation.Photos;
 using WeCan.Application.Features.Moderation.Places;
 using WeCan.Application.Features.Moderation.ReportCases;
+using WeCan.Application.Features.Moderation.StaffAlerts;
 using WeCan.Application.Features.Moderation.WaitingList;
 using WeCan.Application.Features.Notifications.NotificationList;
 using WeCan.Application.Features.Notifications.PhoneAlerts;
@@ -119,6 +120,7 @@ using WeCan.Infrastructure.Features.Moderation.OwnerlessCommunities;
 using WeCan.Infrastructure.Features.Moderation.Photos;
 using WeCan.Infrastructure.Features.Moderation.Places;
 using WeCan.Infrastructure.Features.Moderation.ReportCases;
+using WeCan.Infrastructure.Features.Moderation.StaffAlerts;
 using WeCan.Infrastructure.Features.Moderation.WaitingList;
 using WeCan.Infrastructure.Features.Notifications.NotificationList;
 using WeCan.Infrastructure.Features.Notifications.PhoneAlerts;
@@ -284,6 +286,8 @@ public static class DependencyInjection
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
             services.AddSingleton<IModerationEmailSender>(provider =>
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<IStaffAlertEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
         }
         else
         {
@@ -314,6 +318,8 @@ public static class DependencyInjection
             services.AddSingleton<IStaffInvitationEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
             services.AddSingleton<IModerationEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<IStaffAlertEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
         }
 
@@ -779,6 +785,7 @@ public static class DependencyInjection
         services.AddSingleton(new StaffDashboard(address));
         services.AddSingleton<AuthenticatorSecretProtector>();
         services.AddScoped<IStaffAccounts, PostgresStaffAccounts>();
+        services.AddScoped<IStaffAlerts, PostgresStaffAlerts>();
         services.AddScoped<IStaffInvitations, PostgresStaffInvitations>();
         services.AddScoped<IStaffSessions, PostgresStaffSessions>();
         return services.AddScoped<IDiscoveryCleanup, PostgresStaffCleanup>();

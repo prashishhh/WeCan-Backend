@@ -334,11 +334,11 @@ A notification refers to a record and never copies message text. Nothing arrives
 
 Unblocking restores nothing.
 
-**Report.** Any profile, message, session, activity, event, community, post, place or listing can be reported. Reasons *(guide)*: harassment, impersonation, scam, unsafe activity, objectionable content and incorrect place data. A report keeps a copy of the reported text. Only authorized staff can read it. The reported person never learns who reported them.
+**Report.** Any profile, message, session, activity, event, community, post, place or listing can be reported. Reasons *(guide)*: harassment, impersonation, scam, unsafe activity, objectionable content and incorrect place data. Since C43 also: a person under 18, self-harm, child abuse and a credible threat. A report keeps a copy of the reported text. Only authorized staff can read it. The reported person never learns who reported them.
 
 **Text filter (C23).** The filter covers bios, activity, event, community and opportunity texts, posts, replies and organizer updates. A refused text is not saved, and the app asks the person to change it. Notes sent with requests, invitations and applications are filtered too *(suggested)*. Private and group chats are never scanned.
 
-**Staff** can hide content, warn, suspend and lift a suspension. Only a manager can ban (C37). With one staff member at the start (C36), the manager covers for them and takes cases about them or their connections *(suggested)*. Every action records who, when and why. Checks and reports are handled within 24 hours, every day (C22). Threats and other urgent reports come first, and the dashboard marks anything close to the limit *(suggested)*.
+**Staff** can hide content, warn, suspend and lift a suspension. Only a manager can ban (C37). With one staff member at the start (C36), the manager covers for them and takes cases about them or their connections *(suggested)*. Every action records who, when and why. Checks and ordinary reports are handled within 24 hours, every day (C22). A person looks at an urgent report within one hour, and managers hear at once when somebody may be in danger (C43).
 
 ## 15. How the seven features work together
 
@@ -531,7 +531,7 @@ Every topic was decided on 2026-12-24. The answers are in section 2.
 | Places | People can report wrong details, but not suggest new places at launch. The team's corrections survive a data refresh. |
 | Opportunities | A listing without a deadline closes after 60 days. Changing a published listing sends it back for a check. A person can apply again after withdrawing, but not after being declined. |
 | Chat | Up to 2,000 characters a message. The chat becomes read-only when a connection is removed. An activity's group chat closes 7 days after the activity ends. |
-| Daily limits per person | 20 connection requests, 20 NOW invitations, 20 applications, 10 reports, 5 activities, 3 events, 3 listings and 1 community. From C39: 1 connection request to the same person, 10 photos, 20 posts and 100 replies in communities. An hour: 100 profiles. In all: 500 saved items. |
+| Daily limits per person | 20 connection requests, 20 NOW invitations, 20 applications, 10 ordinary and 30 urgent reports, 5 activities, 3 events, 3 listings and 1 community. From C39: 1 connection request to the same person, 10 photos, 20 posts and 100 replies in communities. An hour: 100 profiles. In all: 500 saved items. |
 | Keeping times | A report's copy is deleted 12 months after the case is closed. Finished plans stay in the history of the people who took part, for as long as their accounts exist. |
 | Staff | Nobody handles a report about themselves or a connection: the manager takes it. Urgent reports come first. |
 | Empty lists | The app says that a list is empty and offers all of Nepal, or creating the first one. |

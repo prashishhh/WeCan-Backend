@@ -108,6 +108,7 @@ It does not exist, and C21 wants it before launch. The backend offers 40 operati
 | Filter, report, block, timely answers and a published contact | [Apple 1.2](https://developer.apple.com/app-store/review/guidelines/), [Google Play](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en) |
 | Published standards against child abuse that name the app, a report inside the app, a named contact, and reports to the authority | [Google Play](https://support.google.com/googleplay/android-developer/answer/14747720?hl=en) |
 | Terms, privacy policy, the `discovery` document, community rules | Owner and lawyer |
+| Two managers and a plan of who reads urgent alerts at each hour of the week ([why](REPORT_REVIEW.md#who-has-to-be-there)) | Owner |
 | A lawyer's answer on ban fingerprints, evidence, child abuse material, retention in Nepal, and the OpenStreetMap licence | Owner |
 
 ## 8. Before the merge

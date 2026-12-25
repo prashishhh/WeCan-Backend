@@ -22,6 +22,7 @@ using WeCan.Api.Features.Login.Cleanup;
 using WeCan.Api.Features.Login.PasswordReset;
 using WeCan.Api.Features.Notifications.DispatchEvents;
 using WeCan.Api.Features.Notifications.SendPhoneAlerts;
+using WeCan.Api.Features.Moderation.AlertStaff;
 using WeCan.Api.Features.Now.KeepNowTime;
 using WeCan.Api.Features.Places.RefreshPlaces;
 using WeCan.Api.Features.Plans.KeepPlanTime;
@@ -167,6 +168,7 @@ using WeCan.Application.Features.Moderation.RemoveBannedWord;
 using WeCan.Application.Features.Moderation.RemovePhoto;
 using WeCan.Application.Features.Moderation.RemoveReportedContent;
 using WeCan.Application.Features.Moderation.ReviewAccount;
+using WeCan.Application.Features.Moderation.StaffAlerts;
 using WeCan.Application.Features.Moderation.SuspendAccount;
 using WeCan.Application.Features.Moderation.WarnAccount;
 using WeCan.Application.Features.Notifications.DispatchEvents;
@@ -687,6 +689,7 @@ if (tokenServer)
     builder.Services.AddScoped<BanAccountHandler>();
     builder.Services.AddScoped<LiftAccountRestrictionHandler>();
     builder.Services.AddScoped<ListStaffActionsHandler>();
+    builder.Services.AddScoped<AlertStaffHandler>();
     builder.Services.AddScoped<ListBannedWordsHandler>();
     builder.Services.AddScoped<AddBannedWordHandler>();
     builder.Services.AddScoped<RemoveBannedWordHandler>();
@@ -699,6 +702,7 @@ if (tokenServer)
         builder.Services.AddHostedService<NotificationDispatchService>();
         builder.Services.AddHostedService<NowTimeService>();
         builder.Services.AddHostedService<PlanTimeService>();
+        builder.Services.AddHostedService<StaffAlertService>();
         builder.Services.AddHostedService<LiveDeliveryService>();
         if (!string.IsNullOrWhiteSpace(pushCredentials))
         {

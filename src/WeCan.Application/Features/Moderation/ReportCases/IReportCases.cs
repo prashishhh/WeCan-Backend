@@ -1,4 +1,5 @@
 using WeCan.Application.Features.Moderation.Decisions;
+using WeCan.Application.Features.Staff.Sessions;
 using WeCan.Domain.Features.Safety;
 
 namespace WeCan.Application.Features.Moderation.ReportCases;
@@ -6,8 +7,11 @@ namespace WeCan.Application.Features.Moderation.ReportCases;
 /// <summary>Report cases, on the moderation role. A decision closes every report of the case.</summary>
 public interface IReportCases
 {
-    /// <summary>One case with its reports, or null when it does not exist or this person may not decide about it.</summary>
-    Task<ReportCase?> FindAsync(Guid staffId, Guid caseId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Opens one case with its reports and records who opened it. Null when it does not exist or this person may not
+    /// decide about it.
+    /// </summary>
+    Task<ReportCase?> OpenAsync(StaffAccess by, Guid caseId, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Closes an open case without an action.</summary>
     /// <param name="caseId">The case.</param>

@@ -13,7 +13,7 @@ GRANT EXECUTE ON FUNCTION wecan.remove_reported_content(smallint, uuid, timestam
 
 -- Reports and their cases. The note and the copy are emptied 12 months after the case is closed.
 GRANT SELECT ON wecan.staff_queue TO wecan_moderation;
-GRANT SELECT, UPDATE (closed_at, outcome) ON wecan.report_cases TO wecan_moderation;
+GRANT SELECT, UPDATE (closed_at, outcome, first_opened_at) ON wecan.report_cases TO wecan_moderation;
 GRANT SELECT, UPDATE (status, closed_at, note, content_copy) ON wecan.reports TO wecan_moderation;
 
 -- Who acts, and the record of it.

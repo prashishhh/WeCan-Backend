@@ -107,7 +107,7 @@ internal static class ModerationApi
     /// <summary>The newest recorded decision about a person, as "kind by rule reason".</summary>
     public static Task<string> LastDecisionAsync(Guid userId) => OwnerScalarAsync<string>("""
         SELECT concat_ws(' ', kind, staff_id, coalesce(rule, 0), reason) FROM wecan.staff_actions
-        WHERE subject_user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1
+        WHERE subject_user_id = $1 AND kind NOT IN (25, 26) ORDER BY created_at DESC, id DESC LIMIT 1
         """, userId);
 
     /// <summary>What a person was told by email, in order.</summary>

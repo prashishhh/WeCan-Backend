@@ -3689,7 +3689,7 @@
           "Reports"
         ],
         "summary": "Report a person or something they published. Requires discovery:use.",
-        "description": "Keeps a copy of the reported text for staff, who answer within 24 hours. The reported person never learns who reported them. targetType: profile, with the person\u0027s user id as targetId, connection_request, with the id of a request the caller received, message, with the id of a message from the other member of a chat, photo, with the id of one photo of a profile, now_session, with the id of a WE CAN NOW session, now_invitation, with the id of an invitation the caller received, activity, with the id of an activity, community, with the id of a community that was open, community_post, with the id of a post the caller can read, community_reply, with the id of a reply the caller can read, event, with the id of an event that was published, or place, with the id of a listed place. reason: harassment, impersonation, scam, unsafe_activity or objectionable_content. A place takes incorrect_place_data, scam, unsafe_activity or objectionable_content. note: optional, up to 500 characters. Reporting the same thing again while the first report is open returns that report. Returns 400 invalid_target, invalid_reason or invalid_note, 404 not_found for something the caller cannot report, and 429 rate_limited with Retry-After after 10 reports in 24 hours.",
+        "description": "Keeps a copy of the reported text for staff. The reported person never learns who reported them. targetType: profile, with the person\u0027s user id as targetId, connection_request, with the id of a request the caller received, message, with the id of a message from the other member of a chat, photo, with the id of one photo of a profile, now_session, with the id of a WE CAN NOW session, now_invitation, with the id of an invitation the caller received, activity, with the id of an activity, community, with the id of a community that was open, community_post, with the id of a post the caller can read, community_reply, with the id of a reply the caller can read, event, with the id of an event that was published, or place, with the id of a listed place. reason: harassment, impersonation, scam, unsafe_activity, objectionable_content, under_age for a person who seems to be under 18, self_harm for somebody who may hurt themselves, child_abuse, or threat for a believable threat or somebody in danger now. Before under_age, self_harm, child_abuse and threat are sent, the app shows whom to call, because WeCan is no emergency service. A place takes incorrect_place_data, scam, unsafe_activity or objectionable_content. note: optional, up to 500 characters. Reporting the same thing again for the same reason while the first report is open returns that report; another reason joins the same case. Returns 400 invalid_target, invalid_reason or invalid_note, 404 not_found for something the caller cannot report, and 429 rate_limited with Retry-After after 10 ordinary or 30 urgent reports in 24 hours. Urgent are harassment, unsafe_activity, under_age, self_harm, child_abuse and threat.",
         "operationId": "ReportContent",
         "requestBody": {
           "content": {
@@ -7303,7 +7303,7 @@
           "ReportCases"
         ],
         "summary": "Staff: open the reports about one record.",
-        "description": "Each report holds a copy of the text as it was when it was reported, so a later edit hides nothing. A decided case stays readable; its notes and copies are removed after 12 months. Returns 404 not_found also for a case that only somebody else on the team may handle.",
+        "description": "Each report holds a copy of the text as it was when it was reported, so a later edit hides nothing. Opening a case is recorded. When evidenceRestricted is true, only a manager sees notes, copies and photos. A decided case stays readable; its notes and copies are removed after 12 months. Returns 404 not_found also for a case that only somebody else on the team may handle.",
         "operationId": "GetReportCase",
         "parameters": [
           {
@@ -7777,7 +7777,7 @@
           "ReviewedAccounts"
         ],
         "summary": "Staff: open an account with its past reports and decisions.",
-        "description": "Holds the public profile, the restriction in force and the history. It never holds a contact, a birth date or a chat. Returns 404 not_found, and 403 conflict_of_interest when only somebody else on the team may open it.",
+        "description": "Holds the public profile, the restriction in force and the history. It never holds a contact, a birth date or a chat. Opening an account is recorded. Returns 404 not_found, and 403 conflict_of_interest when only somebody else on the team may open it.",
         "operationId": "ReviewAccount",
         "parameters": [
           {
@@ -8409,7 +8409,7 @@
           "ReviewQueue"
         ],
         "summary": "Staff: what waits for a check or a decision.",
-        "description": "The first 50 items: urgent ones first, then the longest waiting. All open reports about one record are one item. Items about the caller, or for staff also about a connection of theirs or a member of the team, are left out and only counted in forOthers.",
+        "description": "The first 50 items: critical ones first, then urgent ones, then the longest waiting. All open reports about one record are one item. Items about the caller, or for staff also about a connection of theirs or a member of the team, are left out and only counted in forOthers.",
         "operationId": "ListReviewQueue",
         "responses": {
           "401": {
@@ -23877,6 +23877,8 @@
           "targetId",
           "person",
           "urgent",
+          "critical",
+          "evidenceRestricted",
           "openedAt",
           "dueAt",
           "closedAt",
@@ -23944,6 +23946,12 @@
             "items": {
               "$ref": "#/components/schemas/ReviewedPhotoResponse"
             }
+          },
+          "critical": {
+            "type": "boolean"
+          },
+          "evidenceRestricted": {
+            "type": "boolean"
           }
         }
       },
@@ -24130,6 +24138,7 @@
           "userId",
           "username",
           "urgent",
+          "critical",
           "waitingSince",
           "dueAt"
         ],
@@ -24171,6 +24180,9 @@
           "dueAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "critical": {
+            "type": "boolean"
           }
         }
       },

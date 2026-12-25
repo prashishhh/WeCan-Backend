@@ -647,7 +647,7 @@ BEGIN
                             'user_tokens', 'user_logins', 'apple_refresh_tokens', 'username_holds',
                             'reactivation_choices', 'user_security_events', 'discovery_profiles', 'blocks',
                             'saved_items', 'connections', 'outbox_events', 'notifications', 'messages',
-                            'conversation_members', 'conversations', 'account_notices', 'media_files',
+                            'conversation_members', 'conversations', 'account_notices',
                             'now_sessions', 'now_invitations', 'activities', 'activity_members',
                             'communities', 'community_members', 'content_checks', 'community_posts',
                             'community_replies', 'events', 'event_registrations', 'opportunities',
@@ -1185,9 +1185,12 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('staff_may_handle', 'remove_reported_content', 'join_report_case',
+                                                'raise_report_case', 'claim_staff_alerts', 'forget_photos',
                                                 'apply_account_restriction')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('staff_may_handle', 'remove_reported_content'))
+      AND NOT (r.rolname = 'wecan_staff' AND f.proname = 'claim_staff_alerts')
+      AND NOT (r.rolname = 'wecan_account_deletion' AND f.proname = 'forget_photos')
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected moderation function access: %', other;
@@ -1234,7 +1237,7 @@ BEGIN
       AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator')
       AND NOT (r.rolname = 'wecan_photos' AND c.relname <> 'covers')
       AND NOT (r.rolname IN ('wecan_events', 'wecan_communities') AND c.relname = 'covers')
-      AND NOT (r.rolname IN ('wecan_moderation', 'wecan_account_deletion') AND c.relname = 'media_files')
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname = 'media_files')
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN

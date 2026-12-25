@@ -61,7 +61,7 @@ public sealed class ReviewedAccountsController(FindAccountHandler findAccountHan
     /// <summary>Opens an account.</summary>
     [HttpGet("{userId:guid}", Name = "ReviewAccount")]
     [EndpointSummary("Staff: open an account with its past reports and decisions.")]
-    [EndpointDescription("Holds the public profile, the restriction in force and the history. It never holds a contact, a birth date or a chat. Returns 404 not_found, and 403 conflict_of_interest when only somebody else on the team may open it.")]
+    [EndpointDescription("Holds the public profile, the restriction in force and the history. It never holds a contact, a birth date or a chat. Opening an account is recorded. Returns 404 not_found, and 403 conflict_of_interest when only somebody else on the team may open it.")]
     [ProducesResponseType<AccountReviewResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> ReviewAccountAsync(Guid userId, CancellationToken cancellationToken) =>

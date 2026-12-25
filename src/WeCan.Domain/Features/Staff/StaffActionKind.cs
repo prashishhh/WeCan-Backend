@@ -73,5 +73,11 @@ public enum StaffActionKind : short
     PlaceHidden = 23,
 
     /// <summary>A place was looked at and left as it is.</summary>
-    PlaceChecked = 24
+    PlaceChecked = 24,
+
+    /// <summary>A report case was opened and its evidence read.</summary>
+    CaseOpened = 25,
+
+    /// <summary>An account was opened with its history.</summary>
+    AccountOpened = 26
 }

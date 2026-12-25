@@ -24,16 +24,55 @@ Every route needs a live staff session. "Manager" routes refuse other staff.
 | RemoveBannedWord | `POST /api/v1/staff/banned-words/removal` `{"word", "language", "reason"}` | Staff | 204 |
 | GetAccountNotice | `GET /api/v1/account/notices/{noticeId}` | The person, in the app (`discovery:use`) | 200 what was decided |
 
-`reason` is always required, is for the team only, and joins the record. `rule` is the rule that was broken: a report reason other than `incorrect_place_data`. The person is told the rule and never the reason.
+`reason` is always required, is for the team only, and joins the record. `rule` is the rule that was broken: a report reason other than `incorrect_place_data` and `self_harm`. Nobody is punished for needing help. The person is told the rule and never the reason.
 
 ## The waiting list
 
 All open reports about one record are one **case**, so a record that ten people report is decided once. A database trigger puts each new report into its case, so no way of reporting can forget it.
 
-- Urgent items come first, then the longest waiting. Harassment and unsafe activity make a case urgent, and one urgent report is enough. The owner may choose other reasons.
-- `dueAt` is 24 hours after the first report (C22). The dashboard marks what is close to it.
+- Critical items come first, then urgent ones, then the longest waiting. One serious report is enough to raise the whole case. See [urgent reports](#urgent-reports).
+- `dueAt` is 24 hours after the first report (C22), or one hour after the case became urgent (C43). The dashboard marks what is close to it.
 - The list shows 50 items and counts the rest in `waiting`.
 - [Photos and covers](PHOTOS.md#the-check-by-staff) are in the same list as `photo`, new [communities](COMMUNITIES.md#the-check-by-staff), first [events](EVENTS.md#the-check-of-a-first-event) and every [listing](OPPORTUNITIES.md#the-check-by-staff) as `content_check`, and communities that lost their owner as `ownerless_community`. [Places](PLACES.md#the-work-of-the-team) are there as `place`, and are decided on their own page. The view `wecan.staff_queue` puts all of them together.
+
+## Urgent reports
+
+| Level | Reasons | What happens |
+| --- | --- | --- |
+| Critical: somebody may be in danger now | `self_harm`, `child_abuse`, `threat` | An email to the team within a minute. If nobody opens the case within 15 minutes, the managers are told again. |
+| Urgent: a person looks within one hour | `harassment`, `unsafe_activity`, `under_age` | An email to the team within a minute. If nobody opens the case within 45 minutes, the managers are told. |
+| Ordinary: decided within 24 hours | `impersonation`, `scam`, `objectionable_content`, `incorrect_place_data` | It waits in the list. If it is not decided after 24 hours, the managers are told. |
+
+- One hour is a target for the team, not a promise to people. The app and the store pages name no time until enough staff exist (C43).
+- "Looked at" means that a member of the team opened the case. Opening it stops the reminder; the decision may take longer.
+- A report that is more serious than its case raises the case, and the team is told again. A less serious one changes nothing.
+- The emails hold only how many cases there are. They go to active members of the team who may handle the case, so nobody is told about a report against themselves.
+- When no email can be sent, nothing is marked as told, and it is tried again every minute (tested). Several servers together send each alert once (tested).
+
+### Evidence that few people see
+
+- Every opening of a case or an account joins [the record](STAFF_ACCOUNTS.md#record-of-actions) with who and when.
+- A case with a report of child abuse has `evidenceRestricted: true`. Only a manager sees its notes, copies and photos. Other staff see that it exists and can act at once: remove the content or suspend the account.
+- A photo that a report shows stays for staff when its person takes it away or deletes the account, and goes with the copied text 12 months after the decision (C27, C33). Nobody else sees it.
+
+### What the team does
+
+These steps are for the staff guide. A lawyer in Nepal must confirm them before launch, above all what has to be kept and reported.
+
+1. **Immediate danger or a threat.** Open the case, suspend the account if it threatens somebody, and tell a manager. The manager decides whether to call the police (100 in Nepal).
+2. **Self-harm.** It is a call for help, so nobody is warned or banned for it. Remove content only when it harms others. A manager decides who contacts the person and names a local helpline.
+3. **Child abuse.** Suspend the account and tell a manager at once. Never copy, forward or download anything. The manager keeps the case open until the authorities or the lawyer say what to do.
+4. **A person under 18.** Suspend the account while a manager looks at it. WeCan is for adults.
+
+### Who has to be there
+
+One staff member checks at the start (C36), and one person cannot keep a target of one hour day and night. Before launch the owner names:
+
+- at least two active managers, so that a case about one of them can be handled and one can be away;
+- who reads the alerts at each hour of the week, Saturdays and holidays included, and who replaces them;
+- a shared rule for nights, for example that only critical alerts wake somebody.
+
+Until this exists, the one-hour target is not kept at night, and nothing public may say so.
 
 ## Reviewing a case
 
@@ -98,7 +137,7 @@ An added word works on every server within a minute, for texts saved from then o
 
 ## Data
 
-Migration `028_moderation.sql` groups the existing reports into cases and adds the tables below. An older API version keeps working beside it, because the trigger fills in the new column.
+Migration `028_moderation.sql` groups the existing reports into cases and adds the tables below. An older API version keeps working beside it, because the trigger fills in the new column. Migration `045_urgent_reports.sql` adds the reasons, the levels, the alerts and the record of openings. Apply it together with the role scripts for `wecan_safety`, `wecan_moderation`, `wecan_staff` and `wecan_account_deletion`.
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
@@ -106,7 +145,8 @@ Migration `028_moderation.sql` groups the existing reports into cases and adds t
 | Note and copied text of a report | Judging what happened | Staff | 12 months after the case is closed (C33), removed by an hourly job |
 | Restriction: kind, rule, times | Keeping it in force | Staff | For good, also after the account is deleted |
 | Notice: kind, rule, time | Telling the person | That person | The account is deleted |
-| Decisions in `wecan.staff_actions` | Showing who decided what and why | Managers, and staff for an account they open | For good, see [the record](STAFF_ACCOUNTS.md#record-of-actions) |
+| Times a case became urgent, was first opened, and was told to the team | Keeping the targets, and showing it later | Staff | For good |
+| Decisions and openings in `wecan.staff_actions` | Showing who decided what and why | Managers, and staff for an account they open | For good, see [the record](STAFF_ACCOUNTS.md#record-of-actions) |
 
 Logs never contain a name, a contact, a search, a reported text, a note or a reason.
 
@@ -121,4 +161,4 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 028, cre
 ## Later
 
 - The dashboard website, statistics, appeals and support recovery follow the [roadmap](../../ROADMAP.md#admin-dashboard-and-5e-deferred-built-last).
-- To be decided by the owner: which reasons are urgent, the longest suspension by staff, and how a banned person is recognized who deletes the account and signs up again.
+- Appeals, and recognizing a banned person who signs up again, follow in the next steps of the [corrections](MODULE_2_REVIEW.md).

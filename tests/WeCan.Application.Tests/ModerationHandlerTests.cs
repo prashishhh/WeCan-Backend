@@ -184,8 +184,8 @@ public sealed class ModerationHandlerTests
 
         public DateTimeOffset Before { get; private set; }
 
-        public Task<ReportCase?> FindAsync(Guid staffId, Guid caseId, CancellationToken cancellationToken) =>
-            Task.FromResult<ReportCase?>(null);
+        public Task<ReportCase?> OpenAsync(StaffAccess by, Guid caseId, DateTimeOffset now,
+            CancellationToken cancellationToken) => Task.FromResult<ReportCase?>(null);
 
         public Task<DecisionOutcome> DismissAsync(Guid caseId, int seenReports, StaffDecision decision,
             CancellationToken cancellationToken)
