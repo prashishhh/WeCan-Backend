@@ -1,6 +1,6 @@
 # Module 2 launch readiness
 
-**State on 2026-12-25, after the nine corrections.** It covers pull requests 36 to 69. The findings and what became of them are in [MODULE_2_REVIEW.md](MODULE_2_REVIEW.md).
+**State on 2026-12-25, after the nine corrections and the independent review.** It covers pull requests 36 to 70. The findings and what became of them are in [MODULE_2_REVIEW.md](MODULE_2_REVIEW.md).
 
 ## 1. Recommendation
 
@@ -19,9 +19,11 @@ Measured on 2026-12-25 on one machine with four processor cores.
 | Check | Result | Notes |
 | --- | --- | --- |
 | Conventions (`tools/verify.py`), secrets, locked restore with the vulnerability audit, format, Release build without warnings | Passed | |
-| Architecture, domain and application tests | 7, 643 and 461, all passed | |
-| Integration tests, with authorization, migrations, database rights, contract, concurrency and lifecycle | **1,209 of 1,209 passed** | All of Module 1 and Module 2 together, on the last commit with code. The one test added afterwards passed too |
-| "Backend standards" on GitHub | Passed on the last commit of 36 to 67 | 68 and 69: see the pull requests. The check now runs the API tests in four parts side by side, because it had reached its limit of 20 minutes. It takes about 9 |
+| Architecture, domain and application tests | 7, 683 and 461, all passed | |
+| Integration tests, with authorization, migrations, database rights, contract, concurrency and lifecycle | **1,216 of 1,216 passed** | All of Module 1 and Module 2 together, with the corrections of pull request 70. All tests together: 2,367 |
+| The full check with Bash 3.2, the version of macOS | Passed, every group found its tests: 262, 346, 239 and 369 of the API | Run on Linux with Bash 3.2.48. Not run on a Mac |
+| Independent review of pull request 69 | All 2,321 tests of that revision passed, two findings | [Both are corrected](MODULE_2_REVIEW.md#found-by-the-independent-review) |
+| "Backend standards" on GitHub | Passed on the last commit of 36 to 69 | 70: see the pull request. The check now runs the API tests in four parts side by side, because it had reached its limit of 20 minutes. It takes about 9 |
 | All seven features together | Passed | `VisibilityTests` and `DeletionTraceTests`, with every switch on |
 | Contract of Module 1 | Compatible | All 32 operations of `main` are there. `GET /account/names` has two new fields, `displayNameRequired` and `usernameRequired`. Nothing was removed, renamed or made stricter in form. New names have to pass the word filter |
 | Module 1 on the new database | Passed | All 476 integration tests of `main`, with the code of `main`, against migrations 001 to 051 |
@@ -123,6 +125,7 @@ It does not exist, and C21 wants it before launch. The backend offers 47 operati
 - [x] Every requirement page says the new decisions
 - [x] The full check passes here on the last commit with code
 - [x] Final review of the whole branch
+- [x] The two findings of the independent review are corrected
 - [ ] "Backend standards" is green on the last commit on GitHub
 - [ ] The owner's explicit approval to merge
 
@@ -200,11 +203,12 @@ Every pull request builds on the one before, and each branch holds the whole bra
 | 59 | The first review |
 | 60 to 68 | Corrections B1 to B9 |
 | 69 | The final review |
+| 70 | Corrections after the independent review, and this report |
 
-**Exact order: from the top down, 69, 68, 67 and so on to 37, and 36 last.** Each one goes into the branch of the one before it, always with "Create a merge commit". Only 36 goes into `main`, and by then it holds everything.
+**Exact order: from the top down, 70, 69, 68 and so on to 37, and 36 last.** Each one goes into the branch of the one before it, always with "Create a merge commit". Only 36 goes into `main`, and by then it holds everything.
 
 - `main` changes once, from Module 1 to the complete Module 2. It never holds a half-built state.
-- The rules of `main` ask for a check on an up-to-date branch. This way it runs once for everything. From the bottom up it would have to run 34 times, about 9 minutes each.
+- The rules of `main` ask for a check on an up-to-date branch. This way it runs once for everything. From the bottom up it would have to run 35 times, about 9 minutes each.
 - "Squash and merge" must not be used inside the stack. It writes new commits, and the next pull request then conflicts with its own content.
 
-Before the last merge: "Backend standards" and "Owner approval" are green on 36, and its content is identical to 69 (`git diff` between the two is empty). Every switch stays off after the merge.
+Before the last merge: "Backend standards" and "Owner approval" are green on 36, and its content is identical to 70 (`git diff` between the two is empty). Every switch stays off after the merge.
