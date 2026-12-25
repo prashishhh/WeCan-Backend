@@ -7,22 +7,13 @@
 # Usage: bash tools/local-db.sh setup | start | stop | status | reset
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. tools/postgres-tools.sh
 
 root="$PWD/.local/postgres"
 data="$root/data"
 database="wecan_dev"
 blocklist="$PWD/.local/password-blocklist.txt"
 keys="$PWD/.local/token-keys"
-
-require_tools() {
-    if ! command -v pg_config >/dev/null 2>&1; then
-        echo "PostgreSQL server tools were not found. Install them with 'brew install postgresql@16'" >&2
-        echo "or Postgres.app, and make sure pg_config is on PATH." >&2
-        exit 1
-    fi
-    PATH="$(pg_config --bindir):$PATH"
-    export PATH
-}
 
 sql() {
     psql -X -q -v ON_ERROR_STOP=1 -h "$root" -p 5432 -U wecan_owner "$@"
@@ -35,6 +26,19 @@ is_running() {
 start() {
     if is_running; then
         return
+    fi
+    if [[ ! -f "$data/PG_VERSION" ]]; then
+        echo "There is no local database yet. Create it with 'setup'." >&2
+        exit 1
+    fi
+    local created tools
+    created=$(<"$data/PG_VERSION")
+    tools=$(pg_ctl --version | sed 's/^[^0-9]*\([0-9]*\).*/\1/')
+    if [[ $created != "$tools" ]]; then
+        echo "The local database was created by PostgreSQL $created, and pg_config belongs to PostgreSQL $tools." >&2
+        echo "Nothing was changed. Put pg_config of PostgreSQL $created first on PATH to use it, or run 'reset' to" >&2
+        echo "delete it with everything in it and create a new one." >&2
+        exit 1
     fi
     pg_ctl -D "$data" -l "$root/server.log" -o "-k '$root' -h '' -p 5432" -w start >/dev/null
     echo "Local database started."
@@ -214,7 +218,9 @@ reset() {
     setup
 }
 
-require_tools
+use_postgres_tools
+# Checked before "reset" deletes anything.
+case "${1:-}" in setup | reset) require_postgres_16 ;; esac
 case "${1:-}" in
     setup) setup ;;
     start) start ;;

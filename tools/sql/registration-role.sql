@@ -49,3 +49,6 @@ GRANT SELECT ON wecan.registration_document_versions TO wecan_registration;
 -- Security events for start, verification and wrong codes. The role cannot set an account or session, and cannot
 -- read, change or delete events.
 GRANT INSERT (id, event_type, created_at) ON wecan.user_security_events TO wecan_registration;
+
+-- The banned words, which the names of a new account are checked against.
+GRANT SELECT (word, is_active) ON wecan.banned_words TO wecan_registration;

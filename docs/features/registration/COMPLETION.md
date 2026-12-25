@@ -54,6 +54,7 @@ There is no `Idempotency-Key` on completion. The draft lock and the deleted toke
 | 409 `consent_outdated` | A newer material version was published. Read the documents again and ask for a fresh decision. |
 | 409 `username_unavailable` | The name was taken or held after it was saved. Choose another with `PUT /username`. |
 | 409 `identity_conflict` | An account with this email, or linked to this Google or Apple identity, appeared meanwhile. Sign in instead. |
+| 409 `review_required` | A verified contact belonged to a banned person, and a manager has to look at it. `reviewStatus` says where that stands. See [RETURN_AFTER_BAN.md](../discovery/RETURN_AFTER_BAN.md). Never sent while that is off, as it is by default. |
 | 503 `consent_unavailable` | Terms or privacy is not published. An operator must publish both. |
 | 429 `rate_limited` / 500 `server_error` | As in 1D. A 500 never leaves a partial account. |
 

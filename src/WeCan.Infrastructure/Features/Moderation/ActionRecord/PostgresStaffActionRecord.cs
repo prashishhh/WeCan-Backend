@@ -3,6 +3,7 @@ using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Moderation.ActionRecord;
 using WeCan.Application.Paging;
+using WeCan.Domain.Features.Discovery;
 using WeCan.Domain.Features.Media;
 using WeCan.Domain.Features.Safety;
 using WeCan.Domain.Features.Staff;
@@ -21,7 +22,7 @@ internal sealed class PostgresStaffActionRecord(
         await using var command = dataSource.CreateCommand("""
             SELECT a.id, a.kind, a.staff_id, s.name, t.name, a.subject_user_id, u.username, a.case_id, a.rule,
                    a.ends_at, a.word, a.reason, a.created_at,
-                   a.photo_id, a.refusal, a.record_type, a.record_id
+                   a.photo_id, a.refusal, a.record_type, a.record_id, a.feature
             FROM wecan.staff_actions a
             LEFT JOIN wecan.staff_accounts s ON s.id = a.staff_id
             LEFT JOIN wecan.staff_accounts t ON t.id = a.subject_staff_id
@@ -51,6 +52,7 @@ internal sealed class PostgresStaffActionRecord(
                 await reader.IsDBNullAsync(14, cancellationToken) ? null : (PhotoRefusal)reader.GetInt16(14),
                 await reader.IsDBNullAsync(15, cancellationToken) ? null : (ReportTarget)reader.GetInt16(15),
                 await IdAsync(reader, 16, cancellationToken),
+                await reader.IsDBNullAsync(17, cancellationToken) ? null : (DiscoveryFeature)reader.GetInt16(17),
                 await reader.TextAsync(11, cancellationToken),
                 await reader.GetFieldValueAsync<DateTimeOffset>(12, cancellationToken)));
         }

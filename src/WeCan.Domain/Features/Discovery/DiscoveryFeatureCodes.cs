@@ -15,4 +15,18 @@ public static class DiscoveryFeatureCodes
         DiscoveryFeature.Opportunities => "opportunities",
         _ => throw new ArgumentOutOfRangeException(nameof(feature), feature, "Unknown feature.")
     };
+
+    /// <summary>The feature behind a code, or null when there is none. Codes are lowercase.</summary>
+    public static DiscoveryFeature? Parse(string? code)
+    {
+        foreach (var feature in Enum.GetValues<DiscoveryFeature>())
+        {
+            if (string.Equals(Code(feature), code, StringComparison.Ordinal))
+            {
+                return feature;
+            }
+        }
+
+        return null;
+    }
 }

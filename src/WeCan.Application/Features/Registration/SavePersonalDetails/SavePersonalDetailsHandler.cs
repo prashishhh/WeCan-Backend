@@ -1,10 +1,11 @@
+using WeCan.Application.Features.Safety.PublicText;
 using WeCan.Domain.Features.Registration;
 
 namespace WeCan.Application.Features.Registration.SavePersonalDetails;
 
 /// <summary>Checks age on the server's UTC date and stores only validated details on the caller's draft.</summary>
 public sealed class SavePersonalDetailsHandler(ICurrentRegistration caller, IRegistrationProfiles profiles,
-    TimeProvider clock)
+    PublicNameCheck names, TimeProvider clock)
 {
     /// <summary>An underage declaration ends this attempt. Malformed or future dates can be corrected.</summary>
     public async Task<ProfileResult> HandleAsync(string? fullName, string? displayName, DateOnly dateOfBirth,
@@ -22,8 +23,14 @@ public sealed class SavePersonalDetailsHandler(ICurrentRegistration caller, IReg
             return await profiles.EndIneligibleAttemptAsync(access, cancellationToken);
         }
 
-        return PersonalDetails.TryCreate(fullName, displayName, dateOfBirth, today) is { } details
+        if (PersonalDetails.TryCreate(fullName, displayName, dateOfBirth, today) is not { } details)
+        {
+            return new ProfileResult.Invalid();
+        }
+
+        // The full name is private and may come from a document, so only the public name is checked.
+        return await names.AllowsAsync(details.DisplayName, cancellationToken)
             ? await profiles.SaveDetailsAsync(access, details, cancellationToken)
-            : new ProfileResult.Invalid();
+            : new ProfileResult.NameNotAllowed();
     }
 }

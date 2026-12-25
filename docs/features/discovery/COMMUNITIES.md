@@ -51,7 +51,7 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 
 - A wrong value answers 400 `invalid_input` with `field`.
 - Strangers read these texts. They refuse phone numbers, email addresses and links with `contact_details_not_allowed`, as a safety default for the owner to confirm, and [banned words](SAFETY.md#banned-words) with `text_not_allowed`. Both name the `field`.
-- A change sends every field again. The owner and admins can make it. In an active community it shows at once, after the same text checks and without a new check by staff. Reports are the second line of defence.
+- A change sends every field again. The owner and admins can make it. In an active community, [new texts wait for staff](CONTENT_CHANGES.md) while others see the approved ones.
 - A person creates one community in 24 hours (C33). Closing, leaving or handing it over makes no room for another. The next one answers 429 `rate_limited` with `Retry-After`.
 
 ## States
@@ -133,7 +133,7 @@ Every new community waits for staff (C18). It is in their [waiting list](REPORT_
 
 | Operation | Route | Who | Answer |
 | --- | --- | --- | --- |
-| GetContentCheck | `GET /api/v1/staff/checks/{checkId}` | Staff | 200 what the owner sent, who they are, and how often it was refused before |
+| GetContentCheck | `GET /api/v1/staff/checks/{checkId}` | Staff | 200 what the owner sent, who they are, how often it was refused before, and `current` for a [change](CONTENT_CHANGES.md#for-staff) |
 | ApproveContent | `POST /api/v1/staff/checks/{checkId}/approval` | Staff | 204 |
 | RefuseContent | `POST /api/v1/staff/checks/{checkId}/refusal` `{"message"}` | Staff | 204 |
 | GetOwnerlessCommunity | `GET /api/v1/staff/communities/{communityId}` | Staff | 200 the community, its former owner and up to 50 members who could take over |
@@ -158,6 +158,8 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 | `type` | Told | Taken back when |
 | --- | --- | --- |
 | `community_approved`, `community_refused` | The owner | — |
+| `community_change_approved`, `community_change_refused` | The owner or admin who sent the [change](CONTENT_CHANGES.md) | — |
+| `community_changed` | The members, when staff approved a change | — |
 | `community_cover_approved`, `community_cover_refused` | The owner or admin who added the cover | — |
 | `community_requested` | The owner and every admin, once while anybody waits | Nobody waits any more, or the person loses the role |
 | `community_accepted` | The person | — |

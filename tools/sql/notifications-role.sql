@@ -25,4 +25,7 @@ GRANT EXECUTE ON FUNCTION wecan.is_signed_in(uuid, uuid, timestamptz, interval) 
 GRANT SELECT, INSERT, UPDATE ON wecan.notification_settings TO wecan_notifications;
 GRANT SELECT, INSERT, DELETE, UPDATE (session_id, registration_id, language, registered_at)
     ON wecan.push_devices TO wecan_notifications;
-GRANT SELECT, INSERT, DELETE, UPDATE (attempts, next_at) ON wecan.phone_alerts TO wecan_notifications;
+GRANT SELECT, INSERT, DELETE, UPDATE (attempts, next_at, is_held) ON wecan.phone_alerts TO wecan_notifications;
+
+-- Quiet hours (corrections, step 8). It learns when a plan starts, and reads no plan.
+GRANT EXECUTE ON FUNCTION wecan.plan_start(uuid) TO wecan_notifications;

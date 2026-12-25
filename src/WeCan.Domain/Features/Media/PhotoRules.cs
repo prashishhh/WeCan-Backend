@@ -22,7 +22,7 @@ public static class PhotoRules
     public const int SmallSide = 480;
 
     /// <summary>Uploads of one account in <see cref="UploadWindow"/>, the refused ones included.</summary>
-    public const int UploadsPerWindow = 20;
+    public const int UploadsPerWindow = 10;
 
     /// <summary>The window of <see cref="UploadsPerWindow"/>.</summary>
     public static readonly TimeSpan UploadWindow = TimeSpan.FromDays(1);

@@ -89,10 +89,10 @@ public sealed class OpportunityCheckTests
         var id = await PublishedAsync(people, asha.Client, ("description", "Earn a lot from home."));
         await NotFoundAsync(SafetyApi.ReportAsync(asha.Client, id, "scam", targetType: "opportunity"));
 
-        // Changing the text is no way around a report.
+        // Changing the text is no way around a report, which has what others could read.
         await UpdatedAsync(asha.Client, id, ("description", "Earn even more from home."));
         var report = await ModerationApi.ReportedAsync(bikash.Client, id, "scam", "opportunity");
-        Assert.Equal("Earn even more from home.", await StaffApi.OwnerScalarAsync<string>(
+        Assert.Equal("Earn a lot from home.", await StaffApi.OwnerScalarAsync<string>(
             "SELECT content_copy->>'description' FROM wecan.reports WHERE case_id = $1", report));
         using var staff = await StaffApi.StaffAsync(people.Api);
         await ModerationApi.DecidedAsync(staff.Client, ModerationApi.Removal(report),
