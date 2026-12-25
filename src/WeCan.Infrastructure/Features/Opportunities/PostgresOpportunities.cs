@@ -4,6 +4,7 @@ using NpgsqlTypes;
 using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Features.Opportunities.Applications;
 using WeCan.Application.Features.Opportunities.Opportunities;
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Plans.KeepPlanTime;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Outcomes;
@@ -98,7 +99,7 @@ internal sealed class PostgresOpportunities(
         return new Outcome<Guid>.Done(id);
     }
 
-    public async Task<Outcome<OpportunityState>> UpdateAsync(Guid userId, Guid opportunityId, Listing listing,
+    public async Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid opportunityId, Listing listing,
         DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(listing);
@@ -107,18 +108,18 @@ internal sealed class PostgresOpportunities(
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         if (!await DiscoveryAccountSql.LockAsync(connection, transaction, userId, cancellationToken))
         {
-            return Refused(new Refusal.NotEligible());
+            return NotChanged(new Refusal.NotEligible());
         }
 
         if (await LockOwnAsync(connection, transaction, userId, opportunityId, cancellationToken) is not { } item)
         {
-            return Refused(new Refusal.NotFound());
+            return NotChanged(new Refusal.NotFound());
         }
 
         // What staff look at stays as it was sent.
         if (item.State is OpportunityState.Waiting || item.IsOver(now))
         {
-            return Refused(new Refusal.Conflict(item.State is OpportunityState.Waiting
+            return NotChanged(new Refusal.Conflict(item.State is OpportunityState.Waiting
                 ? OpportunityConflicts.WaitingForCheck
                 : OpportunityConflicts.Closed));
         }
@@ -126,7 +127,7 @@ internal sealed class PostgresOpportunities(
         if (await UnknownChoiceAsync(connection, transaction, userId, listing, item.CommunityId, cancellationToken)
             is { } unknown)
         {
-            return Refused(unknown);
+            return NotChanged(unknown);
         }
 
         // Without a deadline the usual time counts, which can be over already for one that was public long ago.
@@ -135,24 +136,38 @@ internal sealed class PostgresOpportunities(
             : item.PublishedAt + OpportunityRules.OpenFor;
         if (closesAt <= now)
         {
-            return Refused(new Refusal.Invalid("deadline"));
+            return NotChanged(new Refusal.Invalid("deadline"));
         }
 
-        var state = await ChangeAsync(connection, transaction, opportunityId, listing, closesAt, now, cancellationToken);
-        await SetSkillsAsync(connection, transaction, opportunityId, listing.Skills, cancellationToken);
-        if (item.State is OpportunityState.Published && state is OpportunityState.Waiting)
+        // Others keep seeing what staff approved, and the rest applies at once. A draft changes as a whole.
+        var published = item.State is OpportunityState.Published;
+        var (atOnce, waits) = published
+            ? await OpportunityChangeSql.SplitAsync(connection, transaction, opportunityId, listing, cancellationToken)
+            : (listing, false);
+        await ChangeAsync(connection, transaction, opportunityId, atOnce, closesAt, now, cancellationToken);
+        if (waits)
         {
-            await SendToStaffAsync(connection, transaction, opportunityId, now, cancellationToken);
+            await OpportunityChangeSql.ProposeAsync(connection, transaction, opportunityId, listing, now,
+                cancellationToken);
+        }
+        else if (published)
+        {
+            await ContentChangeSql.WithdrawAsync(connection, transaction, ReportTarget.Opportunity, opportunityId,
+                cancellationToken);
+        }
+        else
+        {
+            await SetSkillsAsync(connection, transaction, opportunityId, listing.Skills, cancellationToken);
         }
 
-        if (item.State is OpportunityState.Published && (state is OpportunityState.Waiting || closesAt != item.ClosesAt))
+        if (published && closesAt != item.ClosesAt)
         {
             await Outbox.WithdrawAsync(connection, transaction, NotificationKind.OpportunityClosing, userId,
                 opportunityId, now, cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return new Outcome<OpportunityState>.Done(state);
+        return new Outcome<ChangedContent>.Done(new ChangedContent(OpportunityCodes.Code(item.State), waits));
     }
 
     public async Task<Outcome<OpportunityState>> PublishAsync(Guid userId, Guid opportunityId, DateTimeOffset now,
@@ -235,7 +250,9 @@ internal sealed class PostgresOpportunities(
     {
         await using var command = dataSource.CreateCommand($"""
             SELECT {OpportunitySql.CardColumns}, l.description, l.deadline_at,
-                   CASE WHEN l.publisher_id = @user THEN l.refusal END, m.id, m.state, t.conversation_id
+                   CASE WHEN l.publisher_id = @user THEN l.refusal END, m.id, m.state, t.conversation_id,
+                   CASE WHEN l.publisher_id = @user
+                        THEN wecan.waiting_change({(short)ReportTarget.Opportunity}::smallint, l.id) END
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN wecan.opportunities l ON l.id = @id AND {OpportunitySql.Visible}
             {OpportunitySql.CardJoins}
@@ -257,6 +274,7 @@ internal sealed class PostgresOpportunities(
             : new Outcome<OpportunityDetails>.Done(new OpportunityDetails(OpportunitySql.ReadCard(reader, storage),
                 reader.GetString(Start), OpportunitySql.ReadTime(reader, Start + 1),
                 await reader.IsDBNullAsync(Start + 2, cancellationToken) ? null : reader.GetString(Start + 2),
+                ContentChangeSql.Read<OpportunityChange>(reader, Start + 6),
                 await reader.IsDBNullAsync(Start + 3, cancellationToken)
                     ? null
                     : new OwnApplication(reader.GetGuid(Start + 3), (ApplicationState)reader.GetInt16(Start + 4),
@@ -274,21 +292,25 @@ internal sealed class PostgresOpportunities(
             SELECT {OpportunitySql.CardColumns}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
-                SELECT l.id FROM wecan.opportunities l
-                WHERE l.state = {(short)OpportunityState.Published} AND l.closes_at > @now
-                  AND (@community::uuid IS NULL
-                       OR (l.community_id = @community
-                           AND EXISTS (SELECT FROM wecan.community_link(@user, l.publisher_id, l.community_id))))
-                  AND (@area::text IS NULL OR l.area_code = @area OR (@everywhere AND l.area_code IS NULL))
-                  AND (cardinality(@arrangements) = 0 OR l.arrangement = ANY(@arrangements))
-                  AND (cardinality(@categories) = 0 OR l.category_code = ANY(@categories))
-                  AND (@text::text IS NULL OR l.search_words @@ wecan.search_query(@text))
-                  AND (cardinality(@skills) = 0
-                       OR EXISTS (SELECT FROM wecan.opportunity_skills w
-                                  WHERE w.opportunity_id = l.id AND w.skill_code = ANY(@skills)))
-                  AND (@at::timestamptz IS NULL OR (l.published_at, l.id) < (@at, @after))
-                  AND (l.publisher_id = @user OR wecan.may_interact(@user, l.publisher_id))
-                ORDER BY l.published_at DESC, l.id DESC
+                SELECT i.id FROM (
+                    SELECT l.id, l.publisher_id, l.published_at FROM wecan.opportunities l
+                    WHERE l.state = {(short)OpportunityState.Published} AND l.closes_at > @now
+                      AND (@community::uuid IS NULL
+                           OR (l.community_id = @community
+                               AND EXISTS (SELECT FROM wecan.community_link(@user, l.publisher_id, l.community_id))))
+                      AND (@area::text IS NULL OR l.area_code = @area OR (@everywhere AND l.area_code IS NULL))
+                      AND (cardinality(@arrangements) = 0 OR l.arrangement = ANY(@arrangements))
+                      AND (cardinality(@categories) = 0 OR l.category_code = ANY(@categories))
+                      AND (@text::text IS NULL OR l.search_words @@ wecan.search_query(@text))
+                      AND (cardinality(@skills) = 0
+                           OR EXISTS (SELECT FROM wecan.opportunity_skills w
+                                      WHERE w.opportunity_id = l.id AND w.skill_code = ANY(@skills)))
+                      AND (@at::timestamptz IS NULL OR (l.published_at, l.id) < (@at, @after))
+                    ORDER BY l.published_at DESC, l.id DESC
+                    OFFSET 0
+                ) i
+                WHERE i.publisher_id = @user OR wecan.may_interact(@user, i.publisher_id)
+                ORDER BY i.published_at DESC, i.id DESC
                 LIMIT @limit
             ) f ON true
             LEFT JOIN wecan.opportunities l ON l.id = f.id
@@ -369,6 +391,8 @@ internal sealed class PostgresOpportunities(
 
     private static Outcome<OpportunityState>.Refused Refused(Refusal reason) => new(reason);
 
+    private static Outcome<ChangedContent>.Refused NotChanged(Refusal reason) => new(reason);
+
     // A listing that allows both fits a person who wants either.
     private static short[] Matching(WorkArrangement? wanted) => wanted switch
     {
@@ -414,8 +438,7 @@ internal sealed class PostgresOpportunities(
                 : new Refusal.Invalid("communityId");
     }
 
-    // A trigger takes a published listing off the list when its text changes, whatever the code here does.
-    private static async Task<OpportunityState> ChangeAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+    private static async Task ChangeAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
         Guid id, Listing listing, DateTimeOffset? closesAt, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand("""
@@ -425,13 +448,12 @@ internal sealed class PostgresOpportunities(
                 updated_at = greatest(updated_at, @now),
                 reminder_at = CASE WHEN state = 3 AND closes_at <> @closes THEN @reminder ELSE reminder_at END
             WHERE id = @id
-            RETURNING state
             """, connection, transaction);
         AddListing(command, id, listing, now);
         command.Add("closes", NpgsqlDbType.TimestampTz, (object?)closesAt ?? DBNull.Value);
         command.Add("reminder", NpgsqlDbType.TimestampTz,
             closesAt is { } at && PlanTime.ReminderAt(at, now) is { } reminder ? reminder : DBNull.Value);
-        return (OpportunityState)(short)(await command.ExecuteScalarAsync(cancellationToken))!;
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task SetSkillsAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid id,
@@ -447,26 +469,18 @@ internal sealed class PostgresOpportunities(
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    // Staff decide about this copy. Its names are the members of the application's CheckedContent.
     private static async Task SendToStaffAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid id,
         DateTimeOffset now, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand($"""
-            SELECT wecan.send_check({(short)ReportTarget.Opportunity}::smallint, l.id, l.publisher_id, jsonb_build_object(
-                       'title', l.title, 'description', l.description, 'category', c.name_en,
-                       'area', concat_ws(', ', a.name_en, a.district_en),
-                       'workArrangement', @arrangements[l.arrangement], 'closesAt', l.closes_at,
-                       'skills', (SELECT coalesce(jsonb_agg(k.name_en ORDER BY k.name_en), '[]')
-                                  FROM wecan.opportunity_skills w JOIN wecan.skills k ON k.code = w.skill_code
-                                  WHERE w.opportunity_id = l.id)), @now)
-            FROM wecan.opportunities l
-            JOIN wecan.opportunity_categories c ON c.code = l.category_code
-            LEFT JOIN wecan.area_choices a ON a.code = l.area_code
+            SELECT wecan.send_check({(short)ReportTarget.Opportunity}::smallint, l.id, l.publisher_id,
+                                    {OpportunityChangeSql.Copy}, @now)
+            FROM wecan.opportunities l CROSS JOIN ({OpportunityChangeSql.Stored}) v
+            {OpportunityChangeSql.CopyJoins}
             WHERE l.id = @id
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, id);
-        command.Add("arrangements", NpgsqlDbType.Array | NpgsqlDbType.Text,
-            Enum.GetValues<WorkArrangement>().Select(OpportunityCodes.Code).ToArray());
+        OpportunityChangeSql.AddArrangements(command);
         command.Add("now", NpgsqlDbType.TimestampTz, now);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }

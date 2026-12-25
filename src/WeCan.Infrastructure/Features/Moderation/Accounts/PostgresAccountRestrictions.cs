@@ -30,7 +30,8 @@ internal sealed class PostgresAccountRestrictions(
 {
     private const int EndedPerRun = 500;
 
-    private sealed record LockedAccount(string? Email, RestrictionKind? Restriction);
+    /// <summary>A locked account.</summary>
+    internal sealed record LockedAccount(string? Email, RestrictionKind? Restriction);
 
     public async Task<DecisionOutcome> WarnAsync(AccountAction action, CancellationToken cancellationToken)
     {
@@ -52,6 +53,46 @@ internal sealed class PostgresAccountRestrictions(
         await ModerationSql.NotifyAsync(connection, transaction, action.UserId, AccountNoticeKind.Warning, action.Rule,
             removed: null, action.Decision.At, cancellationToken);
         await ModerationSql.RecordAsync(connection, transaction, StaffActionKind.Warned, action.Decision,
+            new ModerationSql.Details(action.UserId, action.CaseId, action.Rule), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new DecisionOutcome.Done(account.Email);
+    }
+
+    public async Task<DecisionOutcome> RequireNewNameAsync(AccountAction action, NameKind kind,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        var (account, refused) = await StartAsync(connection, transaction, action.UserId, action.Decision.StaffId,
+            cancellationToken);
+        if (account is null)
+        {
+            return refused!;
+        }
+
+        await using (var command = new NpgsqlCommand("SELECT wecan.require_new_name(@user, @kind, @now)", connection,
+            transaction))
+        {
+            command.Add("user", NpgsqlDbType.Uuid, action.UserId);
+            command.Add("kind", NpgsqlDbType.Smallint, (short)kind);
+            command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(action.Decision.At));
+            if (!(bool)(await command.ExecuteScalarAsync(cancellationToken))!)
+            {
+                return new DecisionOutcome.AlreadyRequired();
+            }
+        }
+
+        if (!await AnswerCaseAsync(connection, transaction, action, cancellationToken))
+        {
+            return new DecisionOutcome.NotFound();
+        }
+
+        await ModerationSql.NotifyAsync(connection, transaction, action.UserId, kind == NameKind.Username
+                ? AccountNoticeKind.NewUsernameRequired : AccountNoticeKind.NewDisplayNameRequired, action.Rule,
+            removed: null, action.Decision.At, cancellationToken);
+        await ModerationSql.RecordAsync(connection, transaction, kind == NameKind.Username
+                ? StaffActionKind.UsernameRefused : StaffActionKind.DisplayNameRefused, action.Decision,
             new ModerationSql.Details(action.UserId, action.CaseId, action.Rule), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new DecisionOutcome.Done(account.Email);
@@ -218,7 +259,7 @@ internal sealed class PostgresAccountRestrictions(
     }
 
     // Locks the account and checks who may decide about it. Returns the account, or why nothing happens.
-    private static async Task<(LockedAccount? Account, DecisionOutcome? Refused)> StartAsync(
+    internal static async Task<(LockedAccount? Account, DecisionOutcome? Refused)> StartAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, Guid userId, Guid staffId,
         CancellationToken cancellationToken)
     {
@@ -274,7 +315,7 @@ internal sealed class PostgresAccountRestrictions(
 
     // Ends the restriction first, because the trigger on accounts refuses "active" while one is open. Returns the
     // address to tell, unless the person has deactivated the account or asked to delete it.
-    private static async Task<string?> EndAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+    internal static async Task<string?> EndAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
         Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var at = RegistrationSql.Truncate(now);

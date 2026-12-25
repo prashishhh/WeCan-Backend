@@ -6,6 +6,7 @@ using WeCan.Api.Features.Events.BrowseEvents;
 using WeCan.Api.Features.Events.CreateEvent;
 using WeCan.Api.Features.Events.GetEvent;
 using WeCan.Api.Features.Events.PublishEvent;
+using WeCan.Api.Features.Events.UpdateEvent;
 using WeCan.Api.Features.Login;
 using WeCan.Application.Features.Events.BrowseEvents;
 using WeCan.Application.Features.Events.CancelEvent;
@@ -77,15 +78,16 @@ public sealed class EventsController(BrowseEventsHandler browseEventsHandler, Cr
     [Consumes("application/json")]
     [RequestSizeLimit(16 * 1024)]
     [EndpointSummary("Change your event before it starts. Requires discovery:use.")]
-    [EndpointDescription("Replaces every field. Registered people are told when the area, the venue, the link or the time changed, and can give their seat back. Returns the same 400 answers as creating; 409 waiting_for_check while staff look at it; 409 already_started; 409 event_closed when it is over or cancelled; 409 capacity_below_registered; and 404 not_found for an event the caller does not organize.")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointDescription("Replaces every field. For a published event, the time, the seats and another way of writing the same venue (capitals, spaces and punctuation) apply at once. A new title, description, category or link, any other change of the venue and another area wait for staff: changeWaits is then true, others see the approved version until staff decide, and a later change replaces the waiting one. Sending the approved values again drops it. Registered people are told about a new time, venue or link and about every approved change, and can give their seat back. Returns the same 400 answers as creating; 409 waiting_for_check while staff look at it; 409 already_started; 409 event_closed when it is over or cancelled; 409 capacity_below_registered; and 404 not_found for an event the caller does not organize.")]
+    [ProducesResponseType<UpdateEventResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> UpdateEventAsync(Guid eventId, EventRequest request,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return this.Answer(await updateEventHandler.HandleAsync(eventId, request.ToCommand(), cancellationToken));
+        return this.Answer(await updateEventHandler.HandleAsync(eventId, request.ToCommand(), cancellationToken),
+            changed => Ok(new UpdateEventResponse(changed.State, changed.ChangeWaits)));
     }
 
     /// <summary>Shows a draft to others.</summary>

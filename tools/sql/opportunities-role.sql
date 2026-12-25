@@ -25,6 +25,10 @@ GRANT SELECT, DELETE,
     ON wecan.opportunities TO wecan_opportunities;
 GRANT SELECT, INSERT, DELETE ON wecan.opportunity_skills TO wecan_opportunities;
 GRANT EXECUTE ON FUNCTION wecan.send_check(smallint, uuid, uuid, jsonb, timestamptz) TO wecan_opportunities;
+-- Changes of public content that wait for staff.
+GRANT EXECUTE ON FUNCTION wecan.propose_change(smallint, uuid, uuid, jsonb, jsonb, jsonb, timestamptz) TO wecan_opportunities;
+GRANT EXECUTE ON FUNCTION wecan.withdraw_change(smallint, uuid) TO wecan_opportunities;
+GRANT EXECUTE ON FUNCTION wecan.waiting_change(smallint, uuid) TO wecan_opportunities;
 GRANT EXECUTE ON FUNCTION wecan.expire_opportunity_check(uuid, timestamptz) TO wecan_opportunities;
 GRANT EXECUTE ON FUNCTION wecan.close_opportunity(uuid, smallint, timestamptz) TO wecan_opportunities;
 GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at)

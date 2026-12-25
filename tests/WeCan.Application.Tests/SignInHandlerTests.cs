@@ -69,14 +69,15 @@ public sealed class SignInHandlerTests
 
     private static (SignInHandler Handler, Limits Limits, Credentials Credentials, Events Events) Create(
         PasswordCheck check, DeviceSessionFakes.Sessions? sessions = null, SignInMethodFakes.Links? links = null,
-        SignInMethodFakes.Mail? mail = null)
+        SignInMethodFakes.Mail? mail = null, AccountPageFakes.Visits? visits = null)
     {
         var limits = new Limits();
         var credentials = new Credentials(check);
         var events = new Events();
         var clock = new RegistrationFakes.Clock();
-        return (new SignInHandler(limits, credentials, new RegistrationFakes.PhoneNumbers(), events,
-            DeviceSessionFakes.Admission(sessions ?? new DeviceSessionFakes.Sessions(), events, clock),
+        return (new SignInHandler(
+            new PasswordGate(limits, credentials, new RegistrationFakes.PhoneNumbers(), events, clock),
+            DeviceSessionFakes.Admission(sessions ?? new DeviceSessionFakes.Sessions(), events, clock, visits: visits),
             links ?? new SignInMethodFakes.Links(), new RegistrationFakes.Hasher(),
             SignInMethodFakes.Notices(mail ?? new SignInMethodFakes.Mail(), events), clock), limits, credentials,
             events);
@@ -174,6 +175,24 @@ public sealed class SignInHandlerTests
 
         Assert.IsType<SignInResult.AccountUnavailable>(result);
         Assert.Equal((LoginEvents.Refused, (Guid?)Account, RegistrationFakes.Now), Assert.Single(events.Recorded));
+    }
+
+    [Fact]
+    public async Task ARestrictedPersonGetsTheAccountPageAndNoSessionAsync()
+    {
+        var sessions = new DeviceSessionFakes.Sessions();
+        var visits = new AccountPageFakes.Visits { Standing = AccountPageFakes.Banned };
+        var (handler, _, _, events) = Create(new PasswordCheck.Matched(Account, AccountStatus.Banned, "stamp-1"),
+            sessions, visits: visits);
+
+        var restricted = Assert.IsType<SignInResult.Restricted>(
+            await handler.HandleAsync(Command(), CancellationToken.None));
+
+        Assert.Equal(AccountPageFakes.Banned, restricted.Visit.Standing);
+        Assert.Equal((Account, restricted.Visit.Token, "stamp-1", RegistrationFakes.Now.AddMinutes(15)),
+            Assert.Single(visits.Created));
+        Assert.Equal((LoginEvents.Refused, (Guid?)Account, RegistrationFakes.Now), Assert.Single(events.Recorded));
+        Assert.Empty(sessions.Admitted);
     }
 
     [Fact]

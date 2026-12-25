@@ -283,7 +283,8 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 1. A reviewer signs in to a separate staff page and opens the oldest or most serious report.
 2. They see the copied content and earlier reports about the same person.
 3. They dismiss it, hide the content, warn or suspend, and write the reason.
-4. The affected person is told what was done and how to appeal.
+4. The affected person is told what was done and how to appeal, on the [account page](../users/ACCOUNT_PAGE.md) when they cannot use the app.
+5. Another reviewer answers the appeal.
 
 **Edge cases**
 

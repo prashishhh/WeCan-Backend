@@ -32,7 +32,7 @@ public sealed class ReportCasesController(GetReportCaseHandler getReportCaseHand
     /// <summary>Opens a report case.</summary>
     [HttpGet("{caseId:guid}", Name = "GetReportCase")]
     [EndpointSummary("Staff: open the reports about one record.")]
-    [EndpointDescription("Each report holds a copy of the text as it was when it was reported, so a later edit hides nothing. A decided case stays readable; its notes and copies are removed after 12 months. Returns 404 not_found also for a case that only somebody else on the team may handle.")]
+    [EndpointDescription("Each report holds a copy of the text as it was when it was reported, so a later edit hides nothing. Opening a case is recorded. When evidenceRestricted is true, only a manager sees notes, copies and photos. A decided case stays readable; its notes and copies are removed after 12 months. Returns 404 not_found also for a case that only somebody else on the team may handle.")]
     [ProducesResponseType<ReportCaseResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetReportCaseAsync(Guid caseId, CancellationToken cancellationToken) =>
         await getReportCaseHandler.HandleAsync(caseId, cancellationToken) switch

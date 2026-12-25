@@ -342,18 +342,22 @@ internal sealed class PostgresActivities(
             SELECT {ActivitySql.CardColumns}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
-                SELECT a.id FROM wecan.activities a
-                WHERE a.state = {(short)ActivityState.Published} AND {listed}
-                  AND a.starts_at > @now AND a.removed_at IS NULL
-                  AND (@area::text IS NULL OR a.area_code = @area)
-                  AND (@place::uuid IS NULL OR (a.place_id = @place AND a.place_for_everyone))
-                  AND (cardinality(@categories) = 0 OR a.category_code = ANY(@categories))
-                  AND (@text::text IS NULL OR a.search_words @@ wecan.search_query(@text))
-                  AND (@from::timestamptz IS NULL OR a.starts_at >= @from)
-                  AND (@to::timestamptz IS NULL OR a.starts_at < @to)
-                  AND (@at::timestamptz IS NULL OR (a.starts_at, a.id) > (@at, @after))
-                  AND (a.host_id = @user OR wecan.may_interact(@user, a.host_id))
-                ORDER BY a.starts_at, a.id
+                SELECT i.id FROM (
+                    SELECT a.id, a.host_id, a.starts_at FROM wecan.activities a
+                    WHERE a.state = {(short)ActivityState.Published} AND {listed}
+                      AND a.starts_at > @now AND a.removed_at IS NULL
+                      AND (@area::text IS NULL OR a.area_code = @area)
+                      AND (@place::uuid IS NULL OR (a.place_id = @place AND a.place_for_everyone))
+                      AND (cardinality(@categories) = 0 OR a.category_code = ANY(@categories))
+                      AND (@text::text IS NULL OR a.search_words @@ wecan.search_query(@text))
+                      AND (@from::timestamptz IS NULL OR a.starts_at >= @from)
+                      AND (@to::timestamptz IS NULL OR a.starts_at < @to)
+                      AND (@at::timestamptz IS NULL OR (a.starts_at, a.id) > (@at, @after))
+                    ORDER BY a.starts_at, a.id
+                    OFFSET 0
+                ) i
+                WHERE i.host_id = @user OR wecan.may_interact(@user, i.host_id)
+                ORDER BY i.starts_at, i.id
                 LIMIT @limit
             ) f ON true
             LEFT JOIN wecan.activities a ON a.id = f.id

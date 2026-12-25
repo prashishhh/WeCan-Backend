@@ -31,7 +31,7 @@ namespace WeCan.Api.Features.Login;
 /// </para>
 /// <para>
 /// The return address comes from the OpenIddict client's state token, which only this server can create and read,
-/// and must be the authorization endpoint. Without the token server or the provider's configuration the route
+/// and must be the authorization endpoint or the account page. Without the token server or the provider's configuration the route
 /// answers 404.
 /// </para>
 /// </remarks>
@@ -47,8 +47,9 @@ public sealed class ExternalSignInController(
 {
     private const string HtmlContentType = "text/html; charset=utf-8";
 
-    // The only place a sign-in may return to: the authorization endpoint, below the path base.
+    // The only places a sign-in may return to, below the path base: the authorization endpoint and the account page.
     private const string AuthorizePath = "/connect/authorize?";
+    private const string AccountPagePath = "/account";
 
     /// <summary>Finishes a Google sign-in and returns the browser to the sign-in page's authorization request.</summary>
     [HttpGet("google", Name = "CompleteGoogleSignIn")]
@@ -91,7 +92,8 @@ public sealed class ExternalSignInController(
         var result = await HttpContext.AuthenticateAsync(OpenIddictClientAspNetCoreDefaults.AuthenticationScheme);
         var returnTo = result.Properties?.RedirectUri;
         var known = returnTo is not null
-            && returnTo.StartsWith($"{Request.PathBase}{AuthorizePath}", StringComparison.Ordinal);
+            && (returnTo.StartsWith($"{Request.PathBase}{AuthorizePath}", StringComparison.Ordinal)
+                || string.Equals(returnTo, $"{Request.PathBase}{AccountPagePath}", StringComparison.Ordinal));
 
         // An answer at one provider's callback must come from that provider's registration.
         if (!result.Succeeded || result.Principal is not { } principal

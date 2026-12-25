@@ -58,7 +58,9 @@ public sealed class OpportunityTimeTests
         Assert.Equal("draft", await CardAsync(again.Client, fresh, "status"));
         Assert.Equal("expired", await CardAsync(again.Client, known, "status"));
         Assert.Equal(["opportunity_check_expired"], await ToldAsync(people, again.Client, fresh));
-        Assert.Contains("opportunity_check_expired", await ToldAsync(people, again.Client, known));
+        // The change goes with the listing that others knew.
+        Assert.Equal(0, await people.Api.Registration.CountAsync(
+            "SELECT count(*) FROM wecan.content_checks WHERE target_id = $1 AND decided_at IS NULL", known));
     }
 
     [Fact]

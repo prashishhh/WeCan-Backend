@@ -55,7 +55,7 @@ public sealed class CreateEventTests
             ("title", " ", "title"), ("title", "Two\nlines", "title"), ("title", new string('a', 81), "title"),
             ("description", new string('a', 2001), "description"), ("category", "no-such-thing", "category"),
             ("areaCode", "np-nowhere", "areaCode"), ("startsAt", now.AddMinutes(-1), "time"),
-            ("startsAt", now.AddDays(91), "time"), ("endsAt", now.AddDays(17), "time"), ("timeZone", "Nepal", "time"),
+            ("startsAt", now.AddDays(181), "time"), ("endsAt", now.AddDays(17), "time"), ("timeZone", "Nepal", "time"),
             ("capacity", 0, "capacity"), ("capacity", 1001, "capacity"), ("visibility", "invite_only", "visibility"),
             ("visibility", "community", "communityId"), ("communityId", Guid.NewGuid(), "communityId"),
             ("venue", new string('a', 201), "venue"), ("onlineLink", "http://meet.example.com", "onlineLink"),
@@ -93,7 +93,9 @@ public sealed class CreateEventTests
         using var asha = await people.VisibleAsync();
 
         var answers = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => CreateAsync(asha.Client, Plan(people))));
-        Assert.Equal(EventRules.CreatedPerWindow, answers.Count(a => a.StatusCode == HttpStatusCode.Created));
+        Assert.True(answers.Count(a => a.StatusCode == HttpStatusCode.Created) == EventRules.CreatedPerWindow,
+            string.Join('\n', await Task.WhenAll(answers.Select(async answer =>
+                $"{(int)answer.StatusCode} {await answer.Content.ReadAsStringAsync()}"))));
         foreach (var refused in answers.Where(answer => answer.StatusCode != HttpStatusCode.Created))
         {
             await DiscoveryProfileApi.AssertProblemAsync(refused, HttpStatusCode.TooManyRequests, "rate_limited");
