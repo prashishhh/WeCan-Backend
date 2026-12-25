@@ -13,8 +13,9 @@ public interface IAccountReviews
     /// <summary>The account with exactly this username, address or phone number, or null.</summary>
     Task<FoundAccount?> SearchAsync(Guid staffId, AccountSearch search, CancellationToken cancellationToken);
 
-    /// <summary>One account with its history.</summary>
-    Task<AccountReviewOutcome> FindAsync(Guid staffId, Guid userId, CancellationToken cancellationToken);
+    /// <summary>Opens one account with its history and records who opened it.</summary>
+    Task<AccountReviewOutcome> OpenAsync(Guid staffId, Guid userId, DateTimeOffset now,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>An account found by a search.</summary>

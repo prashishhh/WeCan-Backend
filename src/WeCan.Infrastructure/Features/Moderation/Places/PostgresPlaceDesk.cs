@@ -274,7 +274,7 @@ internal sealed class PostgresPlaceDesk(
             await turn.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        await using var command = new NpgsqlCommand("SELECT source, state FROM wecan.places WHERE id = @place FOR UPDATE",
+        await using var command = new NpgsqlCommand("SELECT source, state FROM wecan.places WHERE id = @place FOR NO KEY UPDATE",
             connection, transaction);
         command.Add("place", NpgsqlDbType.Uuid, placeId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

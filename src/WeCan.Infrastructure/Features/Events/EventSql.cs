@@ -8,6 +8,7 @@ using WeCan.Domain.Features.Events;
 using WeCan.Domain.Features.Notifications;
 using WeCan.Infrastructure.Features.Media;
 using WeCan.Infrastructure.Features.Media.Covers;
+using WeCan.Infrastructure.Features.Plans;
 using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Registration;
@@ -84,7 +85,7 @@ internal static class EventSql
     /// <summary>An event under a lock that lets its changes take turns.</summary>
     public sealed record LockedEvent(Guid OrganizerId, EventState State, DateTimeOffset StartsAt, DateTimeOffset EndsAt,
         DateTimeOffset RegistrationEndsAt, int Capacity, int Registered, Guid? CommunityId, bool WasPublished,
-        DateTimeOffset? ClosedAt)
+        DateTimeOffset? ClosedAt, PlanPlace Place)
     {
         /// <summary>Whether no seat is left.</summary>
         public bool IsFull => Registered >= Capacity;
@@ -108,7 +109,7 @@ internal static class EventSql
         await using var command = new NpgsqlCommand("""
             SELECT e.organizer_id, e.state, e.starts_at, e.ends_at, coalesce(e.registration_ends_at, e.starts_at),
                    e.capacity, (SELECT count(*)::int FROM wecan.event_registrations WHERE event_id = e.id AND state = 1),
-                   e.community_id, e.published_at IS NOT NULL, e.closed_at
+                   e.community_id, e.published_at IS NOT NULL, e.closed_at, e.place_id, e.area_code
             FROM wecan.events e WHERE e.id = @id AND e.removed_at IS NULL
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, eventId);
@@ -120,7 +121,9 @@ internal static class EventSql
                 await reader.GetFieldValueAsync<DateTimeOffset>(4, cancellationToken), reader.GetInt16(5),
                 reader.GetInt32(6), await reader.IsDBNullAsync(7, cancellationToken) ? null : reader.GetGuid(7),
                 reader.GetBoolean(8), await reader.IsDBNullAsync(9, cancellationToken)
-                    ? null : await reader.GetFieldValueAsync<DateTimeOffset>(9, cancellationToken))
+                    ? null : await reader.GetFieldValueAsync<DateTimeOffset>(9, cancellationToken),
+                new PlanPlace(await reader.IsDBNullAsync(10, cancellationToken) ? null : reader.GetGuid(10),
+                    reader.GetString(11)))
             : null;
     }
 

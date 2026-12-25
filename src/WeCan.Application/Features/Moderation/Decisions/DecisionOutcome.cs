@@ -22,6 +22,9 @@ public abstract record DecisionOutcome
     /// <summary>The account is suspended or banned already.</summary>
     public sealed record AlreadyRestricted : DecisionOutcome;
 
+    /// <summary>The person has to choose this name already.</summary>
+    public sealed record AlreadyRequired : DecisionOutcome;
+
     /// <summary>The account is neither suspended nor banned.</summary>
     public sealed record NotRestricted : DecisionOutcome;
 
@@ -39,6 +42,9 @@ public abstract record DecisionOutcome
 
     /// <summary>There is no such category.</summary>
     public sealed record UnknownCategory : DecisionOutcome;
+
+    /// <summary>The decider restricted the account, and somebody else on the team can decide about the appeal.</summary>
+    public sealed record OtherPersonNeeded : DecisionOutcome;
 
     /// <summary>Only a manager with a recent code takes a ban back.</summary>
     public sealed record BanStays : DecisionOutcome;

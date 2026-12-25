@@ -28,6 +28,7 @@ public sealed class InviteStaffTests
         Assert.Equal("invited", member["status"]!.GetValue<string>());
         Assert.Equal("staff", member["role"]!.GetValue<string>());
         Assert.Equal(username, member["username"]!.GetValue<string>());
+        Assert.Equal("linked", member["appAccount"]!.GetValue<string>());
         var id = member["staffId"]!.GetValue<Guid>();
         Assert.Equal([(1, manager.Id, "Joins the review team")],
             (await ActionsAsync(id)).Select(action => ((int)action.Kind, action.By!.Value, action.Reason!)));
@@ -52,15 +53,45 @@ public sealed class InviteStaffTests
         {
             ("email", "nobody"), ("name", " "), ("name", new string('a', 81)), ("name", "Two\nlines"),
             ("role", "owner"), ("reason", ""), ("reason", new string('a', 501)), ("username", "no such person"),
-            ("username", "nobody_" + Guid.NewGuid().ToString("N")[..12])
+            ("username", "nobody_" + Guid.NewGuid().ToString("N")[..12]), ("username", null)
         })
         {
             var body = Invitation(NewStaffAddress());
             body[field] = value;
+            body["hasNoAccount"] = field != "username";
             using var refused = await PostAsync(manager.Client, Members, body);
             var problem = await AssertProblemAsync(refused, HttpStatusCode.BadRequest, "invalid_input");
             Assert.Equal(field, problem["field"]!.GetValue<string>());
         }
+    }
+
+    [Fact]
+    public async Task SomebodyWithoutAnAccountIsMarkedAndNeverBothAsync()
+    {
+        await using var api = new SignInApi();
+        using var manager = await ManagerAsync(api);
+        using (var response = await PostAsync(manager.Client, Members, Invitation(NewStaffAddress())))
+        {
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var member = (await RegistrationApi.ReadObjectAsync(response))["member"]!;
+            Assert.Equal("none", member["appAccount"]!.GetValue<string>());
+            Assert.Null(member["username"]);
+        }
+
+        // An account that was added before the question existed has no answer.
+        var (old, _, _) = await InvitedAsync(api, StaffRole.Staff);
+        using (var list = await GetAsync(manager.Client, Members))
+        {
+            var known = (await RegistrationApi.ReadObjectAsync(list))["items"]!.AsArray()
+                .Single(item => item!["staffId"]!.GetValue<Guid>() == old);
+            Assert.Equal("unknown", known!["appAccount"]!.GetValue<string>());
+        }
+
+        var body = Invitation(NewStaffAddress(), username: "sita.rai");
+        body["hasNoAccount"] = true;
+        using var both = await PostAsync(manager.Client, Members, body);
+        var problem = await AssertProblemAsync(both, HttpStatusCode.BadRequest, "invalid_input");
+        Assert.Equal("hasNoAccount", problem["field"]!.GetValue<string>());
     }
 
     [Fact]

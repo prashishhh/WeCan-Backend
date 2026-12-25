@@ -1,0 +1,75 @@
+using Npgsql;
+using NpgsqlTypes;
+using WeCan.Application.Features.Discovery.OwnItems;
+using WeCan.Application.Outcomes;
+using WeCan.Application.Paging;
+using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
+using WeCan.Infrastructure.Features.Registration;
+
+namespace WeCan.Infrastructure.Features.Discovery.OwnItems;
+
+/// <summary>Reads one page of My Discovery from the query of a feature, on that feature's own database role.</summary>
+internal static class OwnItemSql
+{
+    /// <summary>What a feature selects, and how its numbers are named.</summary>
+    /// <param name="Items">
+    /// A query over the parameters <c>@user</c>, <c>@past</c> and <c>@now</c> with the columns <c>id, title, area_code,
+    /// starts_at, ends_at, time_zone, state, mine, waiting, listing_id, ordered_at</c>.
+    /// </param>
+    /// <param name="Status">The code of a state.</param>
+    /// <param name="Mine">The code of the person's part.</param>
+    /// <param name="SoonestFirst">Whether the current ones start with the soonest. Every other list has the newest first.</param>
+    internal sealed record Source(string Items, Func<short, string> Status, Func<short, string> Mine,
+        bool SoonestFirst = false);
+
+    // The first row says that the account may use Discovery, so an empty list and a refused account differ.
+    internal static async Task<Outcome<Page<OwnItem>>> ListAsync(NpgsqlDataSource dataSource, Source source,
+        Guid userId, bool past, PageRequest page, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        var (after, order) = source.SoonestFirst && !past ? (">", "ASC") : ("<", "DESC");
+        await using var command = dataSource.CreateCommand($"""
+            SELECT f.id, f.title, f.starts_at, f.ends_at, f.time_zone, f.state, f.mine, f.waiting, f.listing_id,
+                   f.ordered_at, {AreaRow.Columns}
+            FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
+            LEFT JOIN LATERAL (
+                SELECT i.* FROM ({source.Items}) i
+                WHERE @at::timestamptz IS NULL OR (i.ordered_at, i.id) {after} (@at, @after)
+                ORDER BY i.ordered_at {order}, i.id {order}
+                LIMIT @limit
+            ) f ON true
+            LEFT JOIN wecan.area_choices a ON a.code = f.area_code
+            ORDER BY f.ordered_at {order}, f.id {order}
+            """);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("past", NpgsqlDbType.Boolean, past);
+        command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
+        command.Add("at", NpgsqlDbType.TimestampTz, (object?)page.After?.At ?? DBNull.Value);
+        command.Add("after", NpgsqlDbType.Uuid, (object?)page.After?.Id ?? DBNull.Value);
+        command.Add("limit", NpgsqlDbType.Integer, page.Fetch);
+        List<OwnItem>? items = null;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            items ??= [];
+            if (!await reader.IsDBNullAsync(0, cancellationToken))
+            {
+                items.Add(Read(reader, source));
+            }
+        }
+
+        return items is null
+            ? new Outcome<Page<OwnItem>>.Refused(new Refusal.NotEligible())
+            : new Outcome<Page<OwnItem>>.Done(
+                page.ToPage(items, item => new PageCursor(item.OrderedAt, item.Id)));
+    }
+
+    private static OwnItem Read(NpgsqlDataReader reader, Source source) => new(reader.GetGuid(0), reader.GetString(1),
+        reader.IsDBNull(10) ? null : AreaRow.Read(reader, 10), Time(reader, 2), Time(reader, 3),
+        reader.IsDBNull(4) ? null : reader.GetString(4), source.Status(reader.GetInt16(5)),
+        source.Mine(reader.GetInt16(6)), reader.IsDBNull(7) ? null : reader.GetInt32(7),
+        reader.IsDBNull(8) ? null : reader.GetGuid(8), reader.GetFieldValue<DateTimeOffset>(9));
+
+    private static DateTimeOffset? Time(NpgsqlDataReader reader, int column) =>
+        reader.IsDBNull(column) ? null : reader.GetFieldValue<DateTimeOffset>(column);
+}

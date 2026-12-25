@@ -13,6 +13,7 @@ using OpenIddict.Client.AspNetCore;
 using OpenIddict.Server.AspNetCore;
 using WeCan.Api.Common;
 using WeCan.Api.Features.Login.SignIn;
+using WeCan.Api.Features.Users.AccountPage;
 using WeCan.Application.Features.Login.ExternalSignIn;
 using WeCan.Application.Features.Login.GetSignInPage;
 using WeCan.Application.Features.Login.ReplaceDevice;
@@ -259,6 +260,10 @@ public sealed class SignInController(
             case SignInResult.InvalidCredentials:
                 return Page(antiforgery, request, StatusCodes.Status200OK, login,
                     "That email or phone number and password don't match. Check them and try again.");
+            case SignInResult.Restricted restricted:
+                var (field, token, _) = Prepare(antiforgery, request);
+                return Html(StatusCodes.Status403Forbidden, AccountPageView.Render(
+                    Request.PathBase + AccountPageView.Path, field, token, restricted.Visit, message: null));
             case SignInResult.AccountUnavailable:
                 return Page(antiforgery, request, StatusCodes.Status403Forbidden, login,
                     "This account can't sign in right now. Contact WeCan support for help.");

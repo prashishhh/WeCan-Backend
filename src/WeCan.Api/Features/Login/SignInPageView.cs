@@ -16,6 +16,8 @@ internal static class SignInPageView
         main{max-width:24rem;margin:3rem auto;padding:2rem;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
         h1{font-size:1.5rem;margin:0 0 1.5rem}
         label{display:block;font-weight:600;margin:1rem 0 .35rem}
+        h2{font-size:1.1rem;margin:2rem 0 .5rem}
+        textarea{width:100%;min-height:8rem;padding:.7rem;font:inherit;border:1px solid #c5c9d0;border-radius:8px}
         input{width:100%;padding:.7rem;font-size:1rem;border:1px solid #c5c9d0;border-radius:8px}
         button{width:100%;margin-top:1.5rem;padding:.8rem;font-size:1rem;font-weight:600;border:0;border-radius:8px;background:#1f5fd6;color:#fff}
         p.message{margin:0 0 1rem;padding:.75rem;border-radius:8px;background:#fdecec;color:#8a1c1c}
@@ -200,7 +202,7 @@ internal static class SignInPageView
         return End(page);
     }
 
-    private static StringBuilder Start(HtmlEncoder html, string title, string? message)
+    internal static StringBuilder Start(HtmlEncoder html, string title, string? message)
     {
         var page = new StringBuilder(2048);
         page.Append("""
@@ -229,13 +231,13 @@ internal static class SignInPageView
         return page;
     }
 
-    private static string End(StringBuilder page) => page.Append("</form>\n</main>\n</body>\n</html>\n").ToString();
+    internal static string End(StringBuilder page) => page.Append("</form>\n</main>\n</body>\n</html>\n").ToString();
 
     // Dates only, in UTC and an invariant format, so the page needs no script or time zone.
-    private static string Date(DateTimeOffset value) =>
+    internal static string Date(DateTimeOffset value) =>
         value.UtcDateTime.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
 
-    private static void Hidden(StringBuilder page, HtmlEncoder html, string name, string value) =>
+    internal static void Hidden(StringBuilder page, HtmlEncoder html, string name, string value) =>
         page.Append("<input type=\"hidden\" name=\"").Append(html.Encode(name)).Append("\" value=\"")
             .Append(html.Encode(value)).Append("\">\n");
 }

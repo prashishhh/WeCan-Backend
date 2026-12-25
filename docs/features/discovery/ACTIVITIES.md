@@ -1,6 +1,6 @@
 # Discovery D9 — activities with a group chat
 
-Step D9 lets a person plan something for a small group, find the plans of others and talk with the group. It follows section 7 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C5, C16, C23, C25, C27 and C33. A meeting place from the list of places comes with step D13.
+Step D9 lets a person plan something for a small group, find the plans of others and talk with the group. It follows section 7 of the [requirements](DISCOVERY_REQUIREMENTS.md) and decisions C5, C16, C23, C25, C27 and C33.
 
 ## Operations
 
@@ -8,7 +8,7 @@ Step D9 lets a person plan something for a small group, find the plans of others
 | --- | --- | --- |
 | BrowseActivities | `GET /api/v1/activities?category=&area=&from=&to=&community=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}`, the soonest first |
 | CreateActivity | `POST /api/v1/activities` | 201 `{"activityId"}`, a draft |
-| GetActivity | `GET /api/v1/activities/{activityId}` | 200 `{"card", "description", "costNote", "hasMeetingPlace", "meetingPlace", "placeShownTo", "conversationId"}` |
+| GetActivity | `GET /api/v1/activities/{activityId}` | 200 `{"card", "description", "costNote", "hasMeetingPlace", "meetingPlace", "placeId", "placeShownTo", "conversationId"}` |
 | UpdateActivity | `PUT /api/v1/activities/{activityId}` | 204 |
 | PublishActivity | `POST /api/v1/activities/{activityId}/publish` | 204 |
 | CancelActivity | `POST /api/v1/activities/{activityId}/cancel` | 204 |
@@ -30,13 +30,14 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 | `description` | Up to 1,000 characters |
 | `category` | A code from `GET /api/v1/discovery/categories` |
 | `areaCode` | A city or municipality |
-| `startsAt`, `endsAt` | The start is in the future, at most 90 days ahead (C33). The end is after it, at most 14 days later. |
+| `startsAt`, `endsAt` | The start is in the future, at most 90 days ahead (C33). The end is after it, at most 7 days later (C39). |
 | `timeZone` | A name from the IANA list, such as `Asia/Kathmandu` |
 | `capacity` | 2 to 50, with the host (C33) |
 | `joining` | `open`, or `approval` when the host answers each person |
 | `visibility` | `public`, `invite_only`, or `community` for the members of one community |
 | `communityId` | Optional, a [community](#activities-of-a-community) of the host. Required for `community`, refused for `invite_only`. |
 | `meetingPlace` | Optional, up to 200 characters. The app asks for a public place, never a private home. |
+| `placeId` | Optional, a [place](PLACES.md#plans-at-a-place) from the list, in the area of the activity. Without a `meetingPlace`, its name and address are used. |
 | `placeShownTo` | `members`, which is the default, or `everyone` (C16) |
 | `costNote` | Optional, up to 140 characters. Information only: the app takes no money. |
 
@@ -68,7 +69,7 @@ draft or published → cancelled    by its host, with the host's account, or by 
 - An activity for a community exists only for its members, the host and the people in it.
 - The list shows public activities that have not started. A full one stays in it.
 - Looking around needs no finished setup (C5).
-- When the meeting place is hidden, `hasMeetingPlace` is true and `meetingPlace` is null, so the app can say that members see it.
+- When the meeting place is hidden, `hasMeetingPlace` is true and `meetingPlace` and `placeId` are null, so the app can say that members see it.
 - Everyone sees how many are going. Only the group sees who.
 - The host and members are named by their display name. The username and the photo are there only while the person [appears in People](PEOPLE.md) for the reader, so a hidden person stays hidden.
 - After a block, neither person finds the other's activities. Two people who are already in the same one keep the plan they share.
@@ -121,6 +122,7 @@ Publishing opens one chat for the activity, with the operations of [CHAT.md](CHA
 | `activity_accepted` | The person | — |
 | `activity_declined` | The person who was refused or removed, without a reason | — |
 | `activity_invited` | The invited person | It is answered or taken back |
+| `activity_place_hidden` | The host, when staff [hide the place](PLACES.md#plans-at-a-place) of a coming activity | — |
 | `activity_changed` | Every member, when the area, the place or the time changes | The activity is cancelled |
 | `activity_reminder` | The host and every member, 24 hours before the start, or 2 hours before when it was published later than that | The activity is cancelled |
 | `activity_cancelled` | Every member | — |
@@ -159,7 +161,7 @@ The new role `wecan_activities` in [tools/sql/activities-role.sql](../../../tool
 | `FeatureGate` | Signed in, and the feature is switched on |
 | `PublicTextCheck` | Contact details and banned words in public texts |
 
-Step D11 adds the visibility "members of one community", step D13 a place, and step D15 the notifications on the phone and the list of a person's own activities.
+Step D11 adds the visibility "members of one community", and step D15 the notifications on the phone and the list of a person's own activities.
 
 ## App review
 

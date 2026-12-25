@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using WeCan.Domain.Features.Discovery;
+using WeCan.Domain.Features.People;
 using Xunit;
 using static WeCan.Api.IntegrationTests.ConnectionsApi;
 using static WeCan.Api.IntegrationTests.DiscoveryProfileApi;
@@ -46,6 +47,34 @@ public sealed class GetPersonTests
         // A single photo and the profile can be reported with what this answer names.
         using var report = await SafetyApi.ReportAsync(asha.Client, second, "harassment", targetType: "photo");
         Assert.True(report.IsSuccessStatusCode);
+    }
+
+    [Fact]
+    public async Task NobodyCopiesEverybodyAsync()
+    {
+        await using var people = new ConnectionsApi();
+        using var asha = await people.VisibleAsync();
+        await FillsUpAsync(PeopleRules.ProfilesPerWindow, () => OpenAsync(asha.Client, Guid.NewGuid()));
+
+        using var bikash = await people.VisibleAsync();
+        await FillsUpAsync(PeopleRules.PagesPerWindow,
+            () => bikash.Client.GetAsync(new Uri("/api/v1/people?limit=1", UriKind.Relative)));
+    }
+
+    // Two at once want the last place, and only one of them gets it.
+    private static async Task FillsUpAsync(int limit, Func<Task<HttpResponseMessage>> sendAsync)
+    {
+        for (var i = 1; i < limit; i++)
+        {
+            using var allowed = await sendAsync();
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, allowed.StatusCode);
+        }
+
+        var last = await Task.WhenAll(sendAsync(), sendAsync());
+        var refused = Assert.Single(last, answer => answer.StatusCode == HttpStatusCode.TooManyRequests);
+        await AssertProblemAsync(refused, HttpStatusCode.TooManyRequests, "rate_limited");
+        Assert.True(refused.Headers.RetryAfter!.Delta > TimeSpan.Zero);
+        Array.ForEach(last, answer => answer.Dispose());
     }
 
     [Fact]

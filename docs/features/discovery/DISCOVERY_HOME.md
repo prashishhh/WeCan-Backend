@@ -1,0 +1,67 @@
+# Discovery D15, part 2 — the first screen and My Discovery
+
+Two reads bring the seven features together. The first screen shows the start of every list. My Discovery shows what the person takes part in. Neither has data of its own: each feature answers for its own records and applies its own access rules.
+
+## Operations
+
+| Operation | Route | Answer |
+| --- | --- | --- |
+| GetDiscoveryHome | `GET /api/v1/discovery/home?area=` | 200 with the first screen |
+| ListOwnItems | `GET /api/v1/discovery/mine?type=&when=&cursor=&limit=` | 200 with one page of one type |
+
+Both need the scope `discovery:use`, an account that [may use Discovery](DISCOVERY_PROFILE.md#who-may-use-it), and share the limit of 120 requests a minute. A value that is not understood gives 400 `invalid_input`.
+
+## The first screen
+
+| Field | Holds |
+| --- | --- |
+| `area` | The saved city or municipality, or null |
+| `missing` | What the [profile](DISCOVERY_PROFILE.md) still needs before the person can take part. Empty when nothing is missing. |
+| `unread` | Unread notifications. 100 means 100 or more. |
+| `nowSession` | The person's own open [WE CAN NOW](NOW.md) session, or null |
+| `people` | Who fits best, from all of Nepal (C29) |
+| `activities`, `events`, `places` | Those in the area |
+| `communities`, `opportunities` | Those in the area, and those that have no area, such as a global community or remote work |
+
+- **Up to 6 cards** in each list. They are the ones the feature's own list starts with, with the same fields. "See all" opens that list.
+- **`area` in the address** looks at another city or municipality and leaves the saved one alone. Without a saved area and without this value, the lists show all of Nepal.
+- **Null or empty.** A list is null while its feature is switched off. It is empty when nothing fits. The app then offers to look further away, as nothing widens by itself.
+- **Before the setup.** Somebody new sees everything that is public. `people` is null until they filled in their own profile, and `missing` says what to ask for. A photo that waits for staff is still in `missing`, and `people` already opens.
+
+The parts are read at the same time, each on the database role of its feature. If one of them fails, the whole answer does, so that the app never takes a failure for an empty list.
+
+## My Discovery
+
+`type` is one of five, and `when` is `current` (the default) or `past`.
+
+| `type` | `current` | `past` | `mine` |
+| --- | --- | --- | --- |
+| `activity` | Drafts, coming and running ones, requests that wait, invitations | Completed or cancelled ones they hosted or had a seat in | `host`, `accepted`, `pending`, `invited` |
+| `event` | Drafts, those with staff, coming and running ones | Completed or cancelled ones they organized or registered for | `organizer`, `registered` |
+| `community` | Every one that is not closed, requests that wait, invitations | Closed ones | `owner`, `admin`, `moderator`, `member`, `pending`, `invited` |
+| `opportunity` | Drafts, those with staff, published ones | Closed or expired ones | `publisher` |
+| `application` | Those that wait for an answer | Answered or withdrawn ones | `applicant` |
+
+- **Order.** Current activities and events start with the soonest, and every other list with the newest.
+- **`status`** uses the codes of the feature. The time counts at once: a plan whose end has passed is `completed` before the background job marks it.
+- **`waiting`** is how many people wait for the person's answer. Only the host, the publisher, and the owner and admins of a community get it.
+- **`id`** opens the record in its feature. An application has its own `id`, and `opportunityId` while its listing can still be opened. Its title is the one the person saw when applying.
+- **What is left out.** Plans that were declined, left or removed from, drafts that were given up, and what staff removed. A block takes a waiting request away. It takes no seat away, as in the feature itself.
+
+Connection requests and NOW invitations have their own lists: [`GET /connections/requests`](CONNECTIONS.md) and [`GET /now/invitations`](NOW.md).
+
+## How it is built
+
+- `DiscoveryCardsReader` asks the same interfaces as the lists of the features, also for the [search](SEARCH.md), so the first screen cannot show what a list hides.
+- `IOwnItems` is implemented once for each type, in the folder of the feature that owns it. `OwnItemSql` adds the paging and the check of the account around each query.
+- Opening the first screen uses up to nine database connections for a moment, one from each [pool](../registration/SHARED_LIMITS.md).
+- There is no migration, no new role and no new setting. Nothing is logged about what a person sees.
+
+## Local testing
+
+The Postman folder "27. First screen and My Discovery" reads both. Switch the features on first, as described in [SHARED_PARTS.md](SHARED_PARTS.md).
+
+## To be confirmed by the owner
+
+- 6 cards in each list.
+- An answered application moves to `past` at once, also an accepted one. Its chat is in the list of chats.

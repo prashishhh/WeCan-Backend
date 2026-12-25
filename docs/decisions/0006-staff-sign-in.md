@@ -34,7 +34,7 @@ Staff read reports, look at photos and suspend accounts. The dashboard is a webs
 
 ## Rollout
 
-Migration 027 only adds tables. The new role `wecan_staff` and the settings `ConnectionStrings:WeCanStaff` and `Staff:DashboardUrl` are required while the token server is on. Create the first manager with `create-manager` after the first deployment.
+Migration 027 only adds tables. The new role `wecan_staff` and the settings `ConnectionStrings:WeCanStaff` and `Staff:DashboardUrl` are required while the token server is on. Create the first manager with [`create-manager`](../features/discovery/STAFF_ACCOUNTS.md#the-first-manager) after the first deployment.
 
 ## Rollback
 

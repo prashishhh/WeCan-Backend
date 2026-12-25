@@ -2,7 +2,9 @@
 # Start a private Unix-socket-only cluster. Never use a developer database.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export PATH="$(pg_config --bindir):$PATH"
+. tools/postgres-tools.sh
+use_postgres_tools
+require_postgres_16
 cluster=$(mktemp -d /tmp/wecan-pg.XXXXXXXX)
 cleanup() {
     if [[ -f "$cluster/data/postmaster.pid" ]]; then
@@ -51,6 +53,7 @@ done
 "${sql[@]}" -f tools/sql/communities-role.sql
 "${sql[@]}" -f tools/sql/events-role.sql
 "${sql[@]}" -f tools/sql/places-role.sql
+"${sql[@]}" -f tools/sql/opportunities-role.sql
 "${sql[@]}" -f tests/WeCan.Api.IntegrationTests/registration_checks.sql
 # A copy without any staff account, because the first manager can only be created while there is no other one.
 "${sql[@]}" -c "CREATE DATABASE first_manager TEMPLATE postgres"
@@ -86,10 +89,12 @@ export WECAN_TEST_ACTIVITIES="Host=$cluster;Port=5432;Database=postgres;Username
 export WECAN_TEST_COMMUNITIES="Host=$cluster;Port=5432;Database=postgres;Username=wecan_communities"
 export WECAN_TEST_EVENTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_events"
 export WECAN_TEST_PLACES="Host=$cluster;Port=5432;Database=postgres;Username=wecan_places"
+export WECAN_TEST_OPPORTUNITIES="Host=$cluster;Port=5432;Database=postgres;Username=wecan_opportunities"
 export WECAN_TEST_STAFF="Host=$cluster;Port=5432;Database=postgres;Username=wecan_staff"
 export WECAN_TEST_TOKEN_CLIENTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_token_clients;$idle"
 export WECAN_TEST_ACCOUNTS="Host=$cluster;Port=5432;Database=postgres;Username=wecan_accounts"
 # Owner access lets tests publish a new document version. Use it only to arrange data, never as the app.
 export WECAN_TEST_OWNER="Host=$cluster;Port=5432;Database=postgres;Username=wecan_owner"
 export WECAN_TEST_DATABASE="Host=$cluster;Port=5432;Database=postgres;Username=wecan_reader"
-dotnet test WeCan.slnx -c Release --no-build "$@"
+# The full check runs parts of the API tests side by side, and names their project here.
+dotnet test "${WECAN_TEST_TARGET:-WeCan.slnx}" -c Release --no-build "$@"

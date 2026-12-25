@@ -35,4 +35,7 @@ public static class ActivityConflicts
 
     /// <summary>A host cancels an activity and cannot leave it.</summary>
     public const string HostCannotLeave = "host_cannot_leave";
+
+    /// <summary>The place that the draft names left the list.</summary>
+    public const string PlaceNotListed = "place_not_listed";
 }

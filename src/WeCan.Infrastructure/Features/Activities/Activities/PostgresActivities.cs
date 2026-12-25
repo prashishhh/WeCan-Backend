@@ -56,6 +56,15 @@ internal sealed class PostgresActivities(
             return new Outcome<Guid>.Refused(unknown);
         }
 
+        var place = await PlanSql.PlaceTextAsync(connection, transaction, new PlanPlace(plan.PlaceId, plan.AreaCode),
+            plan.MeetingPlace, current: null, cancellationToken);
+        if (place is Outcome<string?>.Refused notThere)
+        {
+            return new Outcome<Guid>.Refused(notThere.Reason);
+        }
+
+        plan = plan with { MeetingPlace = ((Outcome<string?>.Done)place).Value };
+
         if (await LimitEndsAsync(connection, transaction, userId, now, cancellationToken) is { } ends)
         {
             return new Outcome<Guid>.Refused(new Refusal.LimitReached(ends - now));
@@ -64,10 +73,10 @@ internal sealed class PostgresActivities(
         var id = Guid.CreateVersion7();
         await using (var command = new NpgsqlCommand("""
             INSERT INTO wecan.activities (id, host_id, title, description, category_code, area_code, starts_at, ends_at,
-                                          time_zone, meeting_place, place_for_everyone, capacity, joining, visibility,
-                                          community_id, cost_note, created_at, updated_at)
-            VALUES (@id, @user, @title, @description, @category, @area, @starts, @ends, @zone, @place, @everyone,
-                    @capacity, @joining, @visibility, @community, @cost, @now, @now)
+                                          time_zone, meeting_place, place_id, place_for_everyone, capacity, joining,
+                                          visibility, community_id, cost_note, created_at, updated_at)
+            VALUES (@id, @user, @title, @description, @category, @area, @starts, @ends, @zone, @place, @placeId,
+                    @everyone, @capacity, @joining, @visibility, @community, @cost, @now, @now)
             """, connection, transaction))
         {
             command.Add("user", NpgsqlDbType.Uuid, userId);
@@ -120,11 +129,20 @@ internal sealed class PostgresActivities(
             return unknown;
         }
 
+        var place = await PlanSql.PlaceTextAsync(connection, transaction, new PlanPlace(plan.PlaceId, plan.AreaCode),
+            plan.MeetingPlace, activity.Place, cancellationToken);
+        if (place is Outcome<string?>.Refused notThere)
+        {
+            return notThere.Reason;
+        }
+
+        plan = plan with { MeetingPlace = ((Outcome<string?>.Done)place).Value };
+
         var (moved, rescheduled) = await CompareAsync(connection, transaction, activityId, plan, cancellationToken);
         await using (var command = new NpgsqlCommand("""
             UPDATE wecan.activities
             SET title = @title, description = @description, category_code = @category, area_code = @area,
-                starts_at = @starts, ends_at = @ends, time_zone = @zone, meeting_place = @place,
+                starts_at = @starts, ends_at = @ends, time_zone = @zone, meeting_place = @place, place_id = @placeId,
                 place_for_everyone = @everyone, capacity = @capacity, joining = @joining, visibility = @visibility,
                 community_id = @community, cost_note = @cost, updated_at = greatest(updated_at, @now),
                 reminder_at = CASE WHEN @rescheduled THEN @reminder ELSE reminder_at END
@@ -198,6 +216,11 @@ internal sealed class PostgresActivities(
             return new Refusal.Conflict(ActivityConflicts.NotInCommunity);
         }
 
+        if (!await PlanSql.IsPlaceListedAsync(connection, transaction, activity.Place, cancellationToken))
+        {
+            return new Refusal.Conflict(ActivityConflicts.PlaceNotListed);
+        }
+
         await using (var command = new NpgsqlCommand("""
             UPDATE wecan.activities
             SET state = @state, published_at = greatest(@now, created_at), reminder_at = @reminder WHERE id = @id;
@@ -266,6 +289,8 @@ internal sealed class PostgresActivities(
         await using var command = dataSource.CreateCommand($"""
             SELECT {ActivitySql.CardColumns}, a.description, a.cost_note, a.meeting_place IS NOT NULL,
                    CASE WHEN a.host_id = @user OR me.state = 2 OR a.place_for_everyone THEN a.meeting_place END,
+                   CASE WHEN a.host_id = @user OR me.state = 2 OR a.place_for_everyone
+                        THEN wecan.shown_place(a.place_id) END,
                    a.place_for_everyone, h.id
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
@@ -293,8 +318,9 @@ internal sealed class PostgresActivities(
                 await reader.IsDBNullAsync(Start + 1, cancellationToken) ? null : reader.GetString(Start + 1),
                 reader.GetBoolean(Start + 2),
                 await reader.IsDBNullAsync(Start + 3, cancellationToken) ? null : reader.GetString(Start + 3),
-                reader.GetBoolean(Start + 4),
-                await reader.IsDBNullAsync(Start + 5, cancellationToken) ? null : reader.GetGuid(Start + 5)));
+                await reader.IsDBNullAsync(Start + 4, cancellationToken) ? null : reader.GetGuid(Start + 4),
+                reader.GetBoolean(Start + 5),
+                await reader.IsDBNullAsync(Start + 6, cancellationToken) ? null : reader.GetGuid(Start + 6)));
     }
 
     // The page is chosen first, so the details are read only for the activities it shows. The first row says that the
@@ -316,16 +342,22 @@ internal sealed class PostgresActivities(
             SELECT {ActivitySql.CardColumns}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
-                SELECT a.id FROM wecan.activities a
-                WHERE a.state = {(short)ActivityState.Published} AND {listed}
-                  AND a.starts_at > @now AND a.removed_at IS NULL
-                  AND (@area::text IS NULL OR a.area_code = @area)
-                  AND (cardinality(@categories) = 0 OR a.category_code = ANY(@categories))
-                  AND (@from::timestamptz IS NULL OR a.starts_at >= @from)
-                  AND (@to::timestamptz IS NULL OR a.starts_at < @to)
-                  AND (@at::timestamptz IS NULL OR (a.starts_at, a.id) > (@at, @after))
-                  AND (a.host_id = @user OR wecan.may_interact(@user, a.host_id))
-                ORDER BY a.starts_at, a.id
+                SELECT i.id FROM (
+                    SELECT a.id, a.host_id, a.starts_at FROM wecan.activities a
+                    WHERE a.state = {(short)ActivityState.Published} AND {listed}
+                      AND a.starts_at > @now AND a.removed_at IS NULL
+                      AND (@area::text IS NULL OR a.area_code = @area)
+                      AND (@place::uuid IS NULL OR (a.place_id = @place AND a.place_for_everyone))
+                      AND (cardinality(@categories) = 0 OR a.category_code = ANY(@categories))
+                      AND (@text::text IS NULL OR a.search_words @@ wecan.search_query(@text))
+                      AND (@from::timestamptz IS NULL OR a.starts_at >= @from)
+                      AND (@to::timestamptz IS NULL OR a.starts_at < @to)
+                      AND (@at::timestamptz IS NULL OR (a.starts_at, a.id) > (@at, @after))
+                    ORDER BY a.starts_at, a.id
+                    OFFSET 0
+                ) i
+                WHERE i.host_id = @user OR wecan.may_interact(@user, i.host_id)
+                ORDER BY i.starts_at, i.id
                 LIMIT @limit
             ) f ON true
             LEFT JOIN wecan.activities a ON a.id = f.id
@@ -336,7 +368,9 @@ internal sealed class PostgresActivities(
         command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
         command.Add("area", NpgsqlDbType.Text, (object?)filter.AreaCode ?? DBNull.Value);
         command.Add("community", NpgsqlDbType.Uuid, (object?)filter.CommunityId ?? DBNull.Value);
+        command.Add("place", NpgsqlDbType.Uuid, (object?)filter.PlaceId ?? DBNull.Value);
         command.Add("categories", NpgsqlDbType.Array | NpgsqlDbType.Text, filter.Categories.ToArray());
+        command.Add("text", NpgsqlDbType.Text, (object?)filter.Text?.Value ?? DBNull.Value);
         command.Add("from", NpgsqlDbType.TimestampTz, (object?)filter.From ?? DBNull.Value);
         command.Add("to", NpgsqlDbType.TimestampTz, (object?)filter.To ?? DBNull.Value);
         command.Add("at", NpgsqlDbType.TimestampTz, (object?)page.After?.At ?? DBNull.Value);
@@ -467,6 +501,7 @@ internal sealed class PostgresActivities(
         command.Add("ends", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(plan.Time.EndsAt));
         command.Add("zone", NpgsqlDbType.Text, plan.Time.TimeZone);
         command.Add("place", NpgsqlDbType.Text, (object?)plan.MeetingPlace ?? DBNull.Value);
+        command.Add("placeId", NpgsqlDbType.Uuid, (object?)plan.PlaceId ?? DBNull.Value);
         command.Add("everyone", NpgsqlDbType.Boolean, plan.PlaceForEveryone);
         command.Add("capacity", NpgsqlDbType.Smallint, (short)plan.Capacity);
         command.Add("joining", NpgsqlDbType.Smallint, (short)plan.Joining);
@@ -481,12 +516,15 @@ internal sealed class PostgresActivities(
         NpgsqlTransaction transaction, Guid activityId, ActivityPlan plan, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand("""
-            SELECT area_code <> @area OR meeting_place IS DISTINCT FROM @place, starts_at <> @starts OR ends_at <> @ends
+            SELECT area_code <> @area OR meeting_place IS DISTINCT FROM @place
+                   OR (@placeId IS NOT NULL AND place_id IS DISTINCT FROM @placeId),
+                   starts_at <> @starts OR ends_at <> @ends
             FROM wecan.activities WHERE id = @id
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, activityId);
         command.Add("area", NpgsqlDbType.Text, plan.AreaCode);
         command.Add("place", NpgsqlDbType.Text, (object?)plan.MeetingPlace ?? DBNull.Value);
+        command.Add("placeId", NpgsqlDbType.Uuid, (object?)plan.PlaceId ?? DBNull.Value);
         command.Add("starts", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(plan.Time.StartsAt));
         command.Add("ends", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(plan.Time.EndsAt));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

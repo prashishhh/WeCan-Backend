@@ -1,4 +1,5 @@
 using WeCan.Domain.Features.Safety;
+using WeCan.Domain.Features.Users;
 
 namespace WeCan.Application.Features.Moderation.Accounts;
 
@@ -20,6 +21,9 @@ public abstract record ModerationNotice
     /// <summary>The person was warned.</summary>
     public sealed record Warned(ReportReason Rule) : ModerationNotice;
 
+    /// <summary>The person has to choose a new name.</summary>
+    public sealed record NewNameRequired(NameKind Kind, ReportReason Rule) : ModerationNotice;
+
     /// <summary>The account is suspended until a time.</summary>
     public sealed record Suspended(ReportReason Rule, DateTimeOffset EndsAt) : ModerationNotice;
 
@@ -28,4 +32,7 @@ public abstract record ModerationNotice
 
     /// <summary>The suspension or ban is over.</summary>
     public sealed record RestrictionEnded : ModerationNotice;
+
+    /// <summary>The team looked at an appeal, and the suspension or ban stays.</summary>
+    public sealed record AppealRefused : ModerationNotice;
 }

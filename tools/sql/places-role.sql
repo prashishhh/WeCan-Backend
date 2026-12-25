@@ -7,6 +7,7 @@ CREATE ROLE wecan_places LOGIN;
 GRANT USAGE ON SCHEMA wecan TO wecan_places;
 
 GRANT EXECUTE ON FUNCTION wecan.can_use_discovery(uuid) TO wecan_places;
+GRANT EXECUTE ON FUNCTION wecan.search_query(text) TO wecan_places;
 GRANT SELECT ON wecan.listed_places TO wecan_places;
 GRANT EXECUTE ON FUNCTION wecan.place_name(uuid) TO wecan_places;
 GRANT SELECT ON wecan.place_categories TO wecan_places;

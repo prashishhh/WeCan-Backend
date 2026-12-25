@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the API in Development on http://127.0.0.1:5080 with settings loaded from .env. Not for production use.
-# With arguments it runs a server command instead: bash tools/run-local.sh create-manager --email <address> --name "<name>"
+# With arguments it runs a server command instead:
+# bash tools/run-local.sh create-manager --email <address> --name "<name>" (--username <username> | --no-account true)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ ! -f .env ]]; then

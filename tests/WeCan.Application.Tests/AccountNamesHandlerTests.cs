@@ -77,7 +77,7 @@ public sealed class AccountNamesHandlerTests
         var names = new Names { Outcome = new NameChange.Saved("Asha", RegistrationFakes.Now) };
 
         var result = await new ChangeDisplayNameHandler(new CurrentCaller(Caller), names,
-            new RegistrationFakes.Clock()).HandleAsync("  Asha ", CancellationToken.None);
+            NameChecks.Create(), new RegistrationFakes.Clock()).HandleAsync("  Asha ", CancellationToken.None);
 
         var changed = Assert.IsType<ChangeDisplayNameResult.Changed>(result);
         Assert.Equal(RegistrationFakes.Now + NameChangeRules.DisplayNameCooldown, changed.NextChangeAt);
@@ -93,9 +93,23 @@ public sealed class AccountNamesHandlerTests
         var names = new Names();
 
         var result = await new ChangeDisplayNameHandler(new CurrentCaller(Caller), names,
-            new RegistrationFakes.Clock()).HandleAsync(name, CancellationToken.None);
+            NameChecks.Create(), new RegistrationFakes.Clock()).HandleAsync(name, CancellationToken.None);
 
         Assert.IsType<ChangeDisplayNameResult.Invalid>(result);
+        Assert.Empty(names.Changes);
+    }
+
+    [Fact]
+    public async Task ABadNameNeverReachesTheDatabaseAsync()
+    {
+        var names = new Names();
+
+        Assert.IsType<ChangeDisplayNameResult.NotAllowed>(await new ChangeDisplayNameHandler(new CurrentCaller(Caller),
+            names, NameChecks.Create(), new RegistrationFakes.Clock()).HandleAsync("A Turnip", CancellationToken.None));
+        Assert.IsType<ChangeUsernameResult.NotAllowed>(await new ChangeUsernameHandler(new CurrentCaller(Caller),
+            names, NameChecks.Create(), new RegistrationFakes.Clock())
+            .HandleAsync("official.support", CancellationToken.None));
+
         Assert.Empty(names.Changes);
     }
 
@@ -104,11 +118,13 @@ public sealed class AccountNamesHandlerTests
     {
         var next = RegistrationFakes.Now + TimeSpan.FromDays(3);
         var handler = (NameChange outcome, CallerIdentity identity) => new ChangeDisplayNameHandler(
-            new CurrentCaller(identity), new Names { Outcome = outcome }, new RegistrationFakes.Clock())
+            new CurrentCaller(identity), new Names { Outcome = outcome }, NameChecks.Create(),
+            new RegistrationFakes.Clock())
             .HandleAsync("Asha", CancellationToken.None);
 
         Assert.Equal(next, Assert.IsType<ChangeDisplayNameResult.TooSoon>(
             await handler(new NameChange.TooSoon(next), Caller)).NextChangeAt);
+        Assert.IsType<ChangeDisplayNameResult.NotAllowed>(await handler(new NameChange.NotAllowed(), Caller));
         Assert.IsType<ChangeDisplayNameResult.Forbidden>(await handler(new NameChange.Unavailable(), Caller));
         Assert.IsType<ChangeDisplayNameResult.Forbidden>(await handler(new NameChange.Unavailable(), Outsider));
         // Saving the same name again keeps the earlier wait, and none when the name never changed.
@@ -121,7 +137,8 @@ public sealed class AccountNamesHandlerTests
     {
         var names = new Names { Outcome = new NameChange.Saved("new.name", RegistrationFakes.Now) };
 
-        var result = await new ChangeUsernameHandler(new CurrentCaller(Caller), names, new RegistrationFakes.Clock())
+        var result = await new ChangeUsernameHandler(new CurrentCaller(Caller), names, NameChecks.Create(),
+            new RegistrationFakes.Clock())
             .HandleAsync("New.Name", CancellationToken.None);
 
         var changed = Assert.IsType<ChangeUsernameResult.Changed>(result);
@@ -138,7 +155,8 @@ public sealed class AccountNamesHandlerTests
     {
         var names = new Names();
 
-        var result = await new ChangeUsernameHandler(new CurrentCaller(Caller), names, new RegistrationFakes.Clock())
+        var result = await new ChangeUsernameHandler(new CurrentCaller(Caller), names, NameChecks.Create(),
+            new RegistrationFakes.Clock())
             .HandleAsync(name, CancellationToken.None);
 
         Assert.IsType<ChangeUsernameResult.Invalid>(result);
@@ -150,11 +168,13 @@ public sealed class AccountNamesHandlerTests
     {
         var next = RegistrationFakes.Now + TimeSpan.FromDays(3);
         var handler = (NameChange outcome, CallerIdentity identity) => new ChangeUsernameHandler(
-            new CurrentCaller(identity), new Names { Outcome = outcome }, new RegistrationFakes.Clock())
+            new CurrentCaller(identity), new Names { Outcome = outcome }, NameChecks.Create(),
+            new RegistrationFakes.Clock())
             .HandleAsync("asha", CancellationToken.None);
 
         Assert.Equal(next, Assert.IsType<ChangeUsernameResult.TooSoon>(
             await handler(new NameChange.TooSoon(next), Caller)).NextChangeAt);
+        Assert.IsType<ChangeUsernameResult.NotAllowed>(await handler(new NameChange.NotAllowed(), Caller));
         Assert.IsType<ChangeUsernameResult.Unavailable>(await handler(new NameChange.Taken(), Caller));
         Assert.IsType<ChangeUsernameResult.Forbidden>(await handler(new NameChange.Unavailable(), Caller));
         Assert.IsType<ChangeUsernameResult.Forbidden>(await handler(new NameChange.Saved("asha", null), Outsider));

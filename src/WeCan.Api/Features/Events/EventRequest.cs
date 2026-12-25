@@ -17,6 +17,9 @@ namespace WeCan.Api.Features.Events;
 /// <param name="OnlineLink">An https address, up to 500 characters. Only registered people see it. Null without one.</param>
 /// <param name="RegistrationEndsAt">Until when people register, not after the start, which is the default.</param>
 /// <param name="CommunityId">A community of the caller that it belongs to, or null.</param>
+/// <param name="PlaceId">
+/// A place from GET /places in the same area, or null. Without a venue, its name and address are used.
+/// </param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record EventRequest(
     [property: JsonRequired] string Title,
@@ -31,9 +34,10 @@ public sealed record EventRequest(
     string? Venue = null,
     string? OnlineLink = null,
     DateTimeOffset? RegistrationEndsAt = null,
-    Guid? CommunityId = null)
+    Guid? CommunityId = null,
+    Guid? PlaceId = null)
 {
     /// <summary>Maps the request to the application's command.</summary>
     internal EventCommand ToCommand() => new(Title, Description, Category, AreaCode, StartsAt, EndsAt, TimeZone, Venue,
-        OnlineLink, Capacity, RegistrationEndsAt, Visibility, CommunityId);
+        PlaceId, OnlineLink, Capacity, RegistrationEndsAt, Visibility, CommunityId);
 }
