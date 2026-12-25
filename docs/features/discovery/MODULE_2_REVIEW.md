@@ -6,7 +6,7 @@ This is the builder's own review. It does not replace the independent security r
 
 ## 1. Summary
 
-- **Every P1 finding is closed**, and every P2 finding except R22, which waits for the choice of the hosting. Three of the nine P3 findings are closed. The other six can wait and are listed below.
+- **Every P1 finding is closed**, and every P2 finding except R22: Amazon SES is decided for production email and still has to be built. Three of the nine P3 findings are closed. The other six can wait and are listed below.
 - **All seven features are built in the backend**, with their shared parts. None is ready for the public, because the app, the admin dashboard, the outside accounts and the legal texts do not exist yet.
 - **No route is without its permission check**, and no screen shows somebody it must not show. Tests hold both for every address of the contract, also for the ones that come later.
 - **Module 1 still works.** Its 32 operations are all there. One answer has two new fields, and nothing was removed or renamed. [Results](MODULE_2_LAUNCH_READINESS.md#2-test-results).
@@ -44,7 +44,7 @@ This is the builder's own review. It does not replace the independent security r
 | R19 Staff without a linked account | Closed. The answer "has no account" cannot be checked | 66 | `InviteStaffTests` |
 | R20 No end for old records | Closed for reports, restrictions and ban codes. The record of staff actions has no end yet, a question for the lawyer | 65 | `ReturnAfterBanTests.ClosedReportsGoAfterTwoYearsAndOpenOnesStayAsync` |
 | R21 No rollout plan | Closed. Rehearsed on a copy with made-up accounts | 68 | [The rehearsal](MODULE_2_LAUNCH_READINESS.md#rollout-recovery-and-rollback) |
-| R22 Amazon SES | **Open.** Resend is built. Decide with the hosting | — | — |
+| R22 Amazon SES | **Decided, not built.** The owner chose Amazon SES for production ([requirements](../registration/REGISTRATION_REQUIREMENTS.md#4-verification-and-passwords)). Resend is built for development. SES needs the AWS account, so it comes with the hosting | — | — |
 | R23 Suspended before Module 2 | Closed by a step of the rollout | 68 | `LiftAccountRestrictionTests.AnAccountSuspendedBeforeStaffHadARecordIsTakenOverAsync` |
 | R24 Case of an earlier owner | Closed | 61 | `ReportContentTests.ACommunityWithANewOwnerGetsACaseOfItsOwnAsync` |
 | R25 Indexes, deletion reads all group chats | Closed. The deletion now reads only the chats of the person. No index was added: accounts, staff accounts and cases keep their row for good, and no query searches by these columns | 68 | `ActivityChatTests.ItGoesWithTheLastMemberWhoseAccountIsDeletedAsync` |
@@ -134,7 +134,7 @@ File names are shortened to the class or migration. "Shown by a test" means that
 | R19 | A member of staff is kept from cases about themselves and their connections only if their own app account was linked (`028_moderation.sql:71`), and linking is optional | The protection can be missing without anybody noticing | Ask for it in the invitation: an account or a confirmed "none" | Invitation without an answer is refused |
 | R20 | Restrictions and case records are kept "for good" ([REPORT_REVIEW.md](REPORT_REVIEW.md)), while Module 1 asks to limit them | Unlimited retention needs a reason in privacy law | Fixed periods, see [section 6](#6-proposal-returning-after-a-ban) | Cleanup test |
 | R21 | No rollout, recovery and rollback plan for migrations 020 to 043 | An operator would improvise | A first version is in [the readiness page](MODULE_2_LAUNCH_READINESS.md#rollout-recovery-and-rollback). A drill on a copy is still needed | The drill |
-| R22 | Amazon SES is decided for production email and not built. Only Resend exists | No sign-up codes, staff alerts or appeal answers in production without it, or a decision to stay with Resend | Build it with the hosting, or keep Resend | Real delivery |
+| R22 | Amazon SES is decided for production email and not built. Only Resend exists | No sign-up codes, staff alerts or appeal answers in production without it | Build it with the hosting | Real delivery |
 
 ### P3 — can wait
 

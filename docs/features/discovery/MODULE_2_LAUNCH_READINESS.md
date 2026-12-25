@@ -36,7 +36,7 @@ Measured on 2026-12-25 on one machine with four processor cores.
 | Kind | What |
 | --- | --- |
 | Tested with stand-ins only | Google and Apple sign-in, Apple's notices, email, WhatsApp codes, Firebase phone alerts, photo storage, the map download |
-| Needs outside accounts | Firebase, Cloudflare R2, Amazon SES or Resend, WhatsApp, Apple and Google credentials |
+| Needs outside accounts | Firebase, Cloudflare R2, Amazon SES, WhatsApp, Apple and Google credentials |
 | Needs real phones | Phone alerts and quiet hours, a lost connection during a chat, sign-in and return to the app, photo upload over mobile data |
 | Needs hosting like production | Speed, several servers behind one address, WebSockets, about 185 database connections for each server, backup and restore |
 | Not tested at all | Migrating a real copy of production, use over many days, the dashboard and the app, which do not exist |
@@ -73,7 +73,7 @@ What other app users see of a person in each state. It comes from reading the co
 | Hosting with PostgreSQL 16 or later and WebSockets | Everything | Not chosen |
 | Cloudflare R2, private bucket | Photos | Built, account missing |
 | Firebase | Phone alerts | Built, project missing |
-| Amazon SES or Resend | Codes, notices, staff alerts | Resend built, SES not (R22) |
+| Amazon SES | Codes, notices, staff alerts | Decided for production, not built yet (R22). Resend is built and stays for development |
 | WhatsApp | Codes for phone numbers | See the Module 1 documents, account missing |
 | Google and Apple developer accounts | Sign-in, stores | Owner |
 | Download of the map data | Places | Built, never run with the real file |
@@ -128,7 +128,7 @@ It does not exist, and C21 wants it before launch. The backend offers 47 operati
 
 ## 9. Before the public launch
 
-- [ ] R22 is decided: Amazon SES or Resend for production email
+- [ ] Amazon SES, decided for production email, is built and tried with the real account (R22)
 - [ ] Independent security review, and its findings closed
 - [ ] Dashboard and app finished, and tested on real iPhones and Android phones
 - [ ] Every service of section 4 connected and tried
