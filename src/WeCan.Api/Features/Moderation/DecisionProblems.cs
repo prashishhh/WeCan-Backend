@@ -20,6 +20,8 @@ internal static class DecisionProblems
             DiscoveryProblems.Coded(controller, StatusCodes.Status409Conflict, "case_changed"),
         DecisionResult.AlreadyRestricted =>
             DiscoveryProblems.Coded(controller, StatusCodes.Status409Conflict, "already_restricted"),
+        DecisionResult.AlreadyRequired =>
+            DiscoveryProblems.Coded(controller, StatusCodes.Status409Conflict, "already_required"),
         DecisionResult.NotRestricted =>
             DiscoveryProblems.Coded(controller, StatusCodes.Status409Conflict, "not_restricted"),
         DecisionResult.MainPhotoNeedsFace =>

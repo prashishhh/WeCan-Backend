@@ -9,6 +9,7 @@ using WeCan.Application.Features.Moderation.WarnAccount;
 using WeCan.Application.Features.Staff.Sessions;
 using WeCan.Domain.Features.Safety;
 using WeCan.Domain.Features.Staff;
+using WeCan.Domain.Features.Users;
 using Xunit;
 
 namespace WeCan.Application.Tests;
@@ -158,6 +159,9 @@ public sealed class ModerationHandlerTests
 
         public Task<DecisionOutcome> WarnAsync(AccountAction action, CancellationToken cancellationToken) =>
             Decide("warn");
+
+        public Task<DecisionOutcome> RequireNewNameAsync(AccountAction action, NameKind kind,
+            CancellationToken cancellationToken) => Decide($"name {kind}");
 
         public Task<DecisionOutcome> SuspendAsync(AccountAction action, DateTimeOffset endsAt,
             CancellationToken cancellationToken) => Decide("suspend");

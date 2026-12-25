@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using WeCan.Api.Common;
 using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Moderation.FindAccount;
+using WeCan.Api.Features.Moderation.RequireNewName;
 using WeCan.Api.Features.Moderation.ReviewAccount;
 using WeCan.Api.Features.Moderation.SuspendAccount;
 using WeCan.Api.Features.Staff;
@@ -11,6 +12,7 @@ using WeCan.Application.Features.Moderation.Accounts;
 using WeCan.Application.Features.Moderation.BanAccount;
 using WeCan.Application.Features.Moderation.FindAccount;
 using WeCan.Application.Features.Moderation.LiftAccountRestriction;
+using WeCan.Application.Features.Moderation.RequireNewName;
 using WeCan.Application.Features.Moderation.ReviewAccount;
 using WeCan.Application.Features.Moderation.SuspendAccount;
 using WeCan.Application.Features.Moderation.WarnAccount;
@@ -34,6 +36,7 @@ namespace WeCan.Api.Features.Moderation;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public sealed class ReviewedAccountsController(FindAccountHandler findAccountHandler,
     ReviewAccountHandler reviewAccountHandler, WarnAccountHandler warnAccountHandler,
+    RequireNewNameHandler requireNewNameHandler,
     SuspendAccountHandler suspendAccountHandler, BanAccountHandler banAccountHandler,
     LiftAccountRestrictionHandler liftAccountRestrictionHandler) : ControllerBase
 {
@@ -90,6 +93,25 @@ public sealed class ReviewedAccountsController(FindAccountHandler findAccountHan
         ArgumentNullException.ThrowIfNull(request);
         return DecisionProblems.Answer(this, await warnAccountHandler.HandleAsync(
             new AccountActionCommand(userId, request.CaseId, request.Rule, request.Reason), cancellationToken));
+    }
+
+    /// <summary>Takes a name away that breaks a rule.</summary>
+    [HttpPost("{userId:guid}/name-requirement", Name = "RequireNewName")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(4096)]
+    [EndpointSummary("Staff: make a person choose a new display name or username.")]
+    [EndpointDescription("The name is gone at once: others see the display name \"WeCan user\", or a username without a meaning. The person gets a notification and an email with the rule, and chooses a new name without the usual wait. The refused name is not accepted again, and a refused username stays unavailable to everybody. caseId closes the report case it answers. Returns 409 already_required while the person has not chosen yet, 400 invalid_input with the field, 404 not_found for an unknown account or a case about somebody else, and 403 conflict_of_interest.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> RequireNewNameAsync(Guid userId, RequireNewNameRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return DecisionProblems.Answer(this, await requireNewNameHandler.HandleAsync(
+            new AccountActionCommand(userId, request.CaseId, request.Rule, request.Reason), request.Name,
+            cancellationToken));
     }
 
     /// <summary>Suspends an account.</summary>

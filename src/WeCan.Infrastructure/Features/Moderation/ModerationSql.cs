@@ -143,8 +143,12 @@ internal static class ModerationSql
         command.Add("kind", NpgsqlDbType.Smallint, (short)kind);
         command.Add("rule", NpgsqlDbType.Smallint, (short)rule);
         command.Add("removed", NpgsqlDbType.Smallint, removed is { } target ? (short)target : DBNull.Value);
-        command.Add("notification", NpgsqlDbType.Smallint, (short)(kind == AccountNoticeKind.Warning
-            ? NotificationKind.WarningReceived : NotificationKind.ContentRemoved));
+        command.Add("notification", NpgsqlDbType.Smallint, (short)(kind switch
+        {
+            AccountNoticeKind.Warning => NotificationKind.WarningReceived,
+            AccountNoticeKind.ContentRemoved => NotificationKind.ContentRemoved,
+            _ => NotificationKind.NewNameRequired
+        }));
         command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
         await command.ExecuteNonQueryAsync(cancellationToken);
     }

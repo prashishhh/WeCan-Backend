@@ -79,5 +79,11 @@ public enum StaffActionKind : short
     CaseOpened = 25,
 
     /// <summary>An account was opened with its history.</summary>
-    AccountOpened = 26
+    AccountOpened = 26,
+
+    /// <summary>A person has to choose a new display name.</summary>
+    DisplayNameRefused = 27,
+
+    /// <summary>A person has to choose a new username.</summary>
+    UsernameRefused = 28
 }

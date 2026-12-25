@@ -96,6 +96,8 @@ public static class StaffRules
         StaffActionKind.PlaceChecked => "place_checked",
         StaffActionKind.CaseOpened => "case_opened",
         StaffActionKind.AccountOpened => "account_opened",
+        StaffActionKind.DisplayNameRefused => "display_name_refused",
+        StaffActionKind.UsernameRefused => "username_refused",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown staff action.")
     };
 

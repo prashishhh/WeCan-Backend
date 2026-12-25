@@ -30,6 +30,7 @@ GRANT SELECT (user_id, bio, visible_since), UPDATE (visible_since, consent_docum
     ON wecan.discovery_profiles TO wecan_moderation;
 GRANT SELECT, INSERT, UPDATE (ended_at) ON wecan.account_restrictions TO wecan_moderation;
 GRANT INSERT ON wecan.account_notices TO wecan_moderation;
+GRANT EXECUTE ON FUNCTION wecan.require_new_name(uuid, smallint, timestamptz) TO wecan_moderation;
 GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at)
     ON wecan.outbox_events TO wecan_moderation;
 

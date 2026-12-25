@@ -57,6 +57,46 @@ internal sealed class PostgresAccountRestrictions(
         return new DecisionOutcome.Done(account.Email);
     }
 
+    public async Task<DecisionOutcome> RequireNewNameAsync(AccountAction action, NameKind kind,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        var (account, refused) = await StartAsync(connection, transaction, action.UserId, action.Decision.StaffId,
+            cancellationToken);
+        if (account is null)
+        {
+            return refused!;
+        }
+
+        await using (var command = new NpgsqlCommand("SELECT wecan.require_new_name(@user, @kind, @now)", connection,
+            transaction))
+        {
+            command.Add("user", NpgsqlDbType.Uuid, action.UserId);
+            command.Add("kind", NpgsqlDbType.Smallint, (short)kind);
+            command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(action.Decision.At));
+            if (!(bool)(await command.ExecuteScalarAsync(cancellationToken))!)
+            {
+                return new DecisionOutcome.AlreadyRequired();
+            }
+        }
+
+        if (!await AnswerCaseAsync(connection, transaction, action, cancellationToken))
+        {
+            return new DecisionOutcome.NotFound();
+        }
+
+        await ModerationSql.NotifyAsync(connection, transaction, action.UserId, kind == NameKind.Username
+                ? AccountNoticeKind.NewUsernameRequired : AccountNoticeKind.NewDisplayNameRequired, action.Rule,
+            removed: null, action.Decision.At, cancellationToken);
+        await ModerationSql.RecordAsync(connection, transaction, kind == NameKind.Username
+                ? StaffActionKind.UsernameRefused : StaffActionKind.DisplayNameRefused, action.Decision,
+            new ModerationSql.Details(action.UserId, action.CaseId, action.Rule), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new DecisionOutcome.Done(account.Email);
+    }
+
     public Task<DecisionOutcome> SuspendAsync(AccountAction action, DateTimeOffset endsAt,
         CancellationToken cancellationToken) =>
         RestrictAsync(action, RestrictionKind.Suspension, endsAt, cancellationToken);

@@ -15,6 +15,7 @@ Every route needs a live staff session. "Manager" routes refuse other staff.
 | FindAccount | `POST /api/v1/staff/accounts/search` `{"query"}` | Staff | 200 `{"account"}` |
 | ReviewAccount | `GET /api/v1/staff/accounts/{userId}` | Staff | 200 profile, restriction, past cases and actions |
 | WarnAccount | `POST /api/v1/staff/accounts/{userId}/warnings` `{"rule", "reason", "caseId"}` | Staff | 204 |
+| RequireNewName | `POST /api/v1/staff/accounts/{userId}/name-requirement` `{"name", "rule", "reason", "caseId"}` | Staff | 204 |
 | SuspendAccount | `POST /api/v1/staff/accounts/{userId}/suspension` `{"days", "rule", "reason", "caseId"}` | Staff | 204 |
 | LiftAccountRestriction | `POST /api/v1/staff/accounts/{userId}/restriction-lift` `{"reason"}` | Staff; a manager for a ban | 204 |
 | BanAccount | `POST /api/v1/staff/accounts/{userId}/ban` `{"rule", "reason", "caseId"}` | Manager, with a recent code | 204 |
@@ -107,6 +108,14 @@ To remove the content and act on the account as well, remove first and then send
 - Every email about a rule names WeCan support for a second look. Appeals inside the app belong to a later part of the [roadmap](../../ROADMAP.md).
 - An account without a confirmed email address, for example one made with a phone number, gets no email. The sign-in page still refuses it.
 
+## A name that has to go
+
+`RequireNewName` takes a `display_name` or a `username` away that breaks a rule. Others see a placeholder at once. The person gets a notification (`new_name_required`) and an email with the rule, and [chooses a new name](../users/NAME_CHANGES.md#when-staff-refuse-a-name) without the usual wait. It works for a suspended person too.
+
+- 409 `already_required` means that the person has not chosen yet.
+- The [record](STAFF_ACCOUNTS.md#record-of-actions) keeps who did it, when, the rule and why. It does not repeat the name, because the record stays after the account is deleted.
+- An impersonation often needs more than a new name: look at the photos and the bio too.
+
 ## Who may decide about whom
 
 Nobody decides about themselves. Staff also leave to a manager everybody on the team and the connections of their own account (section 14). Such items are missing from their list and only counted in `forOthers`, and opening one answers 404 for a case and 403 `conflict_of_interest` for an account. The database checks this again inside each decision, so a role that changed a moment ago has no effect.
@@ -133,6 +142,7 @@ An added word works on every server within a minute, for texts saved from then o
 | 404 `not_found` | Unknown, already decided, or only for somebody else |
 | 409 `case_changed` | More reports arrived since the case was opened |
 | 409 `already_restricted`, `not_restricted` | The account is suspended or banned already, or is neither |
+| 409 `already_required` | The person has to choose this name already |
 | 409 `already_listed` | The word is on the list |
 
 ## Data

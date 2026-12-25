@@ -78,6 +78,8 @@ public static class ModerationRules
     {
         AccountNoticeKind.Warning => "warning",
         AccountNoticeKind.ContentRemoved => "content_removed",
+        AccountNoticeKind.NewDisplayNameRequired => "new_display_name_required",
+        AccountNoticeKind.NewUsernameRequired => "new_username_required",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown notice.")
     };
 

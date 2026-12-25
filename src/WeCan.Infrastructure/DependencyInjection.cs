@@ -265,6 +265,11 @@ public static class DependencyInjection
         services.AddKeyedSingleton(RegistrationDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddSingleton(new VerificationKey(verificationKey));
         services.AddSingleton<IVerificationHasher, HmacVerificationHasher>();
+        // Names are checked at registration, which also runs without Discovery. AddSafety replaces it with the same
+        // filter on its own role.
+        services.AddSingleton<IPublicTextFilter>(provider => new PostgresPublicTextFilter(
+            provider.GetRequiredKeyedService<NpgsqlDataSource>(RegistrationDatabase),
+            provider.GetRequiredService<TimeProvider>()));
         if (string.IsNullOrWhiteSpace(resendApiKey))
         {
             services.AddSingleton<UnavailableVerificationCodeSender>();

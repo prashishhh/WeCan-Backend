@@ -647,7 +647,7 @@ BEGIN
                             'user_tokens', 'user_logins', 'apple_refresh_tokens', 'username_holds',
                             'reactivation_choices', 'user_security_events', 'discovery_profiles', 'blocks',
                             'saved_items', 'connections', 'outbox_events', 'notifications', 'messages',
-                            'conversation_members', 'conversations', 'account_notices',
+                            'conversation_members', 'conversations', 'account_notices', 'name_requirements',
                             'now_sessions', 'now_invitations', 'activities', 'activity_members',
                             'communities', 'community_members', 'content_checks', 'community_posts',
                             'community_replies', 'events', 'event_registrations', 'opportunities',
@@ -687,6 +687,9 @@ BEGIN
        OR has_column_privilege('wecan_account_names', 'wecan.username_holds', 'username', 'UPDATE')
        OR has_table_privilege('wecan_account_names', 'wecan.username_holds', 'DELETE')
        OR has_any_column_privilege('wecan_account_names', 'wecan.user_security_events', 'SELECT, UPDATE')
+       OR has_any_column_privilege('wecan_account_names', 'wecan.name_requirements', 'INSERT')
+       OR has_column_privilege('wecan_account_names', 'wecan.name_requirements', 'refused_name', 'UPDATE')
+       OR has_table_privilege('wecan_account_names', 'wecan.name_requirements', 'DELETE')
        OR has_column_privilege('wecan_account_names', 'wecan.user_security_events', 'session_id', 'INSERT')
        OR has_table_privilege('wecan_account_names', 'wecan.user_security_events', 'DELETE') THEN
         RAISE EXCEPTION 'wecan_account_names has the wrong privileges';
@@ -694,7 +697,7 @@ BEGIN
     SELECT string_agg(c.relname, ', ') INTO other
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
-      AND c.relname NOT IN ('users', 'user_profiles', 'username_holds', 'user_security_events')
+      AND c.relname NOT IN ('users', 'user_profiles', 'username_holds', 'user_security_events', 'name_requirements')
       AND (has_table_privilege('wecan_account_names', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_account_names', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -790,10 +793,12 @@ BEGIN
     END IF;
     SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'wecan' AND c.relname IN ('blocks', 'reports', 'banned_words')
+    WHERE n.nspname = 'wecan' AND c.relname IN ('blocks', 'reports', 'banned_words', 'name_requirements')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_safety', 'wecan_writer', 'wecan_migrator')
-      AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname = 'blocks')
-      AND NOT (r.rolname = 'wecan_moderation' AND c.relname <> 'blocks')
+      AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname IN ('blocks', 'name_requirements'))
+      AND NOT (r.rolname = 'wecan_account_names' AND c.relname = 'name_requirements')
+      AND NOT (r.rolname = 'wecan_registration' AND c.relname = 'banned_words')
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname IN ('reports', 'banned_words'))
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -802,9 +807,12 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('lock_pair', 'may_interact', 'can_discover', 'profile_report_copy',
-                                                  'report_target', 'end_contact', 'end_contact_on_block')
+                                                  'report_target', 'end_contact', 'end_contact_on_block',
+                                                  'keep_names_at_block', 'names_before_block', 'require_new_name')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_safety' AND f.proname IN ('lock_pair', 'report_target'))
+      AND NOT (r.rolname = 'wecan_chat' AND f.proname = 'names_before_block')
+      AND NOT (r.rolname = 'wecan_moderation' AND f.proname = 'require_new_name')
       AND NOT (r.rolname IN ('wecan_connections', 'wecan_now', 'wecan_activities', 'wecan_communities', 'wecan_events')
                AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))
       AND NOT (r.rolname = 'wecan_opportunities' AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))

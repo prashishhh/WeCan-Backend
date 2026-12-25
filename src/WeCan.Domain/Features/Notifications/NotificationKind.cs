@@ -145,5 +145,8 @@ public enum NotificationKind
     ApplicationAccepted = 46,
 
     /// <summary>The publisher declined an application.</summary>
-    ApplicationDeclined = 47
+    ApplicationDeclined = 47,
+
+    /// <summary>Staff refused a name of the person, who has to choose a new one.</summary>
+    NewNameRequired = 48
 }

@@ -18,6 +18,7 @@ public static class NotificationRules
         NotificationKind.ReportReviewed => "report_reviewed",
         NotificationKind.WarningReceived => "warning_received",
         NotificationKind.ContentRemoved => "content_removed",
+        NotificationKind.NewNameRequired => "new_name_required",
         NotificationKind.PhotoApproved => "photo_approved",
         NotificationKind.PhotoRefused => "photo_refused",
         NotificationKind.NowInvitationReceived => "now_invitation_received",

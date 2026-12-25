@@ -26,6 +26,9 @@ public abstract record DecisionResult
     /// <summary>The account is suspended or banned already.</summary>
     public sealed record AlreadyRestricted : DecisionResult;
 
+    /// <summary>The person has to choose this name already.</summary>
+    public sealed record AlreadyRequired : DecisionResult;
+
     /// <summary>The account is neither suspended nor banned.</summary>
     public sealed record NotRestricted : DecisionResult;
 
@@ -49,6 +52,7 @@ public abstract record DecisionResult
         DecisionOutcome.ConflictOfInterest => new ConflictOfInterest(),
         DecisionOutcome.CaseChanged => new CaseChanged(),
         DecisionOutcome.AlreadyRestricted => new AlreadyRestricted(),
+        DecisionOutcome.AlreadyRequired => new AlreadyRequired(),
         DecisionOutcome.NotRestricted => new NotRestricted(),
         DecisionOutcome.MainPhotoNeedsFace => new MainPhotoNeedsFace(),
         DecisionOutcome.WrongRefusal => new Invalid("refusal"),

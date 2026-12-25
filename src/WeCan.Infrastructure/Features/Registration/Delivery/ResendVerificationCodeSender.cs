@@ -13,6 +13,7 @@ using WeCan.Application.Features.Staff.Invitations;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Domain.Features.Safety;
+using WeCan.Domain.Features.Users;
 
 namespace WeCan.Infrastructure.Features.Registration.Delivery;
 
@@ -290,6 +291,11 @@ internal sealed partial class ResendVerificationCodeSender(
             ModerationNotice.Warned warned => Plain("A warning about your WeCan account",
                 $"Our team reviewed something on your WeCan account and found that it broke our rule on "
                     + $"{RuleText(warned.Rule)}.", rules, appeal),
+            ModerationNotice.NewNameRequired required => Plain("Choose a new name for your WeCan account",
+                $"Our team removed your {(required.Kind == NameKind.Username ? "username" : "display name")}, because "
+                    + $"it broke our rule on {RuleText(required.Rule)}.",
+                "Open the app and choose a new one. Until then others see a placeholder. You do not have to wait.",
+                "You sign in as before.", appeal),
             // Stated in UTC because the server does not know the reader's time zone.
             ModerationNotice.Suspended suspended => Plain("Your WeCan account is suspended",
                 $"Your WeCan account is suspended until {suspended.EndsAt.UtcDateTime.ToString(

@@ -144,7 +144,7 @@
           "AccountNames"
         ],
         "summary": "Read your display name and username. Requires profile:read.",
-        "description": "Returns the display name, the username and when each may next change (null: now). The display name may change once every 14 days and the username once every 30 days, counted from the last change.",
+        "description": "Returns the display name, the username and when each may next change (null: now). The display name may change once every 14 days and the username once every 30 days, counted from the last change. displayNameRequired and usernameRequired are true after staff required a new one: others then see a placeholder, and the app asks for a new name.",
         "operationId": "GetAccountNames",
         "responses": {
           "401": {
@@ -214,7 +214,7 @@
           "AccountNames"
         ],
         "summary": "Change your display name, once every 14 days. Requires profile:edit.",
-        "description": "1\u201350 visible characters in any script, emoji included; other people may use the same name. The full name is not changed. Sending the current name again succeeds and starts no wait. A change within 14 days of the last one returns 409 change_too_soon with nextChangeAt; an invalid name returns 400 invalid_display_name.",
+        "description": "1\u201350 visible characters in any script, emoji included; other people may use the same name. The full name is not changed. Sending the current name again succeeds and starts no wait. A change within 14 days of the last one returns 409 change_too_soon with nextChangeAt; an invalid name returns 400 invalid_display_name. A name with a banned word, one that looks like the WeCan team, or one that staff refused before returns 400 name_not_allowed. After staff required a new name, it can be chosen without a wait.",
         "operationId": "ChangeDisplayName",
         "requestBody": {
           "content": {
@@ -319,7 +319,7 @@
           "AccountNames"
         ],
         "summary": "Change your username, once every 30 days. Requires profile:edit.",
-        "description": "3\u201330 ASCII letters, digits, underscores or periods, with no leading, trailing or consecutive periods; reserved names are invalid. Stored in lowercase, so a change of letter case alone is no change and starts no wait. The old username stays unavailable to everyone for 30 days. Returns 400 invalid_username, 409 username_unavailable, or 409 change_too_soon with nextChangeAt within 30 days of the last change.",
+        "description": "3\u201330 ASCII letters, digits, underscores or periods, with no leading, trailing or consecutive periods; reserved names are invalid. Stored in lowercase, so a change of letter case alone is no change and starts no wait. The old username stays unavailable to everyone for 30 days. Returns 400 invalid_username, 400 name_not_allowed for a banned word or a name that looks like the WeCan team, 409 username_unavailable, or 409 change_too_soon with nextChangeAt within 30 days of the last change. After staff required a new username, it can be chosen without a wait.",
         "operationId": "ChangeUsername",
         "requestBody": {
           "content": {
@@ -1295,7 +1295,7 @@
           "RegistrationProfile"
         ],
         "summary": "Save the private full name, chosen display name and birth date on the verified draft.",
-        "description": "Full name 1\u2013150 and display name 1\u201350 graphemes. Use YYYY-MM-DD. Age 18 on the UTC date is required. An underage declaration permanently closes the draft and removes its saved details (age_ineligible).",
+        "description": "Full name 1\u2013150 and display name 1\u201350 graphemes. Use YYYY-MM-DD. Age 18 on the UTC date is required. An underage declaration permanently closes the draft and removes its saved details (age_ineligible). A display name with a banned word, or one that looks like the WeCan team, returns 400 name_not_allowed.",
         "operationId": "SavePersonalDetails",
         "requestBody": {
           "content": {
@@ -1395,7 +1395,7 @@
           "RegistrationProfile"
         ],
         "summary": "Check a username without reserving it. Requires saved personal details.",
-        "description": "Use 3\u201330 ASCII letters, digits, underscores or periods. No leading, trailing or consecutive periods. Reserved names are invalid.",
+        "description": "Use 3\u201330 ASCII letters, digits, underscores or periods. No leading, trailing or consecutive periods. Reserved names are invalid. A name with a banned word, or one that looks like the WeCan team, returns 400 name_not_allowed.",
         "operationId": "CheckUsernameAvailability",
         "parameters": [
           {
@@ -1594,7 +1594,7 @@
           "RegistrationProfile"
         ],
         "summary": "Save an available username on the verified draft. This does not reserve the name.",
-        "description": "Same rules as username availability. A conflict returns step_required or username_unavailable.",
+        "description": "Same rules as username availability, including name_not_allowed. A conflict returns step_required or username_unavailable.",
         "operationId": "SaveUsername",
         "requestBody": {
           "content": {
@@ -21495,6 +21495,140 @@
           }
         }
       }
+    },
+    "/api/v1/staff/accounts/{userId}/name-requirement": {
+      "post": {
+        "tags": [
+          "ReviewedAccounts"
+        ],
+        "summary": "Staff: make a person choose a new display name or username.",
+        "description": "The name is gone at once: others see the display name \u0022WeCan user\u0022, or a username without a meaning. The person gets a notification and an email with the rule, and chooses a new name without the usual wait. The refused name is not accepted again, and a refused username stays unavailable to everybody. caseId closes the report case it answers. Returns 409 already_required while the person has not chosen yet, 400 invalid_input with the field, 404 not_found for an unknown account or a case about somebody else, and 403 conflict_of_interest.",
+        "operationId": "RequireNewName",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequireNewNameRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/RequireNewNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Staff": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -21523,7 +21657,9 @@
           "displayName",
           "username",
           "displayNameChangeableAt",
-          "usernameChangeableAt"
+          "usernameChangeableAt",
+          "displayNameRequired",
+          "usernameRequired"
         ],
         "type": "object",
         "properties": {
@@ -21546,6 +21682,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "displayNameRequired": {
+            "type": "boolean"
+          },
+          "usernameRequired": {
+            "type": "boolean"
           }
         }
       },
@@ -28089,6 +28231,33 @@
             }
           }
         }
+      },
+      "RequireNewNameRequest": {
+        "required": [
+          "name",
+          "rule",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "caseId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "securitySchemes": {

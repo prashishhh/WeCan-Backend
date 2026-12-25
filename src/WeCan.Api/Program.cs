@@ -167,6 +167,7 @@ using WeCan.Application.Features.Moderation.RefusePhoto;
 using WeCan.Application.Features.Moderation.RemoveBannedWord;
 using WeCan.Application.Features.Moderation.RemovePhoto;
 using WeCan.Application.Features.Moderation.RemoveReportedContent;
+using WeCan.Application.Features.Moderation.RequireNewName;
 using WeCan.Application.Features.Moderation.ReviewAccount;
 using WeCan.Application.Features.Moderation.StaffAlerts;
 using WeCan.Application.Features.Moderation.SuspendAccount;
@@ -316,6 +317,7 @@ builder.Services.AddScoped<SavePersonalDetailsHandler>();
 builder.Services.AddScoped<CheckUsernameAvailabilityHandler>();
 builder.Services.AddScoped<SuggestUsernamesHandler>();
 builder.Services.AddScoped<SaveUsernameHandler>();
+builder.Services.AddScoped<PublicNameCheck>();
 builder.Services.AddAccountCreation(builder.Configuration.GetConnectionString("WeCanAccounts")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanAccounts."));
 builder.Services.AddRegistrationCleanup(builder.Configuration.GetConnectionString("WeCanCleanup")
@@ -685,6 +687,7 @@ if (tokenServer)
     builder.Services.AddScoped<FindAccountHandler>();
     builder.Services.AddScoped<ReviewAccountHandler>();
     builder.Services.AddScoped<WarnAccountHandler>();
+    builder.Services.AddScoped<RequireNewNameHandler>();
     builder.Services.AddScoped<SuspendAccountHandler>();
     builder.Services.AddScoped<BanAccountHandler>();
     builder.Services.AddScoped<LiftAccountRestrictionHandler>();

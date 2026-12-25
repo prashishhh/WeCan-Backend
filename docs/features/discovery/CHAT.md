@@ -32,7 +32,7 @@ Two people have one private chat, however they met (C10). Each reason to be in c
 | [WE CAN NOW](NOW.md#the-chat) | `now_invitation` | The invitation is accepted | 24 hours after the session (C11) |
 | [Application](OPPORTUNITIES.md#applications) | `application` | The application is accepted | Stays open |
 
-- `canSend` is false for a closed chat, and sending gives 409 `conversation_closed`. The answer never says why, so nobody learns of a block or a suspension.
+- `canSend` is false for a closed chat, and sending gives 409 `conversation_closed`. The answer never says why, so nobody learns of a block or a suspension. Somebody who was blocked keeps seeing the names the other person had at that moment, so a new name does not reach them (tested).
 - A closed chat stays readable for both, and its messages can be reported.
 - `closesAt` is set when every open link has an end.
 - Accepting a new request reopens the same chat with everything written before. Unblocking alone reopens nothing.
