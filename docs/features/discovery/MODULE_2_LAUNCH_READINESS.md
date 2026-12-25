@@ -212,4 +212,4 @@ Every pull request builds on the one before, and each branch holds the whole bra
 - After each merge, the contents were compared with the reviewed revision `0ecf2ed` of pull request 70. They were identical every time, and so is `main`.
 - `main` changed once, from Module 1 to the complete Module 2. It never held a half-built state.
 - "Backend standards" and "Owner approval" passed on 36 before its merge. No check or rule was bypassed.
-- The merge commit in `main` is `@@MERGE@@`. "Backend standards" passed on it as well.
+- The merge commit in `main` is `fe124b1`. "Backend standards" passed on it as well.
