@@ -17,9 +17,18 @@ internal sealed class ConnectionsApi : IAsyncDisposable
     public const string Connections = "/api/v1/connections";
     public const string Notifications = "/api/v1/notifications";
 
-    public ConnectionsApi()
+    private readonly string scope;
+
+    /// <param name="scope">What every person signs in for.</param>
+    /// <param name="more">Further stand-ins of a test.</param>
+    public ConnectionsApi(string scope = DiscoveryProfileApi.Scope, Action<IServiceCollection>? more = null)
     {
-        Api = DiscoveryProfileApi.WithApprovedPhotos(services => services.AddSingleton<IFeatureSwitches>(Switches));
+        this.scope = scope;
+        Api = new SignInApi(services: services =>
+        {
+            services.AddSingleton<IFeatureSwitches>(Switches);
+            more?.Invoke(services);
+        });
     }
 
     public SignInApi Api { get; }
@@ -45,13 +54,13 @@ internal sealed class ConnectionsApi : IAsyncDisposable
     /// <summary>A person who may use Discovery and did not set up a profile.</summary>
     public async Task<Member> HiddenAsync()
     {
-        var (client, email, id) = await DiscoveryProfileApi.SignedInAsync(Api);
+        var (client, email, id) = await DiscoveryProfileApi.SignedInAsync(Api, scope);
         return new Member(client, email, id);
     }
 
     /// <summary>The same person signed in again, after the clock moved past the life of a token.</summary>
     public async Task<Member> AgainAsync(Member member) =>
-        member with { Client = await AccountNamesApi.ClientAsync(Api, member.Email, DiscoveryProfileApi.Scope) };
+        member with { Client = await AccountNamesApi.ClientAsync(Api, member.Email, scope) };
 
     public static Task<HttpResponseMessage> SendAsync(HttpClient client, Guid otherId, string? introduction = null)
     {
@@ -107,6 +116,13 @@ internal sealed class ConnectionsApi : IAsyncDisposable
     {
         using var response = await call;
         return (await AccountNamesApi.OkAsync(response))["items"]!.AsArray();
+    }
+
+    /// <summary>Asserts that a call is refused with this status and code.</summary>
+    public static async Task RefusedAsync(Task<HttpResponseMessage> call, HttpStatusCode status, string code)
+    {
+        using var response = await call;
+        await DiscoveryProfileApi.AssertProblemAsync(response, status, code);
     }
 
     /// <summary>Turns the waiting events into notifications, as the background service does.</summary>

@@ -38,6 +38,10 @@ public sealed class PasswordResetHandlerTests
             Attempts.Add(attempt);
             return Task.FromResult(verified);
         }
+
+        public Task<Guid?> UseTokenAsync(byte[] tokenVerifier, DateTimeOffset now,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException("A password reset completes with its password.");
     }
 
     private sealed class Completions(ResetCompletionOutcome outcome) : IPasswordResetCompletions

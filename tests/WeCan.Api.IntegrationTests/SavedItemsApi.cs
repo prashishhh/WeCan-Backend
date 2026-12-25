@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using WeCan.Application.Features.Discovery.SavedItems;
 using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Domain.Features.Discovery;
@@ -6,8 +7,8 @@ using WeCan.Domain.Features.Discovery;
 namespace WeCan.Api.IntegrationTests;
 
 /// <summary>
-/// Calls that save, list and remove items, against the real database and stand-in places and events, because the
-/// features that own them arrive in later steps.
+/// Calls that save, list and remove items, against the real database and stand-in places and events. They take the place
+/// of the real features, so these tests say what may be seen and need no records of their own.
 /// </summary>
 internal sealed class SavedItemsApi : IAsyncDisposable
 {
@@ -17,6 +18,7 @@ internal sealed class SavedItemsApi : IAsyncDisposable
     {
         Api = new SignInApi(services: services => services
             .AddSingleton<IFeatureSwitches>(Switches)
+            .RemoveAll<ISavableItems>()
             .AddSingleton<ISavableItems>(Places)
             .AddSingleton<ISavableItems>(Events));
     }

@@ -1,0 +1,25 @@
+using WeCan.Domain.Features.Places;
+using Xunit;
+
+namespace WeCan.Domain.Tests;
+
+/// <summary>Codes and limits of places.</summary>
+public sealed class PlaceRulesTests
+{
+    [Fact]
+    public void AStateIsReadByItsExactCode()
+    {
+        Assert.All(Enum.GetValues<PlaceState>(), state => Assert.Equal(state, PlaceRules.State(PlaceRules.Code(state))));
+        Assert.Null(PlaceRules.State("Listed"));
+        Assert.Null(PlaceRules.State(null));
+        Assert.Equal(["openstreetmap", "wecan"], Enum.GetValues<PlaceSource>().Select(PlaceRules.Code));
+    }
+
+    [Theory]
+    [InlineData(90, 180, true)]
+    [InlineData(-90, -180, true)]
+    [InlineData(90.1, 0, false)]
+    [InlineData(0, -180.1, false)]
+    public void APositionLiesOnTheEarth(double latitude, double longitude, bool isPosition) =>
+        Assert.Equal(isPosition, PlaceRules.IsPosition((decimal)latitude, (decimal)longitude));
+}

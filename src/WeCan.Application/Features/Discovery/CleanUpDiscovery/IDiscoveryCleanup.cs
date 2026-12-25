@@ -3,6 +3,7 @@ namespace WeCan.Application.Features.Discovery.CleanUpDiscovery;
 /// <summary>
 /// Regular tidying of one feature's data. It never decides anything: every read and action already compares times
 /// itself, so a late run changes nothing that a person can see.
+/// The one exception is the end of a suspension, which a late run delays.
 /// </summary>
 public interface IDiscoveryCleanup
 {

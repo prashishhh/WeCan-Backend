@@ -2,9 +2,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Connections.Connections;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Paging;
+using WeCan.Domain.Features.Chat;
 using WeCan.Domain.Features.Connections;
 using WeCan.Domain.Features.Notifications;
+using WeCan.Infrastructure.Features.Media;
 using WeCan.Infrastructure.Features.Notifications;
 using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Registration;
@@ -17,7 +20,8 @@ namespace WeCan.Infrastructure.Features.Connections.Connections;
 /// the account and the pair in that order too.
 /// </remarks>
 internal sealed class PostgresConnections(
-    [FromKeyedServices(DependencyInjection.ConnectionsDatabase)] NpgsqlDataSource dataSource) : IConnections
+    [FromKeyedServices(DependencyInjection.ConnectionsDatabase)] NpgsqlDataSource dataSource, IPhotoStorage storage)
+    : IConnections
 {
     public async Task<RequestSending> SendAsync(Guid userId, Guid otherId, Introduction? introduction,
         DateTimeOffset now, CancellationToken cancellationToken)
@@ -80,7 +84,7 @@ internal sealed class PostgresConnections(
         return new RequestSending.Sent(id, expiresAt);
     }
 
-    public async Task<RequestClosing> CloseAsync(Guid userId, Guid requestId, RequestAction action, DateTimeOffset now,
+    public async Task<RequestAnswer> CloseAsync(Guid userId, Guid requestId, RequestAction action, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         now = RegistrationSql.Truncate(now);
@@ -88,14 +92,14 @@ internal sealed class PostgresConnections(
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         if (!await DiscoveryAccountSql.LockAsync(connection, transaction, userId, cancellationToken))
         {
-            return RequestClosing.NotEligible;
+            return new RequestAnswer(RequestClosing.NotEligible);
         }
 
         // Only the sender cancels, and only the person who was asked answers.
         if (await LockRowAsync(connection, transaction, userId, requestId, cancellationToken) is not { } row
             || row.RequesterId == userId != (action is RequestAction.Cancel))
         {
-            return RequestClosing.NotFound;
+            return new RequestAnswer(RequestClosing.NotFound);
         }
 
         var wanted = action switch
@@ -107,31 +111,36 @@ internal sealed class PostgresConnections(
         };
         if (row.Status == wanted)
         {
-            return RequestClosing.Done;
+            return new RequestAnswer(RequestClosing.Done, action is RequestAction.Accept
+                ? await ReadChatAsync(connection, transaction, requestId, cancellationToken)
+                : null);
         }
 
         if (row.Status is not ConnectionStatus.Pending || row.ExpiresAt <= now)
         {
-            return RequestClosing.Closed;
+            return new RequestAnswer(RequestClosing.Closed);
         }
 
         // A sender who is suspended or leaving cannot be connected with, but their request can still be declined.
         if (action is RequestAction.Accept && !row.MayInteract)
         {
-            return RequestClosing.NotFound;
+            return new RequestAnswer(RequestClosing.NotFound);
         }
 
         await SetStatusAsync(connection, transaction, requestId, wanted, now, cancellationToken);
         await Outbox.WithdrawAsync(connection, transaction, NotificationKind.ConnectionRequested,
             action is RequestAction.Cancel ? row.OtherId : userId, requestId, now, cancellationToken);
+        Guid? chat = null;
         if (action is RequestAction.Accept)
         {
+            chat = await OpenChatAsync(connection, transaction, userId, row.OtherId, requestId, now,
+                cancellationToken);
             await Outbox.AddAsync(connection, transaction, NotificationKind.ConnectionAccepted, row.OtherId, userId,
                 requestId, now, cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return RequestClosing.Done;
+        return new RequestAnswer(RequestClosing.Done, chat);
     }
 
     public async Task<RequestClosing> RemoveAsync(Guid userId, Guid connectionId, DateTimeOffset now,
@@ -155,6 +164,15 @@ internal sealed class PostgresConnections(
         {
             await SetStatusAsync(connection, transaction, connectionId, ConnectionStatus.Removed, now,
                 cancellationToken);
+            await using (var command = new NpgsqlCommand("SELECT wecan.end_chat_link(@kind, @id, @now)", connection,
+                transaction))
+            {
+                command.Add("kind", NpgsqlDbType.Smallint, (short)ChatLinkKind.Connection);
+                command.Add("id", NpgsqlDbType.Uuid, connectionId);
+                command.Add("now", NpgsqlDbType.TimestampTz, now);
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+
             await transaction.CommitAsync(cancellationToken);
         }
 
@@ -199,7 +217,7 @@ internal sealed class PostgresConnections(
             items ??= [];
             if (!await reader.IsDBNullAsync(0, cancellationToken))
             {
-                items.Add(new ConnectedPerson(reader.GetGuid(0), Person(reader),
+                items.Add(new ConnectedPerson(reader.GetGuid(0), Person(reader), reader.GetGuid(7),
                     await reader.GetFieldValueAsync<DateTimeOffset>(4, cancellationToken)));
             }
         }
@@ -384,6 +402,30 @@ internal sealed class PostgresConnections(
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    // Both accepted to be in contact, so the chat opens in the same transaction and never without the connection.
+    private static async Task<Guid> OpenChatAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid userId, Guid otherId, Guid connectionId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            "SELECT wecan.open_private_chat(@one, @other, @kind, @id, @now, NULL)", connection, transaction);
+        command.Add("one", NpgsqlDbType.Uuid, userId);
+        command.Add("other", NpgsqlDbType.Uuid, otherId);
+        command.Add("kind", NpgsqlDbType.Smallint, (short)ChatLinkKind.Connection);
+        command.Add("id", NpgsqlDbType.Uuid, connectionId);
+        command.Add("now", NpgsqlDbType.TimestampTz, now);
+        return (Guid)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    private static async Task<Guid> ReadChatAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid connectionId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            "SELECT conversation_id FROM wecan.conversation_links WHERE kind = 1 AND source_id = @id", connection,
+            transaction);
+        command.Add("id", NpgsqlDbType.Uuid, connectionId);
+        return (Guid)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
     private static async Task LockPairAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid one,
         Guid other, CancellationToken cancellationToken)
     {
@@ -398,7 +440,8 @@ internal sealed class PostgresConnections(
     private NpgsqlCommand ListCommand(string time, string condition, Guid userId, PageRequest page)
     {
         var command = dataSource.CreateCommand($"""
-            SELECT f.id, f.other_id, n.display_name, u.username, f.at, f.introduction, f.expires_at
+            SELECT f.id, f.other_id, n.display_name, u.username, f.at, f.introduction, f.expires_at,
+                   l.conversation_id, s.storage_key
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
                 SELECT c.id, o.id AS other_id, {time} AS at, c.introduction, c.expires_at
@@ -412,6 +455,8 @@ internal sealed class PostgresConnections(
             ) f ON true
             LEFT JOIN wecan.users u ON u.id = f.other_id
             LEFT JOIN wecan.user_profiles n ON n.user_id = f.other_id
+            LEFT JOIN wecan.conversation_links l ON l.kind = 1 AND l.source_id = f.id
+            LEFT JOIN LATERAL ({ShownPhoto.MainOf("f.other_id")}) s ON true
             ORDER BY f.at DESC, f.id DESC
             """);
         command.Add("user", NpgsqlDbType.Uuid, userId);
@@ -421,6 +466,6 @@ internal sealed class PostgresConnections(
         return command;
     }
 
-    private static PersonName Person(NpgsqlDataReader reader) =>
-        new(reader.GetGuid(1), reader.GetString(2), reader.GetString(3));
+    private PersonName Person(NpgsqlDataReader reader) => new(reader.GetGuid(1), reader.GetString(2),
+        reader.GetString(3), ShownPhoto.Read(reader, 8, storage));
 }

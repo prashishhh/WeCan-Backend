@@ -58,6 +58,12 @@ internal sealed class TokenServerSettings
     /// </summary>
     public const string UseDiscoveryScope = "discovery:use";
 
+    /// <summary>
+    /// Scope allowing the caller to read and write in their own chats and to receive live signals. Matches the API policy
+    /// name <c>Policies.UseChat</c>, which a test keeps in step.
+    /// </summary>
+    public const string UseChatScope = "chat:use";
+
     // RSA keys shorter than this are refused. 3072 bits gives security beyond 2030 per NIST SP 800-57.
     private const int MinimumKeyBits = 3072;
 

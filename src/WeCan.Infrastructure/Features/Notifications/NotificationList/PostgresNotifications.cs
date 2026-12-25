@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Notifications.NotificationList;
+using WeCan.Application.Features.Notifications.PhoneAlerts;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Notifications;
 using WeCan.Infrastructure.Features.Registration;
@@ -10,7 +11,8 @@ namespace WeCan.Infrastructure.Features.Notifications.NotificationList;
 
 /// <summary>Notifications on their own role, which reads the events and none of the records they refer to.</summary>
 internal sealed class PostgresNotifications(
-    [FromKeyedServices(DependencyInjection.NotificationsDatabase)] NpgsqlDataSource dataSource) : INotifications
+    [FromKeyedServices(DependencyInjection.NotificationsDatabase)] NpgsqlDataSource dataSource,
+    IPhoneAlertSender phoneAlerts) : INotifications
 {
     // The first row says that the account may use Discovery and carries the unread count, also for an empty page.
     public async Task<NotificationPage?> ListAsync(Guid userId, PageRequest page, CancellationToken cancellationToken)
@@ -90,7 +92,8 @@ internal sealed class PostgresNotifications(
 
     /// <remarks>
     /// Events are handled in the order of their numbers, by one server at a time, so a withdrawal always comes after
-    /// what it takes back. The events leave the outbox in the transaction that adds their notifications.
+    /// what it takes back. The events leave the outbox in the transaction that adds their notifications, with the alerts
+    /// for the phones of the recipient.
     /// </remarks>
     public async Task<int> DispatchAsync(int most, CancellationToken cancellationToken)
     {
@@ -111,9 +114,16 @@ internal sealed class PostgresNotifications(
             await using var command = new NpgsqlCommand(item.IsWithdrawal
                 ? "DELETE FROM wecan.notifications WHERE subject_id = @subject AND kind = @kind AND user_id = @recipient"
                 : """
-                  INSERT INTO wecan.notifications (id, event_id, kind, user_id, actor_id, subject_id, created_at)
-                  VALUES (@id, @event, @kind, @recipient, @actor, @subject, @at)
-                  ON CONFLICT (event_id) DO NOTHING
+                  WITH added AS (
+                      INSERT INTO wecan.notifications (id, event_id, kind, user_id, actor_id, subject_id, created_at)
+                      VALUES (@id, @event, @kind, @recipient, @actor, @subject, @at)
+                      ON CONFLICT (event_id) DO NOTHING
+                      RETURNING id, user_id, created_at
+                  )
+                  INSERT INTO wecan.phone_alerts (notification_id, user_id, installation_id, next_at)
+                  SELECT a.id, d.user_id, d.installation_id, a.created_at
+                  FROM added a JOIN wecan.push_devices d ON d.user_id = a.user_id
+                  WHERE @alert
                   """, connection, transaction);
             command.Add("kind", NpgsqlDbType.Smallint, item.Kind);
             command.Add("recipient", NpgsqlDbType.Uuid, item.RecipientId);
@@ -124,9 +134,20 @@ internal sealed class PostgresNotifications(
                 command.Add("event", NpgsqlDbType.Bigint, item.Id);
                 command.Add("actor", NpgsqlDbType.Uuid, (object?)item.ActorId ?? DBNull.Value);
                 command.Add("at", NpgsqlDbType.TimestampTz, item.At);
+                command.Add("alert", NpgsqlDbType.Boolean,
+                    phoneAlerts.IsAvailable && AlertRules.Group((NotificationKind)item.Kind) is not null);
             }
 
             await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (events.Count > 0)
+        {
+            await using var signal = new NpgsqlCommand("SELECT wecan.signal_live('notifications', NULL, @people)",
+                connection, transaction);
+            signal.Add("people", NpgsqlDbType.Array | NpgsqlDbType.Uuid,
+                events.Select(item => item.RecipientId).Distinct().ToArray());
+            await signal.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);

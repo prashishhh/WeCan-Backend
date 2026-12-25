@@ -6,7 +6,8 @@ public abstract record AcceptConnectionRequestResult
     private AcceptConnectionRequestResult() { }
 
     /// <summary>The two people are connected, now or already.</summary>
-    public sealed record Accepted : AcceptConnectionRequestResult;
+    /// <param name="ConversationId">Their chat.</param>
+    public sealed record Accepted(Guid ConversationId) : AcceptConnectionRequestResult;
 
     /// <summary>The request was answered otherwise, cancelled or expired. Nothing changed.</summary>
     public sealed record Closed : AcceptConnectionRequestResult;

@@ -13,3 +13,19 @@ GRANT EXECUTE ON FUNCTION wecan.may_interact(uuid, uuid) TO wecan_notifications;
 GRANT SELECT, DELETE ON wecan.outbox_events TO wecan_notifications;
 GRANT SELECT, INSERT, DELETE, UPDATE (read_at) ON wecan.notifications TO wecan_notifications;
 GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_notifications;
+
+-- Tells the phones that are connected to read their new notifications (step D4).
+GRANT EXECUTE ON FUNCTION wecan.signal_live(text, uuid, uuid[]) TO wecan_notifications;
+
+-- What staff decided about a person, for that person to read (step D10).
+GRANT SELECT ON wecan.account_notices TO wecan_notifications;
+
+-- Alerts on the phone (step D15). It learns whether a sign-in still counts, and never reads a session.
+GRANT EXECUTE ON FUNCTION wecan.is_signed_in(uuid, uuid, timestamptz, interval) TO wecan_notifications;
+GRANT SELECT, INSERT, UPDATE ON wecan.notification_settings TO wecan_notifications;
+GRANT SELECT, INSERT, DELETE, UPDATE (session_id, registration_id, language, registered_at)
+    ON wecan.push_devices TO wecan_notifications;
+GRANT SELECT, INSERT, DELETE, UPDATE (attempts, next_at, is_held) ON wecan.phone_alerts TO wecan_notifications;
+
+-- Quiet hours (corrections, step 8). It learns when a plan starts, and reads no plan.
+GRANT EXECUTE ON FUNCTION wecan.plan_start(uuid) TO wecan_notifications;

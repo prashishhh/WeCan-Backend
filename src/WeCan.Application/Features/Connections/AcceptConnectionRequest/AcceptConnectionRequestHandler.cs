@@ -3,7 +3,7 @@ using WeCan.Application.Features.Users.GetCurrentUser;
 
 namespace WeCan.Application.Features.Connections.AcceptConnectionRequest;
 
-/// <summary>Accepts a request the caller received, which connects the two people. The sender is told.</summary>
+/// <summary>Accepts a request the caller received, which connects the two people and opens their chat. The sender is told.</summary>
 public sealed class AcceptConnectionRequestHandler(ICurrentCaller caller, IConnections connections, TimeProvider clock)
 {
     /// <summary>Runs the operation for the current caller.</summary>
@@ -20,10 +20,11 @@ public sealed class AcceptConnectionRequestHandler(ICurrentCaller caller, IConne
         return await connections.CloseAsync(account.UserId, requestId, RequestAction.Accept, clock.GetUtcNow(),
             cancellationToken) switch
         {
-            RequestClosing.Done => new AcceptConnectionRequestResult.Accepted(),
-            RequestClosing.Closed => new AcceptConnectionRequestResult.Closed(),
-            RequestClosing.NotFound => new AcceptConnectionRequestResult.NotFound(),
-            RequestClosing.NotEligible => new AcceptConnectionRequestResult.NotEligible(),
+            { Outcome: RequestClosing.Done, ConversationId: { } chat } =>
+                new AcceptConnectionRequestResult.Accepted(chat),
+            { Outcome: RequestClosing.Closed } => new AcceptConnectionRequestResult.Closed(),
+            { Outcome: RequestClosing.NotFound } => new AcceptConnectionRequestResult.NotFound(),
+            { Outcome: RequestClosing.NotEligible } => new AcceptConnectionRequestResult.NotEligible(),
             _ => throw new InvalidOperationException("Unexpected request outcome.")
         };
     }

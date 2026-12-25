@@ -195,11 +195,15 @@ internal sealed class PostgresAccountDeactivations(
         }
 
         await using (var command = new NpgsqlCommand(
-                         "UPDATE wecan.users SET status = 1, deactivated_at = NULL WHERE id = @user",
+                         "UPDATE wecan.users SET status = 1, deactivated_at = NULL WHERE id = @user RETURNING status",
                          connection, transaction))
         {
             command.Add("user", NpgsqlDbType.Uuid, userId);
-            await command.ExecuteNonQueryAsync(cancellationToken);
+            // A suspension or ban made while the account was deactivated applies now, so no notice calls it active.
+            if ((AccountStatus)(short)(await command.ExecuteScalarAsync(cancellationToken))! != AccountStatus.Active)
+            {
+                email = null;
+            }
         }
 
         await RegistrationSql.RecordEventAsync(connection, transaction, AccountEvents.Reactivated, at,

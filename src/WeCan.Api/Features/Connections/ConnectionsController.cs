@@ -44,7 +44,7 @@ public sealed class ConnectionsController(ListConnectionsHandler listConnections
     /// <summary>Ends a connection.</summary>
     [HttpDelete("{connectionId:guid}", Name = "RemoveConnection")]
     [EndpointSummary("End a connection. Requires discovery:use.")]
-    [EndpointDescription("Either person can, at any time, and the other is not told. Removing it again gives the same answer. Returns 404 not_found for a connection that is not the caller's.")]
+    [EndpointDescription("Either person can, at any time, and the other is not told. Their chat accepts no new messages, unless they also met another way, and stays readable. Removing it again gives the same answer. Returns 404 not_found for a connection that is not the caller's.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> RemoveConnectionAsync(Guid connectionId, CancellationToken cancellationToken) =>

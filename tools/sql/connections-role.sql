@@ -23,3 +23,14 @@ GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_a
 GRANT SELECT (id, username) ON wecan.users TO wecan_connections;
 GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_connections;
 GRANT SELECT (user_id, visible_since) ON wecan.discovery_profiles TO wecan_connections;
+
+-- An accepted request opens the chat of the two people, and a removed connection ends that reason for it (step D4). The
+-- role reads which chat belongs to a connection, and never a message.
+GRANT EXECUTE ON FUNCTION wecan.open_private_chat(uuid, uuid, smallint, uuid, timestamptz, timestamptz)
+    TO wecan_connections;
+GRANT EXECUTE ON FUNCTION wecan.end_chat_link(smallint, uuid, timestamptz) TO wecan_connections;
+GRANT SELECT (kind, source_id, conversation_id) ON wecan.conversation_links TO wecan_connections;
+
+-- The main photo beside a person's name (step D7).
+GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_connections;
+GRANT SELECT ON wecan.shown_photos TO wecan_connections;
