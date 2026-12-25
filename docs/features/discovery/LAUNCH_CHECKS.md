@@ -82,6 +82,8 @@ Read by hand for this step:
 - **Caching.** Answers about a person are marked `no-store`.
 - **Copying profiles.** Reading profiles one by one was limited only by the general 120 requests a minute. It is now [300 profiles an hour](PEOPLE.md) for each person, and a wrong identifier counts too.
 
+The review of the whole module, with its open findings, is in [MODULE_2_REVIEW.md](MODULE_2_REVIEW.md).
+
 This is the builder's own review. The [coding standard](../../CODING_STANDARD.md) also asks for an independent one before launch.
 
 ## What could not be checked here
