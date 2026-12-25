@@ -1,11 +1,12 @@
 # Module 2 review
 
-**Final review, 2026-12-25.** The first review covered pull requests 36 to 58 and found 31 points. The owner approved all nine correction steps on the same day. They are pull requests 60 to 68. This page now says what became of each finding. Sections 5 to 9 stay as they were approved; where a guide of a feature differs, the guide is right. [MODULE_2_LAUNCH_READINESS.md](MODULE_2_LAUNCH_READINESS.md) holds the test results, what is untested, the launch list and the merge order.
+**Final review, 2026-12-25.** The first review covered pull requests 36 to 58 and found 31 points. The owner approved all nine correction steps on the same day. They are pull requests 60 to 68. An independent review of pull request 69 then found two more, R32 and R33, which pull request 70 corrects. This page now says what became of each finding. Sections 5 to 9 stay as they were approved; where a guide of a feature differs, the guide is right. [MODULE_2_LAUNCH_READINESS.md](MODULE_2_LAUNCH_READINESS.md) holds the test results, what is untested, the launch list and the merge order.
 
 This is the builder's own review. It does not replace the independent security review that the [coding standard](../../CODING_STANDARD.md) requires.
 
 ## 1. Summary
 
+- **An independent review checked the finished work** and ran all 2,321 tests on another machine. It found [two problems that this review had missed](#found-by-the-independent-review). Both are corrected.
 - **Every P1 finding is closed**, and every P2 finding except R22: Amazon SES is decided for production email and still has to be built. Three of the nine P3 findings are closed. The other six can wait and are listed below.
 - **All seven features are built in the backend**, with their shared parts. None is ready for the public, because the app, the admin dashboard, the outside accounts and the legal texts do not exist yet.
 - **No route is without its permission check**, and no screen shows somebody it must not show. Tests hold both for every address of the contract, also for the ones that come later.
@@ -15,8 +16,8 @@ This is the builder's own review. It does not replace the independent security r
 | Class | Meaning | Found | Closed | Open |
 | --- | --- | --- | --- | --- |
 | P0 | Critical, resolve at once | 0 | 0 | 0 |
-| P1 | Before merging | 7 | 7 | 0 |
-| P2 | Before the public launch | 15 | 14 | 1 (R22) |
+| P1 | Before merging | 8 | 8 | 0 |
+| P2 | Before the public launch | 16 | 15 | 1 (R22) |
 | P3 | Can wait | 9 | 3 | 6 |
 
 ### What became of each finding
@@ -24,7 +25,7 @@ This is the builder's own review. It does not replace the independent security r
 | # | State | Pull request | Shown by |
 | --- | --- | --- | --- |
 | R1 Limits | Closed | 60 | `ActivityRulesTests`, and the test class of each limited operation |
-| R2 Changes after approval | Closed | 63 | `UpdateCommunityTests`, `UpdateEventTests`, `UpdateOpportunityTests`, `VenueCorrectionTests` |
+| R2 Changes after approval | Closed. The rule for venues was still too loose, see R32 | 63, 70 | `UpdateCommunityTests`, `UpdateEventTests`, `UpdateOpportunityTests`, `VenueCorrectionTests` |
 | R3 Urgent reasons | Closed | 61 | `ReportRulesTests`, `ReportContentTests` |
 | R4 Reported photos deleted | Closed | 61 | `GetReportCaseTests.AReportedPersonCannotTakeTheEvidenceAwayByLeavingAsync` |
 | R5 Second report lost | Closed | 61 | `ReportContentTests.ALaterUrgentReasonJoinsTheOpenCaseAndRaisesItAsync` |
@@ -49,6 +50,16 @@ This is the builder's own review. It does not replace the independent security r
 | R24 Case of an earlier owner | Closed | 61 | `ReportContentTests.ACommunityWithANewOwnerGetsACaseOfItsOwnAsync` |
 | R25 Indexes, deletion reads all group chats | Closed. The deletion now reads only the chats of the person. No index was added: accounts, staff accounts and cases keep their row for good, and no query searches by these columns | 68 | `ActivityChatTests.ItGoesWithTheLastMemberWhoseAccountIsDeletedAsync` |
 | R26 to R31 | Open, can wait | — | Suggestions in [section 4](#4-findings) |
+| R32 Another entrance passed as a spelling correction | Closed | 70 | `ChangedEntranceTests`, `VenueCorrectionTests`, `UpdateEventTests` |
+| R33 The full check failed on macOS | Closed. Tried with Bash 3.2 on Linux, not on a Mac | 70 | The full check, run by Bash 3.2 |
+
+### Found by the independent review
+
+**R32, P1: people could be sent to another entrance without a check.** A venue counted as corrected when no more than two letters differed. "North Gate" and "South Gate", or "West Entrance" and "East Entrance", differ by two. The new entrance showed at once, and staff never saw it. The two tests of the independent review failed before the correction and pass now.
+
+Now a change applies at once only when capitals, spaces and punctuation differ. Every other change waits for staff, in every script. The number of letters no longer counts, and there is no list of words for directions, because a list would miss names such as "Boat House" and "Goat House". The price is that a corrected spelling waits for staff too. The tests cover directions, sides, floors, gates and entrances in English, Nepali and Nepali in Latin letters. They also follow a registered guest through an approval and a refusal: the guest sees the old entrance and hears nothing while the change waits, hears of the new one when staff approve it, and never sees a refused one. [The rule](CONTENT_CHANGES.md#what-waits-and-what-applies-at-once).
+
+**R33, P2: the full check failed on macOS.** Bash 3.2, which macOS brings, left a backslash in the filter of the last group of tests. That group found no test, and the check failed as it should. The filter is now written out directly, and both versions of Bash build the same four groups. The rules of the check are unchanged. The scripts that create a database also refuse an installation older than PostgreSQL 16 or without XML support, with a reason, before they change anything. [Prerequisites](../../../README.md#postgresql-16-with-xml-support).
 
 ## 2. Features
 
