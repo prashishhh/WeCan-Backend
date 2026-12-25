@@ -40,12 +40,12 @@ Apply [010](../../../src/WeCan.Infrastructure/Migrations/010_shared_rate_limits.
 
 ### Database connections
 
-Each server opens one connection pool per database role, 24 with the token server on. A pool grows to 100 connections unless its connection string says otherwise, so set `Maximum Pool Size` in each one in production:
+Each server opens one connection pool per database role, 30 with the token server on. A pool grows to 100 connections unless its connection string says otherwise, so set `Maximum Pool Size` in each one in production:
 
 | Connection strings | `Maximum Pool Size` | Together |
 | --- | --- | --- |
 | WeCan, WeCanSessions, WeCanLimits, WeCanDiscovery, WeCanPeople, WeCanConnections, WeCanNotifications, WeCanChat | 10 | 80 |
-| The 14 others | 5 | 70 |
+| The 20 others | 5 | 100 |
 | WeCanCleanup and WeCanTokenClients | Fixed at 2 and 1 in code | 3 |
 
-That is about 155 connections for one server. While a new version is rolled out, the old and the new servers run side by side, so the database's `max_connections` has to be at least 155 for each of them, and 20 more for operators. These numbers are where to start. A load test before launch confirms them. Later Discovery steps add their roles here.
+That is about 185 connections for one server. While a new version is rolled out, the old and the new servers run side by side, so the database's `max_connections` has to be at least 185 for each of them, and 20 more for operators. These numbers are where to start. A load test on the real hosting confirms them ([how](../discovery/LAUNCH_CHECKS.md#speed)). Later Discovery steps add their roles here.

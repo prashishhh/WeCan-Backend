@@ -30,7 +30,7 @@ A profile has up to four photos. They come from phones as large files with the p
 
 - **An address works until its hour ends**, also after a block or a removal. The next list no longer holds it. Someone who saw a photo could have taken a screenshot as well.
 - **SkiaSharp is native code that reads files from strangers.** The accepted formats are few, sizes are limited before any pixel is read, few pictures are worked on at once, and the weekly package check reports known weaknesses. The API should run in a container without extra rights.
-- **Work on the server.** One photo takes a fraction of a second of one processor. Fewer pictures than processors are worked on at once, and an account may upload 20 a day.
+- **Work on the server.** One photo takes a fraction of a second of one processor. Fewer pictures than processors are worked on at once, and an account may upload 10 a day.
 - **HEIC is not read.** The app sends JPEG.
 
 ## Rollout

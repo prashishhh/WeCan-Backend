@@ -14,6 +14,9 @@ public interface IChoiceLists
     /// <summary>The languages on offer, by English name.</summary>
     Task<IReadOnlyList<Choice>?> LanguagesAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>What people do together, by English name. WE CAN NOW and Activities share the list.</summary>
+    Task<IReadOnlyList<Choice>?> ActivityCategoriesAsync(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>
     /// The cities and municipalities whose English or Nepali name, or district, contains the text. Names that start
     /// with it come first, larger cities before smaller ones, and at most <see cref="AreaQuery.ResultLimit"/> in all.

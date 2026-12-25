@@ -4,6 +4,7 @@ using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Moderation.Decisions;
 using WeCan.Application.Features.Moderation.ReportCases;
+using WeCan.Application.Features.Staff.Sessions;
 using WeCan.Domain.Features.Moderation;
 using WeCan.Domain.Features.Safety;
 using WeCan.Domain.Features.Staff;
@@ -25,22 +26,27 @@ internal sealed class PostgresReportCases(
 
     private sealed record OpenCase(ReportTarget Target, Guid TargetId, Guid SubjectId);
 
-    public async Task<ReportCase?> FindAsync(Guid staffId, Guid caseId, CancellationToken cancellationToken)
+    public async Task<ReportCase?> OpenAsync(StaffAccess by, Guid caseId, DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(by);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         ReportCase found;
         await using (var command = new NpgsqlCommand("""
-            SELECT c.target_type, c.target_id, c.subject_id, u.username, p.display_name, u.status, c.is_urgent,
-                   c.opened_at, c.closed_at, c.outcome,
-                   (SELECT count(*)::int FROM wecan.reports r WHERE r.case_id = c.id)
+            SELECT c.target_type, c.target_id, c.subject_id, u.username, p.display_name, u.status, c.is_critical,
+                   c.urgent_since, (SELECT count(*)::int FROM wecan.reports r WHERE r.case_id = c.id),
+                   EXISTS (SELECT FROM wecan.reports r WHERE r.case_id = c.id AND r.reason = @child_abuse),
+                   c.opened_at, c.closed_at, c.outcome
             FROM wecan.report_cases c
             JOIN wecan.users u ON u.id = c.subject_id
             LEFT JOIN wecan.user_profiles p ON p.user_id = u.id
             WHERE c.id = @case AND wecan.staff_may_handle(@staff, c.subject_id)
-            """, connection))
+            """, connection, transaction))
         {
             command.Add("case", NpgsqlDbType.Uuid, caseId);
-            command.Add("staff", NpgsqlDbType.Uuid, staffId);
+            command.Add("staff", NpgsqlDbType.Uuid, by.StaffId);
+            command.Add("child_abuse", NpgsqlDbType.Smallint, (short)ReportReason.ChildAbuse);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             if (!await reader.ReadAsync(cancellationToken))
             {
@@ -50,14 +56,24 @@ internal sealed class PostgresReportCases(
             found = new ReportCase(caseId, (ReportTarget)reader.GetInt16(0), reader.GetGuid(1),
                 new ReviewedPerson(reader.GetGuid(2), await reader.TextAsync(3, cancellationToken),
                     await reader.TextAsync(4, cancellationToken), (AccountStatus)reader.GetInt16(5)),
-                reader.GetBoolean(6), await reader.GetFieldValueAsync<DateTimeOffset>(7, cancellationToken),
-                await reader.TimeAsync(8, cancellationToken),
-                await reader.IsDBNullAsync(9, cancellationToken) ? null : (ReportCaseOutcome)reader.GetInt16(9),
-                reader.GetInt32(10), [], []);
+                reader.GetBoolean(6), await reader.TimeAsync(7, cancellationToken), reader.GetBoolean(9),
+                await reader.GetFieldValueAsync<DateTimeOffset>(10, cancellationToken),
+                await reader.TimeAsync(11, cancellationToken),
+                await reader.IsDBNullAsync(12, cancellationToken) ? null : (ReportCaseOutcome)reader.GetInt16(12),
+                reader.GetInt32(8), [], []);
         }
 
+        await RecordOpeningAsync(connection, transaction, by.StaffId, found, now, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         var reports = await ReportsAsync(connection, caseId, cancellationToken);
-        var photos = reports.SelectMany(report => report.Copy?.Photos ?? []).Distinct().ToArray();
+        if (found.IsRestricted && !by.IsManager)
+        {
+            return found with { Reports = [.. reports.Select(report => report with { Note = null, Copy = null })] };
+        }
+
+        var photos = reports.SelectMany(report => report.Copy is { } copy
+            ? copy.Cover is { } cover ? [.. copy.Photos ?? [], cover] : copy.Photos ?? []
+            : []).Distinct().ToArray();
         return found with
         {
             Reports = reports,
@@ -82,6 +98,22 @@ internal sealed class PostgresReportCases(
             """);
         command.Add("before", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(closedBefore));
         return await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    // Reading evidence is recorded before it is shown. The first look also stops the reminders for the case.
+    private static async Task RecordOpeningAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid staffId, ReportCase found, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await ModerationSql.RecordAsync(connection, transaction, StaffActionKind.CaseOpened,
+            new StaffDecision(staffId, Reason: null, now), new ModerationSql.Details(found.Subject.Id, found.Id),
+            cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            UPDATE wecan.report_cases SET first_opened_at = @now
+            WHERE id = @case AND first_opened_at IS NULL AND closed_at IS NULL
+            """, connection, transaction);
+        command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
+        command.Add("case", NpgsqlDbType.Uuid, found.Id);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private async Task<DecisionOutcome> DecideAsync(Guid caseId, int? seenReports, StaffDecision decision,
@@ -132,7 +164,7 @@ internal sealed class PostgresReportCases(
     {
         await using var command = new NpgsqlCommand("""
             SELECT target_type, target_id, subject_id FROM wecan.report_cases
-            WHERE id = @case AND closed_at IS NULL FOR UPDATE
+            WHERE id = @case AND closed_at IS NULL AND subject_id IS NOT NULL FOR UPDATE
             """, connection, transaction);
         command.Add("case", NpgsqlDbType.Uuid, caseId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

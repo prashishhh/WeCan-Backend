@@ -7,11 +7,13 @@ using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Moderation.Accounts;
+using WeCan.Application.Features.Moderation.StaffAlerts;
 using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Application.Features.Staff.Invitations;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Domain.Features.Safety;
+using WeCan.Domain.Features.Users;
 
 namespace WeCan.Infrastructure.Features.Registration.Delivery;
 
@@ -31,7 +33,7 @@ internal sealed partial class ResendVerificationCodeSender(
     TimeSpan? timeout = null)
     : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
         ISignInMethodEmailSender, IAccountDeletionEmailSender, IAccountDeactivationEmailSender,
-        IStaffInvitationEmailSender, IModerationEmailSender
+        IStaffInvitationEmailSender, IModerationEmailSender, IStaffAlertEmailSender
 {
     internal static readonly Uri Endpoint = new("https://api.resend.com/emails");
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
@@ -283,24 +285,33 @@ internal sealed partial class ResendVerificationCodeSender(
         CancellationToken cancellationToken)
     {
         const string appeal = "If you think this is a mistake, contact WeCan support. A person will look at it again.";
+        const string page = "Sign in as always to ask our team to look at it again, or to delete your account.";
         const string rules = "Please keep to the WeCan community rules. Breaking them again can lead to a suspension.";
         var message = notice switch
         {
             ModerationNotice.Warned warned => Plain("A warning about your WeCan account",
                 $"Our team reviewed something on your WeCan account and found that it broke our rule on "
                     + $"{RuleText(warned.Rule)}.", rules, appeal),
+            ModerationNotice.NewNameRequired required => Plain("Choose a new name for your WeCan account",
+                $"Our team removed your {(required.Kind == NameKind.Username ? "username" : "display name")}, because "
+                    + $"it broke our rule on {RuleText(required.Rule)}.",
+                "Open the app and choose a new one. Until then others see a placeholder. You do not have to wait.",
+                "You sign in as before.", appeal),
             // Stated in UTC because the server does not know the reader's time zone.
             ModerationNotice.Suspended suspended => Plain("Your WeCan account is suspended",
                 $"Your WeCan account is suspended until {suspended.EndsAt.UtcDateTime.ToString(
                     "d MMMM yyyy 'at' HH:mm 'UTC'", CultureInfo.InvariantCulture)}, because it broke our rule on "
                     + $"{RuleText(suspended.Rule)}.",
-                "Until then your profile is hidden and you cannot sign in. Nothing was deleted.", appeal),
+                "Until then your profile is hidden and you cannot use WeCan. Nothing was deleted.", page),
             ModerationNotice.Banned banned => Plain("Your WeCan account is banned",
                 "Your WeCan account is permanently banned, because it broke our rule on "
-                    + $"{RuleText(banned.Rule)}.", "Your profile is hidden and you cannot sign in.", appeal),
+                    + $"{RuleText(banned.Rule)}.", "Your profile is hidden and you cannot use WeCan.", page),
             ModerationNotice.RestrictionEnded => Plain("You can use your WeCan account again",
                 "The restriction of your WeCan account has ended. You can sign in again.",
                 "Your profile stays hidden from others until you show it again in the app."),
+            ModerationNotice.AppealRefused => Plain("Our answer to your appeal",
+                "Our team looked at your WeCan account again. The suspension or ban stays as it is.",
+                "Sign in as always to see until when it lasts, or to delete your account."),
             _ => throw new ArgumentOutOfRangeException(nameof(notice))
         };
         return SendAsync(message, cancellationToken);
@@ -310,6 +321,29 @@ internal sealed partial class ResendVerificationCodeSender(
             string.Join("\n\n", paragraphs), string.Concat(paragraphs.Select(text => $"<p>{text}</p>")));
     }
 
+    public Task<bool> SendStaffAlertAsync(string email, StaffAlert alert, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(alert);
+        var lines = new List<string>();
+        AddCount(alert.Critical, "new report(s) in which somebody may be in danger now. Look at them at once.");
+        AddCount(alert.Urgent, "new urgent report(s). Look at them within one hour.");
+        AddCount(alert.Overdue, "report(s) that have waited too long.");
+        lines.Add("Open the staff dashboard to read them. This email holds no details on purpose.");
+        return SendAsync(new ResendMessage(options.From, [email],
+            alert.Critical > 0 ? "WeCan staff: act now" : alert.Urgent > 0 ? "WeCan staff: urgent report"
+                : "WeCan staff: a report waits too long",
+            string.Join("\n\n", lines), string.Concat(lines.Select(line => $"<p>{line}</p>"))), cancellationToken);
+
+        // Every line is a number and fixed text, so nothing needs HTML escaping.
+        void AddCount(int count, string text)
+        {
+            if (count > 0)
+            {
+                lines.Add($"{count.ToString(CultureInfo.InvariantCulture)} {text}");
+            }
+        }
+    }
+
     private static string RuleText(ReportReason rule) => rule switch
     {
         ReportReason.Harassment => "harassment",
@@ -317,6 +351,9 @@ internal sealed partial class ResendVerificationCodeSender(
         ReportReason.Scam => "scams and asking for money",
         ReportReason.UnsafeActivity => "putting people in danger",
         ReportReason.ObjectionableContent => "objectionable content",
+        ReportReason.UnderAge => "the minimum age of 18",
+        ReportReason.ChildAbuse => "protecting children",
+        ReportReason.Threat => "threats",
         _ => throw new ArgumentOutOfRangeException(nameof(rule))
     };
 

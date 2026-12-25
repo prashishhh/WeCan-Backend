@@ -10,6 +10,8 @@ Step 5A lets a person delete their WeCan account from the app, as App Store revi
 | SignIn (existing) | `POST /connect/authorize` with a correct password, or a Google or Apple sign-in, for an account pending deletion | The sign-in page | The page "This account will be deleted", with the date |
 | SignIn (existing) | `POST /connect/authorize` with `deletion` and `action=keep-account` | The sign-in page | The deletion is cancelled and the device signed in, as after any sign-in |
 
+People without the app, and suspended, banned or deactivated people, ask for the same deletion on the [account page](ACCOUNT_PAGE.md#deletion).
+
 The route answers 404 while the token server is off. The app must ask for `account:delete` in its authorization request to use it; a token without it gets 403.
 
 ## Asking for deletion
@@ -44,7 +46,7 @@ The choice is a random, single-use value valid 5 minutes, stored only as its SHA
 
 A background job runs every 15 minutes and completes up to 100 due deletions per pass, each in its own transaction under the account's admission and sign-in-method locks, after checking again that the account is still pending and due. For each account it:
 
-- removes the profile, the Discovery profile with every chosen value, [photos](../discovery/PHOTOS.md) with their files, blocks in both directions, saved items, connection requests and connections, notifications by and about the person, notices from staff, the text and author of their chat messages, their chat memberships and every chat whose other member is gone too, claims, provider links (and their stored Apple tokens), Identity tokens, codes, device choices, reset passes and deletion choices;
+- removes the profile, the Discovery profile with every chosen value, [photos and covers](../discovery/PHOTOS.md) with their files, blocks in both directions, saved items, connection requests and connections, [WE CAN NOW](../discovery/NOW.md#data) sessions and invitations, hosted [activities](../discovery/ACTIVITIES.md#data) and their part in those of others, organized [events](../discovery/EVENTS.md#data) and registrations, [opportunities](../discovery/OPPORTUNITIES.md#data) with their applications and those the person sent, drafts of [communities](../discovery/COMMUNITIES.md#data) and their place in every community, what they sent to staff for a check, notifications by and about the person, their [phones and alert settings](../discovery/PHONE_ALERTS.md#data), notices from staff, the text and author of their chat messages and of their posts and replies in communities, their chat memberships and every chat whose other member is gone too, claims, provider links (and their stored Apple tokens), Identity tokens, codes, device choices, reset passes, deletion choices, visits of the account page and appeals;
 - clears the username, email, phone number, password hash, display name and outside issuer from the account row, sets status Deleted (5) and `deleted_at`, and changes the security stamp;
 - holds the username for 90 days in `username_holds`, so nobody can take it over at once;
 - records `account.deleted` and emails a final notice to the address the account had.
@@ -104,4 +106,5 @@ After pulling, run `bash tools/local-db.sh reset`: it applies migration 017, cre
 
 ## Later
 
-- Deactivate and reactivate is [ACCOUNT_DEACTIVATION.md](ACCOUNT_DEACTIVATION.md) (5B). [Suspensions and bans](../discovery/REPORT_REVIEW.md#actions-on-accounts) stay in force when the person comes back. Appeals follow with the admin dashboard (5E, see [ROADMAP.md](../../ROADMAP.md)).
+- After a permanent ban, keyed codes of the verified contacts can be kept for two years, once the owner switched that on: [RETURN_AFTER_BAN.md](../discovery/RETURN_AFTER_BAN.md). The privacy policy has to say so first.
+- Deactivate and reactivate is [ACCOUNT_DEACTIVATION.md](ACCOUNT_DEACTIVATION.md) (5B). [Suspensions and bans](../discovery/REPORT_REVIEW.md#actions-on-accounts) stay in force when the person comes back. The person can appeal, or delete the account, on the [account page](ACCOUNT_PAGE.md).
