@@ -116,7 +116,9 @@ FROM (SELECT target_id AS place_id, is_urgent, opened_at AS since, is_critical, 
       FROM wecan.place_source_entries e JOIN wecan.places p ON p.id = e.place_id AND p.state = 3
       WHERE e.missing_since IS NOT NULL
         AND (EXISTS (SELECT FROM wecan.place_corrections c WHERE c.place_id = e.place_id)
-             OR EXISTS (SELECT FROM wecan.saved_items s WHERE s.item_type = 4 AND s.item_id = e.place_id))) w
+             OR EXISTS (SELECT FROM wecan.saved_items s WHERE s.item_type = 4 AND s.item_id = e.place_id)
+             OR EXISTS (SELECT FROM wecan.activities a WHERE a.place_id = e.place_id AND a.state = 2)
+             OR EXISTS (SELECT FROM wecan.events v WHERE v.place_id = e.place_id AND v.state IN (2, 3)))) w
 GROUP BY w.place_id;
 
 -- Whom to tell by email that urgent cases arrived or that cases wait too long, with counts only. Everybody on the team
