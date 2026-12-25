@@ -75,3 +75,10 @@ GRANT EXECUTE ON FUNCTION wecan.show_places(uuid[], timestamptz) TO wecan_modera
 
 -- Appeals (corrections, step 5). The text is emptied 12 months after the decision.
 GRANT SELECT, UPDATE (decided_at, accepted, text) ON wecan.appeals TO wecan_moderation;
+
+-- Coming back after a ban, and old records (corrections, step 6). The role sees which kind of contact matched and never a
+-- code. It removes what expired.
+GRANT SELECT, DELETE ON wecan.ban_records TO wecan_moderation;
+GRANT SELECT (restriction_id, kind), DELETE ON wecan.ban_identifiers TO wecan_moderation;
+GRANT SELECT, UPDATE (decided_at, answer, explanation) ON wecan.sign_up_reviews TO wecan_moderation;
+GRANT EXECUTE ON FUNCTION wecan.forget_old_records(timestamptz) TO wecan_moderation;

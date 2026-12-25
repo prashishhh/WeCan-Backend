@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using WeCan.Api.Common;
 using WeCan.Api.Features.Registration.CompleteRegistration;
+using WeCan.Api.Features.Registration.RequestSignUpReview;
 using WeCan.Api.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.CompleteRegistration;
+using WeCan.Application.Features.Registration.RequestSignUpReview;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 
 namespace WeCan.Api.Features.Registration;
@@ -25,7 +27,8 @@ namespace WeCan.Api.Features.Registration;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public sealed class RegistrationCompletionController(
     SaveRegistrationConsentsHandler saveRegistrationConsentsHandler,
-    CompleteRegistrationHandler completeRegistrationHandler) : ControllerBase
+    CompleteRegistrationHandler completeRegistrationHandler,
+    RequestSignUpReviewHandler requestSignUpReviewHandler) : ControllerBase
 {
     /// <summary>Where the new account's profile is read after sign-in.</summary>
     private const string CurrentUserLocation = "/api/v1/users/me";
@@ -70,7 +73,7 @@ public sealed class RegistrationCompletionController(
     [Consumes("application/json")]
     [RequestSizeLimit(4096)]
     [EndpointSummary("Set the password, if the sign-up has one, and create the account. The person signs in afterwards; no session is issued.")]
-    [EndpointDescription("Email and phone sign-ups send a password: 15–128 characters, any characters, not on the blocked-password list. Google and Apple sign-ups send an empty object and sign in through their provider; a password for one returns password_not_accepted. Every step is rechecked. Conflicts return step_required, consent_outdated, username_unavailable or identity_conflict; nothing is created. After success the registration token stops working.")]
+    [EndpointDescription("Email and phone sign-ups send a password: 15–128 characters, any characters, not on the blocked-password list. Google and Apple sign-ups send an empty object and sign in through their provider; a password for one returns password_not_accepted. Every step is rechecked. Conflicts return step_required, consent_outdated, username_unavailable, identity_conflict or review_required; nothing is created. With review_required the team has to look at the sign-up first: reviewStatus is none (ask with POST /registration/review), waiting or refused. After success the registration token stops working.")]
     [ProducesResponseType<CompleteRegistrationResponse>(StatusCodes.Status201Created, "application/json")]
     public async Task<IActionResult> CompleteRegistrationAsync(CompleteRegistrationRequest request,
         CancellationToken cancellationToken)
@@ -99,10 +102,40 @@ public sealed class RegistrationCompletionController(
             CompletionOutcome.ConsentOutdated => CodedProblem(StatusCodes.Status409Conflict, "consent_outdated"),
             CompletionOutcome.UsernameUnavailable => CodedProblem(StatusCodes.Status409Conflict, "username_unavailable"),
             CompletionOutcome.IdentityConflict => CodedProblem(StatusCodes.Status409Conflict, "identity_conflict"),
+            CompletionOutcome.ReviewRequired required => ReviewRequired(required.StateCode),
             CompletionOutcome.PasswordNotAccepted => CodedProblem(StatusCodes.Status400BadRequest,
                 "password_not_accepted"),
             _ => throw new InvalidOperationException("Unexpected completion outcome.")
         };
+    }
+
+    /// <summary>Asks the team to look at a sign-up that was stopped.</summary>
+    [HttpPost("review", Name = "RequestSignUpReview")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(8192)]
+    [EndpointSummary("Ask the team to look at a sign-up that answered review_required.")]
+    [EndpointDescription("explanation is up to 1,000 characters. Asking again while one waits changes nothing. The answer shows when the person completes a sign-up again with the same contact. Returns 409 review_not_needed when nothing stops the sign-up, and 409 review_refused during the 30 days after a refusal.")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> RequestSignUpReviewAsync(RequestSignUpReviewRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return await requestSignUpReviewHandler.HandleAsync(request.Explanation, cancellationToken) switch
+        {
+            RequestSignUpReviewResult.Waiting => Accepted(),
+            RequestSignUpReviewResult.Invalid => CodedProblem(StatusCodes.Status400BadRequest, "invalid_input"),
+            RequestSignUpReviewResult.VerificationRequired => Challenge(RegistrationAuthentication.SchemeName),
+            RequestSignUpReviewResult.NotNeeded => CodedProblem(StatusCodes.Status409Conflict, "review_not_needed"),
+            RequestSignUpReviewResult.Refused => CodedProblem(StatusCodes.Status409Conflict, "review_refused"),
+            _ => throw new InvalidOperationException("Unexpected review outcome.")
+        };
+    }
+
+    private ObjectResult ReviewRequired(string state)
+    {
+        var answer = CodedProblem(StatusCodes.Status409Conflict, "review_required");
+        ((ProblemDetails)answer.Value!).Extensions["reviewStatus"] = state;
+        return answer;
     }
 
     // A Problem Details response with a stable code more specific than the one implied by the status.

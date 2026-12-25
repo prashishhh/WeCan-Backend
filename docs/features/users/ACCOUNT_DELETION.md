@@ -106,4 +106,5 @@ After pulling, run `bash tools/local-db.sh reset`: it applies migration 017, cre
 
 ## Later
 
+- After a permanent ban, keyed codes of the verified contacts can be kept for two years, once the owner switched that on: [RETURN_AFTER_BAN.md](../discovery/RETURN_AFTER_BAN.md). The privacy policy has to say so first.
 - Deactivate and reactivate is [ACCOUNT_DEACTIVATION.md](ACCOUNT_DEACTIVATION.md) (5B). [Suspensions and bans](../discovery/REPORT_REVIEW.md#actions-on-accounts) stay in force when the person comes back. The person can appeal, or delete the account, on the [account page](ACCOUNT_PAGE.md).

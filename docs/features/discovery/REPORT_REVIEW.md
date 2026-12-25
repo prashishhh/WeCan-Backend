@@ -20,6 +20,7 @@ Every route needs a live staff session. "Manager" routes refuse other staff.
 | LiftAccountRestriction | `POST /api/v1/staff/accounts/{userId}/restriction-lift` `{"reason"}` | Staff; a manager for a ban | 204 |
 | BanAccount | `POST /api/v1/staff/accounts/{userId}/ban` `{"rule", "reason", "caseId"}` | Manager, with a recent code | 204 |
 | GetAppeal, DecideAppeal | [Appeals](../users/ACCOUNT_PAGE.md#appeals) | Staff; a manager for a ban | |
+| GetSignUpReview, DecideSignUpReview | [Returning after a ban](RETURN_AFTER_BAN.md) | Staff; a manager with a recent code decides | |
 | ListStaffActions | `GET /api/v1/staff/actions` | Manager | 200 a [page](SAFETY.md#lists-in-pages) of the record |
 | ListBannedWords | `GET /api/v1/staff/banned-words` | Staff | 200 `{"items"}` |
 | AddBannedWord | `POST /api/v1/staff/banned-words` `{"word", "language", "reason"}` | Staff | 204 |
@@ -106,6 +107,7 @@ To remove the content and act on the account as well, remove first and then send
 - Nothing is deleted. After a restriction ends the person can sign in again and gets an email. The profile stays hidden until they show it again.
 - A ban can replace a suspension. To change the length of a suspension, staff lift it and set a new one, so the record shows both.
 - An account that is deactivated or waits for its deletion keeps that state. When the person comes back, the database makes it suspended or banned instead of active, so leaving and coming back avoids nothing (tested).
+- After the account of a banned person was deleted, a [return](RETURN_AFTER_BAN.md) can be noticed for two years, once the owner switched that on.
 - A suspended or banned person learns the rule and the end on the [account page](../users/ACCOUNT_PAGE.md), where they can appeal once and delete the account. The email leads there. The sign-in page shows it after a correct password.
 - An account without a confirmed email address, for example one made with a phone number, gets no email. The account page tells that person the same.
 - The email about a warning names WeCan support for a second look.
@@ -154,18 +156,19 @@ Migration `028_moderation.sql` groups the existing reports into cases and adds t
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
-| Case: record, person, times, outcome | Deciding once | Staff | For good, without any text |
+| Case: record, person, times, outcome | Deciding once | Staff | Without any text, as long as the record of actions refers to it |
+| Report: who reported what, and when it was closed | Knowing who to tell, and noticing repeated reports | Staff | [Two years](RETURN_AFTER_BAN.md#older-records) after it was closed |
 | Note and copied text of a report | Judging what happened | Staff | 12 months after the case is closed (C33), removed by an hourly job |
-| Restriction: kind, rule, times | Keeping it in force | Staff | For good, also after the account is deleted |
+| Restriction: kind, rule, times | Keeping it in force | Staff | [Two years](RETURN_AFTER_BAN.md#older-records) after it ended, or after the account was deleted |
 | Notice: kind, rule, time | Telling the person | That person | The account is deleted |
 | Times a case became urgent, was first opened, and was told to the team | Keeping the targets, and showing it later | Staff | For good |
-| Decisions and openings in `wecan.staff_actions` | Showing who decided what and why | Managers, and staff for an account they open | For good, see [the record](STAFF_ACCOUNTS.md#record-of-actions) |
+| Decisions and openings in `wecan.staff_actions` | Showing who decided what and why | Managers, and staff for an account they open | No end yet, see [older records](RETURN_AFTER_BAN.md#older-records) and [the record](STAFF_ACCOUNTS.md#record-of-actions) |
 
 Logs never contain a name, a contact, a search, a reported text, a note or a reason.
 
 ## Database role
 
-The new role `wecan_moderation` in [tools/sql/moderation-role.sql](../../../tools/sql/moderation-role.sql), connected through ConnectionStrings__WeCanModeration, which the API requires while the token server is on. It reads the reported copies and the public profile, changes the state of an account and signs it out. It cannot read a chat, a password hash or a birth date, change a contact or a name, delete anything, or change the record. Removing content goes through one database function. [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts this.
+The new role `wecan_moderation` in [tools/sql/moderation-role.sql](../../../tools/sql/moderation-role.sql), connected through ConnectionStrings__WeCanModeration, which the API requires while the token server is on. It reads the reported copies and the public profile, changes the state of an account and signs it out. It cannot read a chat, a password hash or a birth date, change a contact or a name, delete content or accounts, or change the record. What is due by its age goes through functions and rights that reach nothing else. Removing content goes through one database function. [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts this.
 
 ## Local testing
 
@@ -174,4 +177,3 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 028, cre
 ## Later
 
 - The dashboard website, statistics and support recovery follow the [roadmap](../../ROADMAP.md#admin-dashboard-and-5e-deferred-built-last).
-- Recognizing a banned person who signs up again follows in the next step of the [corrections](MODULE_2_REVIEW.md).

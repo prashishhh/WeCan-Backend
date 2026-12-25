@@ -147,6 +147,7 @@ using WeCan.Application.Features.Moderation.BanAccount;
 using WeCan.Application.Features.Moderation.CheckPlace;
 using WeCan.Application.Features.Moderation.CorrectPlace;
 using WeCan.Application.Features.Moderation.DecideAppeal;
+using WeCan.Application.Features.Moderation.DecideSignUpReview;
 using WeCan.Application.Features.Moderation.DismissReportCase;
 using WeCan.Application.Features.Moderation.FindAccount;
 using WeCan.Application.Features.Moderation.GetAccountNotice;
@@ -155,6 +156,7 @@ using WeCan.Application.Features.Moderation.GetContentCheck;
 using WeCan.Application.Features.Moderation.GetOwnerlessCommunity;
 using WeCan.Application.Features.Moderation.GetPhotoCheck;
 using WeCan.Application.Features.Moderation.GetReportCase;
+using WeCan.Application.Features.Moderation.GetSignUpReview;
 using WeCan.Application.Features.Moderation.GetStaffPlace;
 using WeCan.Application.Features.Moderation.HidePlace;
 using WeCan.Application.Features.Moderation.LiftAccountRestriction;
@@ -229,6 +231,7 @@ using WeCan.Application.Features.Registration.CompleteRegistration;
 using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Application.Features.Registration.GetRegistrationProgress;
 using WeCan.Application.Features.Registration.RedeemRegistrationHandoff;
+using WeCan.Application.Features.Registration.RequestSignUpReview;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.SavePersonalDetails;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
@@ -330,6 +333,11 @@ builder.Services.AddScoped<SaveUsernameHandler>();
 builder.Services.AddScoped<PublicNameCheck>();
 builder.Services.AddAccountCreation(builder.Configuration.GetConnectionString("WeCanAccounts")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanAccounts."));
+builder.Services.AddScoped<RequestSignUpReviewHandler>();
+// Off by default. Switching it on needs a lawyer's word and a line in the privacy policy first.
+builder.Services.AddBanRecords(builder.Configuration.GetValue("BanRecords:Enabled", defaultValue: false),
+    builder.Configuration["BanRecords:Key"], builder.Configuration.GetValue<int?>("BanRecords:KeptForMonths"),
+    builder.Configuration["Registration:VerificationKey"]);
 builder.Services.AddRegistrationCleanup(builder.Configuration.GetConnectionString("WeCanCleanup")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:WeCanCleanup."));
 // Cleanup runs by default. Only test hosts turn it off, to keep their database connections few.
@@ -694,6 +702,8 @@ if (tokenServer)
     builder.Services.AddScoped<RefusePhotoHandler>();
     builder.Services.AddScoped<GetAppealHandler>();
     builder.Services.AddScoped<DecideAppealHandler>();
+    builder.Services.AddScoped<GetSignUpReviewHandler>();
+    builder.Services.AddScoped<DecideSignUpReviewHandler>();
     builder.Services.AddScoped<GetContentCheckHandler>();
     builder.Services.AddScoped<ApproveContentHandler>();
     builder.Services.AddScoped<RefuseContentHandler>();

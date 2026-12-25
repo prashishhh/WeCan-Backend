@@ -5,9 +5,11 @@ using Npgsql;
 using NpgsqlTypes;
 using OpenIddict.Abstractions;
 using WeCan.Application.Features.Users.AccountDeletion;
+using WeCan.Domain.Features.Moderation;
 using WeCan.Domain.Features.Users;
 using WeCan.Infrastructure.Features.Login.Sessions;
 using WeCan.Infrastructure.Features.Login.SignInMethods;
+using WeCan.Infrastructure.Features.Moderation.BanRecords;
 using WeCan.Infrastructure.Features.Registration;
 using WeCan.Infrastructure.Features.Registration.CompleteRegistration;
 
@@ -30,7 +32,7 @@ namespace WeCan.Infrastructure.Features.Users.AccountDeletion;
 /// </remarks>
 internal sealed class PostgresAccountDeletions(
     [FromKeyedServices(DependencyInjection.AccountDeletionDatabase)] NpgsqlDataSource dataSource,
-    IOpenIddictAuthorizationManager authorizations) : IAccountDeletions
+    IOpenIddictAuthorizationManager authorizations, BanCodes bans) : IAccountDeletions
 {
     public Task<DeletionRequestOutcome> RequestAsync(Guid userId, Guid sessionId, DateTimeOffset signedInSince,
         DateTimeOffset now, CancellationToken cancellationToken) =>
@@ -298,6 +300,8 @@ internal sealed class PostgresAccountDeletions(
             await hold.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        await KeepBanCodesAsync(connection, transaction, userId, now, cancellationToken);
+
         // Every row with personal or sign-in data goes. Consent history and security events stay, attached to an
         // identifier that no longer leads to a person; ended sessions are removed by session cleanup.
         await using (var command = new NpgsqlCommand("""
@@ -349,6 +353,7 @@ internal sealed class PostgresAccountDeletions(
             DELETE FROM wecan.deletion_cancellations WHERE user_id = @user;
             DELETE FROM wecan.account_page_visits WHERE user_id = @user;
             DELETE FROM wecan.appeals WHERE user_id = @user;
+            DELETE FROM wecan.sign_up_reviews WHERE user_id = @user;
             UPDATE wecan.users SET
                 status = 5, deleted_at = @now, deletion_requested_at = NULL, deletion_due_at = NULL,
                 username = NULL, normalized_username = NULL, email = NULL, normalized_email = NULL,
@@ -369,6 +374,45 @@ internal sealed class PostgresAccountDeletions(
             userId);
         await transaction.CommitAsync(cancellationToken);
         return new CompletedDeletion(userId, pending.Email);
+    }
+
+    // The contacts of a banned person are about to be free for a new sign-up. Only keyed codes of them stay, for a limited
+    // time (decision C41). For everybody else the first statement returns nothing.
+    private async Task KeepBanCodesAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid userId,
+        DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (!bans.IsOn)
+        {
+            return;
+        }
+
+        var kinds = new List<short>();
+        var codes = new List<byte[]>();
+        await using (var contacts = new NpgsqlCommand("SELECT kind, contact FROM wecan.contacts_of_banned(@user)",
+            connection, transaction))
+        {
+            contacts.Add("user", NpgsqlDbType.Uuid, userId);
+            await using var reader = await contacts.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                kinds.Add(reader.GetInt16(0));
+                codes.Add(bans.Of((BanIdentifierKind)reader.GetInt16(0), reader.GetString(1)));
+            }
+        }
+
+        if (codes.Count == 0)
+        {
+            return;
+        }
+
+        await using var command = new NpgsqlCommand("SELECT wecan.keep_ban_codes(@user, @kinds, @codes, @now, @until)",
+            connection, transaction);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("kinds", NpgsqlDbType.Array | NpgsqlDbType.Smallint, kinds.ToArray());
+        command.Add("codes", NpgsqlDbType.Array | NpgsqlDbType.Bytea, codes.ToArray());
+        command.Add("now", NpgsqlDbType.TimestampTz, now);
+        command.Add("until", NpgsqlDbType.TimestampTz, bans.KeptUntil(now));
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private sealed record LockedAccount(AccountStatus Status, string? Email, string? Username, string? SecurityStamp,

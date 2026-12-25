@@ -136,3 +136,10 @@ GRANT SELECT (id, user_id, token_hash, credential_stamp, expires_at, used_at),
 GRANT EXECUTE ON FUNCTION wecan.restriction_in_force(uuid) TO wecan_account_deletion;
 GRANT EXECUTE ON FUNCTION wecan.send_appeal(uuid, uuid, text, timestamptz) TO wecan_account_deletion;
 GRANT SELECT (user_id), DELETE ON wecan.appeals TO wecan_account_deletion;
+
+-- The deletion of a banned account keeps keyed codes of its verified contacts for a limited time (corrections, step 6).
+-- The first function answers only for a banned account. The role cannot read what is kept.
+GRANT EXECUTE ON FUNCTION wecan.contacts_of_banned(uuid) TO wecan_account_deletion;
+GRANT EXECUTE ON FUNCTION wecan.keep_ban_codes(uuid, smallint[], bytea[], timestamptz, timestamptz)
+    TO wecan_account_deletion;
+GRANT SELECT (user_id), DELETE ON wecan.sign_up_reviews TO wecan_account_deletion;
