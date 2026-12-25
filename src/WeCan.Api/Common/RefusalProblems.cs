@@ -32,6 +32,7 @@ internal static class RefusalProblems
         Refusal.TextNotAllowed wrong =>
             Coded(controller, StatusCodes.Status400BadRequest, "text_not_allowed", ("field", wrong.Field)),
         Refusal.NotFound => Coded(controller, StatusCodes.Status404NotFound, "not_found"),
+        Refusal.RoleRequired => Coded(controller, StatusCodes.Status403Forbidden, "role_required"),
         Refusal.Conflict conflict => Coded(controller, StatusCodes.Status409Conflict, conflict.Code),
         Refusal.Incomplete incomplete => DiscoveryProblems.Incomplete(controller, incomplete.MissingCodes),
         Refusal.LimitReached limit => DiscoveryProblems.LimitReached(controller, limit.RetryAfter),

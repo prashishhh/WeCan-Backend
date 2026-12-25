@@ -25,7 +25,7 @@ public sealed class ReviewQueueController(ListReviewQueueHandler listReviewQueue
     /// <summary>Lists what waits for staff.</summary>
     [HttpGet(Name = "ListReviewQueue")]
     [EndpointSummary("Staff: what waits for a check or a decision.")]
-    [EndpointDescription("The first 50 items: urgent ones first, then the longest waiting. All open reports about one record are one item. Items about the caller, or for staff also about a connection of theirs or a member of the team, are left out and only counted in forOthers.")]
+    [EndpointDescription("The first 50 items: critical ones first, then urgent ones, then the longest waiting. All open reports about one record are one item. Items about the caller, or for staff also about a connection of theirs or a member of the team, are left out and only counted in forOthers.")]
     [ProducesResponseType<ReviewQueueResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> ListReviewQueueAsync(CancellationToken cancellationToken) =>
         await listReviewQueueHandler.HandleAsync(cancellationToken) is { } work

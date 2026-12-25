@@ -265,7 +265,7 @@ internal sealed class PostgresActivityMembers(
     {
         ArgumentNullException.ThrowIfNull(page);
         await using var command = dataSource.CreateCommand($"""
-            SELECT allowed.may_see, f.since, {ActivitySql.PersonColumns("f.user_id")}
+            SELECT allowed.may_see, f.since, {GroupPersonSql.Columns("f.user_id")}
             FROM (SELECT EXISTS (
                       SELECT FROM wecan.activities a
                       WHERE a.id = @activity AND a.removed_at IS NULL
@@ -283,7 +283,7 @@ internal sealed class PostgresActivityMembers(
                 ORDER BY l.since DESC, l.user_id DESC
                 LIMIT @limit
             ) f ON allowed.may_see
-            {ActivitySql.PersonJoins("f.user_id")}
+            {GroupPersonSql.Joins("f.user_id")}
             ORDER BY f.since DESC, f.user_id DESC
             """);
         command.Add("user", NpgsqlDbType.Uuid, userId);
@@ -304,7 +304,7 @@ internal sealed class PostgresActivityMembers(
             items ??= [];
             if (!await reader.IsDBNullAsync(1, cancellationToken))
             {
-                items.Add(new ActivityMember(ActivitySql.ReadPerson(reader, 2, storage), state,
+                items.Add(new ActivityMember(GroupPersonSql.Read(reader, 2, storage), state,
                     await reader.GetFieldValueAsync<DateTimeOffset>(1, cancellationToken)));
             }
         }

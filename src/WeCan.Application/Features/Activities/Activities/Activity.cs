@@ -1,15 +1,9 @@
-using WeCan.Application.Features.Media.Storage;
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Profiles.ChoiceLists;
+using WeCan.Application.Features.Profiles.GroupPeople;
 using WeCan.Domain.Features.Activities;
 
 namespace WeCan.Application.Features.Activities.Activities;
-
-/// <summary>A person who hosts a plan or takes part in a group.</summary>
-/// <param name="UserId">The account.</param>
-/// <param name="DisplayName">The name shown to others.</param>
-/// <param name="Username">Their username, or null while they do not appear in People for the viewer.</param>
-/// <param name="Photo">Where to open their main photo, or null in the same case or while they have none.</param>
-public sealed record GroupPerson(Guid UserId, string DisplayName, string? Username, PhotoLinks? Photo);
 
 /// <summary>What a list shows about an activity.</summary>
 /// <param name="Id">The activity.</param>
@@ -27,9 +21,11 @@ public sealed record GroupPerson(Guid UserId, string DisplayName, string? Userna
 /// <param name="State">Its stored state. Whether it is full or in progress follows from the numbers and the time.</param>
 /// <param name="Mine">How the viewer stands to it, or null when they never had to do with it.</param>
 /// <param name="IsHost">Whether the viewer hosts it.</param>
+/// <param name="Community">The community it belongs to, when the viewer sees that one, or null.</param>
 public sealed record ActivityCard(Guid Id, string Title, Choice Category, AreaChoice Area, DateTimeOffset StartsAt,
     DateTimeOffset EndsAt, string TimeZone, GroupPerson Host, int Capacity, int Going, ActivityJoining Joining,
-    ActivityVisibility Visibility, ActivityState State, ActivityMemberState? Mine, bool IsHost)
+    ActivityVisibility Visibility, ActivityState State, ActivityMemberState? Mine, bool IsHost,
+    PlanCommunity? Community)
 {
     /// <summary>The stable code of the way of joining.</summary>
     public string JoiningCode => ActivityCodes.Code(Joining);
@@ -50,10 +46,11 @@ public sealed record ActivityCard(Guid Id, string Title, Choice Category, AreaCh
 /// <param name="CostNote">A note about costs, or null.</param>
 /// <param name="HasPlace">Whether the host named a meeting place.</param>
 /// <param name="MeetingPlace">The meeting place, or null when there is none or the viewer may not see it.</param>
+/// <param name="PlaceId">The listed place it names, or null when there is none or the viewer may not see it.</param>
 /// <param name="PlaceForEveryone">Whether everyone sees the meeting place.</param>
 /// <param name="ConversationId">The group chat, for the host and accepted members, otherwise null.</param>
 public sealed record ActivityDetails(ActivityCard Card, string Description, string? CostNote, bool HasPlace,
-    string? MeetingPlace, bool PlaceForEveryone, Guid? ConversationId)
+    string? MeetingPlace, Guid? PlaceId, bool PlaceForEveryone, Guid? ConversationId)
 {
     /// <summary>The stable code of who sees the meeting place.</summary>
     public string PlaceShownTo =>

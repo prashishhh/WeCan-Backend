@@ -25,12 +25,22 @@ public sealed class PublicTextCheck(IPublicTextFilter filter)
 
         foreach (var (field, text) in texts)
         {
-            if (text is not null && !await filter.AllowsAsync(text, cancellationToken))
+            if (text is not null && await FindBannedWordAsync(field, text, cancellationToken) is { } refusal)
             {
-                return new Refusal.TextNotAllowed(field);
+                return refusal;
             }
         }
 
         return null;
     }
+
+    /// <summary>
+    /// The refusal of a text that holds a banned word, or null when it may be saved. For what people write to a group,
+    /// where links and contact details are allowed.
+    /// </summary>
+    /// <param name="field">The name of the field.</param>
+    /// <param name="text">The cleaned text.</param>
+    /// <param name="cancellationToken">Cancels the check.</param>
+    public async Task<Refusal?> FindBannedWordAsync(string field, string text, CancellationToken cancellationToken) =>
+        await filter.AllowsAsync(text, cancellationToken) ? null : new Refusal.TextNotAllowed(field);
 }

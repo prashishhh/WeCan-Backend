@@ -1,0 +1,32 @@
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using WeCan.Application.Features.Discovery.OwnItems;
+using WeCan.Application.Outcomes;
+using WeCan.Application.Paging;
+using WeCan.Domain.Features.Opportunities;
+using WeCan.Domain.Features.Discovery;
+using WeCan.Infrastructure.Features.Discovery.OwnItems;
+
+namespace WeCan.Infrastructure.Features.Opportunities.Applications;
+
+/// <summary>What a person applied for. The title is the one they saw when they applied, so it tells nothing new.</summary>
+internal sealed class PostgresOwnApplications(
+    [FromKeyedServices(DependencyInjection.OpportunitiesDatabase)] NpgsqlDataSource dataSource) : IOwnItems
+{
+    private static readonly OwnItemSql.Source Source = new($"""
+        SELECT w.id, w.title, NULL::text AS area_code, NULL::timestamptz AS starts_at, NULL::timestamptz AS ends_at,
+               NULL::text AS time_zone, w.state, 0::smallint AS mine, NULL::int AS waiting,
+               CASE WHEN {OpportunitySql.Visible} THEN l.id END AS listing_id, w.applied_at AS ordered_at
+        FROM wecan.opportunity_applications w
+        JOIN wecan.opportunities l ON l.id = w.opportunity_id
+        WHERE w.applicant_id = @user AND (w.state > 1) = @past
+        """,
+        state => OpportunityCodes.Code((ApplicationState)state),
+        _ => "applicant");
+
+    public OwnItemType Type => OwnItemType.Application;
+
+    public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, PageRequest page, DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        OwnItemSql.ListAsync(dataSource, Source, userId, past, page, now, cancellationToken);
+}

@@ -611,7 +611,28 @@ BEGIN
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.activities', 'INSERT, UPDATE')
        OR has_column_privilege('wecan_account_deletion', 'wecan.activities', 'title', 'SELECT')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.activity_members', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.events', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.events', 'title', 'SELECT')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.event_registrations', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.communities', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.communities', 'name', 'SELECT')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.community_members', 'INSERT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.community_members', 'role', 'UPDATE')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.content_checks', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.content_checks', 'content', 'SELECT')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.community_posts', 'INSERT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.community_posts', 'text', 'SELECT')
+       OR has_table_privilege('wecan_account_deletion', 'wecan.community_posts', 'DELETE')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.community_replies', 'INSERT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.community_replies', 'text', 'SELECT')
+       OR has_table_privilege('wecan_account_deletion', 'wecan.community_replies', 'DELETE')
        OR has_column_privilege('wecan_account_deletion', 'wecan.media_files', 'storage_key', 'SELECT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.appeals', 'text', 'SELECT')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.appeals', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.sign_up_reviews', 'explanation', 'SELECT')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.sign_up_reviews', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.users', 'phone_number', 'SELECT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.account_page_visits', 'expires_at', 'UPDATE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_logins', 'INSERT, UPDATE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'INSERT')
        OR has_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'expires_at', 'UPDATE')
@@ -632,8 +653,12 @@ BEGIN
                             'user_tokens', 'user_logins', 'apple_refresh_tokens', 'username_holds',
                             'reactivation_choices', 'user_security_events', 'discovery_profiles', 'blocks',
                             'saved_items', 'connections', 'outbox_events', 'notifications', 'messages',
-                            'conversation_members', 'conversations', 'account_notices', 'media_files',
-                            'now_sessions', 'now_invitations', 'activities', 'activity_members')
+                            'conversation_members', 'conversations', 'account_notices', 'name_requirements',
+                            'now_sessions', 'now_invitations', 'activities', 'activity_members',
+                            'communities', 'community_members', 'content_checks', 'community_posts',
+                            'community_replies', 'events', 'event_registrations', 'opportunities',
+                            'opportunity_applications', 'push_devices', 'notification_settings',
+                            'account_page_visits', 'appeals', 'sign_up_reviews')
       AND (has_table_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_account_deletion', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -669,6 +694,9 @@ BEGIN
        OR has_column_privilege('wecan_account_names', 'wecan.username_holds', 'username', 'UPDATE')
        OR has_table_privilege('wecan_account_names', 'wecan.username_holds', 'DELETE')
        OR has_any_column_privilege('wecan_account_names', 'wecan.user_security_events', 'SELECT, UPDATE')
+       OR has_any_column_privilege('wecan_account_names', 'wecan.name_requirements', 'INSERT')
+       OR has_column_privilege('wecan_account_names', 'wecan.name_requirements', 'refused_name', 'UPDATE')
+       OR has_table_privilege('wecan_account_names', 'wecan.name_requirements', 'DELETE')
        OR has_column_privilege('wecan_account_names', 'wecan.user_security_events', 'session_id', 'INSERT')
        OR has_table_privilege('wecan_account_names', 'wecan.user_security_events', 'DELETE') THEN
         RAISE EXCEPTION 'wecan_account_names has the wrong privileges';
@@ -676,7 +704,7 @@ BEGIN
     SELECT string_agg(c.relname, ', ') INTO other
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
-      AND c.relname NOT IN ('users', 'user_profiles', 'username_holds', 'user_security_events')
+      AND c.relname NOT IN ('users', 'user_profiles', 'username_holds', 'user_security_events', 'name_requirements')
       AND (has_table_privilege('wecan_account_names', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_account_names', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -724,9 +752,11 @@ BEGIN
       AND r.rolname LIKE 'wecan\_%' AND (r.rolname NOT IN ('wecan_owner', 'wecan_discovery_profile', 'wecan_safety', 'wecan_discovery',
                                                             'wecan_connections', 'wecan_notifications', 'wecan_chat',
                                                             'wecan_photos', 'wecan_people', 'wecan_now',
-                                                            'wecan_activities')
+                                                            'wecan_activities', 'wecan_communities', 'wecan_events',
+                                                            'wecan_places', 'wecan_opportunities')
            OR (r.rolname <> 'wecan_owner' AND r.rolname <> 'wecan_discovery_profile' AND f.proname = 'fold_area_name')
-           OR (r.rolname IN ('wecan_notifications', 'wecan_people') AND f.proname = 'lock_discovery_account'))
+           OR (r.rolname IN ('wecan_notifications', 'wecan_people', 'wecan_places')
+               AND f.proname = 'lock_discovery_account'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Discovery function access: %', other;
@@ -770,10 +800,12 @@ BEGIN
     END IF;
     SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'wecan' AND c.relname IN ('blocks', 'reports', 'banned_words')
+    WHERE n.nspname = 'wecan' AND c.relname IN ('blocks', 'reports', 'banned_words', 'name_requirements')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_safety', 'wecan_writer', 'wecan_migrator')
-      AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname = 'blocks')
-      AND NOT (r.rolname = 'wecan_moderation' AND c.relname <> 'blocks')
+      AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname IN ('blocks', 'name_requirements'))
+      AND NOT (r.rolname = 'wecan_account_names' AND c.relname = 'name_requirements')
+      AND NOT (r.rolname = 'wecan_registration' AND c.relname = 'banned_words')
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname IN ('reports', 'banned_words'))
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -782,13 +814,18 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('lock_pair', 'may_interact', 'can_discover', 'profile_report_copy',
-                                                  'report_target', 'end_contact', 'end_contact_on_block')
+                                                  'report_target', 'end_contact', 'end_contact_on_block',
+                                                  'keep_names_at_block', 'names_before_block', 'require_new_name',
+                                                  'plan_start', 'person_by_username')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_safety' AND f.proname IN ('lock_pair', 'report_target'))
-      AND NOT (r.rolname IN ('wecan_connections', 'wecan_now', 'wecan_activities')
+      AND NOT (r.rolname = 'wecan_chat' AND f.proname = 'names_before_block')
+      AND NOT (r.rolname = 'wecan_moderation' AND f.proname = 'require_new_name')
+      AND NOT (r.rolname IN ('wecan_connections', 'wecan_now', 'wecan_activities', 'wecan_communities', 'wecan_events')
                AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))
-      AND NOT (r.rolname = 'wecan_notifications' AND f.proname = 'may_interact')
-      AND NOT (r.rolname = 'wecan_people' AND f.proname = 'can_discover')
+      AND NOT (r.rolname = 'wecan_opportunities' AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))
+      AND NOT (r.rolname = 'wecan_notifications' AND f.proname IN ('may_interact', 'plan_start'))
+      AND NOT (r.rolname = 'wecan_people' AND f.proname IN ('can_discover', 'person_by_username'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Safety function access: %', other;
@@ -825,6 +862,7 @@ BEGIN
       AND r.rolname LIKE 'wecan\_%'
       AND r.rolname NOT IN ('wecan_owner', 'wecan_discovery', 'wecan_writer', 'wecan_migrator')
       AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname = 'saved_items')
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname = 'feature_switches')
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -859,6 +897,9 @@ BEGIN
     IF has_any_column_privilege('wecan_notifications', 'wecan.outbox_events', 'INSERT, UPDATE')
        OR has_column_privilege('wecan_notifications', 'wecan.notifications', 'user_id', 'UPDATE')
        OR has_any_column_privilege('wecan_notifications', 'wecan.account_notices', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_notifications', 'wecan.push_devices', 'user_id', 'UPDATE')
+       OR has_column_privilege('wecan_notifications', 'wecan.phone_alerts', 'notification_id', 'UPDATE')
+       OR has_table_privilege('wecan_notifications', 'wecan.notification_settings', 'DELETE')
        OR has_column_privilege('wecan_notifications', 'wecan.user_profiles', 'full_name', 'SELECT')
        OR has_column_privilege('wecan_notifications', 'wecan.user_profiles', 'date_of_birth', 'SELECT')
        OR has_any_column_privilege('wecan_notifications', 'wecan.user_profiles', 'INSERT, UPDATE') THEN
@@ -868,7 +909,8 @@ BEGIN
     FROM (VALUES ('wecan_connections', ARRAY['connections', 'outbox_events', 'users', 'user_profiles',
                                              'discovery_profiles', 'conversation_links', 'shown_photos']),
                  ('wecan_notifications', ARRAY['notifications', 'outbox_events', 'user_profiles',
-                                               'account_notices'])) r(role, tables)
+                                               'account_notices', 'push_devices', 'phone_alerts',
+                                               'notification_settings'])) r(role, tables)
     CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v') AND c.relname <> ALL (r.tables)
       AND (has_table_privilege(r.role, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
@@ -882,7 +924,8 @@ BEGIN
       AND r.rolname LIKE 'wecan\_%'
       AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_account_deletion',
                             'wecan_' || c.relname)
-      AND NOT (r.rolname IN ('wecan_people', 'wecan_now', 'wecan_activities') AND c.relname = 'connections')
+      AND NOT (r.rolname IN ('wecan_people', 'wecan_now', 'wecan_activities', 'wecan_communities', 'wecan_events')
+               AND c.relname = 'connections')
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -937,7 +980,8 @@ BEGIN
       AND r.rolname LIKE 'wecan\_%'
       AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_chat')
       AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname <> 'conversation_links')
-      AND NOT (r.rolname IN ('wecan_connections', 'wecan_now') AND c.relname = 'conversation_links')
+      AND NOT (r.rolname IN ('wecan_connections', 'wecan_now', 'wecan_opportunities')
+               AND c.relname = 'conversation_links')
       AND NOT (r.rolname = 'wecan_activities' AND c.relname = 'conversations')
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
@@ -949,7 +993,7 @@ BEGIN
     WHERE n.nspname = 'wecan' AND f.proname IN ('open_private_chat', 'end_chat_link', 'chat_state', 'signal_live')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_connections' AND f.proname IN ('open_private_chat', 'end_chat_link'))
-      AND NOT (r.rolname = 'wecan_now' AND f.proname = 'open_private_chat')
+      AND NOT (r.rolname IN ('wecan_now', 'wecan_opportunities') AND f.proname = 'open_private_chat')
       AND NOT (r.rolname = 'wecan_chat' AND f.proname IN ('chat_state', 'signal_live'))
       AND NOT (r.rolname = 'wecan_notifications' AND f.proname = 'signal_live')
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
@@ -1098,6 +1142,10 @@ BEGIN
        OR has_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'authenticator_secret', 'SELECT')
        OR has_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'email', 'SELECT')
        OR has_any_column_privilege('wecan_moderation', 'wecan.staff_accounts', 'INSERT, UPDATE')
+       OR NOT has_column_privilege('wecan_moderation', 'wecan.feature_switches', 'is_on', 'UPDATE')
+       OR has_column_privilege('wecan_moderation', 'wecan.feature_switches', 'feature', 'UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.feature_switches', 'INSERT')
+       OR has_table_privilege('wecan_moderation', 'wecan.feature_switches', 'DELETE, TRUNCATE')
        OR has_column_privilege('wecan_moderation', 'wecan.users', 'password_hash', 'SELECT')
        OR has_column_privilege('wecan_moderation', 'wecan.users', 'security_stamp', 'SELECT')
        OR has_column_privilege('wecan_moderation', 'wecan.users', 'email', 'UPDATE')
@@ -1118,7 +1166,23 @@ BEGIN
        OR has_table_privilege('wecan_moderation', 'wecan.media_files', 'DELETE')
        OR has_any_column_privilege('wecan_moderation', 'wecan.media_files', 'INSERT')
        OR has_column_privilege('wecan_moderation', 'wecan.media_files', 'owner_id', 'UPDATE')
-       OR has_column_privilege('wecan_moderation', 'wecan.media_files', 'storage_key', 'UPDATE') THEN
+       OR has_column_privilege('wecan_moderation', 'wecan.media_files', 'storage_key', 'UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.content_checks', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.communities', 'INSERT, UPDATE')
+       OR has_table_privilege('wecan_moderation', 'wecan.communities', 'DELETE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.community_members', 'INSERT, UPDATE')
+       OR has_table_privilege('wecan_moderation', 'wecan.community_members', 'DELETE')
+       OR has_table_privilege('wecan_moderation', 'wecan.places', 'DELETE')
+       OR has_column_privilege('wecan_moderation', 'wecan.places', 'source', 'UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.place_source_entries', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.place_categories', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.appeals', 'INSERT')
+       OR has_table_privilege('wecan_moderation', 'wecan.appeals', 'DELETE')
+       OR has_column_privilege('wecan_moderation', 'wecan.ban_identifiers', 'identifier_code', 'SELECT')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.ban_identifiers', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.ban_records', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.sign_up_reviews', 'INSERT')
+       OR has_table_privilege('wecan_moderation', 'wecan.sign_up_reviews', 'DELETE') THEN
         RAISE EXCEPTION 'wecan_moderation has the wrong privileges';
     END IF;
     SELECT string_agg(c.relname, ', ') INTO other
@@ -1127,7 +1191,10 @@ BEGIN
       AND c.relname NOT IN ('staff_queue', 'report_cases', 'reports', 'staff_accounts', 'staff_actions', 'users',
                             'user_profiles', 'discovery_profiles', 'account_restrictions', 'account_notices',
                             'outbox_events', 'user_sessions', 'password_reset_tokens', 'user_security_events',
-                            'banned_words', 'media_files')
+                            'banned_words', 'feature_switches',
+                            'media_files', 'content_checks', 'communities', 'community_members',
+                            'places', 'place_source_entries', 'place_corrections', 'place_categories', 'area_choices',
+                            'appeals', 'ban_records', 'ban_identifiers', 'sign_up_reviews')
       AND (has_table_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1136,10 +1203,12 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan'
-      AND c.relname IN ('staff_queue', 'report_cases', 'account_restrictions', 'account_notices')
+      AND c.relname IN ('staff_queue', 'report_cases', 'account_restrictions', 'account_notices', 'appeals',
+                        'ban_records', 'ban_identifiers', 'sign_up_reviews')
       AND r.rolname LIKE 'wecan\_%'
       AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_moderation')
       AND NOT (r.rolname IN ('wecan_notifications', 'wecan_account_deletion') AND c.relname = 'account_notices')
+      AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname IN ('appeals', 'sign_up_reviews'))
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1148,9 +1217,17 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('staff_may_handle', 'remove_reported_content', 'join_report_case',
-                                                'apply_account_restriction')
+                                                'raise_report_case', 'claim_staff_alerts', 'forget_photos',
+                                                'apply_account_restriction', 'restriction_in_force', 'send_appeal',
+                                                'forget_ended_ban', 'contacts_of_banned', 'keep_ban_codes', 'ban_match',
+                                                'ask_sign_up_review', 'note_banned_number', 'forget_old_records')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
-      AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('staff_may_handle', 'remove_reported_content'))
+      AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('staff_may_handle', 'remove_reported_content',
+                                                                     'forget_old_records'))
+      AND NOT (r.rolname = 'wecan_accounts' AND f.proname IN ('ban_match', 'ask_sign_up_review', 'note_banned_number'))
+      AND NOT (r.rolname = 'wecan_staff' AND f.proname = 'claim_staff_alerts')
+      AND NOT (r.rolname = 'wecan_account_deletion' AND f.proname IN ('forget_photos', 'restriction_in_force', 'send_appeal',
+                                                                           'contacts_of_banned', 'keep_ban_codes'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected moderation function access: %', other;
@@ -1192,10 +1269,12 @@ BEGIN
     END IF;
     SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'wecan' AND c.relname IN ('media_files', 'media_removals')
+    WHERE n.nspname = 'wecan' AND c.relname IN ('media_files', 'media_removals', 'covers')
       AND r.rolname LIKE 'wecan\_%'
-      AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_photos')
-      AND NOT (r.rolname IN ('wecan_moderation', 'wecan_account_deletion') AND c.relname = 'media_files')
+      AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator')
+      AND NOT (r.rolname = 'wecan_photos' AND c.relname <> 'covers')
+      AND NOT (r.rolname IN ('wecan_events', 'wecan_communities') AND c.relname = 'covers')
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname = 'media_files')
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1204,11 +1283,15 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('main_photo', 'lock_photos', 'remove_photo', 'is_reported_photo',
-                                                'remove_media_files', 'hide_without_photo')
-      AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_photos')
-      AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('main_photo', 'lock_photos', 'remove_photo'))
+                                                'remove_media_files', 'hide_without_photo', 'shown_cover', 'cover_subject',
+                                                'lock_cover_subject', 'end_covers')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
+      AND NOT (r.rolname = 'wecan_photos' AND f.proname IN ('main_photo', 'lock_photos', 'remove_photo',
+                                                            'is_reported_photo', 'lock_cover_subject'))
+      AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('main_photo', 'lock_photos', 'remove_photo',
+                                                                'cover_subject'))
       AND NOT (r.rolname IN ('wecan_discovery_profile', 'wecan_people', 'wecan_connections', 'wecan_chat', 'wecan_now',
-                                 'wecan_activities')
+                             'wecan_activities', 'wecan_communities', 'wecan_events', 'wecan_opportunities')
                AND f.proname = 'main_photo')
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
@@ -1241,7 +1324,8 @@ BEGIN
     FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan' AND c.relname IN ('visible_people', 'shown_photos')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_people', 'wecan_writer', 'wecan_migrator')
-      AND NOT (r.rolname IN ('wecan_connections', 'wecan_chat', 'wecan_now', 'wecan_activities')
+      AND NOT (r.rolname IN ('wecan_connections', 'wecan_chat', 'wecan_now', 'wecan_activities',
+                             'wecan_communities', 'wecan_events', 'wecan_opportunities')
                AND c.relname = 'shown_photos')
       AND has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE');
     IF other IS NOT NULL THEN
@@ -1251,7 +1335,8 @@ BEGIN
     FROM pg_roles r
     WHERE r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_people')
       AND (has_function_privilege(r.oid, 'wecan.area_distances(text)', 'EXECUTE')
-           OR (r.rolname NOT IN ('wecan_now', 'wecan_activities')
+           OR (r.rolname NOT IN ('wecan_now', 'wecan_activities', 'wecan_communities', 'wecan_events',
+                                 'wecan_opportunities')
                AND has_function_privilege(r.oid, 'wecan.profile_setup(uuid)', 'EXECUTE')));
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected access to distances or to the setup of a profile: %', other;
@@ -1321,7 +1406,9 @@ BEGIN
                                                   'end_now_when_hidden', 'end_now_with_account')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_now' AND f.proname NOT LIKE 'end\_%')
-      AND NOT (r.rolname = 'wecan_activities' AND f.proname = 'hold_account')
+      AND NOT (r.rolname IN ('wecan_activities', 'wecan_communities', 'wecan_events', 'wecan_opportunities')
+               AND f.proname = 'hold_account')
+      AND NOT (r.rolname = 'wecan_opportunities' AND f.proname = 'lock_visibility')
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected WE CAN NOW function access: %', other;
@@ -1382,10 +1469,353 @@ BEGIN
                                                   'stops_seeing')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_activities' AND f.proname NOT IN ('end_activities_with_account', 'stops_seeing'))
-      AND NOT (r.rolname = 'wecan_chat' AND f.proname = 'stops_seeing')
+      AND NOT (r.rolname IN ('wecan_chat', 'wecan_communities') AND f.proname = 'stops_seeing')
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Activities function access: %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Communities (step D11): the role keeps communities and their members, but opens none: staff do that through a function
+-- of their own role. It reaches no message, contact, birth date, block, bio, or the words of a request.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF has_column_privilege('wecan_communities', 'wecan.communities', 'state', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_communities', 'wecan.communities', 'opened_at', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_communities', 'wecan.communities', 'closed_at', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_communities', 'wecan.communities', 'removed_at', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_communities', 'wecan.communities', 'refusal', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_communities', 'wecan.communities', 'founder_id', 'UPDATE')
+       OR has_column_privilege('wecan_communities', 'wecan.community_members', 'user_id', 'UPDATE')
+       OR has_column_privilege('wecan_communities', 'wecan.community_posts', 'author_id', 'UPDATE')
+       OR has_column_privilege('wecan_communities', 'wecan.community_replies', 'author_id', 'UPDATE')
+       OR has_table_privilege('wecan_communities', 'wecan.community_replies', 'DELETE')
+       OR has_any_column_privilege('wecan_communities', 'wecan.outbox_events', 'SELECT, UPDATE')
+       OR has_table_privilege('wecan_communities', 'wecan.outbox_events', 'DELETE')
+       OR has_column_privilege('wecan_communities', 'wecan.users', 'email', 'SELECT')
+       OR has_column_privilege('wecan_communities', 'wecan.users', 'phone_number', 'SELECT')
+       OR has_column_privilege('wecan_communities', 'wecan.user_profiles', 'full_name', 'SELECT')
+       OR has_column_privilege('wecan_communities', 'wecan.user_profiles', 'date_of_birth', 'SELECT')
+       OR has_column_privilege('wecan_communities', 'wecan.connections', 'introduction', 'SELECT') THEN
+        RAISE EXCEPTION 'wecan_communities has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v', 'p', 'm')
+      AND ((c.relname NOT IN ('communities', 'community_members', 'community_posts', 'community_replies',
+                              'outbox_events')
+            AND (has_table_privilege('wecan_communities', c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')
+                 OR has_any_column_privilege('wecan_communities', c.oid, 'INSERT, UPDATE')))
+           OR (c.relname NOT IN ('communities', 'community_members', 'community_posts', 'community_replies',
+                                 'connections', 'users', 'user_profiles', 'shown_photos', 'covers', 'area_choices',
+                                 'activity_categories')
+               AND has_any_column_privilege('wecan_communities', c.oid, 'SELECT')));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_communities can reach %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relname IN ('communities', 'community_members', 'content_checks', 'community_posts',
+                                                  'community_replies')
+      AND r.rolname LIKE 'wecan\_%'
+      AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_account_deletion',
+                            'wecan_moderation')
+      AND NOT (r.rolname = 'wecan_communities' AND c.relname <> 'content_checks')
+      AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to communities: %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
+    WHERE n.nspname = 'wecan' AND f.proname IN ('send_check', 'withdraw_check', 'decide_check', 'propose_change', 'withdraw_change',
+                                                  'waiting_change', 'expire_event_change', 'apply_change', 'takes_part',
+                                                  'guard_checked_content', 'guard_checked_skills',
+                                                  'note_checked_venue', 'drop_community_change', 'close_community',
+                                                  'settle_community_requests', 'name_community_owner',
+                                                  'end_communities_with_account', 'sees_community',
+                                                  'reads_community', 'may_link_community', 'community_link')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
+      AND NOT (r.rolname = 'wecan_communities'
+               AND f.proname IN ('send_check', 'close_community', 'settle_community_requests', 'sees_community',
+                                 'reads_community'))
+      AND NOT (r.rolname IN ('wecan_activities', 'wecan_events', 'wecan_opportunities')
+               AND f.proname IN ('may_link_community', 'community_link'))
+      AND NOT (r.rolname IN ('wecan_events', 'wecan_opportunities') AND f.proname = 'send_check')
+      AND NOT (r.rolname IN ('wecan_communities', 'wecan_events', 'wecan_opportunities')
+               AND f.proname IN ('propose_change', 'withdraw_change', 'waiting_change'))
+      AND NOT (r.rolname = 'wecan_events' AND f.proname = 'expire_event_change')
+      AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('decide_check', 'name_community_owner'))
+      AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected Communities function access: %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Events (step D12): the role keeps events, registrations and updates, but cannot change the state of an event: functions
+-- publish, close and send one to staff. It reaches no message, contact, birth date, block, bio or connection.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF has_column_privilege('wecan_events', 'wecan.events', 'state', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_events', 'wecan.events', 'published_at', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_events', 'wecan.events', 'closed_at', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_events', 'wecan.events', 'removed_at', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_events', 'wecan.events', 'refusal', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_events', 'wecan.events', 'organizer_id', 'UPDATE')
+       OR has_column_privilege('wecan_events', 'wecan.event_registrations', 'user_id', 'UPDATE')
+       OR has_any_column_privilege('wecan_events', 'wecan.event_updates', 'UPDATE')
+       OR has_table_privilege('wecan_events', 'wecan.event_updates', 'DELETE')
+       OR has_any_column_privilege('wecan_events', 'wecan.outbox_events', 'SELECT, UPDATE')
+       OR has_table_privilege('wecan_events', 'wecan.outbox_events', 'DELETE')
+       OR has_column_privilege('wecan_events', 'wecan.users', 'email', 'SELECT')
+       OR has_column_privilege('wecan_events', 'wecan.users', 'phone_number', 'SELECT')
+       OR has_column_privilege('wecan_events', 'wecan.user_profiles', 'full_name', 'SELECT')
+       OR has_column_privilege('wecan_events', 'wecan.user_profiles', 'date_of_birth', 'SELECT') THEN
+        RAISE EXCEPTION 'wecan_events has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v', 'p', 'm')
+      AND ((c.relname NOT IN ('events', 'event_registrations', 'event_updates', 'outbox_events')
+            AND (has_table_privilege('wecan_events', c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')
+                 OR has_any_column_privilege('wecan_events', c.oid, 'INSERT, UPDATE')))
+           OR (c.relname NOT IN ('events', 'event_registrations', 'event_updates', 'users', 'user_profiles',
+                                 'shown_photos', 'covers', 'area_choices', 'activity_categories')
+               AND has_any_column_privilege('wecan_events', c.oid, 'SELECT')));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_events can reach %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relname IN ('events', 'event_registrations', 'event_updates')
+      AND r.rolname LIKE 'wecan\_%'
+      AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_events')
+      AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname <> 'event_updates')
+      AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to events: %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
+    WHERE n.nspname = 'wecan' AND f.proname IN ('reminder_time', 'publish_event', 'expire_event_check', 'close_event',
+                                                  'end_events_with_account')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
+      AND NOT (r.rolname = 'wecan_events' AND f.proname IN ('publish_event', 'expire_event_check', 'close_event'))
+      AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected Events function access: %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Places (step D13): the role reads the listed places and nothing about people. It changes them only through a refresh.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+    turn uuid;
+    result record;
+BEGIN
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v', 'p', 'm')
+      AND (has_table_privilege('wecan_places', c.oid, 'INSERT, DELETE, TRUNCATE')
+           OR has_any_column_privilege('wecan_places', c.oid, 'INSERT')
+           OR (c.relname <> 'place_refreshes' AND has_any_column_privilege('wecan_places', c.oid, 'UPDATE'))
+           OR (c.relname NOT IN ('listed_places', 'place_categories', 'area_choices', 'place_refreshes')
+               AND has_any_column_privilege('wecan_places', c.oid, 'SELECT')));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_places can reach %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan'
+      AND c.relname IN ('places', 'place_source_entries', 'place_corrections', 'place_refreshes', 'listed_places',
+                        'area_shapes')
+      AND r.rolname LIKE 'wecan\_%'
+      AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator')
+      AND NOT (r.rolname = 'wecan_places' AND c.relname IN ('listed_places', 'place_refreshes'))
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname IN ('places', 'place_source_entries', 'place_corrections'))
+      AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to places: %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
+    WHERE n.nspname = 'wecan' AND f.proname IN ('area_at', 'show_places', 'begin_place_refresh', 'refresh_places',
+                                                'place_name', 'plan_place', 'shown_place', 'tell_hosts_of_hidden_place')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
+      AND NOT (r.rolname = 'wecan_places' AND f.proname IN ('begin_place_refresh', 'refresh_places', 'place_name'))
+      AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('area_at', 'show_places'))
+      AND NOT (r.rolname IN ('wecan_activities', 'wecan_events') AND f.proname IN ('plan_place', 'shown_place'))
+      AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected Places function access: %', other;
+    END IF;
+
+    -- Every area has an outline that holds a position of its own. Neighbouring countries belong to no area, and a national
+    -- park between municipalities belongs to the nearest one.
+    IF EXISTS (SELECT FROM wecan.area_choices a
+               WHERE NOT EXISTS (SELECT FROM wecan.area_shapes s WHERE s.area_code = a.code))
+       OR wecan.area_at(27.7045, 85.3075) IS DISTINCT FROM 'np-kathmandu-kathmandu'
+       OR wecan.area_at(28.2096, 83.9560) IS DISTINCT FROM 'np-kaski-pokhara'
+       OR wecan.area_at(28.6139, 77.2090) IS NOT NULL OR wecan.area_at(26.9800, 84.8500) IS NOT NULL
+       OR wecan.area_at(27.5000, 84.3750) IS NULL THEN
+        RAISE EXCEPTION 'a position has the wrong area';
+    END IF;
+
+    -- One refresh at a time, and a closed one cannot be used again.
+    turn := wecan.begin_place_refresh('6 days', '6 hours', now());
+    IF turn IS NULL OR wecan.begin_place_refresh('6 days', '6 hours', now()) IS NOT NULL THEN
+        RAISE EXCEPTION 'two refreshes could run at once';
+    END IF;
+    SELECT * INTO result FROM wecan.refresh_places(turn, ARRAY['node/1', 'node/2'], ARRAY[
+        '{"name": "A", "category": "cafe", "address": null, "latitude": 27.7045, "longitude": 85.3075,
+          "openingHours": null, "facilities": ["wifi"]}',
+        '{"name": "B", "category": "cafe", "address": null, "latitude": 28.6139, "longitude": 77.209,
+          "openingHours": null, "facilities": []}']::jsonb[], now());
+    IF result.new_outcome <> 1 OR result.new_added <> 1 OR (SELECT count(*) FROM wecan.listed_places) <> 1 THEN
+        RAISE EXCEPTION 'a refresh listed the wrong places';
+    END IF;
+    BEGIN
+        PERFORM wecan.refresh_places(turn, ARRAY['node/3'], ARRAY['{}']::jsonb[], now());
+        RAISE EXCEPTION 'a refresh ran twice' USING ERRCODE = 'assert_failure';
+    EXCEPTION WHEN raise_exception THEN NULL;
+    END;
+
+    -- An empty or much too small reading changes nothing.
+    turn := wecan.begin_place_refresh('0 days', '0 hours', now() + interval '1 second');
+    SELECT * INTO result FROM wecan.refresh_places(turn, '{}', '{}', now());
+    IF result.new_outcome <> 2 OR (SELECT count(*) FROM wecan.listed_places) <> 1 THEN
+        RAISE EXCEPTION 'an empty reading took places away';
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Opportunities (step D14): the role keeps listings, but cannot change the state of one: functions close it and send it to
+-- staff, and a trigger sends a changed text back. It reaches no message, contact, birth date, block, bio or connection.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF has_column_privilege('wecan_opportunities', 'wecan.opportunities', 'state', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_opportunities', 'wecan.opportunities', 'published_at', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_opportunities', 'wecan.opportunities', 'closed_at', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_opportunities', 'wecan.opportunities', 'removed_at', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_opportunities', 'wecan.opportunities', 'refusal', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_opportunities', 'wecan.opportunities', 'publisher_id', 'UPDATE')
+       OR has_column_privilege('wecan_opportunities', 'wecan.opportunity_applications', 'applicant_id', 'UPDATE')
+       OR has_column_privilege('wecan_opportunities', 'wecan.opportunity_applications', 'opportunity_id', 'UPDATE')
+       OR has_any_column_privilege('wecan_opportunities', 'wecan.outbox_events', 'SELECT, UPDATE')
+       OR has_table_privilege('wecan_opportunities', 'wecan.outbox_events', 'DELETE')
+       OR has_column_privilege('wecan_opportunities', 'wecan.users', 'email', 'SELECT')
+       OR has_column_privilege('wecan_opportunities', 'wecan.users', 'phone_number', 'SELECT')
+       OR has_column_privilege('wecan_opportunities', 'wecan.user_profiles', 'full_name', 'SELECT')
+       OR has_column_privilege('wecan_opportunities', 'wecan.user_profiles', 'date_of_birth', 'SELECT') THEN
+        RAISE EXCEPTION 'wecan_opportunities has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v', 'p', 'm')
+      AND ((c.relname NOT IN ('opportunities', 'opportunity_skills', 'opportunity_applications', 'outbox_events')
+            AND (has_table_privilege('wecan_opportunities', c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')
+                 OR has_any_column_privilege('wecan_opportunities', c.oid, 'INSERT, UPDATE')))
+           OR (c.relname NOT IN ('opportunities', 'opportunity_skills', 'opportunity_applications',
+                                 'opportunity_categories', 'skills', 'users', 'user_profiles', 'shown_photos',
+                                 'area_choices', 'conversation_links')
+               AND has_any_column_privilege('wecan_opportunities', c.oid, 'SELECT')));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_opportunities can reach %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relname IN ('opportunities', 'opportunity_skills', 'opportunity_applications')
+      AND r.rolname LIKE 'wecan\_%'
+      AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_opportunities')
+      AND NOT (r.rolname = 'wecan_account_deletion' AND c.relname IN ('opportunities', 'opportunity_applications'))
+      AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to opportunities: %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
+    WHERE n.nspname = 'wecan' AND f.proname IN ('expire_opportunity_check', 'close_opportunity',
+                                                  'end_opportunities_with_account', 'withdraw_applications',
+                                                  'end_applications_with_account')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
+      AND NOT (r.rolname = 'wecan_opportunities' AND f.proname IN ('expire_opportunity_check', 'close_opportunity',
+                                                                       'withdraw_applications'))
+      AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected Opportunities function access: %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Search (step D15): both sides bring words into the same form, whatever the locale of the database, and nothing that is
+-- typed can act as an operator. Only the roles of the five lists may build a query.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF array_to_tsvector(wecan.words_in('Café, CAFE! c''est-à-dire')) <> $w$'a' 'c' 'cafe' 'dire' 'est'$w$::tsvector THEN
+        RAISE EXCEPTION 'a word keeps its accents, capitals or signs';
+    END IF;
+    IF wecan.words_in('सङ्गीत') <> wecan.words_in('संगित') OR wecan.words_in('विशेष') <> wecan.words_in('बिसेस')
+       OR wecan.words_in('काठमाडौँ।') <> wecan.words_in('काठमाडौं') THEN
+        RAISE EXCEPTION 'two spellings of a Nepali word differ';
+    END IF;
+    IF wecan.search_query('!!') IS NOT NULL OR numnode(wecan.search_query('tea')) <> 1
+       OR numnode(wecan.search_query('a'' | !b:* & (c <-> \d')) <> 7 THEN
+        RAISE EXCEPTION 'a sign acted as an operator';
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
+    WHERE n.nspname = 'wecan' AND f.proname IN ('words_in', 'search_query', 'search_words', 'keep_search_words')
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
+      AND NOT (f.proname = 'search_query' AND r.rolname IN ('wecan_activities', 'wecan_events', 'wecan_communities',
+                                                            'wecan_places', 'wecan_opportunities'))
+      AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected search function access: %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Launch checks (step D16): a function that runs with the owner's rights names its own search path, so nobody can slip
+-- in an object of their own, and only the roles it was granted to may call it. No table is open to everybody.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    SELECT string_agg(f.proname, ', ' ORDER BY f.proname) INTO other
+    FROM pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
+    WHERE n.nspname = 'wecan' AND f.prosecdef
+      AND (has_function_privilege('public', f.oid, 'EXECUTE')
+           OR NOT EXISTS (SELECT FROM unnest(f.proconfig) c WHERE c LIKE 'search\_path=pg\_catalog, %pg\_temp'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'functions with the rights of the owner are not closed: %', other;
+    END IF;
+    SELECT string_agg(c.relname, ', ' ORDER BY c.relname) INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v', 'm', 'p')
+      AND has_table_privilege('public', c.oid, 'SELECT, INSERT, UPDATE, DELETE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'tables open to everybody: %', other;
     END IF;
 END $$;
 ROLLBACK;

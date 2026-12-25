@@ -49,5 +49,59 @@ public enum StaffActionKind : short
     PhotoRefused = 15,
 
     /// <summary>A photo was removed after it had been approved.</summary>
-    PhotoRemoved = 16
+    PhotoRemoved = 16,
+
+    /// <summary>Content passed its check and is open to others.</summary>
+    ContentApproved = 17,
+
+    /// <summary>Content did not pass its check. The reason is what its owner was told.</summary>
+    ContentRefused = 18,
+
+    /// <summary>A member became the owner of a community that had none.</summary>
+    CommunityOwnerNamed = 19,
+
+    /// <summary>A place was added.</summary>
+    PlaceAdded = 20,
+
+    /// <summary>What a place says was changed.</summary>
+    PlaceCorrected = 21,
+
+    /// <summary>A place was put on the list.</summary>
+    PlaceListed = 22,
+
+    /// <summary>A place was taken off the list.</summary>
+    PlaceHidden = 23,
+
+    /// <summary>A place was looked at and left as it is.</summary>
+    PlaceChecked = 24,
+
+    /// <summary>A report case was opened and its evidence read.</summary>
+    CaseOpened = 25,
+
+    /// <summary>An account was opened with its history.</summary>
+    AccountOpened = 26,
+
+    /// <summary>A person has to choose a new display name.</summary>
+    DisplayNameRefused = 27,
+
+    /// <summary>A person has to choose a new username.</summary>
+    UsernameRefused = 28,
+
+    /// <summary>An appeal was accepted, and the suspension or ban ended.</summary>
+    AppealAccepted = 29,
+
+    /// <summary>An appeal was refused, and the suspension or ban stays.</summary>
+    AppealRefused = 30,
+
+    /// <summary>A contact of a banned person belongs to somebody else now.</summary>
+    BanMatchCleared = 31,
+
+    /// <summary>A match with a banned person stays.</summary>
+    BanMatchKept = 32,
+
+    /// <summary>A manager opened a feature for everybody.</summary>
+    FeatureOpened = 33,
+
+    /// <summary>A manager closed a feature for everybody.</summary>
+    FeatureClosed = 34
 }

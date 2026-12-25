@@ -13,10 +13,14 @@ namespace WeCan.Api.Features.Activities;
 /// <param name="TimeZone">A name from the IANA list, such as Asia/Kathmandu.</param>
 /// <param name="Capacity">2 to 50, with the host.</param>
 /// <param name="Joining">open or approval.</param>
-/// <param name="Visibility">public or invite_only.</param>
+/// <param name="Visibility">public, invite_only, or community for the members of communityId.</param>
 /// <param name="MeetingPlace">A public place, up to 200 characters, or null.</param>
+/// <param name="PlaceId">
+/// A place from GET /places in the same area, or null. Without a meetingPlace, its name and address are used.
+/// </param>
 /// <param name="PlaceShownTo">members, which is the default, or everyone.</param>
 /// <param name="CostNote">Information about costs, up to 140 characters, or null. The app takes no money.</param>
+/// <param name="CommunityId">A community of the caller that it belongs to, or null.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ActivityRequest(
     [property: JsonRequired] string Title,
@@ -31,9 +35,11 @@ public sealed record ActivityRequest(
     [property: JsonRequired] string Visibility,
     string? MeetingPlace = null,
     string? PlaceShownTo = null,
-    string? CostNote = null)
+    string? CostNote = null,
+    Guid? CommunityId = null,
+    Guid? PlaceId = null)
 {
     /// <summary>Maps the request to the application's command.</summary>
     internal ActivityCommand ToCommand() => new(Title, Description, Category, AreaCode, StartsAt, EndsAt, TimeZone,
-        MeetingPlace, PlaceShownTo, Capacity, Joining, Visibility, CostNote);
+        MeetingPlace, PlaceId, PlaceShownTo, Capacity, Joining, Visibility, CommunityId, CostNote);
 }

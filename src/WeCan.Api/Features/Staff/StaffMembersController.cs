@@ -44,14 +44,15 @@ public sealed class StaffMembersController(ListStaffHandler listStaffHandler, In
     [Consumes("application/json")]
     [RequestSizeLimit(4096)]
     [EndpointSummary("Staff, manager only: invite somebody to the team by email.")]
-    [EndpointDescription("Sends a link that works once, for 48 hours. emailSent is false when the email provider did not accept it: reset the sign-in to send another. username links the person's own WeCan account, so that cases about them go to somebody else. Returns 400 invalid_input with the field, also for a username that does not exist, 409 already_staff when an open staff account has the address or the username, and 403 confirmation_required when the last authenticator code is older than 10 minutes.")]
+    [EndpointDescription("Sends a link that works once, for 48 hours. emailSent is false when the email provider did not accept it: reset the sign-in to send another. username links the person's own WeCan account, so that cases about them go to somebody else. For somebody without one, hasNoAccount is true instead: one of the two is always needed. Returns 400 invalid_input with the field, also for a username that does not exist, 409 already_staff when an open staff account has the address or the username, and 403 confirmation_required when the last authenticator code is older than 10 minutes.")]
     [ProducesResponseType<StaffInvitationResponse>(StatusCodes.Status201Created, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> InviteStaffAsync(InviteStaffRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var command = new InviteStaffCommand(request.Email, request.Name, request.Role, request.Username, request.Reason);
+        var command = new InviteStaffCommand(request.Email, request.Name, request.Role, request.Username,
+            request.HasNoAccount, request.Reason);
         return await inviteStaffHandler.HandleAsync(command, cancellationToken) switch
         {
             InviteStaffResult.Invited invited => StatusCode(StatusCodes.Status201Created,

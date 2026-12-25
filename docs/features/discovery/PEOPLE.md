@@ -8,8 +8,9 @@ Step D7 lets a person find others from all of Nepal and open their profile. From
 | --- | --- | --- |
 | BrowsePeople | `GET /api/v1/people?intent=&interest=&area=&minAge=&maxAge=&language=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}` |
 | GetPerson | `GET /api/v1/people/{userId}` | 200 `{"person": card, "bio", "interests", "languages", "photos"}` |
+| FindPersonByUsername | `GET /api/v1/people/by-username?username=` | As GetPerson |
 
-Both need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. While People is [switched off](SHARED_PARTS.md#feature-switches), both answer 404.
+All need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. One account opens up to 100 profiles (C39) and reads up to 60 pages of the list an hour, counted across all servers, so nobody copies everybody; guesses count too, and after that the answer is 429 `rate_limited` with `Retry-After`. While People is [switched off](SHARED_PARTS.md#feature-switches), all answer 404.
 
 A **card** holds `userId`, `displayName`, `username`, `age`, `area`, `sameArea`, `distanceKm`, `intents`, `sharedInterests`, `photo` and `contact`.
 
@@ -62,6 +63,19 @@ The distance is measured between the centres of the two chosen areas, in a strai
 
 The cursor holds how many people came before, and nothing about anybody. When the list changes between two pages, a person can repeat or be skipped, and the app shows each `userId` once. A list ends after 1,000 people, a technical limit that also stops anyone from copying everybody. Filters reach the rest.
 
+## Finding somebody by their username
+
+Whoever knows a whole username opens that profile directly (decision C44).
+
+- **Only the exact name.** Capitals do not matter. A part of a name, a display name, an email address and a phone number find nobody, and there is no list of suggestions. The app leaves out the `@`.
+- **Goals and interests are not compared,** because whoever types a whole username knows whom they look for.
+- **Everything that protects the other person counts:** they chose to appear, neither blocked the other, and both accounts may use Discovery. The caller finished their setup. The database function `person_by_username` applies the rule itself, so the API never learns of a name it may not show.
+- **One answer.** A hidden, blocked, suspended or unknown person, and the caller's own name, give the same 404 `not_found`.
+- **Guessing is limited.** Every attempt counts towards the 100 profiles an hour, together with GetPerson.
+- The username is sent as a query value, which the log of the API leaves out. A proxy in front of it must not log query strings either.
+
+A username that was given up finds nobody. Whether it can be found is decided with the profile: there is no second setting.
+
 ## Closed doors
 
 Opening a profile checks everything again, so a card from an old list opens nothing that is hidden now. A person who does not exist, is hidden, suspended, or blocked either way gives the same 404 `not_found`. So does the caller's own account: their own profile is at `GET /discovery/profile`.
@@ -109,6 +123,6 @@ The new role `wecan_people` in [tools/sql/people-role.sql](../../../tools/sql/pe
 
 After pulling, run `bash tools/local-db.sh reset`. It applies migration 030, creates the role and adds ConnectionStrings__WeCanPeople to `.env` without changing other values. Switch People on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches), and set up a second person with an approved [photo](PHOTOS.md#local-testing) and a visible profile. Then use the Postman folder "19. People".
 
-## Later
+## Not built
 
-- Step D15 adds people to the shared search.
+- The shared [search](SEARCH.md) does not find people, so nobody can be looked up by name. The owner still has to confirm this.

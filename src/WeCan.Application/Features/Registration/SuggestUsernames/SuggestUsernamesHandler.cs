@@ -1,9 +1,11 @@
+using WeCan.Application.Features.Safety.PublicText;
 using WeCan.Domain.Features.Registration;
 
 namespace WeCan.Application.Features.Registration.SuggestUsernames;
 
 /// <summary>Suggests available handles using only the authenticated applicant's saved name.</summary>
-public sealed class SuggestUsernamesHandler(ICurrentRegistration caller, IRegistrationProfiles profiles)
+public sealed class SuggestUsernamesHandler(ICurrentRegistration caller, IRegistrationProfiles profiles,
+    PublicNameCheck names)
 {
     /// <summary>Returns fewer suggestions when the bounded candidate set is exhausted.</summary>
     public async Task<ProfileResult> HandleAsync(CancellationToken cancellationToken)
@@ -20,7 +22,15 @@ public sealed class SuggestUsernamesHandler(ICurrentRegistration caller, IRegist
             return draft is null ? new ProfileResult.VerificationRequired() : new ProfileResult.StepRequired();
         }
 
-        var candidates = UsernameSuggestions.Candidates(fullName);
+        var candidates = new List<Username>();
+        foreach (var candidate in UsernameSuggestions.Candidates(fullName))
+        {
+            if (await names.AllowsAsync(candidate, cancellationToken))
+            {
+                candidates.Add(candidate);
+            }
+        }
+
         return await profiles.AvailableAsync(access, candidates, cancellationToken) switch
         {
             null => new ProfileResult.VerificationRequired(),

@@ -117,7 +117,7 @@ internal sealed class PostgresProfilePhotos(
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        if (!await TakeOutAsync(connection, transaction, storageKey, cancellationToken))
+        if (!await MediaSql.TakeOutAsync(connection, transaction, storageKey, cancellationToken))
         {
             throw new InvalidOperationException("The stored files were already given up.");
         }
@@ -174,8 +174,8 @@ internal sealed class PostgresProfilePhotos(
         }
 
         await using (var own = new NpgsqlCommand(
-            "SELECT EXISTS (SELECT FROM wecan.media_files WHERE id = @photo AND owner_id = @user)", connection,
-            transaction))
+            "SELECT EXISTS (SELECT FROM wecan.media_files WHERE id = @photo AND owner_id = @user AND purpose = 1)",
+            connection, transaction))
         {
             own.Add("photo", NpgsqlDbType.Uuid, photoId);
             own.Add("user", NpgsqlDbType.Uuid, userId);
@@ -227,7 +227,7 @@ internal sealed class PostgresProfilePhotos(
     public async Task DeletedAsync(string storageKey, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-        await TakeOutAsync(connection, transaction: null, storageKey, cancellationToken);
+        await MediaSql.TakeOutAsync(connection, transaction: null, storageKey, cancellationToken);
     }
 
     private static PhotoChange Fits(List<Placed> placed, Guid? replaces) => replaces is { } old
@@ -285,14 +285,5 @@ internal sealed class PostgresProfilePhotos(
         command.Add("photo", NpgsqlDbType.Uuid, photoId);
         command.Add("now", NpgsqlDbType.TimestampTz, at);
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
-    }
-
-    private static async Task<bool> TakeOutAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction,
-        string storageKey, CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand("DELETE FROM wecan.media_removals WHERE storage_key = @key",
-            connection, transaction);
-        command.Add("key", NpgsqlDbType.Text, storageKey);
-        return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
     }
 }

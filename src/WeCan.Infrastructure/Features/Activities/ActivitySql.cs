@@ -2,11 +2,13 @@ using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Activities.Activities;
 using WeCan.Application.Features.Media.Storage;
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Domain.Features.Activities;
 using WeCan.Domain.Features.Notifications;
-using WeCan.Infrastructure.Features.Media;
 using WeCan.Infrastructure.Features.Notifications;
+using WeCan.Infrastructure.Features.Plans;
+using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Registration;
 
@@ -18,12 +20,15 @@ internal static class ActivitySql
     /// <summary>
     /// Whether <c>@user</c> may see the activity <c>a</c>, whose row about them is <c>me</c>. The host and accepted members
     /// always may, also when it is over, so a block between them hides a name and never the plan they share. Others may
-    /// while it is coming or running, when it is public or they asked or were invited.
+    /// while it is coming or running, when it is public, they asked or were invited, or they are in its community.
     /// </summary>
     public const string Visible = """
         (a.removed_at IS NULL
          AND (a.host_id = @user OR me.state = 2
-              OR (a.state = 2 AND a.ends_at > @now AND (a.visibility = 1 OR me.state IN (1, 6))
+              OR (a.state = 2 AND a.ends_at > @now AND (a.visibility = 1 OR me.state IN (1, 6)
+                       OR (a.visibility = 3
+                           AND EXISTS (SELECT FROM wecan.community_link(@user, a.host_id, a.community_id) l
+                                       WHERE l.is_member)))
                   AND wecan.may_interact(@user, a.host_id))))
         """;
 
@@ -31,49 +36,32 @@ internal static class ActivitySql
     public static readonly string CardColumns = $"""
         a.id, a.title, c.code, c.name_en, c.name_ne, a.starts_at, a.ends_at, a.time_zone, a.capacity,
         1 + (SELECT count(*)::int FROM wecan.activity_members g WHERE g.activity_id = a.id AND g.state = 2),
-        a.joining, a.visibility, a.state, me.state, a.host_id = @user, {PersonColumns("a.host_id")},
-        {AreaRow.Columns.Replace("a.", "z.", StringComparison.Ordinal)}
+        a.joining, a.visibility, a.state, me.state, a.host_id = @user, {GroupPersonSql.Columns("a.host_id")},
+        {AreaRow.Columns.Replace("a.", "z.", StringComparison.Ordinal)}, b.id, b.name
         """;
 
     /// <summary>How many columns a card has.</summary>
-    public const int CardWidth = 27;
+    public const int CardWidth = 29;
 
     /// <summary>The joins of a card, after an activity <c>a</c>.</summary>
     public static readonly string CardJoins = $"""
         LEFT JOIN wecan.activity_members me ON me.activity_id = a.id AND me.user_id = @user
         LEFT JOIN wecan.activity_categories c ON c.code = a.category_code
         LEFT JOIN wecan.area_choices z ON z.code = a.area_code
-        {PersonJoins("a.host_id")}
-        """;
-
-    /// <summary>The columns <see cref="ReadPerson"/> expects, from <see cref="PersonJoins"/>.</summary>
-    public static string PersonColumns(string id) =>
-        $"{id}, n.display_name, CASE WHEN o.shown THEN u.username END, p.storage_key";
-
-    /// <summary>
-    /// The joins that name a person of a group. The username and photo are left out while the person does not appear in
-    /// People for the viewer, so a group shows only the display name of somebody hidden.
-    /// </summary>
-    public static string PersonJoins(string id) => $"""
-        LEFT JOIN LATERAL (SELECT {id} = @user OR wecan.can_discover(@user, {id}) AS shown) o ON true
-        LEFT JOIN wecan.users u ON u.id = {id}
-        LEFT JOIN wecan.user_profiles n ON n.user_id = {id}
-        LEFT JOIN LATERAL ({ShownPhoto.MainOf(id)}) p ON o.shown
+        LEFT JOIN LATERAL wecan.community_link(@user, a.host_id, a.community_id) b ON a.community_id IS NOT NULL
+        {GroupPersonSql.Joins("a.host_id")}
         """;
 
     /// <summary>Reads a card whose columns start at the first one.</summary>
     public static ActivityCard ReadCard(NpgsqlDataReader reader, IPhotoStorage storage) => new(reader.GetGuid(0),
         reader.GetString(1), new Choice(reader.GetString(2), reader.GetString(3), reader.GetString(4)),
         AreaRow.Read(reader, 19), reader.GetFieldValue<DateTimeOffset>(5), reader.GetFieldValue<DateTimeOffset>(6),
-        reader.GetString(7), ReadPerson(reader, 15, storage), reader.GetInt16(8), reader.GetInt32(9),
+        reader.GetString(7), GroupPersonSql.Read(reader, 15, storage), reader.GetInt16(8), reader.GetInt32(9),
         (ActivityJoining)reader.GetInt16(10), (ActivityVisibility)reader.GetInt16(11),
         (ActivityState)reader.GetInt16(12),
-        reader.IsDBNull(13) ? null : (ActivityMemberState)reader.GetInt16(13), reader.GetBoolean(14));
-
-    /// <summary>Reads a person whose columns start at the given one.</summary>
-    public static GroupPerson ReadPerson(NpgsqlDataReader reader, int start, IPhotoStorage storage) => new(
-        reader.GetGuid(start), reader.GetString(start + 1),
-        reader.IsDBNull(start + 2) ? null : reader.GetString(start + 2), ShownPhoto.Read(reader, start + 3, storage));
+        reader.IsDBNull(13) ? null : (ActivityMemberState)reader.GetInt16(13), reader.GetBoolean(14),
+        reader.IsDBNull(CardWidth - 2)
+            ? null : new PlanCommunity(reader.GetGuid(CardWidth - 2), reader.GetString(CardWidth - 1)));
 
     /// <summary>
     /// Keeps the accounts of the host and the members from changing, in one order, before the activity is locked. All of
@@ -94,7 +82,7 @@ internal static class ActivitySql
 
     /// <summary>An activity under a lock that lets its changes take turns.</summary>
     public sealed record LockedActivity(Guid HostId, ActivityState State, DateTimeOffset StartsAt,
-        DateTimeOffset EndsAt, int Capacity, ActivityJoining Joining, int Going)
+        DateTimeOffset EndsAt, int Capacity, ActivityJoining Joining, int Going, Guid? CommunityId, PlanPlace Place)
     {
         /// <summary>Whether no seat is left.</summary>
         public bool IsFull => Going >= Capacity;
@@ -115,7 +103,8 @@ internal static class ActivitySql
 
         await using var command = new NpgsqlCommand("""
             SELECT a.host_id, a.state, a.starts_at, a.ends_at, a.capacity, a.joining,
-                   1 + (SELECT count(*)::int FROM wecan.activity_members WHERE activity_id = a.id AND state = 2)
+                   1 + (SELECT count(*)::int FROM wecan.activity_members WHERE activity_id = a.id AND state = 2),
+                   a.community_id, a.place_id, a.area_code
             FROM wecan.activities a WHERE a.id = @id AND a.removed_at IS NULL
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, activityId);
@@ -124,7 +113,10 @@ internal static class ActivitySql
             ? new LockedActivity(reader.GetGuid(0), (ActivityState)reader.GetInt16(1),
                 await reader.GetFieldValueAsync<DateTimeOffset>(2, cancellationToken),
                 await reader.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken), reader.GetInt16(4),
-                (ActivityJoining)reader.GetInt16(5), reader.GetInt32(6))
+                (ActivityJoining)reader.GetInt16(5), reader.GetInt32(6),
+                await reader.IsDBNullAsync(7, cancellationToken) ? null : reader.GetGuid(7),
+                new PlanPlace(await reader.IsDBNullAsync(8, cancellationToken) ? null : reader.GetGuid(8),
+                    reader.GetString(9)))
             : null;
     }
 
