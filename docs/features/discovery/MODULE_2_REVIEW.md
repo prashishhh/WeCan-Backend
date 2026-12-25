@@ -6,7 +6,7 @@ This is the builder's own review. It does not replace the independent security r
 
 ## 1. Summary
 
-- **An independent review checked the finished work** and ran all 2,321 tests on another machine. It found [two problems that this review had missed](#found-by-the-independent-review). Both are corrected.
+- **An independent review checked the finished work** and ran all 2,321 tests on another machine. It found [two problems that this review had missed](#found-by-the-independent-review). Both are corrected, which the reviewer confirmed. The owner then approved the merge, and Module 2 is on `main` since 2026-12-25.
 - **Every P1 finding is closed**, and every P2 finding except R22: Amazon SES is decided for production email and still has to be built. Three of the nine P3 findings are closed. The other six can wait and are listed below.
 - **All seven features are built in the backend**, with their shared parts. None is ready for the public, because the app, the admin dashboard, the outside accounts and the legal texts do not exist yet.
 - **No route is without its permission check**, and no screen shows somebody it must not show. Tests hold both for every address of the contract, also for the ones that come later.
@@ -51,7 +51,7 @@ This is the builder's own review. It does not replace the independent security r
 | R25 Indexes, deletion reads all group chats | Closed. The deletion now reads only the chats of the person. No index was added: accounts, staff accounts and cases keep their row for good, and no query searches by these columns | 68 | `ActivityChatTests.ItGoesWithTheLastMemberWhoseAccountIsDeletedAsync` |
 | R26 to R31 | Open, can wait | — | Suggestions in [section 4](#4-findings) |
 | R32 Another entrance passed as a spelling correction | Closed | 70 | `ChangedEntranceTests`, `VenueCorrectionTests`, `UpdateEventTests` |
-| R33 The full check failed on macOS | Closed. Tried with Bash 3.2 on Linux, not on a Mac | 70 | The full check, run by Bash 3.2 |
+| R33 The full check failed on macOS | Closed. Confirmed on the owner's Mac | 70 | The full check, run by Bash 3.2 on Linux and on a Mac |
 
 ### Found by the independent review
 

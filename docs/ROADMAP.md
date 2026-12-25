@@ -15,13 +15,13 @@ This page lists the work that is planned but not built yet, so that nothing agre
 
 ## Module 2: Discovery
 
-Requirements and design approved by the owner on 2026-12-24. All sixteen steps are built, and the nine corrections of the [review](features/discovery/MODULE_2_REVIEW.md) too. What is still needed before launch is in the [readiness page](features/discovery/MODULE_2_LAUNCH_READINESS.md#9-before-the-public-launch). The owner decided on 2026-12-24 that all seven features launch together in the first public release: People, WE CAN NOW, Activities, Events, Communities, Places and Opportunities. The client's phases 1A, 1B and 1C order the internal work only.
+Requirements and design approved by the owner on 2026-12-24. **The backend is complete and on `main` since 2026-12-25**: all sixteen steps, the nine corrections of the [review](features/discovery/MODULE_2_REVIEW.md) and the two of the independent review. Every feature is switched off, and nothing is deployed. What is still needed before launch is in the [readiness page](features/discovery/MODULE_2_LAUNCH_READINESS.md#9-before-the-public-launch). The owner decided on 2026-12-24 that all seven features launch together in the first public release: People, WE CAN NOW, Activities, Events, Communities, Places and Opportunities. The client's phases 1A, 1B and 1C order the internal work only.
 
 | Page | State |
 | --- | --- |
 | [Requirements](features/discovery/DISCOVERY_REQUIREMENTS.md) | Approved. The owner's decisions are in [section 2](features/discovery/DISCOVERY_REQUIREMENTS.md#2-confirmed-decisions). |
 | [User journeys](features/discovery/DISCOVERY_JOURNEYS.md) | Approved |
-| [Design and build order](features/discovery/DISCOVERY_DESIGN.md#7-build-order), steps D1 to D16 | Approved |
+| [Design and build order](features/discovery/DISCOVERY_DESIGN.md#7-build-order), steps D1 to D16 | Approved, built and merged |
 
 The work is built in six phases. None of them is a public release on its own.
 
