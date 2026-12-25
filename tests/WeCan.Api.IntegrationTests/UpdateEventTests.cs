@@ -24,7 +24,7 @@ public sealed class UpdateEventTests
         Assert.Equal("5", await CardAsync(bikash.Client, id, "capacity"));
         Assert.Equal(["event_registered"], await ToldAsync(people, bikash.Client, id));
 
-        // A corrected letter applies at once, and people are told.
+        // Another way of writing the venue applies at once, and people are told.
         Assert.False(await ChangedAsync(asha.Client, id, Plan(people, ("venue", "The Boat-House."))));
         Assert.Equal("The Boat-House.", (await OpenedAsync(bikash.Client, id))["venue"]!.GetValue<string>());
         Assert.Equal(["event_changed", "event_registered"], await ToldAsync(people, bikash.Client, id));
@@ -96,15 +96,15 @@ public sealed class UpdateEventTests
     }
 
     [Fact]
-    public async Task SmallCorrectionsDoNotAddUpToAnotherVenueAsync()
+    public async Task OneLetterMoreIsAnotherVenueAsync()
     {
         await using var people = EventsApi.People();
         using var asha = await people.VisibleAsync();
 
         var id = await PublishedAsync(people, asha.Client);
-        Assert.False(await ChangedAsync(asha.Client, id, Plan(people, ("venue", "The goat house"))));
-        Assert.True(await ChangedAsync(asha.Client, id, Plan(people, ("venue", "The goat horde"))));
-        Assert.Equal("The goat house", (await OpenedAsync(asha.Client, id))["venue"]!.GetValue<string>());
+        Assert.False(await ChangedAsync(asha.Client, id, Plan(people, ("venue", "The Boat-House"))));
+        Assert.True(await ChangedAsync(asha.Client, id, Plan(people, ("venue", "The Goat-House"))));
+        Assert.Equal("The Boat-House", (await OpenedAsync(asha.Client, id))["venue"]!.GetValue<string>());
     }
 
     [Fact]
