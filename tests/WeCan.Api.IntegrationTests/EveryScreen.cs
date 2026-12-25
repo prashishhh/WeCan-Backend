@@ -8,9 +8,10 @@ namespace WeCan.Api.IntegrationTests;
 /// Reads every GET route of Discovery as one person, to find where something appears. The routes come from the contract, so
 /// a new list or page is part of these checks without anybody thinking of it.
 /// </summary>
+/// <param name="people">The API of the test.</param>
 /// <param name="q">A word that only the records of the test have.</param>
 /// <param name="area">The area of the records of the test.</param>
-internal sealed class EveryScreen(string q, string area)
+internal sealed class EveryScreen(ConnectionsApi people, string q, string area)
 {
     /// <summary>A word that no other record has. It is made of letters, as digits could look like a phone number.</summary>
     public static string NewWord() =>
@@ -21,10 +22,16 @@ internal sealed class EveryScreen(string q, string area)
 
     /// <summary>
     /// The routes on which one of the texts appears. Lists are narrowed to the records of the test, because all tests share
-    /// one database.
+    /// one database. They are read on a server of their own, because opening every screen twice is more than one person may
+    /// ask of a server in a minute.
     /// </summary>
-    public async Task<string[]> ShowingAsync(HttpClient client, params object[] sought)
+    public async Task<string[]> ShowingAsync(HttpClient person, params object[] sought)
     {
+        await using var server = DiscoveryApi.People();
+        var clock = server.Api.Registration.Clock;
+        clock.Advance(people.Api.Registration.Clock.GetUtcNow() - clock.GetUtcNow());
+        using var client = server.Api.Registration.Host.CreateClient();
+        client.DefaultRequestHeaders.Authorization = person.DefaultRequestHeaders.Authorization;
         var showing = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var (operation, route, parameters) in await RoutesAsync())
         {

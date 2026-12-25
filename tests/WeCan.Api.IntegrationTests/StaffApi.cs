@@ -126,7 +126,8 @@ internal static class StaffApi
         ["name"] = "Sita Rai",
         ["role"] = role,
         ["reason"] = "Joins the review team",
-        ["username"] = username
+        ["username"] = username,
+        ["hasNoAccount"] = username is null
     };
 
     public static JsonObject Reason(string reason = "Lost phone") => new() { ["reason"] = reason };

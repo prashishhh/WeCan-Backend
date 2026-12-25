@@ -10,7 +10,8 @@ public sealed class ReportRulesTests
     {
         var codes = new[]
         {
-            "harassment", "impersonation", "scam", "unsafe_activity", "objectionable_content", "incorrect_place_data"
+            "harassment", "impersonation", "scam", "unsafe_activity", "objectionable_content", "incorrect_place_data",
+            "under_age", "self_harm", "child_abuse", "threat"
         };
 
         Assert.Equal(Enum.GetValues<ReportReason>(), codes.Select(code => ReportCodes.ParseReason(code)!.Value));
@@ -34,8 +35,26 @@ public sealed class ReportRulesTests
     [InlineData(ReportReason.ObjectionableContent, true)]
     [InlineData(ReportReason.Harassment, false)]
     [InlineData(ReportReason.Impersonation, false)]
+    [InlineData(ReportReason.UnderAge, false)]
+    [InlineData(ReportReason.SelfHarm, false)]
+    [InlineData(ReportReason.ChildAbuse, false)]
+    [InlineData(ReportReason.Threat, false)]
     public void APlaceIsNoPerson(ReportReason reason, bool fits) =>
         Assert.Equal(fits, ReportRules.Fits(ReportTarget.Place, reason));
+
+    [Theory]
+    [InlineData(ReportReason.Impersonation, false, false)]
+    [InlineData(ReportReason.Scam, false, false)]
+    [InlineData(ReportReason.ObjectionableContent, false, false)]
+    [InlineData(ReportReason.IncorrectPlaceData, false, false)]
+    [InlineData(ReportReason.Harassment, true, false)]
+    [InlineData(ReportReason.UnsafeActivity, true, false)]
+    [InlineData(ReportReason.UnderAge, true, false)]
+    [InlineData(ReportReason.SelfHarm, true, true)]
+    [InlineData(ReportReason.ChildAbuse, true, true)]
+    [InlineData(ReportReason.Threat, true, true)]
+    public void EveryReasonSaysHowSoonSomebodyLooks(ReportReason reason, bool urgent, bool critical) =>
+        Assert.Equal((urgent, critical), (ReportRules.IsUrgent(reason), ReportRules.IsCritical(reason)));
 
     [Fact]
     public void ANoteIsTrimmedAndKeepsItsLines() =>

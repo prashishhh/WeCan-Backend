@@ -30,7 +30,7 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 | `description` | Up to 1,000 characters |
 | `category` | A code from `GET /api/v1/discovery/categories` |
 | `areaCode` | A city or municipality |
-| `startsAt`, `endsAt` | The start is in the future, at most 90 days ahead (C33). The end is after it, at most 14 days later. |
+| `startsAt`, `endsAt` | The start is in the future, at most 90 days ahead (C33). The end is after it, at most 7 days later (C39). |
 | `timeZone` | A name from the IANA list, such as `Asia/Kathmandu` |
 | `capacity` | 2 to 50, with the host (C33) |
 | `joining` | `open`, or `approval` when the host answers each person |

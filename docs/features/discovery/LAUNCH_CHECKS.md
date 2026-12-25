@@ -21,9 +21,15 @@ All of them except the speed test run with every pull request.
 - suspended, banned, deactivated, waiting for deletion or deleted;
 - without a date of birth, or under 18.
 
-Their name, texts, plans and photos are gone from every screen. Communities and chats are not part of this test, because they go on without the person, and the tests of those features cover them. Two things remain, on purpose: the viewer's own saved items keep an entry without a title, so that it can be removed, and the viewer's own block list shows whom they blocked.
+Their name, texts, plans and photos are gone from every screen. Communities and chats are not part of this test, because they go on without the person. Tests of their own cover them. Two things remain, on purpose: the viewer's own saved items keep an entry without a title, so that it can be removed, and the viewer's own block list shows whom they blocked.
 
-Two more tests cover somebody who chooses to be hidden, who leaves People and WE CAN NOW, and what only members of a community may read, which no list, search, first screen, saved item or notification shows to others.
+More tests of the same kind cover:
+
+- somebody who chooses to be hidden, who leaves People and WE CAN NOW;
+- what only members of a community may read, which no list, search, first screen, saved item or notification shows to others or to a past member;
+- the chat and the meeting place of an activity, of which nothing is left for a person who left or was removed;
+- a warning, which only the warned person sees and which hides nothing of theirs;
+- the live connection, on which a removed member, a signed-out device and a person who blocked somebody hear nothing more of it (`LiveConnectionTests.cs`).
 
 ### Deletion
 
@@ -80,7 +86,9 @@ Read by hand for this step:
 - **Queries.** No value from a request becomes part of a query's text. What is put together are fixed pieces of the code.
 - **Logs.** No log message carries a text, a contact, a search, a code, a link or an identifier of a person.
 - **Caching.** Answers about a person are marked `no-store`.
-- **Copying profiles.** Reading profiles one by one was limited only by the general 120 requests a minute. It is now [300 profiles an hour](PEOPLE.md) for each person, and a wrong identifier counts too.
+- **Copying profiles.** Reading profiles one by one was limited only by the general 120 requests a minute. It is now [100 profiles and 60 pages of the list an hour](PEOPLE.md) for each person, and a wrong identifier counts too.
+
+The review of the whole module, with its open findings, is in [MODULE_2_REVIEW.md](MODULE_2_REVIEW.md).
 
 This is the builder's own review. The [coding standard](../../CODING_STANDARD.md) also asks for an independent one before launch.
 
@@ -109,7 +117,7 @@ This is the builder's own review. The [coding standard](../../CODING_STANDARD.md
 
 ### Set up by an operator
 
-1. Database: apply migrations 020 to 043, create the roles from `tools/sql`, and set the connection strings with their [pool sizes](../registration/SHARED_LIMITS.md#database-connections). A connection pooler in front of the database has to pass the startup option `jit=off` on, or set it itself.
+1. Database, as in the [rollout](MODULE_2_LAUNCH_READINESS.md#rollout-recovery-and-rollback): apply migrations 020 to 051, create the roles with `tools/apply-roles.sh`, and set the connection strings with their [pool sizes](../registration/SHARED_LIMITS.md#database-connections). A connection pooler in front of the database has to pass the startup option `jit=off` on, or set it itself.
 2. Photos: the Cloudflare account with a private bucket.
 3. Phone alerts: the Firebase project with its key.
 4. Places: `Places__SourceUrl`, then look at the first import by category and district.
@@ -119,5 +127,5 @@ This is the builder's own review. The [coding standard](../../CODING_STANDARD.md
 
 1. The staff member signs in and sees the empty queue.
 2. The two people who test the app sign up, appear in People, chat, report each other and delete one account.
-3. Switch the features on, [one line for each](SHARED_PARTS.md#feature-switches). Within 15 seconds every server follows. The same line with `false` closes a feature again, without a new release.
+3. A manager [switches the features on](FEATURE_SWITCHES.md), one at a time. Within 15 seconds every server follows. The same switch closes a feature again, without a new release.
 4. Watch the log for `Unhandled failure`, `Dependency unavailable` and `Shared rate limit`, and the staff queue for anything older than 24 hours (C22).

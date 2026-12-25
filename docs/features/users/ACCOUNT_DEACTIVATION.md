@@ -75,4 +75,4 @@ After pulling, run `bash tools/local-db.sh reset`: it applies migration 018. The
 ## Later
 
 - Hiding a deactivated account's profile from other people, once profiles are visible to others.
-- [Suspensions and bans](../discovery/REPORT_REVIEW.md#actions-on-accounts) stay in force when the person comes back. Appeals follow with the admin dashboard (5E, see [ROADMAP.md](../../ROADMAP.md)).
+- [Suspensions and bans](../discovery/REPORT_REVIEW.md#actions-on-accounts) stay in force when the person comes back. The person can appeal, or delete the account, on the [account page](ACCOUNT_PAGE.md).

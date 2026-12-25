@@ -42,18 +42,19 @@ They answer only yes or no. A role that may call them cannot read a block, a bir
 | --- | --- | --- |
 | `targetType` | `profile`, or `connection_request` for its [introduction](CONNECTIONS.md#reporting-an-introduction). `message` for a [chat message](CHAT.md#reporting-a-message). `photo` for [one photo](PHOTOS.md#reports) of a profile. `now_session` and `now_invitation` for [WE CAN NOW](NOW.md#reports). `activity` for an [activity](ACTIVITIES.md#reports-and-saved-items). `community` for a [community](COMMUNITIES.md#reports-and-saved-items), `community_post` and `community_reply` for what is written in it. `event` for an [event](EVENTS.md#reports-and-saved-items). `place` for a [place](PLACES.md#reports-and-saved-items). `opportunity` for a [listing](OPPORTUNITIES.md#reports-and-saved-items) and `opportunity_application` for an [application](OPPORTUNITIES.md#reports-and-saved-items) to one. Each feature adds its own type. | 400 `invalid_target` |
 | `targetId` | The person's user identifier, not the caller's own, or the identifier of the record | 400 `invalid_target`, 404 `not_found` |
-| `reason` | `harassment`, `impersonation`, `scam`, `unsafe_activity`, `objectionable_content`. `incorrect_place_data` fits places only, and `harassment` and `impersonation` do not fit them. | 400 `invalid_reason` |
+| `reason` | `harassment`, `impersonation`, `scam`, `unsafe_activity`, `objectionable_content`, `under_age`, `self_harm`, `child_abuse`, `threat`. A place takes only `incorrect_place_data`, `scam`, `unsafe_activity` and `objectionable_content`, and `incorrect_place_data` fits nothing else. | 400 `invalid_reason` |
 | `note` | Optional, up to 500 characters. Not checked for banned words, because it may quote what was said. | 400 `invalid_note` |
 
 - **The copy.** A report keeps the display name, username and bio as they were at that moment. A later edit or deletion does not change it (C27).
 - **No escape.** Hiding, blocking the reporting person, deactivation or a suspension does not prevent a report, and the answer is the same in each case.
-- **One open report.** Reporting the same thing again while the first report is open returns that report. After staff close it, a new one can be sent.
-- **Limit.** Ten reports in any 24 hours (C33), then 429 `rate_limited` with `Retry-After`. It is counted in the database, so it also holds across servers and for requests sent at once (tested).
+- **One open report for each reason.** Reporting the same thing again for the same reason while the first report is open returns that report. Another reason adds a report to the same case, so somebody who learns more can say so. After staff close the case, a new report can be sent.
+- **Urgent reports.** `harassment`, `unsafe_activity`, `under_age`, `self_harm`, `child_abuse` and `threat` come first for the team, see [urgent reports](REPORT_REVIEW.md#urgent-reports). WeCan is no emergency service: before the last three are sent, the app shows whom to call.
+- **Limit.** Ten ordinary reports in any 24 hours (C33), and 30 urgent ones counted apart, so a used-up limit never keeps somebody in danger from asking for help. Then 429 `rate_limited` with `Retry-After`. It is counted in the database, so it also holds across servers and for requests sent at once (tested).
 - The reported person never learns who reported them.
 
 ## Banned words
 
-The filter checks each public text before it is saved (C23). A refused text returns 400 `text_not_allowed`, and nothing is saved. In this step it covers the bio. Later features pass their own texts to the same contract, `IPublicTextFilter`. Chats are never checked.
+The filter checks each public text before it is saved (C23). A refused text returns 400 `text_not_allowed`, and nothing is saved. It covers the bio, and [usernames and display names](../users/NAME_CHANGES.md#names-that-are-not-allowed) at sign-up and at each change. Later features pass their own texts to the same contract, `IPublicTextFilter`. Chats are never checked.
 
 - Only whole words and phrases match, so a harmless word that contains a banned one is allowed.
 - Capitals, accents, extra spaces, joiners, full-width letters, common Nepali spelling variants and words spelled out letter by letter make no difference.
@@ -89,7 +90,7 @@ Apple's [guideline 1.2](https://developer.apple.com/app-store/review/guidelines/
 | Asked for | Here |
 | --- | --- |
 | A method for filtering objectionable material from being posted | The banned word filter, and the [staff check of every photo](PHOTOS.md#the-check-by-staff) |
-| A way to report offensive content, with timely responses | `POST /api/v1/reports`, answered within 24 hours (C22) through the [waiting list](REPORT_REVIEW.md#the-waiting-list) |
+| A way to report offensive content, with timely responses | `POST /api/v1/reports`, handled within the [targets of the team](REPORT_REVIEW.md#urgent-reports) (C22, C43) through the [waiting list](REPORT_REVIEW.md#the-waiting-list) |
 | The ability to block abusive users | `PUT /api/v1/blocks/{userId}` |
 | Published contact information | The app shows WeCan's support address. The owner provides it before launch. |
 

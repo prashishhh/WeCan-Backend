@@ -29,3 +29,5 @@ GRANT SELECT ON wecan.shown_photos TO wecan_chat;
 -- the role learns only that they do not (step D9).
 GRANT SELECT (id, title, removed_at) ON wecan.activities TO wecan_chat;
 GRANT EXECUTE ON FUNCTION wecan.stops_seeing(uuid, uuid) TO wecan_chat;
+-- The names somebody had when they blocked the reader. It answers nothing else about blocks.
+GRANT EXECUTE ON FUNCTION wecan.names_before_block(uuid, uuid) TO wecan_chat;

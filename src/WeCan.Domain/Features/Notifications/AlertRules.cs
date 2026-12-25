@@ -62,6 +62,29 @@ public static class AlertRules
         _ => TimeSpan.FromDays(1)
     };
 
+    /// <summary>How soon a plan starts whose changes and reminder come through quiet hours.</summary>
+    public static readonly TimeSpan SoonPlan = TimeSpan.FromHours(12);
+
+    /// <summary>How long the push service keeps the one alert after quiet hours.</summary>
+    public static readonly TimeSpan SummaryDeliveredWithin = TimeSpan.FromHours(12);
+
+    /// <summary>How often the one alert after quiet hours is tried. The pauses add up to about an hour.</summary>
+    public const int SummaryAttempts = 6;
+
+    /// <summary>The code of the one alert after quiet hours. It is about no single record.</summary>
+    public const string SummaryCode = "notifications_waiting";
+
+    /// <summary>
+    /// Whether an alert reaches the phone in quiet hours too, because it would be useless afterwards: somebody accepted
+    /// to meet now, or a plan that starts soon was changed, cancelled or is about to begin.
+    /// </summary>
+    /// <param name="kind">What happened.</param>
+    /// <param name="planStartsAt">When the plan starts that it is about, or null.</param>
+    /// <param name="now">The present moment.</param>
+    public static bool ComesThrough(NotificationKind kind, DateTimeOffset? planStartsAt, DateTimeOffset now) =>
+        kind == NotificationKind.NowInvitationAccepted
+        || (Group(kind) is AlertGroup.Changes or AlertGroup.Reminders && planStartsAt - now <= SoonPlan);
+
     /// <summary>How long to wait after a failed attempt.</summary>
     /// <param name="attempts">How many attempts were made, the failed one included.</param>
     /// <param name="asked">What the push service asked for, or null when it did not say.</param>

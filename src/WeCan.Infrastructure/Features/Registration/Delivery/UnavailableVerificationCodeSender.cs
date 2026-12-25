@@ -2,6 +2,7 @@ using WeCan.Application.Features.Login.PasswordReset;
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignInMethods;
 using WeCan.Application.Features.Moderation.Accounts;
+using WeCan.Application.Features.Moderation.StaffAlerts;
 using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Application.Features.Staff.Invitations;
 using WeCan.Application.Features.Users.AccountDeactivation;
@@ -13,10 +14,13 @@ namespace WeCan.Infrastructure.Features.Registration.Delivery;
 internal sealed class UnavailableVerificationCodeSender
     : IVerificationCodeSender, IWelcomeEmailSender, INewDeviceEmailSender, IPasswordResetEmailSender,
         ISignInMethodEmailSender, IAccountDeletionEmailSender, IAccountDeactivationEmailSender,
-        IStaffInvitationEmailSender, IModerationEmailSender
+        IStaffInvitationEmailSender, IModerationEmailSender, IStaffAlertEmailSender
 {
     public Task<bool> SendModerationNoticeAsync(string email, ModerationNotice notice,
         CancellationToken cancellationToken) => Task.FromResult(false);
+
+    public Task<bool> SendStaffAlertAsync(string email, StaffAlert alert, CancellationToken cancellationToken) =>
+        Task.FromResult(false);
 
     public Task<bool> SendStaffInvitationAsync(string email, Uri link, TimeSpan expiresIn,
         CancellationToken cancellationToken) => Task.FromResult(false);

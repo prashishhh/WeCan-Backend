@@ -1,5 +1,6 @@
 using WeCan.Application.Features.Communities.Communities;
 using WeCan.Application.Features.Discovery.Switches;
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Outcomes;
 using WeCan.Domain.Features.Discovery;
 
@@ -13,20 +14,20 @@ public sealed class UpdateCommunityHandler(FeatureGate gate, CommunityPlanCheck 
     /// <param name="communityId">The community.</param>
     /// <param name="command">Every value again, also the unchanged ones.</param>
     /// <param name="cancellationToken">Cancels the operation before it commits.</param>
-    public async Task<Refusal?> HandleAsync(Guid communityId, CommunityCommand command,
+    public async Task<Outcome<ChangedContent>> HandleAsync(Guid communityId, CommunityCommand command,
         CancellationToken cancellationToken)
     {
         var entry = await gate.EnterAsync(DiscoveryFeature.Communities, cancellationToken);
-        if (entry.Refusal is not null)
+        if (entry.Refusal is { } refusal)
         {
-            return entry.Refusal;
+            return new Outcome<ChangedContent>.Refused(refusal);
         }
 
         return await check.CheckAsync(command, cancellationToken) switch
         {
             Outcome<CommunityPlan>.Done plan => await communities.UpdateAsync(entry.UserId, communityId, plan.Value,
                 clock.GetUtcNow(), cancellationToken),
-            Outcome<CommunityPlan>.Refused wrong => wrong.Reason,
+            Outcome<CommunityPlan>.Refused wrong => new Outcome<ChangedContent>.Refused(wrong.Reason),
             _ => throw new InvalidOperationException("Unexpected check outcome.")
         };
     }
