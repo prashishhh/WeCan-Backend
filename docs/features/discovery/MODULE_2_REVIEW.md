@@ -245,6 +245,7 @@ Staff of WeCan's own check reports. Nobody under 18. Only a manager bans for goo
 | Venue bookings | Bookings with redemption codes (agreed in principle) | Places are information only | A new feature with contracts and settlement |
 | Proof of age | e-NID or citizenship certificate when an age is doubted, checked by staff (agreed) | Suspension while staff check. No documents | Large. Sensitive documents need encryption, their own access rights, short retention and a lawyer |
 | Photo check | A free automatic check first, then staff for unclear cases (proposed) | Staff check every photo (C7) | Medium. Costs and accuracy have to be tried. The code allows a change |
+| Before the photo is approved | No access to Discovery at all (proposed) | A person may look around, but is not shown and cannot contact anybody | Small |
 | Roles | Moderator, senior moderator, manager, and the founder alone as super admin (proposed and agreed) | Staff and manager | Medium, and cheaper before the dashboard is built |
 | Who suspends | Senior moderators. Others only in an emergency (proposed) | Every member of staff, up to 90 days | Small, with the roles |
 | Appeals | Always another person than the first. The founder for a manager's decision (agreed) | Another person "where possible" (R9) | Small in B5. It needs at least two people, and C36 has one |
