@@ -49,7 +49,7 @@ public sealed class VisibilityTests
         }
 
         var none = Guid.NewGuid();
-        var screens = new EveryScreen(word, Area)
+        var screens = new EveryScreen(people, word, Area)
         {
             Ids =
             {
@@ -176,7 +176,7 @@ public sealed class VisibilityTests
         await DoneAsync(SavedItemsApi.SaveAsync(member.Client, "event", gathering));
 
         var none = Guid.NewGuid();
-        var screens = new EveryScreen(word, City)
+        var screens = new EveryScreen(people, word, City)
         {
             Ids =
             {

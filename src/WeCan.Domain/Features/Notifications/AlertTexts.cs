@@ -22,6 +22,15 @@ public static class AlertTexts
         _ => throw new ArgumentOutOfRangeException(nameof(language), language, "Unknown language.")
     };
 
+    /// <summary>The words of the one alert after quiet hours.</summary>
+    /// <param name="language">The language of the phone.</param>
+    public static AlertText Summary(AlertLanguage language) => language switch
+    {
+        AlertLanguage.English => new("New notifications", "Something new is waiting for you in WeCan."),
+        AlertLanguage.Nepali => new("नयाँ सूचनाहरू", "WeCan मा तपाईंका लागि नयाँ सूचना आएको छ।"),
+        _ => throw new ArgumentOutOfRangeException(nameof(language), language, "Unknown language.")
+    };
+
     private static AlertText English(NotificationKind kind) => kind switch
     {
         NotificationKind.MessageReceived => new("New message", "Someone wrote to you."),
