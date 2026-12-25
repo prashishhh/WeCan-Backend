@@ -103,8 +103,8 @@ public sealed class TokenServerTests
         Assert.Null(client.Secret);
         Assert.Equal([Redirect], Strings(JsonNode.Parse(client.RedirectUris)));
         Assert.Equal(["ept:authorization", "ept:token", "gt:authorization_code", "gt:refresh_token", "rst:code",
-            "scp:account:deactivate", "scp:account:delete", "scp:discovery:use", "scp:profile:edit", "scp:profile:read",
-            "scp:sessions:manage", "scp:sign-in-methods:manage"],
+            "scp:account:deactivate", "scp:account:delete", "scp:chat:use", "scp:discovery:use", "scp:profile:edit",
+            "scp:profile:read", "scp:sessions:manage", "scp:sign-in-methods:manage"],
             Strings(JsonNode.Parse(client.Permissions)).Order(StringComparer.Ordinal));
         Assert.Equal(["ft:pkce"], Strings(JsonNode.Parse(client.Requirements)));
     }
@@ -255,6 +255,7 @@ public sealed class TokenServerTests
         Assert.Equal(Policies.DeactivateOwnAccount, TokenServerSettings.DeactivateAccountScope);
         Assert.Equal(Policies.EditOwnProfile, TokenServerSettings.EditProfileScope);
         Assert.Equal(Policies.UseDiscovery, TokenServerSettings.UseDiscoveryScope);
+        Assert.Equal(Policies.UseChat, TokenServerSettings.UseChatScope);
     }
 
     [Theory]

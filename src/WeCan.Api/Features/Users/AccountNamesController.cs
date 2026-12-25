@@ -30,13 +30,14 @@ public sealed class AccountNamesController(GetAccountNamesHandler getAccountName
     [HttpGet(Name = "GetAccountNames")]
     [Authorize(Policy = Policies.ReadOwnProfile)]
     [EndpointSummary("Read your display name and username. Requires profile:read.")]
-    [EndpointDescription("Returns the display name, the username and when each may next change (null: now). The display name may change once every 14 days and the username once every 30 days, counted from the last change.")]
+    [EndpointDescription("Returns the display name, the username and when each may next change (null: now). The display name may change once every 14 days and the username once every 30 days, counted from the last change. displayNameRequired and usernameRequired are true after staff required a new one: others then see a placeholder, and the app asks for a new name.")]
     [ProducesResponseType<AccountNamesResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetAccountNamesAsync(CancellationToken cancellationToken) =>
         await getAccountNamesHandler.HandleAsync(cancellationToken) switch
         {
             GetAccountNamesResult.Found found => Ok(new AccountNamesResponse(found.DisplayName, found.Username,
-                found.DisplayNameChangeableAt, found.UsernameChangeableAt)),
+                found.DisplayNameChangeableAt, found.UsernameChangeableAt, found.DisplayNameRequired,
+                found.UsernameRequired)),
             GetAccountNamesResult.Forbidden => Forbid(),
             _ => throw new InvalidOperationException("Unexpected account names outcome.")
         };
@@ -47,7 +48,7 @@ public sealed class AccountNamesController(GetAccountNamesHandler getAccountName
     [Consumes("application/json")]
     [RequestSizeLimit(1024)]
     [EndpointSummary("Change your display name, once every 14 days. Requires profile:edit.")]
-    [EndpointDescription("1–50 visible characters in any script, emoji included; other people may use the same name. The full name is not changed. Sending the current name again succeeds and starts no wait. A change within 14 days of the last one returns 409 change_too_soon with nextChangeAt; an invalid name returns 400 invalid_display_name.")]
+    [EndpointDescription("1–50 visible characters in any script, emoji included; other people may use the same name. The full name is not changed. Sending the current name again succeeds and starts no wait. A change within 14 days of the last one returns 409 change_too_soon with nextChangeAt; an invalid name returns 400 invalid_display_name. A name with a banned word, one that looks like the WeCan team, or one that staff refused before returns 400 name_not_allowed. After staff required a new name, it can be chosen without a wait.")]
     [ProducesResponseType<ChangeDisplayNameResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -60,6 +61,7 @@ public sealed class AccountNamesController(GetAccountNamesHandler getAccountName
             ChangeDisplayNameResult.Changed changed =>
                 Ok(new ChangeDisplayNameResponse(changed.DisplayName, changed.NextChangeAt)),
             ChangeDisplayNameResult.Invalid => CodedProblem(StatusCodes.Status400BadRequest, "invalid_display_name"),
+            ChangeDisplayNameResult.NotAllowed => CodedProblem(StatusCodes.Status400BadRequest, "name_not_allowed"),
             ChangeDisplayNameResult.TooSoon wait => TooSoon(wait.NextChangeAt),
             ChangeDisplayNameResult.Forbidden => Forbid(),
             _ => throw new InvalidOperationException("Unexpected display name outcome.")
@@ -72,7 +74,7 @@ public sealed class AccountNamesController(GetAccountNamesHandler getAccountName
     [Consumes("application/json")]
     [RequestSizeLimit(1024)]
     [EndpointSummary("Change your username, once every 30 days. Requires profile:edit.")]
-    [EndpointDescription("3–30 ASCII letters, digits, underscores or periods, with no leading, trailing or consecutive periods; reserved names are invalid. Stored in lowercase, so a change of letter case alone is no change and starts no wait. The old username stays unavailable to everyone for 30 days. Returns 400 invalid_username, 409 username_unavailable, or 409 change_too_soon with nextChangeAt within 30 days of the last change.")]
+    [EndpointDescription("3–30 ASCII letters, digits, underscores or periods, with no leading, trailing or consecutive periods; reserved names are invalid. Stored in lowercase, so a change of letter case alone is no change and starts no wait. The old username stays unavailable to everyone for 30 days. Returns 400 invalid_username, 400 name_not_allowed for a banned word or a name that looks like the WeCan team, 409 username_unavailable, or 409 change_too_soon with nextChangeAt within 30 days of the last change. After staff required a new username, it can be chosen without a wait.")]
     [ProducesResponseType<ChangeUsernameResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -84,6 +86,7 @@ public sealed class AccountNamesController(GetAccountNamesHandler getAccountName
         {
             ChangeUsernameResult.Changed changed => Ok(new ChangeUsernameResponse(changed.Username, changed.NextChangeAt)),
             ChangeUsernameResult.Invalid => CodedProblem(StatusCodes.Status400BadRequest, "invalid_username"),
+            ChangeUsernameResult.NotAllowed => CodedProblem(StatusCodes.Status400BadRequest, "name_not_allowed"),
             ChangeUsernameResult.TooSoon wait => TooSoon(wait.NextChangeAt),
             ChangeUsernameResult.Unavailable => CodedProblem(StatusCodes.Status409Conflict, "username_unavailable"),
             ChangeUsernameResult.Forbidden => Forbid(),

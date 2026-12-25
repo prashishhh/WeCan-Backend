@@ -2,6 +2,7 @@ using WeCan.Application.Features.Profiles.ChangeDiscoveryVisibility;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Profiles.DiscoveryProfiles;
 using WeCan.Application.Features.Profiles.GetDiscoveryProfile;
+using WeCan.Application.Features.Profiles.ListActivityCategories;
 using WeCan.Application.Features.Profiles.ListInterests;
 using WeCan.Application.Features.Profiles.ListLanguages;
 using WeCan.Application.Features.Profiles.SaveDiscoveryProfile;
@@ -27,11 +28,6 @@ public sealed class DiscoveryProfileHandlerTests
         public CallerIdentity? GetIdentity() => identity;
     }
 
-    private sealed class Photos(bool approved) : IApprovedPhotos
-    {
-        public Task<bool> AnyAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(approved);
-    }
-
     private sealed class Filter : IPublicTextFilter
     {
         public Task<bool> AllowsAsync(string text, CancellationToken cancellationToken) =>
@@ -40,7 +36,8 @@ public sealed class DiscoveryProfileHandlerTests
 
     private sealed class Profiles : IDiscoveryProfiles
     {
-        public DiscoveryProfileState? State { get; set; } = new([Intent.Study], [], null, GoodBio, [], false, false, null);
+        public DiscoveryProfileState? State { get; set; } =
+            new([Intent.Study], [], null, GoodBio, [], false, false, false, null);
 
         public ProfileSave? Save { get; set; }
 
@@ -60,10 +57,10 @@ public sealed class DiscoveryProfileHandlerTests
             return Task.FromResult(Save ?? new ProfileSave.Saved(State!));
         }
 
-        public Task<VisibilityChange> ShowAsync(Guid userId, Guid consentDocumentId, bool hasApprovedPhoto,
-            DateTimeOffset now, CancellationToken cancellationToken)
+        public Task<VisibilityChange> ShowAsync(Guid userId, Guid consentDocumentId, DateTimeOffset now,
+            CancellationToken cancellationToken)
         {
-            Changes.Add($"show {hasApprovedPhoto}");
+            Changes.Add("show");
             return Task.FromResult(Change);
         }
 
@@ -82,33 +79,36 @@ public sealed class DiscoveryProfileHandlerTests
         public Task<IReadOnlyList<Choice>?> LanguagesAsync(Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Choice>?>(eligible ? [new Choice("nepali", "Nepali", "नेपाली")] : null);
 
+        public Task<IReadOnlyList<Choice>?> ActivityCategoriesAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Choice>?>(eligible ? [new Choice("music", "Music", "सङ्गीत")] : null);
+
         public Task<IReadOnlyList<AreaChoice>?> SearchAreasAsync(Guid userId, AreaQuery query,
             CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<AreaChoice>?>(eligible ? [] : null);
     }
 
     private static Task<SaveDiscoveryProfileResult> SaveAsync(Profiles profiles, SaveDiscoveryProfileCommand command,
         CallerIdentity? caller = null) =>
-        new SaveDiscoveryProfileHandler(new CurrentCaller(caller ?? Caller), profiles, new Photos(false), new Filter(),
+        new SaveDiscoveryProfileHandler(new CurrentCaller(caller ?? Caller), profiles, new Filter(),
             new RegistrationFakes.Clock()).HandleAsync(command, CancellationToken.None);
 
     private static Task<ChangeDiscoveryVisibilityResult> ChangeAsync(Profiles profiles, bool visible, Guid? document,
-        CallerIdentity? caller = null, bool photo = true) =>
-        new ChangeDiscoveryVisibilityHandler(new CurrentCaller(caller ?? Caller), profiles, new Photos(photo),
+        CallerIdentity? caller = null) =>
+        new ChangeDiscoveryVisibilityHandler(new CurrentCaller(caller ?? Caller), profiles,
             new RegistrationFakes.Clock()).HandleAsync(visible, document, CancellationToken.None);
 
     [Fact]
     public async Task ReadingNamesWhatIsMissingAsync()
     {
-        var handler = (CallerIdentity caller, Profiles profiles, bool photo) => new GetDiscoveryProfileHandler(
-            new CurrentCaller(caller), profiles, new Photos(photo)).HandleAsync(CancellationToken.None);
+        var handler = (CallerIdentity caller, Profiles profiles) => new GetDiscoveryProfileHandler(
+            new CurrentCaller(caller), profiles).HandleAsync(CancellationToken.None);
 
-        var found = Assert.IsType<GetDiscoveryProfileResult.Found>(await handler(Caller, new Profiles(), false));
+        var found = Assert.IsType<GetDiscoveryProfileResult.Found>(await handler(Caller, new Profiles()));
         Assert.Equal(["study"], found.Profile.Intents);
         Assert.Equal(["interests", "area", "photo"], found.Profile.Missing);
 
         Assert.IsType<GetDiscoveryProfileResult.NotEligible>(
-            await handler(Caller, new Profiles { State = null }, false));
-        Assert.IsType<GetDiscoveryProfileResult.Forbidden>(await handler(Outsider, new Profiles(), false));
+            await handler(Caller, new Profiles { State = null }));
+        Assert.IsType<GetDiscoveryProfileResult.Forbidden>(await handler(Outsider, new Profiles()));
     }
 
     [Fact]
@@ -188,10 +188,10 @@ public sealed class DiscoveryProfileHandlerTests
         Assert.Empty(profiles.Changes);
 
         Assert.True(Assert.IsType<ChangeDiscoveryVisibilityResult.Changed>(
-            await ChangeAsync(profiles, true, Guid.NewGuid(), photo: false)).Visible);
+            await ChangeAsync(profiles, true, Guid.NewGuid())).Visible);
         Assert.False(Assert.IsType<ChangeDiscoveryVisibilityResult.Changed>(
             await ChangeAsync(profiles, false, null)).Visible);
-        Assert.Equal(["show False", "hide"], profiles.Changes);
+        Assert.Equal(["show", "hide"], profiles.Changes);
     }
 
     [Fact]
@@ -229,6 +229,13 @@ public sealed class DiscoveryProfileHandlerTests
             await new ListLanguagesHandler(caller, new Lists(false)).HandleAsync(none));
         Assert.IsType<ListLanguagesResult.Forbidden>(
             await new ListLanguagesHandler(outsider, new Lists(true)).HandleAsync(none));
+
+        Assert.Single(Assert.IsType<ListActivityCategoriesResult.Found>(
+            await new ListActivityCategoriesHandler(caller, new Lists(true)).HandleAsync(none)).Items);
+        Assert.IsType<ListActivityCategoriesResult.NotEligible>(
+            await new ListActivityCategoriesHandler(caller, new Lists(false)).HandleAsync(none));
+        Assert.IsType<ListActivityCategoriesResult.Forbidden>(
+            await new ListActivityCategoriesHandler(outsider, new Lists(true)).HandleAsync(none));
 
         Assert.IsType<SearchAreasResult.Found>(
             await new SearchAreasHandler(caller, new Lists(true)).HandleAsync("pokhara", none));

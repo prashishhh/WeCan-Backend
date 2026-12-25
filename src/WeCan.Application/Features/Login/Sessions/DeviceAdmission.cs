@@ -1,6 +1,7 @@
 using WeCan.Application.Features.Login.SignIn;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
+using WeCan.Application.Features.Users.AccountPage;
 using WeCan.Domain.Features.Login;
 using WeCan.Domain.Features.Users;
 
@@ -23,7 +24,7 @@ namespace WeCan.Application.Features.Login.Sessions;
 /// </remarks>
 public sealed class DeviceAdmission(IDeviceSessions sessions, ILoginEvents events, IAccountEmails emails,
     INewDeviceEmailSender newDeviceEmails, IAccountDeletions deletions, IAccountDeactivations deactivations,
-    TimeProvider clock)
+    AccountPageOpening accountPage, TimeProvider clock)
 {
     /// <summary>Admits the device and records the outcome.</summary>
     /// <param name="userId">The account, already authenticated.</param>
@@ -74,11 +75,23 @@ public sealed class DeviceAdmission(IDeviceSessions sessions, ILoginEvents event
                     return new SignInResult.Deactivated(choice);
                 }
 
-                await events.RecordAsync(LoginEvents.Refused, userId, now, cancellationToken);
-                return new SignInResult.AccountUnavailable();
+                return await RefuseAsync(userId, credentialStamp, cancellationToken);
             default:
                 throw new InvalidOperationException("Unexpected session admission.");
         }
+    }
+
+    /// <summary>
+    /// Refuses an account that may not sign in, after its password or provider was accepted. A suspended or banned person
+    /// gets the account page, which explains the decision and takes an appeal or a deletion request.
+    /// </summary>
+    public async Task<SignInResult> RefuseAsync(Guid userId, string? credentialStamp,
+        CancellationToken cancellationToken)
+    {
+        await events.RecordAsync(LoginEvents.Refused, userId, clock.GetUtcNow(), cancellationToken);
+        return await accountPage.OpenAsync(new ProvenAccount(userId, credentialStamp), cancellationToken)
+            is { Standing.Restriction: not null } visit
+            ? new SignInResult.Restricted(visit) : new SignInResult.AccountUnavailable();
     }
 
     // The session is committed, so the notice goes out even if the browser has gone; a failure is only not recorded.

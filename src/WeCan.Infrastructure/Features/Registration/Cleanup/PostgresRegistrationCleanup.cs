@@ -48,7 +48,8 @@ internal sealed class PostgresRegistrationCleanup(
             updated_at < statement_timestamp() - @unlinked AND NOT EXISTS (
                 SELECT FROM wecan.user_logins l
                 WHERE l.login_provider = 'Apple' AND l.provider_key = wecan.apple_refresh_tokens.provider_key)
-            """)
+            """),
+        Batch("account_page_visits", "id", "expires_at < statement_timestamp() - @grace")
     ];
 
     public async Task<CleanupReport?> PurgeAsync(CancellationToken cancellationToken)
@@ -80,7 +81,7 @@ internal sealed class PostgresRegistrationCleanup(
 
     private static CleanupReport Report(int[] removed) =>
         new(removed[0], removed[1], removed[2], removed[3], removed[4], removed[5], removed[6], removed[7],
-            removed[8], removed[9], removed[10], removed[12], removed[11]);
+            removed[8], removed[9], removed[10], removed[12], removed[11], removed[13]);
 
     private static string Batch(string table, string key, string expired) => $"""
         DELETE FROM wecan.{table} WHERE {key} IN (
