@@ -55,6 +55,13 @@ public sealed class SaveUsernameTests
             await AssertProblemAsync(invalid, HttpStatusCode.BadRequest, "invalid_input");
         }
 
+        // The real list of banned words is asked, and names of the team are protected.
+        foreach (var name in new[] { "bullshit_99", "harami", "wecan.team", "supp0rt" })
+        {
+            using var refused = await PutAsync(client, Selection, $$"""{"username":"{{name}}"}""");
+            await AssertProblemAsync(refused, HttpStatusCode.BadRequest, "name_not_allowed");
+        }
+
         api.Clock.Advance(TimeSpan.FromMinutes(30));
         using var expired = await PutAsync(client, Selection, Candidate);
         await AssertChallengeAsync(expired);

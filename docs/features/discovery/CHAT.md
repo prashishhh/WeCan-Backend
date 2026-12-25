@@ -32,7 +32,7 @@ Two people have one private chat, however they met (C10). Each reason to be in c
 | [WE CAN NOW](NOW.md#the-chat) | `now_invitation` | The invitation is accepted | 24 hours after the session (C11) |
 | [Application](OPPORTUNITIES.md#applications) | `application` | The application is accepted | Stays open |
 
-- `canSend` is false for a closed chat, and sending gives 409 `conversation_closed`. The answer never says why, so nobody learns of a block or a suspension.
+- `canSend` is false for a closed chat, and sending gives 409 `conversation_closed`. The answer never says why, so nobody learns of a block or a suspension. Somebody who was blocked keeps seeing the names the other person had at that moment, so a new name does not reach them (tested).
 - A closed chat stays readable for both, and its messages can be reported.
 - `closesAt` is set when every open link has an end.
 - Accepting a new request reopens the same chat with everything written before. Unblocking alone reopens nothing.
@@ -62,7 +62,7 @@ The items are always in the order they were written. MarkConversationRead moves 
 
 ## Notifications
 
-A new message adds one `message_received` notification for each other person in the chat, whose `subjectId` is the chat. Later messages add no more until the chat was read to its end, which takes the notification back. It holds no text. Sending it to the phone comes with step D15.
+A new message adds one `message_received` notification for each other person in the chat, whose `subjectId` is the chat. Later messages add no more until the chat was read to its end, which takes the notification back. It holds no text. It also [reaches the phone](PHONE_ALERTS.md), without the text.
 
 ## The live connection
 
@@ -79,6 +79,9 @@ The app opens a SignalR connection to `/api/v1/live` while it is in the foregrou
 - No text and no name ever passes through this connection.
 - It ends with its token, after 15 minutes at most. The app connects again with a new one.
 - A device that was signed out hears nothing from that moment.
+- Every phone is told on its own and in order. One that does not take its messages within 5 seconds is disconnected, and holds up nobody else.
+- A phone with more than 100 changes waiting hears `refresh` once instead. A change that waits already is not sent twice.
+- In a group, a message of somebody the listener blocked is signalled like any other, because the signal names only the chat. The app then finds nothing new.
 - An account has at most 10 connections on one server. The oldest is closed first.
 
 ## Reporting a message

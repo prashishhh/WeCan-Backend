@@ -9,6 +9,7 @@ CREATE ROLE wecan_events LOGIN;
 GRANT USAGE ON SCHEMA wecan TO wecan_events;
 
 GRANT EXECUTE ON FUNCTION wecan.can_use_discovery(uuid) TO wecan_events;
+GRANT EXECUTE ON FUNCTION wecan.search_query(text) TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.lock_discovery_account(uuid) TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.hold_account(uuid) TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.lock_pair(uuid, uuid) TO wecan_events;
@@ -27,6 +28,11 @@ GRANT SELECT, DELETE, INSERT (event_id, user_id, state, registered_at), UPDATE (
 GRANT SELECT, INSERT ON wecan.event_updates TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.publish_event(uuid, timestamptz) TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.send_check(smallint, uuid, uuid, jsonb, timestamptz) TO wecan_events;
+-- Changes of public content that wait for staff.
+GRANT EXECUTE ON FUNCTION wecan.propose_change(smallint, uuid, uuid, jsonb, jsonb, jsonb, timestamptz) TO wecan_events;
+GRANT EXECUTE ON FUNCTION wecan.withdraw_change(smallint, uuid) TO wecan_events;
+GRANT EXECUTE ON FUNCTION wecan.waiting_change(smallint, uuid) TO wecan_events;
+GRANT EXECUTE ON FUNCTION wecan.expire_event_change(uuid, timestamptz) TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.expire_event_check(uuid, timestamptz) TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.close_event(uuid, smallint, timestamptz) TO wecan_events;
 GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at)

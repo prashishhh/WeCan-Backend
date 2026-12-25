@@ -5,6 +5,7 @@ using WeCan.Application.Features.Login.SignOutCurrentSession;
 using WeCan.Application.Features.Login.SignOutOtherSessions;
 using WeCan.Application.Features.Login.SignOutSession;
 using WeCan.Application.Features.Users.GetCurrentUser;
+using WeCan.Application.Features.Users.AccountPage;
 using WeCan.Domain.Features.Login;
 using Xunit;
 
@@ -155,7 +156,8 @@ public sealed class SessionManagementHandlerTests
         var unconfirmed = new DeviceSessionFakes.Mail();
         var withoutAddress = new DeviceAdmission(new DeviceSessionFakes.Sessions(), new Events(),
             new DeviceSessionFakes.Emails(address: null), unconfirmed, new AccountDeletionFakes.Deletions(),
-            new AccountDeletionFakes.Deactivations(), clock);
+            new AccountDeletionFakes.Deactivations(),
+            new AccountPageOpening(new AccountPageFakes.Visits(), clock), clock);
         Assert.IsType<SignInResult.SignedIn>(
             await withoutAddress.AdmitAsync(Account, Device, replacing: null, "stamp-1", CancellationToken.None));
         Assert.Empty(unconfirmed.Sent);

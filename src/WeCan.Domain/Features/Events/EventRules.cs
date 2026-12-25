@@ -27,6 +27,9 @@ public static class EventRules
     /// <summary>The time a new event or update counts towards its limit.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromHours(24);
 
+    /// <summary>How far ahead an event may start (decision C39).</summary>
+    public static readonly TimeSpan FarthestStart = TimeSpan.FromDays(180);
+
     /// <summary>The longest time between start and end.</summary>
     public static readonly TimeSpan LongestDuration = TimeSpan.FromDays(14);
 

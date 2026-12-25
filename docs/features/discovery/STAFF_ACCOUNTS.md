@@ -15,11 +15,11 @@ The dashboard website does not exist yet. It gets its own repository and uses th
 | ConfirmStaffIdentity | `POST /api/v1/staff/sessions/current/confirmation` `{"code"}` | Staff and managers | 200 `{"confirmedUntil"}` |
 | SignOutStaff | `DELETE /api/v1/staff/sessions/current` | Staff and managers | 204 |
 | ListStaff | `GET /api/v1/staff/members` | Managers | 200 `{"items": [member]}` |
-| InviteStaff | `POST /api/v1/staff/members` `{"email", "name", "role", "reason", "username"}` | Managers | 201 `{"member", "emailSent"}` |
+| InviteStaff | `POST /api/v1/staff/members` `{"email", "name", "role", "reason", "username"}`, or `"hasNoAccount": true` instead of `username` | Managers | 201 `{"member", "emailSent"}` |
 | ResetStaffSignIn | `POST /api/v1/staff/members/{staffId}/sign-in-reset` `{"reason"}` | Managers | 200 `{"member", "emailSent"}` |
 | CloseStaffAccount | `POST /api/v1/staff/members/{staffId}/closure` `{"reason"}` | Managers | 204 |
 
-A **member** holds `staffId`, `name`, `email`, `role`, `status`, `username`, `createdAt` and `closedAt`.
+A **member** holds `staffId`, `name`, `email`, `role`, `status`, `username`, `appAccount` (`linked`, `none` or `unknown`), `createdAt` and `closedAt`.
 
 ## Two roles
 
@@ -39,16 +39,18 @@ The first two rows are described in [report review](REPORT_REVIEW.md); [photos](
 4. The person chooses a password under the rules of the app (15 to 128 characters, not a leaked one) and enters the first code.
 5. The person signs in with address, password and a new code.
 
-When the person has a WeCan account of their own, the manager enters its username. Cases about that account or its connections then go to [somebody else](REPORT_REVIEW.md#who-may-decide-about-whom).
+The manager always answers one question: which WeCan account is the person's own? Cases about that account or its connections then go to [somebody else](REPORT_REVIEW.md#who-may-decide-about-whom). The manager enters the username, or says that there is none (`hasNoAccount`). An invitation with neither or both is refused. `unknown` marks a member who was added before the question existed, or whose linked account is gone. The API cannot check an answer of "none", so the manager asks the person, and the list of the team shows it to every manager.
 
 ## The first manager
 
 Nobody can invite before a manager exists, so the first one is created on the server:
 
 ```bash
-create-manager --email <address> --name "<name>"     # as an argument of the API program
-bash tools/run-local.sh create-manager --email <address> --name "<name>"     # on a developer's computer
+create-manager --email <address> --name "<name>" --username <username>     # as an argument of the API program
+bash tools/run-local.sh create-manager --email <address> --name "<name>" --username <username>     # on a developer's computer
 ```
+
+`--username` is the manager's own WeCan account. A manager without one is created with `--no-account true` instead. A new link for the same manager keeps the answer that is stored.
 
 The command prints the link once and starts no web server. It refuses while another manager can sign in. For the only manager's own address it ends the old sign-in and gives a new link, which is the way back after a lost phone. Two managers are safer than one: the second can help without access to the server.
 
@@ -89,7 +91,7 @@ A dashboard that signs people in from its own server must pass on the person's a
 
 ## Data
 
-Migration `027_staff_accounts.sql` only adds tables.
+Migration `027_staff_accounts.sql` only adds tables, and `050_manager_switches.sql` the answer that a member has no WeCan account.
 
 | Data | Purpose | Kept until |
 | --- | --- | --- |

@@ -32,7 +32,7 @@ public sealed class CommunityCoverController(SetCommunityCoverHandler setCommuni
     [RequestSizeLimit(CoverRequest.MaxBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = CoverRequest.MaxBytes)]
     [EndpointSummary("Give a community a cover. Requires discovery:use.")]
-    [EndpointDescription("Its owner and admins can; other members get 403 role_required. Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side. The picture waits for staff, and the approved cover stays until then. Read the community again for newCover. Returns 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found, 409 community_closed when the community is over, 429 rate_limited after 20 uploads in a day, profile photos included, and 503 photos_unavailable.")]
+    [EndpointDescription("Its owner and admins can; other members get 403 role_required. Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side. The picture waits for staff, and the approved cover stays until then. Read the community again for newCover. Returns 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found, 409 community_closed when the community is over, 429 rate_limited after 10 uploads in a day, profile photos included, and 503 photos_unavailable.")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]

@@ -57,7 +57,7 @@ public sealed class ListCommunityPostsTests
         Assert.Single(await ReadPostsAsync(bikash.Client, id));
         await DoneAsync(ActAsync(bikash.Client, id, "leave"));
         await RoleRequiredAsync(PostsAsync(bikash.Client, id));
-        await DoneAsync(UpdateAsync(asha.Client, id, Plan(("visibility", "invite_only"))));
+        Assert.False(await ChangedAsync(asha.Client, id, Plan(("visibility", "invite_only"))));
         await NotFoundAsync(PostsAsync(bikash.Client, id));
         await RefusedAsync(PostsAsync(asha.Client, id, "?limit=51"), HttpStatusCode.BadRequest, "invalid_input");
         await RefusedAsync(PostsAsync(asha.Client, id, "?cursor=x"), HttpStatusCode.BadRequest, "invalid_input");

@@ -253,11 +253,16 @@ internal sealed class PostgresNowSessions(
                    EXISTS (SELECT FROM wecan.now_invitations o WHERE o.session_id = s.id AND o.inviter_id = @user),
                    {NowSql.DetailColumns}
             FROM (
-                SELECT * FROM wecan.now_sessions s
-                WHERE s.status = {(short)NowStatus.Active} AND s.ends_at > @now
-                  AND (@at::timestamptz IS NULL OR (s.starts_at, s.id) < (@at, @after))
-                  AND {NowSql.MeantForUser}
-                ORDER BY s.starts_at DESC, s.id DESC
+                SELECT * FROM (
+                    SELECT * FROM wecan.now_sessions s
+                    WHERE s.status = {(short)NowStatus.Active} AND s.ends_at > @now
+                      AND (@at::timestamptz IS NULL OR (s.starts_at, s.id) < (@at, @after))
+                      AND {NowSql.InAudience}
+                    ORDER BY s.starts_at DESC, s.id DESC
+                    OFFSET 0
+                ) i
+                WHERE wecan.can_discover(@user, i.user_id)
+                ORDER BY i.starts_at DESC, i.id DESC
                 LIMIT @limit
             ) s
             JOIN wecan.users u ON u.id = s.user_id

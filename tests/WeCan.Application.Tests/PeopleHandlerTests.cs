@@ -1,13 +1,16 @@
 using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Application.Features.People.BrowsePeople;
+using WeCan.Application.Features.People.FindPersonByUsername;
 using WeCan.Application.Features.People.GetPerson;
 using WeCan.Application.Features.People.VisiblePeople;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.Paging;
+using WeCan.Application.RateLimiting;
 using WeCan.Domain.Features.Discovery;
 using WeCan.Domain.Features.People;
 using WeCan.Domain.Features.Profiles;
+using WeCan.Domain.Features.Registration;
 using Xunit;
 
 namespace WeCan.Application.Tests;
@@ -51,16 +54,38 @@ public sealed class PeopleHandlerTests
             Opened.Add(otherId);
             return Task.FromResult(reading ?? new PersonReading.NotFound());
         }
+
+        public List<string> Named { get; } = [];
+
+        public Task<PersonReading> OpenAsync(Guid userId, Username username, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            Named.Add(username.Value);
+            return Task.FromResult(reading ?? new PersonReading.NotFound());
+        }
+    }
+
+    private sealed class Limits(TimeSpan? wait) : ISharedRateLimits
+    {
+        public Task<TimeSpan?> TryAcquireAsync(SharedLimit limit, string partition,
+            CancellationToken cancellationToken) => Task.FromResult(wait);
+
+        public Task<SharedLimitUsage> AcquireAsync(SharedLimit limit, string partition,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task ResetAsync(SharedLimit limit, string partition, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private static Task<BrowsePeopleResult> BrowseAsync(People people, BrowsePeopleCommand? command = null,
-        CurrentCaller? caller = null, bool open = true) =>
+        CurrentCaller? caller = null, bool open = true, TimeSpan? wait = null) =>
         new BrowsePeopleHandler(caller ?? Caller, open ? new Switches(DiscoveryFeature.People) : new Switches(), people,
-            Clock).HandleAsync(command ?? new BrowsePeopleCommand(), CancellationToken.None);
+            new Limits(wait), Clock).HandleAsync(command ?? new BrowsePeopleCommand(), CancellationToken.None);
 
-    private static Task<GetPersonResult> OpenAsync(People people, CurrentCaller? caller = null, bool open = true) =>
+    private static Task<GetPersonResult> OpenAsync(People people, CurrentCaller? caller = null, bool open = true,
+        TimeSpan? wait = null) =>
         new GetPersonHandler(caller ?? Caller, open ? new Switches(DiscoveryFeature.People) : new Switches(), people,
-            Clock).HandleAsync(Other, CancellationToken.None);
+            new Limits(wait), Clock).HandleAsync(Other, CancellationToken.None);
 
     [Fact]
     public async Task TheFilterReachesTheListAsync()
@@ -97,6 +122,35 @@ public sealed class PeopleHandlerTests
         Assert.Empty(people.Opened);
     }
 
+    private static Task<GetPersonResult> FindAsync(People people, string? username, CurrentCaller? caller = null,
+        bool open = true, TimeSpan? wait = null) =>
+        new FindPersonByUsernameHandler(caller ?? Caller,
+            open ? new Switches(DiscoveryFeature.People) : new Switches(), people, new Limits(wait), Clock)
+            .HandleAsync(username, CancellationToken.None);
+
+    [Fact]
+    public async Task AUsernameIsLookedUpOnlyWhenItCanBeOneAsync()
+    {
+        var people = new People();
+        Assert.IsType<GetPersonResult.NotFound>(await FindAsync(people, "Sita.Rai"));
+        Assert.Equal(["sita.rai"], people.Named);
+        foreach (var never in new[] { null, "", "ab", "sita%", "@sita", "सीता", new string('a', 31), "support" })
+        {
+            Assert.IsType<GetPersonResult.NotFound>(await FindAsync(people, never));
+        }
+
+        Assert.IsType<GetPersonResult.Forbidden>(await FindAsync(people, "sita", Outsider));
+        Assert.IsType<GetPersonResult.NotFound>(await FindAsync(people, "sita", open: false));
+
+        // The limit comes first, also for something that is no username.
+        Assert.IsType<GetPersonResult.LimitReached>(await FindAsync(people, "%", wait: TimeSpan.FromMinutes(5)));
+        Assert.Single(people.Named);
+        Assert.IsType<GetPersonResult.NotEligible>(
+            await FindAsync(new People(new PersonReading.NotEligible()), "sita"));
+        Assert.Equal(["bio"], Assert.IsType<GetPersonResult.Incomplete>(
+            await FindAsync(new People(new PersonReading.Incomplete([ProfileField.Bio])), "sita")).Missing);
+    }
+
     [Fact]
     public async Task ProfileOutcomesAreMappedAsync()
     {
@@ -110,6 +164,21 @@ public sealed class PeopleHandlerTests
         Assert.Equal(["bio"], Assert.IsType<GetPersonResult.Incomplete>(
             await OpenAsync(new People(new PersonReading.Incomplete([ProfileField.Bio])))).Missing);
         Assert.IsType<GetPersonResult.NotEligible>(await OpenAsync(new People(new PersonReading.NotEligible())));
+    }
+
+    [Fact]
+    public async Task ACopierIsStoppedBeforeAnythingIsReadAsync()
+    {
+        var people = new People(new PersonReading.NotFound());
+        var refused = Assert.IsType<GetPersonResult.LimitReached>(
+            await OpenAsync(people, wait: TimeSpan.FromMinutes(5)));
+        Assert.Equal(TimeSpan.FromMinutes(5), refused.RetryAfter);
+        Assert.Empty(people.Opened);
+
+        var list = Assert.IsType<BrowsePeopleResult.LimitReached>(
+            await BrowseAsync(people, wait: TimeSpan.FromMinutes(5)));
+        Assert.Equal(TimeSpan.FromMinutes(5), list.RetryAfter);
+        Assert.Empty(people.Asked);
     }
 
     [Fact]

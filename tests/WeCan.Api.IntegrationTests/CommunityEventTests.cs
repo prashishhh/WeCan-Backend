@@ -51,7 +51,7 @@ public sealed class CommunityEventTests
         var draft = await DraftedAsync(people, bikash.Client, ("communityId", id));
         await DoneAsync(CommunitiesApi.ActAsync(bikash.Client, id, "leave"));
         await ConflictAsync(ActAsync(bikash.Client, draft, "publish"), "not_in_community");
-        await DoneAsync(UpdateAsync(bikash.Client, draft, Plan(people)));
+        await ChangedAsync(bikash.Client, draft, Plan(people));
         Assert.Equal("waiting_for_check", await PublishAsync(bikash.Client, draft));
     }
 }

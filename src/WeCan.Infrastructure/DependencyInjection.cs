@@ -19,6 +19,7 @@ using WeCan.Application.Features.Communities.Members;
 using WeCan.Application.Features.Communities.Posts;
 using WeCan.Application.Features.Connections.Connections;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
+using WeCan.Application.Features.Discovery.OwnItems;
 using WeCan.Application.Features.Discovery.SavedItems;
 using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Application.Features.Events.Events;
@@ -41,6 +42,9 @@ using WeCan.Application.Features.Media.ProfilePhotos;
 using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Features.Moderation.Accounts;
 using WeCan.Application.Features.Moderation.ActionRecord;
+using WeCan.Application.Features.Moderation.FeatureSwitches;
+using WeCan.Application.Features.Moderation.Appeals;
+using WeCan.Application.Features.Moderation.BanRecords;
 using WeCan.Application.Features.Moderation.BannedWords;
 using WeCan.Application.Features.Moderation.ContentChecks;
 using WeCan.Application.Features.Moderation.Notices;
@@ -48,8 +52,12 @@ using WeCan.Application.Features.Moderation.OwnerlessCommunities;
 using WeCan.Application.Features.Moderation.Photos;
 using WeCan.Application.Features.Moderation.Places;
 using WeCan.Application.Features.Moderation.ReportCases;
+using WeCan.Application.Features.Moderation.StaffAlerts;
 using WeCan.Application.Features.Moderation.WaitingList;
 using WeCan.Application.Features.Notifications.NotificationList;
+using WeCan.Application.Features.Notifications.PhoneAlerts;
+using WeCan.Application.Features.Notifications.Phones;
+using WeCan.Application.Features.Notifications.QuietTimes;
 using WeCan.Application.Features.Now.Invitations;
 using WeCan.Application.Features.Now.Sessions;
 using WeCan.Application.Features.People.VisiblePeople;
@@ -67,6 +75,7 @@ using WeCan.Application.Features.Registration.CompleteRegistration;
 using WeCan.Application.Features.Registration.Delivery;
 using WeCan.Application.Features.Registration.GetRegistrationProgress;
 using WeCan.Application.Features.Registration.RedeemRegistrationHandoff;
+using WeCan.Application.Features.Registration.RequestSignUpReview;
 using WeCan.Application.Features.Registration.ResendRegistrationOtp;
 using WeCan.Application.Features.Registration.SaveRegistrationConsents;
 using WeCan.Application.Features.Registration.StartRegistration;
@@ -80,6 +89,7 @@ using WeCan.Application.Features.Staff.Sessions;
 using WeCan.Application.Features.Users.AccountDeactivation;
 using WeCan.Application.Features.Users.AccountDeletion;
 using WeCan.Application.Features.Users.AccountNames;
+using WeCan.Application.Features.Users.AccountPage;
 using WeCan.Application.Features.Users.AppleNotifications;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.RateLimiting;
@@ -109,6 +119,9 @@ using WeCan.Infrastructure.Features.Media.ProfilePhotos;
 using WeCan.Infrastructure.Features.Media.Storage;
 using WeCan.Infrastructure.Features.Moderation.Accounts;
 using WeCan.Infrastructure.Features.Moderation.ActionRecord;
+using WeCan.Infrastructure.Features.Moderation.FeatureSwitches;
+using WeCan.Infrastructure.Features.Moderation.Appeals;
+using WeCan.Infrastructure.Features.Moderation.BanRecords;
 using WeCan.Infrastructure.Features.Moderation.BannedWords;
 using WeCan.Infrastructure.Features.Moderation.ContentChecks;
 using WeCan.Infrastructure.Features.Moderation.Notices;
@@ -116,8 +129,13 @@ using WeCan.Infrastructure.Features.Moderation.OwnerlessCommunities;
 using WeCan.Infrastructure.Features.Moderation.Photos;
 using WeCan.Infrastructure.Features.Moderation.Places;
 using WeCan.Infrastructure.Features.Moderation.ReportCases;
+using WeCan.Infrastructure.Features.Moderation.StaffAlerts;
 using WeCan.Infrastructure.Features.Moderation.WaitingList;
 using WeCan.Infrastructure.Features.Notifications.NotificationList;
+using WeCan.Infrastructure.Features.Notifications.PhoneAlerts;
+using WeCan.Infrastructure.Features.Notifications.PhoneAlerts.Firebase;
+using WeCan.Infrastructure.Features.Notifications.Phones;
+using WeCan.Infrastructure.Features.Notifications.QuietTimes;
 using WeCan.Infrastructure.Features.Now.Invitations;
 using WeCan.Infrastructure.Features.Now.Sessions;
 using WeCan.Infrastructure.Features.People.VisiblePeople;
@@ -132,6 +150,7 @@ using WeCan.Infrastructure.Features.Registration.Cleanup;
 using WeCan.Infrastructure.Features.Registration.CompleteRegistration;
 using WeCan.Infrastructure.Features.Registration.Delivery;
 using WeCan.Infrastructure.Features.Registration.RedeemRegistrationHandoff;
+using WeCan.Infrastructure.Features.Registration.RequestSignUpReview;
 using WeCan.Infrastructure.Features.Registration.ResendRegistrationOtp;
 using WeCan.Infrastructure.Features.Registration.SaveRegistrationConsents;
 using WeCan.Infrastructure.Features.Registration.StartRegistration;
@@ -146,6 +165,7 @@ using WeCan.Infrastructure.Features.Staff.Sessions;
 using WeCan.Infrastructure.Features.Users.AccountDeactivation;
 using WeCan.Infrastructure.Features.Users.AccountDeletion;
 using WeCan.Infrastructure.Features.Users.AccountNames;
+using WeCan.Infrastructure.Features.Users.AccountPage;
 using WeCan.Infrastructure.Features.Users.AppleNotifications;
 using WeCan.Infrastructure.Features.Users.GetCurrentUser;
 using WeCan.Infrastructure.Identity;
@@ -257,6 +277,11 @@ public static class DependencyInjection
         services.AddKeyedSingleton(RegistrationDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddSingleton(new VerificationKey(verificationKey));
         services.AddSingleton<IVerificationHasher, HmacVerificationHasher>();
+        // Names are checked at registration, which also runs without Discovery. AddSafety replaces it with the same
+        // filter on its own role.
+        services.AddSingleton<IPublicTextFilter>(provider => new PostgresPublicTextFilter(
+            provider.GetRequiredKeyedService<NpgsqlDataSource>(RegistrationDatabase),
+            provider.GetRequiredService<TimeProvider>()));
         if (string.IsNullOrWhiteSpace(resendApiKey))
         {
             services.AddSingleton<UnavailableVerificationCodeSender>();
@@ -277,6 +302,8 @@ public static class DependencyInjection
             services.AddSingleton<IStaffInvitationEmailSender>(provider =>
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
             services.AddSingleton<IModerationEmailSender>(provider =>
+                provider.GetRequiredService<UnavailableVerificationCodeSender>());
+            services.AddSingleton<IStaffAlertEmailSender>(provider =>
                 provider.GetRequiredService<UnavailableVerificationCodeSender>());
         }
         else
@@ -309,6 +336,8 @@ public static class DependencyInjection
                 provider.GetRequiredService<ResendVerificationCodeSender>());
             services.AddSingleton<IModerationEmailSender>(provider =>
                 provider.GetRequiredService<ResendVerificationCodeSender>());
+            services.AddSingleton<IStaffAlertEmailSender>(provider =>
+                provider.GetRequiredService<ResendVerificationCodeSender>());
         }
 
         services.AddScoped<IRegistrationTokens, PostgresRegistrationTokens>();
@@ -331,8 +360,22 @@ public static class DependencyInjection
     {
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(AccountsDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<ISignUpReviews, PostgresSignUpReviews>();
         return services.AddScoped<IRegistrationCompletions, PostgresRegistrationCompletions>();
     }
+
+    /// <summary>
+    /// Registers how a banned person is recognized after their account was deleted. Required by
+    /// <see cref="AddAccountCreation"/> and <see cref="AddAccountDeletion"/>, also when it is off.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="isOn">Whether codes are kept and compared. Off until a lawyer confirmed it.</param>
+    /// <param name="key">Base64 key of at least 32 bytes, used for nothing else. Required when it is on.</param>
+    /// <param name="keptForMonths">How long codes are kept after the deletion, or null for two years.</param>
+    /// <param name="verificationKey">The key of sign-up codes, which must be another one.</param>
+    public static IServiceCollection AddBanRecords(this IServiceCollection services, bool isOn, string? key,
+        int? keptForMonths, string? verificationKey) =>
+        services.AddSingleton(new BanCodes(isOn, key, keptForMonths, verificationKey));
 
     /// <summary>
     /// Registers phone number parsing and WhatsApp code delivery. Without an access token nothing is sent and phone
@@ -470,6 +513,7 @@ public static class DependencyInjection
         services.AddScoped<IAccountEvents, PostgresAccountEvents>();
         services.AddScoped<IAppleIdentityChanges, PostgresAppleIdentityChanges>();
         services.AddScoped<IAccountDeactivations, PostgresAccountDeactivations>();
+        services.AddScoped<IAccountPageVisits, PostgresAccountPageVisits>();
         services.AddScoped<IAppleNotificationReader, OpenIddictAppleNotificationReader>();
         return services.AddScoped<IAppleAccessRevocation, OpenIddictAppleAccessRevocation>();
     }
@@ -556,9 +600,7 @@ public static class DependencyInjection
     public static IServiceCollection AddPeople(this IServiceCollection services, string connectionString)
     {
         var options = SecureConnectionString(connectionString);
-        // The list compares many people once. Compiling its query takes PostgreSQL longer than running it.
-        var people = new NpgsqlConnectionStringBuilder(options) { Options = "-c jit=off" }.ConnectionString;
-        services.AddKeyedSingleton(PeopleDatabase, (_, _) => NpgsqlDataSource.Create(people));
+        services.AddKeyedSingleton(PeopleDatabase, (_, _) => NpgsqlDataSource.Create(options));
         return services.AddScoped<IVisiblePeople, PostgresVisiblePeople>();
     }
 
@@ -574,6 +616,7 @@ public static class DependencyInjection
         services.AddKeyedSingleton(ActivitiesDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryCleanup, ActivityCleanup>();
         services.AddScoped<ISavableItems, SavableActivities>();
+        services.AddScoped<IOwnItems, PostgresOwnActivities>();
         services.AddScoped<IPlanTimes, PostgresActivities>();
         services.AddScoped<IActivityMembers, PostgresActivityMembers>();
         return services.AddScoped<IActivities, PostgresActivities>();
@@ -591,6 +634,7 @@ public static class DependencyInjection
         services.AddKeyedSingleton(CommunitiesDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryCleanup, CommunityCleanup>();
         services.AddScoped<ISavableItems, SavableCommunities>();
+        services.AddScoped<IOwnItems, PostgresOwnCommunities>();
         services.AddScoped<ICommunityMembers, PostgresCommunityMembers>();
         services.AddScoped<ICommunityPosts, PostgresCommunityPosts>();
         services.AddScoped<IDiscoveryCleanup, CommunityPostCleanup>();
@@ -609,6 +653,7 @@ public static class DependencyInjection
         services.AddKeyedSingleton(EventsDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryCleanup, EventCleanup>();
         services.AddScoped<ISavableItems, SavableEvents>();
+        services.AddScoped<IOwnItems, PostgresOwnEvents>();
         services.AddScoped<IPlanTimes, PostgresEvents>();
         services.AddScoped<IEventRegistrations, PostgresEventRegistrations>();
         services.AddScoped<IEventUpdates, PostgresEventUpdates>();
@@ -627,6 +672,8 @@ public static class DependencyInjection
         services.AddKeyedSingleton(OpportunitiesDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryCleanup, OpportunityCleanup>();
         services.AddScoped<ISavableItems, SavableOpportunities>();
+        services.AddScoped<IOwnItems, PostgresOwnOpportunities>();
+        services.AddScoped<IOwnItems, PostgresOwnApplications>();
         services.AddScoped<IPlanTimes, PostgresOpportunities>();
         services.AddScoped<IOpportunityApplications, PostgresOpportunityApplications>();
         return services.AddScoped<IOpportunities, PostgresOpportunities>();
@@ -701,7 +748,35 @@ public static class DependencyInjection
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(NotificationsDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryCleanup, NotificationCleanup>();
+        services.AddScoped<IDiscoveryCleanup, PhoneCleanup>();
+        services.AddScoped<IPhones, PostgresPhones>();
+        services.AddScoped<IQuietTimes, PostgresQuietTimes>();
+        services.AddScoped<IPhoneAlerts, PostgresPhoneAlerts>();
         return services.AddScoped<INotifications, PostgresNotifications>();
+    }
+
+    /// <summary>
+    /// Registers the push service that brings alerts to phones. Without a key file nothing is prepared or sent, and
+    /// notifications stay in the app.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="credentialsPath">The key file of the Google service account, or nothing.</param>
+    public static IServiceCollection AddPhoneAlerts(this IServiceCollection services, string? credentialsPath)
+    {
+        if (string.IsNullOrWhiteSpace(credentialsPath))
+        {
+            return services.AddSingleton<IPhoneAlertSender, UnavailablePhoneAlertSender>();
+        }
+
+        var settings = FirebaseSettings.Read(credentialsPath);
+        return services.AddSingleton<IPhoneAlertSender>(provider =>
+        {
+            var client = new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
+            var clock = provider.GetRequiredService<TimeProvider>();
+            return new FirebaseAlertSender(client, settings,
+                new GoogleAccessTokens(client, settings, clock, provider.GetRequiredService<ILogger<GoogleAccessTokens>>()),
+                clock, provider.GetRequiredService<ILogger<FirebaseAlertSender>>());
+        });
     }
 
     /// <summary>
@@ -743,6 +818,7 @@ public static class DependencyInjection
         services.AddSingleton(new StaffDashboard(address));
         services.AddSingleton<AuthenticatorSecretProtector>();
         services.AddScoped<IStaffAccounts, PostgresStaffAccounts>();
+        services.AddScoped<IStaffAlerts, PostgresStaffAlerts>();
         services.AddScoped<IStaffInvitations, PostgresStaffInvitations>();
         services.AddScoped<IStaffSessions, PostgresStaffSessions>();
         return services.AddScoped<IDiscoveryCleanup, PostgresStaffCleanup>();
@@ -819,7 +895,13 @@ public static class DependencyInjection
         services.AddScoped<IDiscoveryCleanup, ContentCheckCleanup>();
         services.AddScoped<IAccountReviews, PostgresAccountReviews>();
         services.AddScoped<IAccountRestrictions, PostgresAccountRestrictions>();
+        services.AddScoped<IAppeals, PostgresAppeals>();
+        services.AddScoped<IDiscoveryCleanup, AppealTextCleanup>();
+        services.AddScoped<IBanRecords, PostgresBanRecords>();
+        services.AddScoped<IDiscoveryCleanup, BanRecordCleanup>();
+        services.AddScoped<IDiscoveryCleanup, OldRecordCleanup>();
         services.AddScoped<IStaffActionRecord, PostgresStaffActionRecord>();
+        services.AddScoped<IFeatureSwitchDesk, PostgresFeatureSwitchDesk>();
         services.AddScoped<IBannedWordEditor, PostgresBannedWordEditor>();
         services.AddScoped<IAccountNotices, PostgresAccountNotices>();
         services.AddScoped<IDiscoveryCleanup, RestrictionCleanup>();
@@ -1081,6 +1163,9 @@ public static class DependencyInjection
 
         options.IncludeErrorDetail = false;
         options.LogParameters = false;
+        // Every request reads a page or a row. PostgreSQL guesses the cost of several queries far too high, and
+        // would then spend longer on compiling them than on running them.
+        options.Options = $"{options.Options} -c jit=off".TrimStart();
         return options.ConnectionString;
     }
 }

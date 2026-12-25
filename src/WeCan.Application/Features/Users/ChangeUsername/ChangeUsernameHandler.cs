@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Safety.PublicText;
 using WeCan.Application.Features.Users.AccountNames;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Domain.Features.Registration;
@@ -17,8 +18,12 @@ namespace WeCan.Application.Features.Users.ChangeUsername;
 /// it over at once and impersonate the holder; the holder cannot take it back either, because their own cooldown lasts
 /// as long.
 /// </para>
+/// <para>
+/// When staff required a new name, the wait does not count, and a name that they refused before is not accepted again.
+/// </para>
 /// </remarks>
-public sealed class ChangeUsernameHandler(ICurrentCaller caller, IAccountNames names, TimeProvider clock)
+public sealed class ChangeUsernameHandler(ICurrentCaller caller, IAccountNames names, PublicNameCheck check,
+    TimeProvider clock)
 {
     /// <summary>Runs the operation for the current caller.</summary>
     public async Task<ChangeUsernameResult> HandleAsync(string? username, CancellationToken cancellationToken)
@@ -34,6 +39,11 @@ public sealed class ChangeUsernameHandler(ICurrentCaller caller, IAccountNames n
             return new ChangeUsernameResult.Invalid();
         }
 
+        if (!await check.AllowsAsync(name, cancellationToken))
+        {
+            return new ChangeUsernameResult.NotAllowed();
+        }
+
         var now = clock.GetUtcNow();
         return await names.ChangeUsernameAsync(account.UserId, name.Value, now, cancellationToken) switch
         {
@@ -41,6 +51,7 @@ public sealed class ChangeUsernameHandler(ICurrentCaller caller, IAccountNames n
                 NameChangeRules.NextUsernameChange(saved.ChangedAt, now)),
             NameChange.TooSoon wait => new ChangeUsernameResult.TooSoon(wait.NextChangeAt),
             NameChange.Taken => new ChangeUsernameResult.Unavailable(),
+            NameChange.NotAllowed => new ChangeUsernameResult.NotAllowed(),
             NameChange.Unavailable => new ChangeUsernameResult.Forbidden(),
             _ => throw new InvalidOperationException("Unexpected username outcome.")
         };

@@ -11,9 +11,10 @@ public interface ILiveSignals
     /// listened are gone, so after each start the phones are asked to read what they missed.
     /// </summary>
     /// <param name="onListening">Called once, when signals are received from now on.</param>
-    /// <param name="onSignal">Called for each signal, in order.</param>
+    /// <param name="onSignal">Called for each signal, in order. It must return at once, because the next signal waits for it.
+    /// </param>
     /// <param name="cancellationToken">Stops listening.</param>
-    Task ListenAsync(Func<Task> onListening, Func<LiveSignal, Task> onSignal, CancellationToken cancellationToken);
+    Task ListenAsync(Action onListening, Action<LiveSignal> onSignal, CancellationToken cancellationToken);
 }
 
 /// <summary>One change. It holds identifiers only, and the app reads the change through the normal routes.</summary>

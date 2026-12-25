@@ -21,6 +21,10 @@ public abstract record BrowsePeopleResult
     /// <param name="Missing">Codes of the fields that are still empty.</param>
     public sealed record Incomplete(IReadOnlyList<string> Missing) : BrowsePeopleResult;
 
+    /// <summary>The caller read very many pages.</summary>
+    /// <param name="RetryAfter">When the list can be read again.</param>
+    public sealed record LimitReached(TimeSpan RetryAfter) : BrowsePeopleResult;
+
     /// <summary>The account is not active, has no birth date or is under 18.</summary>
     public sealed record NotEligible : BrowsePeopleResult;
 
