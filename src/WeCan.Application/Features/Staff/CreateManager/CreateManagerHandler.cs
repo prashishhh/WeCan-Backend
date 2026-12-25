@@ -16,7 +16,7 @@ public sealed class CreateManagerHandler(IStaffAccounts accounts, StaffInvitatio
 {
     /// <summary>Runs the operation. The link is returned to the person at the server and is not emailed.</summary>
     public async Task<CreateManagerResult> HandleAsync(string? emailInput, string? nameInput,
-        CancellationToken cancellationToken)
+        string? usernameInput, bool hasNoAccount, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (EmailDestination.TryCreate(emailInput) is not { } email || StaffName.TryCreate(nameInput) is not { } name)
@@ -24,12 +24,21 @@ public sealed class CreateManagerHandler(IStaffAccounts accounts, StaffInvitatio
             return new CreateManagerResult.Invalid();
         }
 
+        // Cases about the manager's own account must reach somebody else, so the question is never left open.
+        var username = Username.TryCreate(usernameInput);
+        if ((username is null) != hasNoAccount || (usernameInput is not null && username is null))
+        {
+            return new CreateManagerResult.AccountUnanswered();
+        }
+
         var (token, verifier) = issuer.Create();
-        return await accounts.CreateManagerAsync(email, name, verifier, clock.GetUtcNow(), cancellationToken) switch
+        return await accounts.CreateManagerAsync(email, name, username, verifier, clock.GetUtcNow(),
+            cancellationToken) switch
         {
             FirstManagerOutcome.Created or FirstManagerOutcome.Reset => new CreateManagerResult.Ready(issuer.Link(token)),
             FirstManagerOutcome.ManagerExists => new CreateManagerResult.ManagerExists(),
             FirstManagerOutcome.AlreadyStaff => new CreateManagerResult.AlreadyStaff(),
+            FirstManagerOutcome.UnknownUsername => new CreateManagerResult.UnknownUsername(),
             _ => throw new InvalidOperationException("Unexpected manager outcome.")
         };
     }

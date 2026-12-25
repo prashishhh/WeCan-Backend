@@ -23,8 +23,14 @@ public interface IStaffAccounts
     /// <summary>
     /// Creates the first manager, or gives the only manager a new invitation. Runs from the server command alone.
     /// </summary>
-    Task<FirstManagerOutcome> CreateManagerAsync(EmailDestination email, StaffName name, byte[] invitationVerifier,
-        DateTimeOffset now, CancellationToken cancellationToken);
+    /// <param name="email">The address that signs in.</param>
+    /// <param name="name">The person's name.</param>
+    /// <param name="username">Their own WeCan account, or null when they have none. A new invitation keeps what is stored.</param>
+    /// <param name="invitationVerifier">The keyed verifier of the invitation secret.</param>
+    /// <param name="now">The time of the invitation.</param>
+    /// <param name="cancellationToken">Cancels the change before it is saved.</param>
+    Task<FirstManagerOutcome> CreateManagerAsync(EmailDestination email, StaffName name, Username? username,
+        byte[] invitationVerifier, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>
     /// Removes the password and the authenticator app of an open account, ends its sessions and gives it a new
@@ -41,7 +47,7 @@ public interface IStaffAccounts
 /// <param name="Email">The address that gets the invitation.</param>
 /// <param name="Name">The person's name.</param>
 /// <param name="Role">What they may do.</param>
-/// <param name="Username">Their own WeCan account, when they have one.</param>
+/// <param name="Username">Their own WeCan account, or null when they said that they have none.</param>
 /// <param name="InvitationVerifier">The keyed verifier of the invitation secret.</param>
 public sealed record NewStaffMember(EmailDestination Email, StaffName Name, StaffRole Role, Username? Username,
     byte[] InvitationVerifier);
@@ -82,8 +88,11 @@ public enum FirstManagerOutcome
     /// <summary>Another manager can sign in and does this in the dashboard.</summary>
     ManagerExists = 3,
 
-    /// <summary>An open account that is not a manager has this address.</summary>
-    AlreadyStaff = 4
+    /// <summary>An open account that is not a manager has this address, or any has this WeCan account.</summary>
+    AlreadyStaff = 4,
+
+    /// <summary>No WeCan account has the username.</summary>
+    UnknownUsername = 5
 }
 
 /// <summary>What changing an account did.</summary>

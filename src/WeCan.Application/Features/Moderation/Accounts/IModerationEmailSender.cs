@@ -32,4 +32,7 @@ public abstract record ModerationNotice
 
     /// <summary>The suspension or ban is over.</summary>
     public sealed record RestrictionEnded : ModerationNotice;
+
+    /// <summary>The team looked at an appeal, and the suspension or ban stays.</summary>
+    public sealed record AppealRefused : ModerationNotice;
 }

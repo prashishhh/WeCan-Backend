@@ -285,6 +285,7 @@ internal sealed partial class ResendVerificationCodeSender(
         CancellationToken cancellationToken)
     {
         const string appeal = "If you think this is a mistake, contact WeCan support. A person will look at it again.";
+        const string page = "Sign in as always to ask our team to look at it again, or to delete your account.";
         const string rules = "Please keep to the WeCan community rules. Breaking them again can lead to a suspension.";
         var message = notice switch
         {
@@ -301,13 +302,16 @@ internal sealed partial class ResendVerificationCodeSender(
                 $"Your WeCan account is suspended until {suspended.EndsAt.UtcDateTime.ToString(
                     "d MMMM yyyy 'at' HH:mm 'UTC'", CultureInfo.InvariantCulture)}, because it broke our rule on "
                     + $"{RuleText(suspended.Rule)}.",
-                "Until then your profile is hidden and you cannot sign in. Nothing was deleted.", appeal),
+                "Until then your profile is hidden and you cannot use WeCan. Nothing was deleted.", page),
             ModerationNotice.Banned banned => Plain("Your WeCan account is banned",
                 "Your WeCan account is permanently banned, because it broke our rule on "
-                    + $"{RuleText(banned.Rule)}.", "Your profile is hidden and you cannot sign in.", appeal),
+                    + $"{RuleText(banned.Rule)}.", "Your profile is hidden and you cannot use WeCan.", page),
             ModerationNotice.RestrictionEnded => Plain("You can use your WeCan account again",
                 "The restriction of your WeCan account has ended. You can sign in again.",
                 "Your profile stays hidden from others until you show it again in the app."),
+            ModerationNotice.AppealRefused => Plain("Our answer to your appeal",
+                "Our team looked at your WeCan account again. The suspension or ban stays as it is.",
+                "Sign in as always to see until when it lasts, or to delete your account."),
             _ => throw new ArgumentOutOfRangeException(nameof(notice))
         };
         return SendAsync(message, cancellationToken);

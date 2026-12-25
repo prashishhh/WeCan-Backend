@@ -91,6 +91,8 @@ public static class ModerationRules
         QueueItemKind.ContentCheck => "content_check",
         QueueItemKind.OwnerlessCommunity => "ownerless_community",
         QueueItemKind.Place => "place",
+        QueueItemKind.Appeal => "appeal",
+        QueueItemKind.SignUpReview => "sign_up_review",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown queue item.")
     };
 

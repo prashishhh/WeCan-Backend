@@ -43,6 +43,9 @@ public abstract record DecisionOutcome
     /// <summary>There is no such category.</summary>
     public sealed record UnknownCategory : DecisionOutcome;
 
+    /// <summary>The decider restricted the account, and somebody else on the team can decide about the appeal.</summary>
+    public sealed record OtherPersonNeeded : DecisionOutcome;
+
     /// <summary>Only a manager with a recent code takes a ban back.</summary>
     public sealed record BanStays : DecisionOutcome;
 }

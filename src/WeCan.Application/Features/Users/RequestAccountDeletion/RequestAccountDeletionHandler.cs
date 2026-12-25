@@ -18,7 +18,7 @@ namespace WeCan.Application.Features.Users.RequestAccountDeletion;
 /// </para>
 /// </remarks>
 public sealed class RequestAccountDeletionHandler(ICurrentCaller caller, IAccountDeletions deletions,
-    IAppleAccessRevocation apple, DeletionNotices notices, IAccountEvents events, TimeProvider clock)
+    ScheduledDeletions followUp, TimeProvider clock)
 {
     /// <summary>Runs the operation for the current caller.</summary>
     public async Task<RequestAccountDeletionResult> HandleAsync(CancellationToken cancellationToken)
@@ -34,17 +34,8 @@ public sealed class RequestAccountDeletionHandler(ICurrentCaller caller, IAccoun
                     now - AccountDeletionRules.RecentSignIn, now, cancellationToken))
         {
             case DeletionRequestOutcome.Scheduled scheduled:
-                // Committed: the rest runs even if the app has gone, and never undoes the request.
-                var revocation = await apple.RevokeAsync(account.UserId, CancellationToken.None);
-                if (revocation == AppleRevocation.Revoked)
-                {
-                    await events.RecordAsync(AccountEvents.AppleAccessRevoked, account.UserId, now,
-                        CancellationToken.None);
-                }
-
-                await notices.SendAsync(account.UserId, scheduled.Email, DeletionNotice.Requested, scheduled.DueAt,
-                    now);
-                return new RequestAccountDeletionResult.Scheduled(scheduled.DueAt, revocation);
+                return new RequestAccountDeletionResult.Scheduled(scheduled.DueAt,
+                    await followUp.FollowUpAsync(account.UserId, scheduled, now));
             case DeletionRequestOutcome.SignInTooOld:
                 return new RequestAccountDeletionResult.RecentSignInRequired();
             case DeletionRequestOutcome.Unavailable:

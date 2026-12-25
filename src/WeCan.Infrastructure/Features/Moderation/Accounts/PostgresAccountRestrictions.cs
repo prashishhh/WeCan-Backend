@@ -30,7 +30,8 @@ internal sealed class PostgresAccountRestrictions(
 {
     private const int EndedPerRun = 500;
 
-    private sealed record LockedAccount(string? Email, RestrictionKind? Restriction);
+    /// <summary>A locked account.</summary>
+    internal sealed record LockedAccount(string? Email, RestrictionKind? Restriction);
 
     public async Task<DecisionOutcome> WarnAsync(AccountAction action, CancellationToken cancellationToken)
     {
@@ -258,7 +259,7 @@ internal sealed class PostgresAccountRestrictions(
     }
 
     // Locks the account and checks who may decide about it. Returns the account, or why nothing happens.
-    private static async Task<(LockedAccount? Account, DecisionOutcome? Refused)> StartAsync(
+    internal static async Task<(LockedAccount? Account, DecisionOutcome? Refused)> StartAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, Guid userId, Guid staffId,
         CancellationToken cancellationToken)
     {
@@ -314,7 +315,7 @@ internal sealed class PostgresAccountRestrictions(
 
     // Ends the restriction first, because the trigger on accounts refuses "active" while one is open. Returns the
     // address to tell, unless the person has deactivated the account or asked to delete it.
-    private static async Task<string?> EndAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+    internal static async Task<string?> EndAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
         Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var at = RegistrationSql.Truncate(now);

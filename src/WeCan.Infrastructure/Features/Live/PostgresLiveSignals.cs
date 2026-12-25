@@ -13,7 +13,7 @@ internal sealed class PostgresLiveSignals(
     /// <summary>How long the connection may be silent before it is tried, so a lost one is noticed.</summary>
     private static readonly TimeSpan Silence = TimeSpan.FromSeconds(30);
 
-    public async Task ListenAsync(Func<Task> onListening, Func<LiveSignal, Task> onSignal,
+    public async Task ListenAsync(Action onListening, Action<LiveSignal> onSignal,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(onListening);
@@ -22,13 +22,13 @@ internal sealed class PostgresLiveSignals(
         var received = new Queue<string>();
         connection.Notification += (_, notification) => received.Enqueue(notification.Payload);
         await RunAsync(connection, "LISTEN wecan_live", cancellationToken);
-        await onListening();
+        onListening();
         while (true)
         {
             // Notifications arrive while this waits or runs a command, never at another time.
             while (received.TryDequeue(out var payload))
             {
-                await onSignal(Read(payload));
+                onSignal(Read(payload));
             }
 
             if (!await connection.WaitAsync(Silence, cancellationToken))

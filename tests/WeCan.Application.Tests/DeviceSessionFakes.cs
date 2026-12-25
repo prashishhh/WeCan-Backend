@@ -1,5 +1,6 @@
 using WeCan.Application.Features.Login.Sessions;
 using WeCan.Application.Features.Login.SignIn;
+using WeCan.Application.Features.Users.AccountPage;
 
 namespace WeCan.Application.Tests;
 
@@ -11,9 +12,10 @@ internal static class DeviceSessionFakes
     /// <summary>A device admission over the given fakes, with a confirmed address and an accepting mailer.</summary>
     public static DeviceAdmission Admission(IDeviceSessions sessions, ILoginEvents events, TimeProvider clock,
         Mail? mail = null, AccountDeletionFakes.Deletions? deletions = null,
-        AccountDeletionFakes.Deactivations? deactivations = null) =>
+        AccountDeletionFakes.Deactivations? deactivations = null, AccountPageFakes.Visits? visits = null) =>
         new(sessions, events, new Emails(), mail ?? new Mail(), deletions ?? new AccountDeletionFakes.Deletions(),
-            deactivations ?? new AccountDeletionFakes.Deactivations(), clock);
+            deactivations ?? new AccountDeletionFakes.Deactivations(),
+            new AccountPageOpening(visits ?? new AccountPageFakes.Visits(), clock), clock);
 
     /// <summary>Records admissions and answers with a configured outcome.</summary>
     public sealed class Sessions : IDeviceSessions
