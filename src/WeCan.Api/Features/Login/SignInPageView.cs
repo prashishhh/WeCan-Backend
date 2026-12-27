@@ -6,30 +6,44 @@ namespace WeCan.Api.Features.Login;
 
 /// <summary>
 /// Renders the sign-in page as a small, self-contained HTML document. Every value written into the page is
-/// HTML-encoded, and the page loads nothing else: no scripts, images, fonts or external styles.
+/// HTML-encoded, and the page loads nothing else: no scripts, image files, fonts or external styles. Its drawings are
+/// inline (<see cref="SignInPageArtwork"/>).
 /// </summary>
 internal static class SignInPageView
 {
     private const string Style = """
         *{box-sizing:border-box}
-        body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f5f6f8;color:#1b1d21}
-        main{max-width:24rem;margin:3rem auto;padding:2rem;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-        h1{font-size:1.5rem;margin:0 0 1.5rem}
-        label{display:block;font-weight:600;margin:1rem 0 .35rem}
+        body{margin:0;font:400 1.0625rem/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:#f5f5f7;color:#0e121b;-webkit-text-size-adjust:100%}
+        main{position:relative;max-width:420px;margin:0 auto;padding:1.75rem 1.25rem 2rem}
+        main.signin{padding-top:5.25rem}
+        h1{font-size:1.75rem;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:0 0 .75rem}
         h2{font-size:1.1rem;margin:2rem 0 .5rem}
-        textarea{width:100%;min-height:8rem;padding:.7rem;font:inherit;border:1px solid #c5c9d0;border-radius:8px}
-        input{width:100%;padding:.7rem;font-size:1rem;border:1px solid #c5c9d0;border-radius:8px}
-        button{width:100%;margin-top:1.5rem;padding:.8rem;font-size:1rem;font-weight:600;border:0;border-radius:8px;background:#1f5fd6;color:#fff}
-        p.message{margin:0 0 1rem;padding:.75rem;border-radius:8px;background:#fdecec;color:#8a1c1c}
+        p.lead{margin:0 0 .6rem;color:#6e6e73}
+        svg.mark{display:block;margin:0 0 1.75rem}
+        label{display:block;font-size:.8125rem;font-weight:500;margin:0 0 .5rem}
+        input,textarea{width:100%;padding:.9rem 1.25rem;font:inherit;color:inherit;background:#fff;border:1px solid #86868b;border-radius:12px;-webkit-appearance:none;appearance:none}
+        textarea{min-height:8rem}
+        input::placeholder{color:#6e6e73;opacity:1}
+        input:focus,textarea:focus{outline:0;border-color:#062966;box-shadow:0 0 0 1px #062966}
+        input:not([type=hidden])+label{margin-top:1rem}
+        button{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;min-height:52px;margin-top:1.5rem;padding:.6rem 1.25rem;font:inherit;font-weight:600;border:0;border-radius:999px;background:#0e121b;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+        button:active{opacity:.7}
+        button:focus-visible{outline:3px solid #7da4e8;outline-offset:2px}
+        button.secondary{background:#e8e8ed;color:#0e121b;margin-top:.75rem}
+        button.provider{background:#fff;color:#1f1f1f;border:1px solid #747775;margin-top:.75rem;padding:0 1.25rem}
+        button.apple{gap:0;color:#000}
+        form>button.provider:first-of-type{margin-top:0}
+        button.link{width:auto;min-height:44px;margin:0;padding:0 .25rem;background:none;color:#062966}
+        form.fields{display:flex;flex-direction:column}
+        form.fields button.link{order:1;align-self:flex-end;margin-top:.25rem}
+        form.fields button.submit{order:2;margin-top:.5rem}
+        form.fields button.back{position:absolute;top:1rem;left:1.25rem;width:44px;min-height:44px;margin:0;padding:0;background:#fff;color:#0e121b;box-shadow:0 1px 4px rgba(14,18,27,.18)}
+        p.message{margin:0 0 1.25rem;padding:.8rem 1rem;font-size:.9375rem;border-radius:12px;background:#fdecec;color:#8a1c1c}
+        p.divider{display:flex;align-items:center;gap:1rem;margin:1.5rem 0 1.25rem;font-size:.8125rem;color:#6e6e73}
+        p.divider::before,p.divider::after{content:"";flex:1;height:1px;background:#d2d2d7}
         fieldset{border:0;margin:0;padding:0}
-        label.device{display:flex;gap:.75rem;align-items:flex-start;font-weight:400;margin:.5rem 0;padding:.75rem;border:1px solid #c5c9d0;border-radius:8px}
-        label.device input{width:auto;margin-top:.2rem}
-        button.secondary{margin-top:.75rem;background:#fff;color:#1f5fd6;border:1px solid #1f5fd6}
-        button.provider{margin-top:0;background:#fff;color:#1b1d21;border:1px solid #c5c9d0}
-        p.divider{margin:1.5rem 0 1rem;text-align:center;color:#5b616b}
-        button.provider+button.provider{margin-top:.75rem}
-        button.apple{background:#000;color:#fff;border-color:#000}
-        button.link{width:auto;margin-top:1rem;padding:0;background:none;color:#1f5fd6;font-weight:400;text-decoration:underline}
+        label.device{display:flex;gap:.75rem;align-items:flex-start;font-size:1rem;font-weight:400;margin:.5rem 0;padding:.9rem 1rem;background:#fff;border:1px solid #d2d2d7;border-radius:12px}
+        label.device input{width:auto;margin-top:.25rem;-webkit-appearance:auto;appearance:auto;box-shadow:none}
         """;
 
     /// <summary>
@@ -56,8 +70,11 @@ internal static class SignInPageView
         string antiforgeryField, string antiforgeryToken, string? login, string? message, bool google, bool apple)
     {
         var html = HtmlEncoder.Default;
-        var page = Start(html, "Sign in to WeCan", message);
-        page.Append("<form method=\"post\" action=\"").Append(html.Encode(action)).Append("\" novalidate>\n");
+        var page = Open(html, "Sign in to WeCan");
+        page.Append("<main class=\"signin\">\n<h1>Welcome back</h1>\n<p class=\"lead\">Sign in to</p>\n")
+            .Append(SignInPageArtwork.Wordmark).Append('\n');
+        Message(page, html, message);
+        page.Append("<form method=\"post\" action=\"").Append(html.Encode(action)).Append("\" class=\"fields\" novalidate>\n");
         foreach (var (name, value) in parameters)
         {
             Hidden(page, html, name, value);
@@ -72,9 +89,13 @@ internal static class SignInPageView
             .Append("<label for=\"password\">Password</label>\n")
             .Append("<input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required maxlength=\"256\"")
             .Append(login is null ? string.Empty : " autofocus").Append(">\n")
-            .Append("<button type=\"submit\">Sign in</button>\n")
+            // The first button of the form, because the keyboard's Go key presses the first one. The style moves the
+            // two others to their places.
+            .Append("<button type=\"submit\" class=\"submit\">Sign in</button>\n")
             // Posts the typed email or phone number back to the app, which runs the reset on its own screens.
-            .Append("<button type=\"submit\" name=\"action\" value=\"forgot-password\" class=\"link\" formnovalidate>Forgot password?</button>\n");
+            .Append("<button type=\"submit\" name=\"action\" value=\"forgot-password\" class=\"link\" formnovalidate>Forgot password?</button>\n")
+            .Append("<button type=\"submit\" name=\"action\" value=\"cancel\" class=\"back\" formnovalidate aria-label=\"Back\">")
+            .Append(SignInPageArtwork.Back).Append("</button>\n");
         if (google || apple)
         {
             // A form of its own, so choosing a provider never sends what was typed above. It repeats the request so
@@ -87,15 +108,7 @@ internal static class SignInPageView
             }
 
             Hidden(page, html, antiforgeryField, antiforgeryToken);
-            if (google)
-            {
-                page.Append("<button type=\"submit\" name=\"provider\" value=\"google\" class=\"provider\">Continue with Google</button>\n");
-            }
-
-            if (apple)
-            {
-                page.Append("<button type=\"submit\" name=\"provider\" value=\"apple\" class=\"provider apple\">Continue with Apple</button>\n");
-            }
+            ProviderButtons(page, google, apple);
         }
 
         return End(page);
@@ -205,10 +218,39 @@ internal static class SignInPageView
         return End(page);
     }
 
+    /// <summary>Starts a page whose heading is its title, with an optional message below it.</summary>
     internal static StringBuilder Start(HtmlEncoder html, string title, string? message)
     {
-        var page = new StringBuilder(2048);
-        page.Append("""
+        var page = Open(html, title);
+        page.Append("<main>\n<h1>").Append(html.Encode(title)).Append("</h1>\n");
+        Message(page, html, message);
+        return page;
+    }
+
+    /// <summary>
+    /// Adds the buttons of the configured providers. Their colors and logos follow Apple's and Google's button rules:
+    /// a white button with a thin border, never a color of the app.
+    /// </summary>
+    internal static void ProviderButtons(StringBuilder page, bool google, bool apple)
+    {
+        if (apple)
+        {
+            page.Append("<button type=\"submit\" name=\"provider\" value=\"apple\" class=\"provider apple\">")
+                .Append(SignInPageArtwork.AppleLogo).Append("Continue with Apple</button>\n");
+        }
+
+        if (google)
+        {
+            page.Append("<button type=\"submit\" name=\"provider\" value=\"google\" class=\"provider\">")
+                .Append(SignInPageArtwork.GoogleLogo).Append("Continue with Google</button>\n");
+        }
+    }
+
+    /// <summary>Writes the head of the document and opens its body.</summary>
+    private static StringBuilder Open(HtmlEncoder html, string title)
+    {
+        var page = new StringBuilder(8192);
+        return page.Append("""
             <!DOCTYPE html>
             <html lang="en">
             <head>
@@ -223,15 +265,16 @@ internal static class SignInPageView
             </style>
             </head>
             <body>
-            <main>
-            <h1>
-            """).Append(html.Encode(title)).Append("</h1>\n");
+
+            """);
+    }
+
+    private static void Message(StringBuilder page, HtmlEncoder html, string? message)
+    {
         if (message is not null)
         {
             page.Append("<p class=\"message\" role=\"alert\">").Append(html.Encode(message)).Append("</p>\n");
         }
-
-        return page;
     }
 
     internal static string End(StringBuilder page) => page.Append("</form>\n</main>\n</body>\n</html>\n").ToString();
