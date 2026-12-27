@@ -9,8 +9,9 @@ App Store review guideline 4.8 asks an app that offers a third-party sign-in suc
 | Operation | Route | Who calls it | Answer |
 | --- | --- | --- | --- |
 | SignIn (existing) | `POST /connect/authorize` with `provider=apple` | The sign-in page's Apple button | 302 to Apple |
+| GetSignInPage (existing) | `GET /connect/authorize` with `provider=apple` | The app, to [skip the page](SIGN_IN.md#straight-to-google-or-apple) | 302 to Apple |
 | CompleteAppleSignIn | `POST /connect/callback/apple` | Apple's form post, in the browser | 302 back to the authorization request, with a ticket cookie |
-| GetSignInPage (existing) | `GET /connect/authorize` with the ticket cookie | The browser, after the callback | As for Google |
+| GetSignInPage (existing) | `GET /connect/authorize` with the ticket cookie | The browser, after the callback | As for Google, with `provider=apple` next to a `registration_code` |
 | RedeemRegistrationHandoff (existing) | `POST /api/v1/registration/provider-handoff` | The app | As for Google |
 
 The Apple button and callback exist only when all of `Apple__ClientId`, `Apple__TeamId`, `Apple__KeyId` and `Apple__KeyPath` are set. Some but not all of them, a missing or unreadable key file, or a key that is not a P-256 EC key stops startup. Every route answers 404 while the token server is off.

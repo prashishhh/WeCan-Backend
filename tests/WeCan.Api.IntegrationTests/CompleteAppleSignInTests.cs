@@ -56,6 +56,7 @@ public sealed class CompleteAppleSignInTests
         var parameters = SignInApi.ReturnParameters(answer);
         Assert.Equal("state-1", parameters["state"]);
         Assert.Matches("^[A-Za-z0-9_-]{43}$", parameters["registration_code"]);
+        Assert.Equal("apple", parameters["provider"]);
         Assert.Equal(1, await api.Registration.CountAsync("""
             SELECT count(*) FROM wecan.pending_registrations
             WHERE method = $1 AND login_provider = 'Apple' AND provider_key = $2 AND destination IS NULL

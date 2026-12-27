@@ -38,7 +38,8 @@ public sealed class GetSignInPageTests
         // The keyboard's Go key presses the first button of the form, so that one must be "Sign in".
         Assert.StartsWith("<button type=\"submit\" class=\"submit\">Sign in</button>",
             html[html.IndexOf("<button", StringComparison.Ordinal)..], StringComparison.Ordinal);
-        Assert.Contains("value=\"cancel\" class=\"back\" formnovalidate aria-label=\"Back\"", html, StringComparison.Ordinal);
+        // The phone's browser window has its own Cancel or X, so the page offers no second one.
+        Assert.DoesNotContain("value=\"cancel\"", html, StringComparison.Ordinal);
         // The policy refuses style attributes, so none may be written.
         Assert.DoesNotContain(" style=", html, StringComparison.OrdinalIgnoreCase);
 

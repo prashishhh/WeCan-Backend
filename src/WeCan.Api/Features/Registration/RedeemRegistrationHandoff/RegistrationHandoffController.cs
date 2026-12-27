@@ -30,7 +30,7 @@ public sealed class RegistrationHandoffController(
     [RequestSizeLimit(4096)]
     [Consumes("application/json")]
     [EndpointSummary("Exchange a Google or Apple sign-up code and the app's PKCE verifier for a 30-minute registration token.")]
-    [EndpointDescription("After a new person signs in with Google on the sign-in page, the browser returns to the app's registered return address with registration_code and state instead of an authorization code. The app checks state, then sends the code with the code_verifier of the same authorization request. The code works once and for 2 minutes; a wrong verifier also ends it. The token continues sign-up at personal details, username and consents, and completion takes no password. An unknown, used, expired or mismatched code returns 400 invalid_or_expired_code.")]
+    [EndpointDescription("After a new person signs in with Google or Apple, the browser returns to the app's registered return address with registration_code, state and provider instead of an authorization code. The app checks state, then sends the code with the code_verifier of the same authorization request. The code works once and for 2 minutes; a wrong verifier also ends it. The token continues sign-up at personal details, username and consents, and completion takes no password. An unknown, used, expired or mismatched code returns 400 invalid_or_expired_code.")]
     [ProducesResponseType<RedeemRegistrationHandoffResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]

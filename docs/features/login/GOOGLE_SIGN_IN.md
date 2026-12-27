@@ -7,6 +7,7 @@ Step 4A adds "Continue with Google" to the [sign-in page](SIGN_IN.md). It follow
 | Operation | Route | Who calls it | Answer |
 | --- | --- | --- | --- |
 | SignIn (existing) | `POST /connect/authorize` with `provider=google` | The sign-in page's Google button | 302 to Google |
+| GetSignInPage (existing) | `GET /connect/authorize` with `provider=google` | The app, to [skip the page](SIGN_IN.md#straight-to-google-or-apple) | 302 to Google |
 | CompleteGoogleSignIn | `GET /connect/callback/google` | Google's redirect, in the browser | 302 back to the authorization request, with a ticket cookie |
 | GetSignInPage (existing) | `GET /connect/authorize` with the ticket cookie | The browser, after the callback | A code for the app, the device choice, a page, or `registration_code` |
 | RedeemRegistrationHandoff | `POST /api/v1/registration/provider-handoff` | The app | 200 with a registration token |
@@ -15,20 +16,20 @@ Every route here answers 404 while the token server is off. The Google button an
 
 ## The flow
 
-1. **Choose Google.** The Google button is a separate form on the sign-in page, so nothing typed into the password form travels with it. It repeats the authorization request and the anti-forgery field, so the token server checks the request again. The server stores the request's address in the OpenIddict client's protected state and sends the browser to Google with PKCE S256, a nonce, the `openid email` scopes and `prompt=select_account`.
+1. **Choose Google.** The Google button is a separate form on the sign-in page, so nothing typed into the password form travels with it. It repeats the authorization request and the anti-forgery field, so the token server checks the request again. The server stores the request's address in the OpenIddict client's protected state and sends the browser to Google with PKCE S256, a nonce, the `openid email` scopes and `prompt=select_account`. When the app names Google in its request (`provider=google`), the page is skipped and this step happens at once.
 2. **Google answers.** At `/connect/callback/google` the OpenIddict client checks the state and its browser-bound correlation cookie, redeems the code with the client secret, and checks Google's signed identity token: issuer, audience, nonce, lifetime and signature against Google's published keys. The server keeps the subject (`sub`), plus the email address only when Google marks it verified. An unverified address is dropped and proves nothing.
 3. **Ticket.** The callback stores a single-use ticket, valid 5 minutes, bound to a SHA-256 digest of the exact authorization request address it returns to. Only a keyed verifier (HMAC with Registration:VerificationKey) is stored. The random ticket goes into an HTTP-only cookie `__Host-wecan-external` (Secure, SameSite=Lax, path `/`). It is Lax because the browser arrives from Google's site, and a Strict cookie is not sent then.
 4. **Back at the request.** The authorization request takes the cookie, deletes it, and ends the ticket in the same statement that reads it. A ticket for another request, or used, or expired, leads nowhere: the normal page is shown.
    - **Linked identity.** The account goes through the same device admission as a password sign-in: the five-device limit and choice, the new-device email, and 403 for an account that may not sign in. The app gets an ordinary authorization code.
    - **Address in use.** No identity is linked yet, but another account has Google's verified address. Nothing is linked by email. The page offers to link Google once the person signs in to that account with its password, see [PROVIDER_LINKING.md](PROVIDER_LINKING.md) (step 4C).
-   - **New person.** A verified sign-up draft is started (or the identity's live draft resumed), and the browser goes to the app's registered return address with `registration_code` and `state` instead of `code`.
+   - **New person.** A verified sign-up draft is started (or the identity's live draft resumed), and the browser goes to the app's registered return address with `registration_code`, `state` and `provider=google` instead of `code`. After the sign-up the app sends `provider=google` to come straight back to Google.
 5. **Handoff.** The app checks `state`, then posts `{"registrationCode": "...", "codeVerifier": "..."}` with the PKCE verifier of the same authorization request. The code is random, single-use, valid 2 minutes and bound to that request's S256 challenge, so a code intercepted on the way to the app is useless. A wrong verifier also ends the code. The answer is like a verified code's: a 30-minute registration token with `nextStep` `resumeRegistration`.
 6. **Sign-up.** The app continues with personal details, username and consents as for email ([PROFILE_STEPS.md](../registration/PROFILE_STEPS.md)), then completes with `{}`: no password ([COMPLETION.md](../registration/COMPLETION.md)). The account gets Google's verified address as its confirmed email (or none), no password hash, and a `user_logins` row (`Google`, subject) in the same transaction. The welcome email goes to that address. The person then signs in with Google.
 
 | Case | Answer |
 | --- | --- |
 | Callback with a forged, replayed or another browser's state | 400 page "Google sign-in didn't finish"; Google is not called |
-| Person cancels at Google | 302 back to the sign-in page, no ticket |
+| Person cancels at Google | 302 back to the sign-in page, no ticket. The address leaves `provider` out, so the page is shown |
 | Identity token with a bad signature, issuer, audience or nonce | No ticket; the page is shown again |
 | Handoff code unknown, used, expired or with a wrong verifier | 400 `invalid_or_expired_code` |
 | Malformed handoff body or unknown field | 400 |
@@ -89,5 +90,4 @@ Automated tests use a fake Google that serves discovery, signing keys and the to
 ## Before launch
 
 - The production redirect URI on the final auth domain, and the app published "In production" in Google Auth Platform.
-- Google's button branding guidelines: the page shows a text button; add the official Google "G" mark before launch.
-- If Google is unreachable when the button is pressed, OpenIddict answers with its own short error text instead of the WeCan page.
+- If Google is unreachable when the button is pressed or `provider=google` is sent, OpenIddict answers with its own short error text instead of the WeCan page.

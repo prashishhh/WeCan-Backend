@@ -14,8 +14,7 @@ internal static class SignInPageView
     private const string Style = """
         *{box-sizing:border-box}
         body{margin:0;font:400 1.0625rem/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:#f5f5f7;color:#0e121b;-webkit-text-size-adjust:100%}
-        main{position:relative;max-width:420px;margin:0 auto;padding:1.75rem 1.25rem 2rem}
-        main.signin{padding-top:5.25rem}
+        main{max-width:420px;margin:0 auto;padding:1.75rem 1.25rem 2rem}
         h1{font-size:1.75rem;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:0 0 .75rem}
         h2{font-size:1.1rem;margin:2rem 0 .5rem}
         p.lead{margin:0 0 .6rem;color:#6e6e73}
@@ -37,7 +36,6 @@ internal static class SignInPageView
         form.fields{display:flex;flex-direction:column}
         form.fields button.link{order:1;align-self:flex-end;margin-top:.25rem}
         form.fields button.submit{order:2;margin-top:.5rem}
-        form.fields button.back{position:absolute;top:1rem;left:1.25rem;width:44px;min-height:44px;margin:0;padding:0;background:#fff;color:#0e121b;box-shadow:0 1px 4px rgba(14,18,27,.18)}
         p.message{margin:0 0 1.25rem;padding:.8rem 1rem;font-size:.9375rem;border-radius:12px;background:#fdecec;color:#8a1c1c}
         p.divider{display:flex;align-items:center;gap:1rem;margin:1.5rem 0 1.25rem;font-size:.8125rem;color:#6e6e73}
         p.divider::before,p.divider::after{content:"";flex:1;height:1px;background:#d2d2d7}
@@ -71,7 +69,7 @@ internal static class SignInPageView
     {
         var html = HtmlEncoder.Default;
         var page = Open(html, "Sign in to WeCan");
-        page.Append("<main class=\"signin\">\n<h1>Welcome back</h1>\n<p class=\"lead\">Sign in to</p>\n")
+        page.Append("<main>\n<h1>Welcome back</h1>\n<p class=\"lead\">Sign in to</p>\n")
             .Append(SignInPageArtwork.Wordmark).Append('\n');
         Message(page, html, message);
         page.Append("<form method=\"post\" action=\"").Append(html.Encode(action)).Append("\" class=\"fields\" novalidate>\n");
@@ -89,13 +87,11 @@ internal static class SignInPageView
             .Append("<label for=\"password\">Password</label>\n")
             .Append("<input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required maxlength=\"256\"")
             .Append(login is null ? string.Empty : " autofocus").Append(">\n")
-            // The first button of the form, because the keyboard's Go key presses the first one. The style moves the
-            // two others to their places.
+            // The first button of the form, because the keyboard's Go key presses the first one. The style moves
+            // "Forgot password?" above it.
             .Append("<button type=\"submit\" class=\"submit\">Sign in</button>\n")
             // Posts the typed email or phone number back to the app, which runs the reset on its own screens.
-            .Append("<button type=\"submit\" name=\"action\" value=\"forgot-password\" class=\"link\" formnovalidate>Forgot password?</button>\n")
-            .Append("<button type=\"submit\" name=\"action\" value=\"cancel\" class=\"back\" formnovalidate aria-label=\"Back\">")
-            .Append(SignInPageArtwork.Back).Append("</button>\n");
+            .Append("<button type=\"submit\" name=\"action\" value=\"forgot-password\" class=\"link\" formnovalidate>Forgot password?</button>\n");
         if (google || apple)
         {
             // A form of its own, so choosing a provider never sends what was typed above. It repeats the request so

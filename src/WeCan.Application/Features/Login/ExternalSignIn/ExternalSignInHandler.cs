@@ -71,7 +71,7 @@ public sealed class ExternalSignInHandler(
                 await events.RecordAsync(LoginEvents.ExternalAddressInUse, null, now, cancellationToken);
                 return await OfferLinkAsync(identity, command.OfferBinding, now, cancellationToken);
             case ExternalResolution.SignUpStarted:
-                return new ExternalSignInResult.SignUp(code);
+                return new ExternalSignInResult.SignUp(code, ExternalSignInRules.StoredName(identity.Provider));
             default:
                 throw new InvalidOperationException("Unexpected provider resolution.");
         }

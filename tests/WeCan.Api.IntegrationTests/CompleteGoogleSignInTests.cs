@@ -46,7 +46,8 @@ public sealed class CompleteGoogleSignInTests
         var parameters = SignInApi.ReturnParameters(answer);
         Assert.Equal("state-1", parameters["state"]);
         Assert.Matches("^[A-Za-z0-9_-]{43}$", parameters["registration_code"]);
-        Assert.Equal(2, parameters.Count);
+        Assert.Equal("google", parameters["provider"]);
+        Assert.Equal(3, parameters.Count);
         Assert.Contains(answer.Headers.GetValues("Set-Cookie"),
             value => value.StartsWith("__Host-wecan-external=;", StringComparison.Ordinal));
         Assert.Equal(1, await api.Registration.CountAsync("""
