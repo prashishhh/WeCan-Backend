@@ -196,6 +196,26 @@ public sealed class SignInTests
     }
 
     [Fact]
+    public async Task BackReturnsToTheAppWithoutSigningInAsync()
+    {
+        await using var api = new SignInApi();
+        var (email, userId) = await api.RegisterAsync();
+        using var browser = api.Browser();
+        var hidden = await OpenAsync(browser);
+
+        // Even with the right password typed, the back button checks nothing, records nothing and issues no code.
+        using var response = await PostAsync(browser, [.. hidden, new("login", email),
+            new("password", StrongPassword), new("action", "cancel")]);
+        var parameters = ReturnParameters(response);
+        Assert.Equal("access_denied", parameters["error"]);
+        Assert.Equal(hidden.Single(field => field.Key == "state").Value, parameters["state"]);
+        Assert.False(parameters.ContainsKey("code"));
+        Assert.Equal(0, await api.Registration.CountAsync(
+            "SELECT count(*) FROM wecan.user_security_events WHERE user_id = $1 AND event_type LIKE 'login.%'",
+            userId));
+    }
+
+    [Fact]
     public async Task ForgotPasswordNeedsTheAntiforgeryTokenAsync()
     {
         await using var api = new SignInApi();

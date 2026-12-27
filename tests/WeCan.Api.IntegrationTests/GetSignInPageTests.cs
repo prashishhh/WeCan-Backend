@@ -35,6 +35,13 @@ public sealed class GetSignInPageTests
         Assert.DoesNotContain("planted", html, StringComparison.Ordinal);
         Assert.False(string.IsNullOrEmpty(hidden["__RequestVerificationToken"]));
 
+        // The keyboard's Go key presses the first button of the form, so that one must be "Sign in".
+        Assert.StartsWith("<button type=\"submit\" class=\"submit\">Sign in</button>",
+            html[html.IndexOf("<button", StringComparison.Ordinal)..], StringComparison.Ordinal);
+        Assert.Contains("value=\"cancel\" class=\"back\" formnovalidate aria-label=\"Back\"", html, StringComparison.Ordinal);
+        // The policy refuses style attributes, so none may be written.
+        Assert.DoesNotContain(" style=", html, StringComparison.OrdinalIgnoreCase);
+
         // Never cached, framed, scripted or sent on as a referrer.
         Assert.True(response.Headers.CacheControl?.NoStore);
         Assert.StartsWith("default-src 'none'; style-src 'sha256-",

@@ -39,16 +39,7 @@ internal static class AccountPageView
         {
             page.Append("<p class=\"divider\">or</p>\n");
             Form(page, html, path, field, token);
-            if (google)
-            {
-                page.Append("<button type=\"submit\" name=\"provider\" value=\"google\" class=\"provider\">Continue with Google</button>\n");
-            }
-
-            if (apple)
-            {
-                page.Append("<button type=\"submit\" name=\"provider\" value=\"apple\" class=\"provider apple\">Continue with Apple</button>\n");
-            }
-
+            SignInPageView.ProviderButtons(page, google, apple);
             page.Append("</form>\n");
         }
 

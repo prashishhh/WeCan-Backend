@@ -11,6 +11,14 @@ Step 2B lets a registered person sign in to the app with their email address and
 
 The app never sees the password, and the page never sees the tokens.
 
+### The page
+
+The page has the look of the app: a back button, "Welcome back", the WeCan logo, the form, and below it Apple and Google when they are configured. The [account page](../users/ACCOUNT_PAGE.md) and the device, deletion and reactivation choices share its style.
+
+- "Sign in" is the first button in the form's HTML, because the keyboard's Go key presses the first one. The style moves the back button and "Forgot password?" to their places.
+- The back button posts the page with `action=cancel`. The server checks no password, records nothing and returns `access_denied` to the app with the request's `state`. The app treats it as a normal return to the previous screen, not as an error.
+- The Apple and Google buttons are white with a thin border, because [Apple](https://developer.apple.com/design/human-interface-guidelines/sign-in-with-apple) and [Google](https://developers.google.com/identity/branding-guidelines) set the colors and logos of their buttons. Do not recolor them to match the app.
+
 ### Forgot password
 
 Under the form, "Forgot password?" posts the page with `action=forgot-password`. The server checks only the anti-forgery field and the request, ignores a typed password, records nothing and issues no code. It redirects the browser to the app's registered return address with `password_reset=requested`, the request's `state` and, when one was typed, the email address or phone number as `login_hint`. The app closes the browser, runs the reset on its own screens with the [forgot-password routes](PASSWORD_RESET.md), and then opens a new sign-in request with the same `login_hint`.
@@ -18,7 +26,7 @@ Under the form, "Forgot password?" posts the page with `action=forgot-password`.
 | Operation | Route | Answer |
 | --- | --- | --- |
 | GetSignInPage | `GET /connect/authorize` | 200 with the form. `prompt=none` goes back to the app with `login_required`, because signing in always needs the password |
-| SignIn | `POST /connect/authorize` | 302 to the app with a code; 200 with the form again after a wrong address or password, or with the device choice when five devices are signed in ([SESSIONS.md](SESSIONS.md)); 403 for an account that may not sign in; 302 to the app with `password_reset=requested` after "Forgot password?"; 429 with Retry-After when limited; 400 when the page expired |
+| SignIn | `POST /connect/authorize` | 302 to the app with a code; 200 with the form again after a wrong address or password, or with the device choice when five devices are signed in ([SESSIONS.md](SESSIONS.md)); 403 for an account that may not sign in; 302 to the app with `password_reset=requested` after "Forgot password?" and with `access_denied` after the back button; 429 with Retry-After when limited; 400 when the page expired |
 
 Both are anonymous by design and rate limited, and are in the reviewed anonymous list and the [OpenAPI contract](../../../contracts/openapi.json).
 
@@ -44,7 +52,7 @@ Both limits are counted in the database, so every server shares them, and both s
 ## Page security
 
 - **No sign-in cookie.** The page signs nobody in for later: every authorization request asks for the password. The only cookie is the anti-forgery cookie, `__Host-wecan-signin`: HTTPS only, HTTP-only and same-site strict. A post without a matching anti-forgery field is refused before the password is looked at.
-- **Locked-down page.** A Content-Security-Policy allows only the page's own style block (by hash), no scripts, no frames (`frame-ancestors 'none'`, `X-Frame-Options: DENY`) and no base address change. Responses are `no-store` and send no referrer, because the address holds the request's `state`.
+- **Locked-down page.** A Content-Security-Policy allows only the page's own style block (by hash), no scripts, no image files, no frames (`frame-ancestors 'none'`, `X-Frame-Options: DENY`) and no base address change. Responses are `no-store` and send no referrer, because the address holds the request's `state`.
 - **Everything encoded.** Every value written into the page, including the request's own parameters and the login hint, is HTML-encoded.
 - **Checked twice.** The authorization request travels with the form as hidden fields and the token server validates it again on post. Changing the return address, client or PKCE method there is refused.
 - **Codes and refresh tokens.** A code works once, lasts 2 minutes and needs the PKCE verifier. Using a code a second time revokes the tokens it produced. Refresh tokens rotate on every use. An old one used again more than 30 seconds after its replacement was issued ends the whole sign-in, including the newest token. The 30 seconds is a grace for a response lost on a mobile network, set explicitly in step 2C; see [SESSIONS.md](SESSIONS.md#refresh-tokens).
