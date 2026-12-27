@@ -196,14 +196,14 @@ public sealed class SignInTests
     }
 
     [Fact]
-    public async Task BackReturnsToTheAppWithoutSigningInAsync()
+    public async Task CancelReturnsToTheAppWithoutSigningInAsync()
     {
         await using var api = new SignInApi();
         var (email, userId) = await api.RegisterAsync();
         using var browser = api.Browser();
         var hidden = await OpenAsync(browser);
 
-        // Even with the right password typed, the back button checks nothing, records nothing and issues no code.
+        // Even with the right password typed, action=cancel checks nothing, records nothing and issues no code.
         using var response = await PostAsync(browser, [.. hidden, new("login", email),
             new("password", StrongPassword), new("action", "cancel")]);
         var parameters = ReturnParameters(response);

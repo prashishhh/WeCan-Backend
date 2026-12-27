@@ -16,7 +16,9 @@ public abstract record ExternalSignInResult
     /// <summary>
     /// A sign-up draft is ready. The app receives <paramref name="HandoffCode"/> and redeems it with its PKCE verifier.
     /// </summary>
-    public sealed record SignUp(string HandoffCode) : ExternalSignInResult
+    /// <param name="HandoffCode">The one-time sign-up code for the app.</param>
+    /// <param name="ProviderName">The name of the provider the person used: Google or Apple.</param>
+    public sealed record SignUp(string HandoffCode, string ProviderName) : ExternalSignInResult
     {
         /// <summary>Keeps the code out of any log line that formats the result.</summary>
         public override string ToString() => nameof(SignUp);

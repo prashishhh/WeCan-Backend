@@ -4,7 +4,7 @@ Step 2B lets a registered person sign in to the app with their email address and
 
 ## How the app signs in
 
-1. The app creates a random PKCE verifier and opens the system browser (ASWebAuthenticationSession on iOS, Custom Tabs on Android) at `/connect/authorize` with `client_id=wecan-app`, its return address, `response_type=code`, `scope=profile:read offline_access`, a random `state`, and the verifier's S256 challenge. It may add `login_hint` with the address the person just registered.
+1. The app creates a random PKCE verifier and opens the system browser (ASWebAuthenticationSession on iOS, Custom Tabs on Android) at `/connect/authorize` with `client_id=wecan-app`, its return address, `response_type=code`, `scope=profile:read offline_access`, a random `state`, and the verifier's S256 challenge. It may add `login_hint` with the address the person just registered, or `provider` to skip the page (see [below](#straight-to-google-or-apple)).
 2. The token server checks the request. A valid one gets the sign-in page; anything else is refused without showing it.
 3. The person enters their email address or phone number and password. On success the browser goes back to the app's return address with a single-use code and the same `state`.
 4. The app sends the code and its verifier to `/connect/token` and receives a 15-minute access token and a refresh token.
@@ -13,11 +13,22 @@ The app never sees the password, and the page never sees the tokens.
 
 ### The page
 
-The page has the look of the app: a back button, "Welcome back", the WeCan logo, the form, and below it Apple and Google when they are configured. The [account page](../users/ACCOUNT_PAGE.md) and the device, deletion and reactivation choices share its style.
+The page has the look of the app: "Welcome back", the WeCan logo, the form, and below it Apple and Google when they are configured. The [account page](../users/ACCOUNT_PAGE.md) and the device, deletion and reactivation choices share its style.
 
-- "Sign in" is the first button in the form's HTML, because the keyboard's Go key presses the first one. The style moves the back button and "Forgot password?" to their places.
-- The back button posts the page with `action=cancel`. The server checks no password, records nothing and returns `access_denied` to the app with the request's `state`. The app treats it as a normal return to the previous screen, not as an error.
+- "Sign in" is the first button in the form's HTML, because the keyboard's Go key presses the first one. The style moves "Forgot password?" above it.
+- The page has no back button, because the browser window already has one: Cancel on iOS, X on Android. Closing the window returns nothing to the app, which treats it as a normal return to the previous screen.
+- The [device choice](SESSIONS.md) keeps its Cancel button. It posts `action=cancel`: the server checks no password, records nothing and returns `access_denied` to the app with the request's `state`. The app treats that the same way, not as an error.
 - The Apple and Google buttons are white with a thin border, because [Apple](https://developer.apple.com/design/human-interface-guidelines/sign-in-with-apple) and [Google](https://developers.google.com/identity/branding-guidelines) set the colors and logos of their buttons. Do not recolor them to match the app.
+
+### Straight to Google or Apple
+
+A person who already tapped "Continue with Google" or "Continue with Apple" in the app should not tap it again on the page. The app adds `provider=google` or `provider=apple` to the authorization request, and the server answers with the same redirect to the provider as the page's own button.
+
+- The token server still checks the whole request first, and `prompt=none` still returns `login_required`.
+- The parameter is left out of the address the browser returns to. A person who comes back signed in continues, and one who cancelled at the provider sees the normal page, so nobody is sent out in a loop.
+- A repeated, unknown, empty or unconfigured value shows the normal page. The values are lowercase.
+- Skipping the page does not skip the person: Google always asks which account to use (`prompt=select_account`), and Apple asks for confirmation. Keep Google's account choice, because without it another app on the phone could start a sign-in that finishes with no tap at all.
+- A new person returns to the app with `registration_code`, `state` and `provider`, which names the provider they used. After the sign-up the app sends the same value to go straight back to it.
 
 ### Forgot password
 
@@ -25,8 +36,8 @@ Under the form, "Forgot password?" posts the page with `action=forgot-password`.
 
 | Operation | Route | Answer |
 | --- | --- | --- |
-| GetSignInPage | `GET /connect/authorize` | 200 with the form. `prompt=none` goes back to the app with `login_required`, because signing in always needs the password |
-| SignIn | `POST /connect/authorize` | 302 to the app with a code; 200 with the form again after a wrong address or password, or with the device choice when five devices are signed in ([SESSIONS.md](SESSIONS.md)); 403 for an account that may not sign in; 302 to the app with `password_reset=requested` after "Forgot password?" and with `access_denied` after the back button; 429 with Retry-After when limited; 400 when the page expired |
+| GetSignInPage | `GET /connect/authorize` | 200 with the form; 302 to Google or Apple with `provider`. `prompt=none` goes back to the app with `login_required`, because signing in always needs the password |
+| SignIn | `POST /connect/authorize` | 302 to the app with a code; 200 with the form again after a wrong address or password, or with the device choice when five devices are signed in ([SESSIONS.md](SESSIONS.md)); 403 for an account that may not sign in; 302 to the app with `password_reset=requested` after "Forgot password?" and with `access_denied` after Cancel; 429 with Retry-After when limited; 400 when the page expired |
 
 Both are anonymous by design and rate limited, and are in the reviewed anonymous list and the [OpenAPI contract](../../../contracts/openapi.json).
 

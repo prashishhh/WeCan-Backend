@@ -43,7 +43,8 @@ namespace WeCan.Api.Features.Login;
 /// ticket cookie lives five minutes and is removed on first use.
 /// </para>
 /// <para>
-/// When Google or Apple is configured the page also offers it. Choosing one sends the browser there through the OpenIddict
+/// When Google or Apple is configured the page also offers it, and the app may name one in the request to skip the
+/// page. Choosing one sends the browser there through the OpenIddict
 /// client, and the callback returns it here with a one-time ticket bound to this exact request. A linked account is
 /// then admitted like a password sign-in. A new person is sent back to the app with a one-time
 /// <c>registration_code</c> instead of an authorization code, which the app redeems with its PKCE verifier to
@@ -73,7 +74,9 @@ public sealed class SignInController(
     // The session claim in every token, which the token server checks on each code and refresh.
     private const string SessionClaim = "sid";
 
-    // The values of the page's provider buttons.
+    // The provider parameter: posted by the page's provider buttons, sent by the app to skip the page, and returned to
+    // the app with a sign-up code. Its values name the provider.
+    private const string ProviderParameter = "provider";
     private const string GoogleProvider = "google";
     private const string AppleProvider = "apple";
 
@@ -89,13 +92,13 @@ public sealed class SignInController(
 
     // Field names of this page. A copy of any of them in the authorization request is never echoed back.
     private static readonly HashSet<string> PageFields =
-        new(["login", "password", "action", "selection", "session", "provider", "deletion",
+        new(["login", "password", "action", "selection", "session", ProviderParameter, "deletion",
             "reactivation"], StringComparer.Ordinal);
 
     /// <summary>Shows the sign-in form for a valid authorization request.</summary>
     [HttpGet(Name = "GetSignInPage")]
     [EndpointSummary("Show the WeCan sign-in page for a valid authorization request.")]
-    [EndpointDescription("Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google or Apple with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app's return address with registration_code and state instead of a code, and a provider address that another account already uses shows the page with an offer to link the provider by signing in to that account with its password, kept for 5 minutes in an HTTP-only cookie.")]
+    [EndpointDescription("Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. An optional provider=google or provider=apple skips the page and redirects the browser straight to that provider; a repeated, unknown or unconfigured value shows the page, and so does the return after the person cancelled there. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google or Apple with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app's return address with registration_code, state and provider (google or apple, the one the person used) instead of a code, and a provider address that another account already uses shows the page with an offer to link the provider by signing in to that account with its password, kept for 5 minutes in an HTTP-only cookie.")]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/html")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(typeof(string), StatusCodes.Status403Forbidden, "text/html")]
@@ -123,7 +126,7 @@ public sealed class SignInController(
                     return await AdmittedAsync(account.Admission, antiforgery, request, scopes, login: null,
                         cancellationToken);
                 case ExternalSignInResult.SignUp signUp:
-                    return HandOff(request, signUp.HandoffCode);
+                    return HandOff(request, signUp);
                 case ExternalSignInResult.AddressInUse inUse:
                     LinkOfferCookie.Set(Response, inUse.Offer, inUse.OfferExpiresAt);
                     return Page(antiforgery, request, StatusCodes.Status200OK, login: null,
@@ -134,6 +137,15 @@ public sealed class SignInController(
                 default:
                     throw new InvalidOperationException("Unexpected provider sign-in result.");
             }
+        }
+
+        // The person already chose a provider in the app, so the page is skipped. The address the provider returns to
+        // leaves this parameter out, so a person who cancels there gets the page instead of being sent out again.
+        if (Request.Query[ProviderParameter] is [{ } chosen] && ConfiguredProvider(chosen) is { } providerName)
+        {
+            Response.Headers.CacheControl = "no-store";
+            Response.Headers["Referrer-Policy"] = "no-referrer";
+            return ProviderChallenge(antiforgery, request, providerName);
         }
 
         var page = await getSignInPageHandler.HandleAsync(new GetSignInPageQuery(request.LoginHint),
@@ -187,13 +199,7 @@ public sealed class SignInController(
 
         if (form.Provider is not null)
         {
-            var providerName = form.Provider switch
-            {
-                GoogleProvider when availability.Google => Infrastructure.DependencyInjection.GoogleProviderName,
-                AppleProvider when availability.Apple => Infrastructure.DependencyInjection.AppleProviderName,
-                _ => null
-            };
-            return providerName is not null
+            return ConfiguredProvider(form.Provider) is { } providerName
                 ? ProviderChallenge(antiforgery, request, providerName)
                 : Page(antiforgery, request, StatusCodes.Status400BadRequest, login: null,
                     "That sign-in option isn't available. Sign in with your email or phone number and password.");
@@ -320,6 +326,14 @@ public sealed class SignInController(
     private SignInDevice Device(OpenIddictRequest request) => new(request.ClientId!, [.. request.GetScopes()],
         DeviceLabel.FromUserAgent(Request.Headers.UserAgent.ToString()));
 
+    /// <summary>The OpenIddict client's name of a chosen provider, or null when it is unknown or not configured.</summary>
+    private string? ConfiguredProvider(string provider) => provider switch
+    {
+        GoogleProvider when availability.Google => Infrastructure.DependencyInjection.GoogleProviderName,
+        AppleProvider when availability.Apple => Infrastructure.DependencyInjection.AppleProviderName,
+        _ => null
+    };
+
     /// <summary>
     /// Sends the browser to the provider through the OpenIddict client. The client keeps this request's address in its
     /// protected state, and the callback returns the browser to it, so the token server checks the request again.
@@ -352,11 +366,21 @@ public sealed class SignInController(
     /// <summary>
     /// Returns a new person to the app with a one-time sign-up code instead of an authorization code. The address is
     /// the request's registered return address, already checked by the token server, and the request's state goes
-    /// with it so the app can match the answer to its request.
+    /// with it so the app can match the answer to its request. The provider the person used is named, so the app can
+    /// go straight back to it after the sign-up.
     /// </summary>
-    private RedirectResult HandOff(OpenIddictRequest request, string code)
+    private RedirectResult HandOff(OpenIddictRequest request, ExternalSignInResult.SignUp signUp)
     {
-        var parameters = new Dictionary<string, string?> { [RegistrationCodeParameter] = code };
+        var parameters = new Dictionary<string, string?>
+        {
+            [RegistrationCodeParameter] = signUp.HandoffCode,
+            [ProviderParameter] = signUp.ProviderName switch
+            {
+                Infrastructure.DependencyInjection.GoogleProviderName => GoogleProvider,
+                Infrastructure.DependencyInjection.AppleProviderName => AppleProvider,
+                _ => throw new InvalidOperationException("Unexpected sign-in provider.")
+            }
+        };
         if (request.State is { } state)
         {
             parameters[Parameters.State] = state;

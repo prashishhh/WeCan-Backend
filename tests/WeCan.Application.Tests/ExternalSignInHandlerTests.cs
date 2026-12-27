@@ -118,6 +118,7 @@ public sealed class ExternalSignInHandlerTests
 
         var signUp = Assert.IsType<ExternalSignInResult.SignUp>(result);
         Assert.True(ExternalSignInRules.IsWellFormedSecret(signUp.HandoffCode));
+        Assert.Equal(ExternalSignInRules.StoredName(Identity.Provider), signUp.ProviderName);
         var (identity, request) = Assert.Single(accounts.Resolved);
         Assert.Equal(Identity, identity);
         Assert.Equal(Challenge, request.CodeChallenge);
