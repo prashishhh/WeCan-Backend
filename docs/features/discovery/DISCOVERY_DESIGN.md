@@ -72,7 +72,7 @@ Paths are relative to `/api/v1`. Errors are Problem Details with stable codes, a
 | Profile | `GET` and `PUT /discovery/profile` · `PUT /discovery/profile/visibility` · `GET /discovery/interests`, `/languages`, `/areas?query=` |
 | Images | `GET` and `POST /discovery/profile/photos` · `DELETE /discovery/profile/photos/{photoId}` · `PUT /discovery/profile/photos/order` · `PUT` and `DELETE /events/{eventId}/cover` · `PUT` and `DELETE /communities/{communityId}/cover` |
 | Safety | `GET /blocks` · `PUT` and `DELETE /blocks/{userId}` · `POST /reports` |
-| [People](PEOPLE.md#operations) | `GET /people` · `GET /people/{userId}` |
+| [People](PEOPLE.md#operations) | `GET /people` · `GET /people/{userId}` · [`GET /people/cards` · `PUT`, `DELETE /people/{userId}/choice`](SWIPING.md) |
 | Connections | `POST` and `GET /connections/requests` · `POST /connections/requests/{requestId}/accept`, `/decline`, `/cancel` · `GET /connections` · `DELETE /connections/{connectionId}` |
 | Notifications | `GET /notifications` · `PUT /notifications/{notificationId}/read` · `GET` and `PUT /notifications/settings` · `PUT` and `DELETE /notifications/devices/{installationId}` |
 | Chat | `GET /conversations` · `GET /conversations/{conversationId}` · `PUT /conversations/{conversationId}/read` · `GET` and `POST /conversations/{conversationId}/messages` · `POST /conversations/{conversationId}/leave` · live connection at `/live` |

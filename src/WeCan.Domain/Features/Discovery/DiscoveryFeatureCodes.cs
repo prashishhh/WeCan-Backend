@@ -13,6 +13,7 @@ public static class DiscoveryFeatureCodes
         DiscoveryFeature.Events => "events",
         DiscoveryFeature.Places => "places",
         DiscoveryFeature.Opportunities => "opportunities",
+        DiscoveryFeature.Swiping => "swiping",
         _ => throw new ArgumentOutOfRangeException(nameof(feature), feature, "Unknown feature.")
     };
 

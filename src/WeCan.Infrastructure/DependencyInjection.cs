@@ -60,6 +60,7 @@ using WeCan.Application.Features.Notifications.Phones;
 using WeCan.Application.Features.Notifications.QuietTimes;
 using WeCan.Application.Features.Now.Invitations;
 using WeCan.Application.Features.Now.Sessions;
+using WeCan.Application.Features.People.PersonChoices;
 using WeCan.Application.Features.People.VisiblePeople;
 using WeCan.Application.Features.Opportunities.Applications;
 using WeCan.Application.Features.Opportunities.Opportunities;
@@ -138,6 +139,7 @@ using WeCan.Infrastructure.Features.Notifications.Phones;
 using WeCan.Infrastructure.Features.Notifications.QuietTimes;
 using WeCan.Infrastructure.Features.Now.Invitations;
 using WeCan.Infrastructure.Features.Now.Sessions;
+using WeCan.Infrastructure.Features.People.PersonChoices;
 using WeCan.Infrastructure.Features.People.VisiblePeople;
 using WeCan.Infrastructure.Features.Opportunities;
 using WeCan.Infrastructure.Features.Opportunities.Applications;
@@ -578,7 +580,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers connection requests and connections with their own database role, which leaves an event for each
+    /// Registers connection requests, connections and the choices that lead to them with their own database role, which leaves an event for each
     /// notification but reads none, and learns of a block only that two people may not deal with each other.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -588,6 +590,8 @@ public static class DependencyInjection
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(ConnectionsDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDiscoveryCleanup, ConnectionCleanup>();
+        services.AddScoped<IDiscoveryCleanup, PersonChoiceCleanup>();
+        services.AddScoped<IPersonChoices, PostgresPersonChoices>();
         return services.AddScoped<IConnections, PostgresConnections>();
     }
 

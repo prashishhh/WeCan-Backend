@@ -29,7 +29,8 @@ public static class AlertRules
             or NotificationKind.CommunityRequested or NotificationKind.ApplicationReceived => AlertGroup.Requests,
         NotificationKind.NowInvitationReceived or NotificationKind.ActivityInvited
             or NotificationKind.CommunityInvited => AlertGroup.Invitations,
-        NotificationKind.ConnectionAccepted or NotificationKind.NowInvitationAccepted
+        NotificationKind.ConnectionAccepted or NotificationKind.ConnectionMatched
+            or NotificationKind.NowInvitationAccepted
             or NotificationKind.ActivityAccepted or NotificationKind.ActivityDeclined
             or NotificationKind.CommunityAccepted or NotificationKind.ApplicationAccepted
             or NotificationKind.ApplicationDeclined => AlertGroup.Answers,

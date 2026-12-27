@@ -14,6 +14,7 @@ public static class NotificationRules
     {
         NotificationKind.ConnectionRequested => "connection_requested",
         NotificationKind.ConnectionAccepted => "connection_accepted",
+        NotificationKind.ConnectionMatched => "connection_matched",
         NotificationKind.MessageReceived => "message_received",
         NotificationKind.ReportReviewed => "report_reviewed",
         NotificationKind.WarningReceived => "warning_received",

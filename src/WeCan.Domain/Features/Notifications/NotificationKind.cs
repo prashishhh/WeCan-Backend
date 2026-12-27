@@ -175,5 +175,8 @@ public enum NotificationKind
     CommunityChanged = 56,
 
     /// <summary>A listing that the recipient applied to changed.</summary>
-    OpportunityChanged = 57
+    OpportunityChanged = 57,
+
+    /// <summary>Two people chose each other, and their chat is open. It is told to the one who chose first.</summary>
+    ConnectionMatched = 58
 }

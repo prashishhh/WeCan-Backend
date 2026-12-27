@@ -597,6 +597,8 @@ BEGIN
        OR has_column_privilege('wecan_account_deletion', 'wecan.saved_items', 'item_id', 'SELECT')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.connections', 'INSERT, UPDATE')
        OR has_column_privilege('wecan_account_deletion', 'wecan.connections', 'introduction', 'SELECT')
+       OR has_any_column_privilege('wecan_account_deletion', 'wecan.people_choices', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.people_choices', 'wants_contact', 'SELECT')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.notifications', 'INSERT, UPDATE')
        OR has_column_privilege('wecan_account_deletion', 'wecan.messages', 'text', 'SELECT')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.messages', 'INSERT')
@@ -652,7 +654,7 @@ BEGIN
                             'session_selections', 'verification_challenges', 'user_profiles', 'user_claims',
                             'user_tokens', 'user_logins', 'apple_refresh_tokens', 'username_holds',
                             'reactivation_choices', 'user_security_events', 'discovery_profiles', 'blocks',
-                            'saved_items', 'connections', 'outbox_events', 'notifications', 'messages',
+                            'saved_items', 'connections', 'people_choices', 'outbox_events', 'notifications', 'messages',
                             'conversation_members', 'conversations', 'account_notices', 'name_requirements',
                             'now_sessions', 'now_invitations', 'activities', 'activity_members',
                             'communities', 'community_members', 'content_checks', 'community_posts',
@@ -868,7 +870,7 @@ BEGIN
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected access to shared Discovery tables: %', other;
     END IF;
-    IF (SELECT count(*) FROM wecan.feature_switches WHERE NOT is_on) <> 7 THEN
+    IF (SELECT count(*) FROM wecan.feature_switches WHERE NOT is_on) <> 8 THEN
         RAISE EXCEPTION 'a Discovery feature is missing or ships switched on';
     END IF;
 END $$;
@@ -907,7 +909,8 @@ BEGIN
     END IF;
     SELECT string_agg(r.role || ' ' || c.relname, ', ') INTO other
     FROM (VALUES ('wecan_connections', ARRAY['connections', 'outbox_events', 'users', 'user_profiles',
-                                             'discovery_profiles', 'conversation_links', 'shown_photos']),
+                                             'discovery_profiles', 'conversation_links', 'shown_photos',
+                                             'people_choices']),
                  ('wecan_notifications', ARRAY['notifications', 'outbox_events', 'user_profiles',
                                                'account_notices', 'push_devices', 'phone_alerts',
                                                'notification_settings'])) r(role, tables)
@@ -930,6 +933,16 @@ BEGIN
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected access to connections or notifications: %', other;
+    END IF;
+    -- What somebody chose about another person is read by one role only.
+    SELECT string_agg(r.rolname, ', ') INTO other
+    FROM pg_roles r
+    WHERE r.rolname LIKE 'wecan\_%'
+      AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_connections')
+      AND (has_column_privilege(r.oid, 'wecan.people_choices', 'wants_contact', 'SELECT')
+           OR has_any_column_privilege(r.oid, 'wecan.people_choices', 'INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to choices about people: %', other;
     END IF;
 END $$;
 ROLLBACK;
@@ -1313,11 +1326,12 @@ BEGIN
       AND (has_table_privilege('wecan_people', c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')
            OR has_any_column_privilege('wecan_people', c.oid, 'INSERT, UPDATE')
            OR (c.relname NOT IN ('visible_people', 'shown_photos', 'area_choices', 'user_intents', 'user_interests',
-                                 'user_languages', 'discovery_profiles', 'connections')
+                                 'user_languages', 'discovery_profiles', 'connections', 'people_choices')
                AND has_any_column_privilege('wecan_people', c.oid, 'SELECT')));
     IF other IS NOT NULL OR has_column_privilege('wecan_people', 'wecan.discovery_profiles', 'bio', 'SELECT')
        OR has_column_privilege('wecan_people', 'wecan.discovery_profiles', 'visible_since', 'SELECT')
-       OR has_column_privilege('wecan_people', 'wecan.connections', 'introduction', 'SELECT') THEN
+       OR has_column_privilege('wecan_people', 'wecan.connections', 'introduction', 'SELECT')
+       OR has_column_privilege('wecan_people', 'wecan.people_choices', 'wants_contact', 'SELECT') THEN
         RAISE EXCEPTION 'wecan_people reaches more than it should: %', other;
     END IF;
     SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other

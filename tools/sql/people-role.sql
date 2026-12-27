@@ -19,4 +19,6 @@ GRANT SELECT ON wecan.visible_people, wecan.shown_photos, wecan.area_choices TO 
 GRANT SELECT ON wecan.user_intents, wecan.user_interests, wecan.user_languages TO wecan_people;
 -- The caller's own area, also while they are hidden.
 GRANT SELECT (user_id, area_code) ON wecan.discovery_profiles TO wecan_people;
-GRANT SELECT (id, low_id, high_id, requester_id, status, expires_at) ON wecan.connections TO wecan_people;
+GRANT SELECT (id, low_id, high_id, requester_id, status, expires_at, closed_at) ON wecan.connections TO wecan_people;
+-- Whom the caller already decided about, so that a card does not come back. What they decided stays unreadable.
+GRANT SELECT (user_id, other_id, expires_at) ON wecan.people_choices TO wecan_people;

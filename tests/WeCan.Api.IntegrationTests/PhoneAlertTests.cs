@@ -259,7 +259,7 @@ public sealed class PhoneAlertTests
         await PhoneAsync(asha.Client, "asha-phone");
         await people.Api.Registration.ExecuteAsync("""
             INSERT INTO wecan.outbox_events (kind, recipient_id, subject_id, created_at)
-            SELECT kind, $1, gen_random_uuid(), now() FROM generate_series(1, 47) kind
+            SELECT kind, $1, gen_random_uuid(), now() FROM generate_series(1, 58) kind
             """, asha.Id);
         await people.DispatchAsync();
         var reaching = Enum.GetValues<NotificationKind>().Where(kind => AlertRules.Group(kind) is not null).ToArray();

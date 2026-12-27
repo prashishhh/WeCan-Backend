@@ -143,6 +143,7 @@ It does not exist, and C21 wants it before launch. The backend offers 47 operati
 - [ ] Lists of interests, languages, categories, skills and banned words read by a person who speaks both languages
 - [ ] The first import of Places looked at
 - [ ] The emergency numbers called and checked
+- [ ] The privacy policy names the choices of [swiping](SWIPING.md#data), and store texts and screenshots show no dating words
 
 The other steps for operators are in [LAUNCH_CHECKS.md](LAUNCH_CHECKS.md#before-launch).
 
@@ -154,7 +155,7 @@ Rehearsed on 2026-12-25 on a private copy of a Module 1 database with 50,000 mad
 
 **Rollout.**
 
-1. Apply the migrations after the last one that ran, in order. For a Module 1 database these are 020 to 051. Each runs in one transaction. Set `lock_timeout` in the session, because not every migration sets it.
+1. Apply the migrations after the last one that ran, in order. For a Module 1 database these are 020 to 052. Each runs in one transaction. Set `lock_timeout` in the session, because not every migration sets it.
 2. Run `tools/apply-roles.sh` as the owner of the database. It creates the 16 new roles and adds the new grants to the roles of Module 1. A script in `tools/sql` alone stops at a role that exists. Then set the passwords and the connection strings.
 3. List the accounts that were suspended before staff could keep a record (R23):
 

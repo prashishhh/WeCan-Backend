@@ -56,7 +56,14 @@ public sealed class DeletionTraceTests
         await DoneAsync(SavedItemsApi.SaveAsync(bikash.Client, "activity", other));
         using (var chandra = await people.VisibleAsync())
         {
+            await SwipingApi.SavedAsync(bikash.Client, chandra.Id, "not_now");
             await DoneAsync(BlockAsync(bikash.Client, chandra.Id));
+        }
+
+        using (var deepa = await people.VisibleAsync())
+        {
+            await SwipingApi.SavedAsync(bikash.Client, deepa.Id);
+            await SwipingApi.SavedAsync(deepa.Client, bikash.Id, "not_now");
         }
 
         await people.DispatchAsync();

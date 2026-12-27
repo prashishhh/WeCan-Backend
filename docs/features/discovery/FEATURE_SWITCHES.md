@@ -1,12 +1,12 @@
 # Discovery corrections, step 7 — switches for managers
 
-Managers open and close each of the seven features in the dashboard, with a reason and a record. This follows decision C46 and closes finding R13 of the [review](MODULE_2_REVIEW.md). What a closed feature means for people is described in [shared parts](SHARED_PARTS.md#feature-switches).
+Managers open and close each of the seven features, and [swiping](SWIPING.md), in the dashboard, with a reason and a record. This follows decision C46 and closes finding R13 of the [review](MODULE_2_REVIEW.md). What a closed feature means for people is described in [shared parts](SHARED_PARTS.md#feature-switches).
 
 ## Operations
 
 | Operation | Route | Who | Answer |
 | --- | --- | --- | --- |
-| ListFeatureSwitches | `GET /api/v1/staff/features` | Managers | 200 `{"items": [switch]}`, all seven in a fixed order |
+| ListFeatureSwitches | `GET /api/v1/staff/features` | Managers | 200 `{"items": [switch]}`, all eight in a fixed order |
 | SetFeatureSwitch | `PUT /api/v1/staff/features/{feature}` `{"isOn", "confirm", "reason"}` | Managers | 200 with the switch |
 
 A **switch** holds `feature`, `isOn`, `changedAt`, `changedBy` and `reason`. The last two are null when the last change was made on the server, or when nobody has changed the switch yet.
