@@ -28,7 +28,7 @@ internal sealed class PostgresVisiblePeople(
     // person by person in that order, until the page is full. OFFSET 0 keeps the planner from asking it for everybody
     // first. The answer is the same as asking first, because the rule never changes the order. People who fit equally
     // well take turns at the top from day to day.
-    private static readonly string Ranked = string.Create(CultureInfo.InvariantCulture, $"""
+    private static string Ranked(string more) => string.Create(CultureInfo.InvariantCulture, $"""
         SELECT r.user_id, r.score, r.turn
         FROM (
             SELECT v.user_id, hashtextextended(v.user_id::text, @today::date - date '2000-01-01') AS turn,
@@ -52,6 +52,7 @@ internal sealed class PostgresVisiblePeople(
                       SELECT user_id FROM wecan.user_interests WHERE interest_code = ANY(@interests)))
               AND (cardinality(@languages) = 0 OR v.user_id IN (
                       SELECT user_id FROM wecan.user_languages WHERE language_code = ANY(@languages)))
+              {more}
             ORDER BY score DESC, turn, v.user_id
             OFFSET 0
         ) r
@@ -59,6 +60,19 @@ internal sealed class PostgresVisiblePeople(
         ORDER BY r.score DESC, r.turn, r.user_id
         OFFSET @skip LIMIT @limit
         """);
+
+    // Whoever the caller decided about, with everybody they are in contact with or lately were. Somebody whose request was
+    // declined still finds that person here: leaving them out would tell of the decline.
+    private const string Undecided = """
+        AND v.user_id NOT IN (SELECT h.other_id FROM wecan.people_choices h
+                              WHERE h.user_id = @user AND h.expires_at > @now)
+        AND v.user_id NOT IN (
+            SELECT CASE @user WHEN c.low_id THEN c.high_id ELSE c.low_id END FROM wecan.connections c
+            WHERE @user IN (c.low_id, c.high_id)
+              AND (c.status = @accepted OR (c.status = @pending AND c.expires_at > @now)
+                   OR (c.closed_at > @now - @away
+                       AND (c.status = @removed OR (c.status = @declined AND c.requester_id <> @user)))))
+        """;
 
     private const string One = """
         SELECT @other AS user_id, 0 AS score, 0 AS turn WHERE wecan.can_discover(@user, @other)
@@ -85,7 +99,15 @@ internal sealed class PostgresVisiblePeople(
         ORDER BY f.score DESC, f.turn, f.user_id
         """;
 
-    public async Task<PeopleReading> BrowseAsync(Guid userId, PeopleFilter filter, RankedRequest page,
+    public Task<PeopleReading> BrowseAsync(Guid userId, PeopleFilter filter, RankedRequest page,
+        DateTimeOffset now, CancellationToken cancellationToken) =>
+        BrowseAsync(userId, filter, page, undecided: false, now, cancellationToken);
+
+    public Task<PeopleReading> BrowseUndecidedAsync(Guid userId, PeopleFilter filter, RankedRequest page,
+        DateTimeOffset now, CancellationToken cancellationToken) =>
+        BrowseAsync(userId, filter, page, undecided: true, now, cancellationToken);
+
+    private async Task<PeopleReading> BrowseAsync(Guid userId, PeopleFilter filter, RankedRequest page, bool undecided,
         DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filter);
@@ -104,7 +126,8 @@ internal sealed class PostgresVisiblePeople(
         short[] wanted = filter.Intents.Count > 0
             ? [.. filter.Intents.Select(intent => (short)intent)]
             : viewer.Intents;
-        await using var command = Command(connection, Cards(Ranked), userId, viewer, now);
+        await using var command = Command(connection, Cards(Ranked(undecided ? Undecided : "")), userId, viewer,
+            now);
         command.Add("today", NpgsqlDbType.Date, DateOnly.FromDateTime(now.UtcDateTime));
         command.Add("wanted", NpgsqlDbType.Array | NpgsqlDbType.Smallint, wanted);
         command.Add("own", NpgsqlDbType.Array | NpgsqlDbType.Text, viewer.Interests);
@@ -115,6 +138,15 @@ internal sealed class PostgresVisiblePeople(
         command.Add("languages", NpgsqlDbType.Array | NpgsqlDbType.Text, filter.Languages.ToArray());
         command.Add("skip", NpgsqlDbType.Integer, page.Skip);
         command.Add("limit", NpgsqlDbType.Integer, page.Fetch);
+        if (undecided)
+        {
+            command.Add("pending", NpgsqlDbType.Smallint, (short)ConnectionStatus.Pending);
+            command.Add("accepted", NpgsqlDbType.Smallint, (short)ConnectionStatus.Accepted);
+            command.Add("declined", NpgsqlDbType.Smallint, (short)ConnectionStatus.Declined);
+            command.Add("removed", NpgsqlDbType.Smallint, (short)ConnectionStatus.Removed);
+            command.Add("away", NpgsqlDbType.Interval, PersonChoiceRules.NotNowFor);
+        }
+
         var found = new List<PersonCard>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))

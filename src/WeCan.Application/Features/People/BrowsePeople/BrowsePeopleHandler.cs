@@ -13,9 +13,6 @@ namespace WeCan.Application.Features.People.BrowsePeople;
 public sealed class BrowsePeopleHandler(ICurrentCaller caller, IFeatureSwitches switches, IVisiblePeople people,
     ISharedRateLimits limits, TimeProvider clock)
 {
-    private static readonly SharedLimit Pages =
-        new("people-pages", PeopleRules.PagesPerWindow, PeopleRules.ProfileWindow);
-
     /// <summary>Runs the operation for the current caller.</summary>
     /// <param name="command">The filter and the page, as the app sent them.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -40,7 +37,7 @@ public sealed class BrowsePeopleHandler(ICurrentCaller caller, IFeatureSwitches 
             return new BrowsePeopleResult.Invalid();
         }
 
-        if (await limits.TryAcquireAsync(Pages, account.UserId.ToString("D"), cancellationToken) is { } retryAfter)
+        if (await limits.TryAcquireAsync(PeoplePages.Limit, account.UserId.ToString("D"), cancellationToken) is { } retryAfter)
         {
             return new BrowsePeopleResult.LimitReached(retryAfter);
         }

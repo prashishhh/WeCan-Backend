@@ -75,6 +75,14 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 - Bikash blocks Asha: Asha sees the same "not available", with no hint.
 - Nobody matches: the app offers a wider area or other interests.
 
+**With cards (decision C49)**
+
+1. Asha switches from the list to [cards](SWIPING.md) and sees one person at a time, the best fitting first.
+2. Asha swipes left on Riya. Riya is not told, and the card stays away for 30 days. Asha can undo it.
+3. Asha swipes right on Bikash. Bikash is not told.
+4. Later Bikash swipes right on Asha. Both are connected, the chat opens, and Asha gets a notification.
+5. Asha does not want to wait for Suman, and sends a request with an introduction instead.
+
 ## 4. WE CAN NOW
 
 **Suman has 90 minutes free for coffee. Riya is looking for company.**

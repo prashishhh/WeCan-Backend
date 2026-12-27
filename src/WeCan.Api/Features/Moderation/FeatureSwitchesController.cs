@@ -11,7 +11,7 @@ using WeCan.Application.Features.Moderation.SetFeatureSwitch;
 
 namespace WeCan.Api.Features.Moderation;
 
-/// <summary>The switches of the seven features, for managers only.</summary>
+/// <summary>The switches of the Discovery features, for managers only.</summary>
 /// <remarks>
 /// An operator with access to the database can still close everything there, for an emergency in which the dashboard or
 /// its sign-in does not work.

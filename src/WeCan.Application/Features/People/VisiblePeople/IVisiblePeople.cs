@@ -16,6 +16,13 @@ public interface IVisiblePeople
     Task<PeopleReading> BrowseAsync(Guid userId, PeopleFilter filter, RankedRequest page,
         DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The same people without those the caller already decided about, asked or is connected with. Whoever declined a
+    /// request of theirs, or ended a connection lately, does not meet them again at once.
+    /// </summary>
+    Task<PeopleReading> BrowseUndecidedAsync(Guid userId, PeopleFilter filter, RankedRequest page,
+        DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>Opens the profile of one person and checks everything again.</summary>
     Task<PersonReading> OpenAsync(Guid userId, Guid otherId, DateTimeOffset now, CancellationToken cancellationToken);
 

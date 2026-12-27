@@ -22,7 +22,7 @@ All need the scope `discovery:use` and share the limit of 120 requests a minute.
 | `messages` | `message_received` |
 | `requests` | `connection_requested`, `activity_requested`, `community_requested`, `application_received` |
 | `invitations` | `now_invitation_received`, `activity_invited`, `community_invited` |
-| `answers` | `connection_accepted`, `now_invitation_accepted`, `activity_accepted`, `activity_declined`, `community_accepted`, `application_accepted`, `application_declined` |
+| `answers` | `connection_accepted`, `connection_matched`, `now_invitation_accepted`, `activity_accepted`, `activity_declined`, `community_accepted`, `application_accepted`, `application_declined` |
 | `changes` | `activity_changed`, `activity_cancelled`, `event_changed`, `event_cancelled`, `event_registration_removed` |
 | `reminders` | `activity_reminder`, `event_reminder` |
 

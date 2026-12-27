@@ -48,6 +48,9 @@ public sealed class PeopleHandlerTests
             return Task.FromResult(list ?? new PeopleReading.Found(new RankedPage<PersonCard>([], null)));
         }
 
+        public Task<PeopleReading> BrowseUndecidedAsync(Guid userId, PeopleFilter filter, RankedRequest page,
+            DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<PersonReading> OpenAsync(Guid userId, Guid otherId, DateTimeOffset now,
             CancellationToken cancellationToken)
         {

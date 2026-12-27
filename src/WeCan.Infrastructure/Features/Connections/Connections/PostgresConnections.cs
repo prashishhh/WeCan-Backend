@@ -42,7 +42,7 @@ internal sealed class PostgresConnections(
             await turn.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        await LockPairAsync(connection, transaction, userId, otherId, cancellationToken);
+        await ConnectionSql.LockPairAsync(connection, transaction, userId, otherId, cancellationToken);
         var facts = await ReadPairAsync(connection, transaction, userId, otherId, cancellationToken);
         if (Refusal(facts, userId, now) is { } refusal)
         {
@@ -57,7 +57,7 @@ internal sealed class PostgresConnections(
         // The cleanup may be late, and an expired request must not stand in the way of a new one.
         if (facts.Open is { } expired)
         {
-            await SetStatusAsync(connection, transaction, expired.Id, ConnectionStatus.Expired, now, cancellationToken);
+            await ConnectionSql.SetStatusAsync(connection, transaction, expired.Id, ConnectionStatus.Expired, now, cancellationToken);
             await Outbox.WithdrawAsync(connection, transaction, NotificationKind.ConnectionRequested,
                 expired.RequesterId == userId ? otherId : userId, expired.Id, now, cancellationToken);
         }
@@ -127,13 +127,20 @@ internal sealed class PostgresConnections(
             return new RequestAnswer(RequestClosing.NotFound);
         }
 
-        await SetStatusAsync(connection, transaction, requestId, wanted, now, cancellationToken);
+        await ConnectionSql.SetStatusAsync(connection, transaction, requestId, wanted, now, cancellationToken);
         await Outbox.WithdrawAsync(connection, transaction, NotificationKind.ConnectionRequested,
             action is RequestAction.Cancel ? row.OtherId : userId, requestId, now, cancellationToken);
+
+        // An answer settles what the two chose about each other's cards, so an old wish cannot connect them later.
+        if (action is not RequestAction.Cancel)
+        {
+            await ConnectionSql.ForgetChoicesAsync(connection, transaction, userId, row.OtherId, cancellationToken);
+        }
+
         Guid? chat = null;
         if (action is RequestAction.Accept)
         {
-            chat = await OpenChatAsync(connection, transaction, userId, row.OtherId, requestId, now,
+            chat = await ConnectionSql.OpenChatAsync(connection, transaction, userId, row.OtherId, requestId, now,
                 cancellationToken);
             await Outbox.AddAsync(connection, transaction, NotificationKind.ConnectionAccepted, row.OtherId, userId,
                 requestId, now, cancellationToken);
@@ -162,7 +169,7 @@ internal sealed class PostgresConnections(
 
         if (row.Status is ConnectionStatus.Accepted)
         {
-            await SetStatusAsync(connection, transaction, connectionId, ConnectionStatus.Removed, now,
+            await ConnectionSql.SetStatusAsync(connection, transaction, connectionId, ConnectionStatus.Removed, now,
                 cancellationToken);
             await using (var command = new NpgsqlCommand("SELECT wecan.end_chat_link(@kind, @id, @now)", connection,
                 transaction))
@@ -333,7 +340,8 @@ internal sealed class PostgresConnections(
         await using var command = new NpgsqlCommand("""
             WITH recent AS (
                 SELECT created_at, low_id = least(@user, @other) AND high_id = greatest(@user, @other) AS same_person
-                FROM wecan.connections WHERE requester_id = @user AND created_at > @now - @window
+                FROM wecan.connections
+                WHERE requester_id = @user AND created_at > @now - @window AND NOT is_match
             )
             SELECT max(created_at) + @window FROM (
                 (SELECT created_at FROM recent ORDER BY created_at DESC OFFSET @before LIMIT 1)
@@ -374,7 +382,7 @@ internal sealed class PostgresConnections(
             otherId = found;
         }
 
-        await LockPairAsync(connection, transaction, userId, otherId, cancellationToken);
+        await ConnectionSql.LockPairAsync(connection, transaction, userId, otherId, cancellationToken);
         await using var command = new NpgsqlCommand("""
             SELECT requester_id, status, expires_at, wecan.may_interact(@user, @other)
             FROM wecan.connections WHERE id = @id FOR UPDATE
@@ -389,33 +397,6 @@ internal sealed class PostgresConnections(
             : null;
     }
 
-    private static async Task SetStatusAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid id,
-        ConnectionStatus status, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand(status is ConnectionStatus.Accepted
-            ? "UPDATE wecan.connections SET status = @status, accepted_at = greatest(@now, created_at) WHERE id = @id"
-            : "UPDATE wecan.connections SET status = @status, closed_at = greatest(@now, created_at) WHERE id = @id",
-            connection, transaction);
-        command.Add("status", NpgsqlDbType.Smallint, (short)status);
-        command.Add("now", NpgsqlDbType.TimestampTz, now);
-        command.Add("id", NpgsqlDbType.Uuid, id);
-        await command.ExecuteNonQueryAsync(cancellationToken);
-    }
-
-    // Both accepted to be in contact, so the chat opens in the same transaction and never without the connection.
-    private static async Task<Guid> OpenChatAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
-        Guid userId, Guid otherId, Guid connectionId, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand(
-            "SELECT wecan.open_private_chat(@one, @other, @kind, @id, @now, NULL)", connection, transaction);
-        command.Add("one", NpgsqlDbType.Uuid, userId);
-        command.Add("other", NpgsqlDbType.Uuid, otherId);
-        command.Add("kind", NpgsqlDbType.Smallint, (short)ChatLinkKind.Connection);
-        command.Add("id", NpgsqlDbType.Uuid, connectionId);
-        command.Add("now", NpgsqlDbType.TimestampTz, now);
-        return (Guid)(await command.ExecuteScalarAsync(cancellationToken))!;
-    }
-
     private static async Task<Guid> ReadChatAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
         Guid connectionId, CancellationToken cancellationToken)
     {
@@ -424,15 +405,6 @@ internal sealed class PostgresConnections(
             transaction);
         command.Add("id", NpgsqlDbType.Uuid, connectionId);
         return (Guid)(await command.ExecuteScalarAsync(cancellationToken))!;
-    }
-
-    private static async Task LockPairAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid one,
-        Guid other, CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand("SELECT wecan.lock_pair(@one, @other)", connection, transaction);
-        command.Add("one", NpgsqlDbType.Uuid, one);
-        command.Add("other", NpgsqlDbType.Uuid, other);
-        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     // The first row says that the account may use Discovery, so an empty list and a refused account differ. A person who

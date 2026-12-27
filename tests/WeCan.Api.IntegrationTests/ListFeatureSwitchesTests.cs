@@ -24,7 +24,7 @@ public sealed class ListFeatureSwitchesTests
             }
 
             var items = await ItemsAsync(manager.Client);
-            Assert.Equal(["people", "now", "activities", "communities", "events", "places", "opportunities"],
+            Assert.Equal(["people", "now", "activities", "communities", "events", "places", "opportunities", "swiping"],
                 items.Select(item => item["feature"]!.GetValue<string>()));
             var places = items.Single(item => item["isOn"]!.GetValue<bool>());
             Assert.Equal("places", places["feature"]!.GetValue<string>());

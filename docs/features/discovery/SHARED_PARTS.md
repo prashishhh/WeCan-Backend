@@ -15,7 +15,7 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 
 ## Feature switches
 
-`people`, `now`, `activities`, `communities`, `events`, `places` and `opportunities` each have a switch in the table `feature_switches`. **All seven are off until the owner decides to open them** (C2).
+`people`, `now`, `activities`, `communities`, `events`, `places` and `opportunities` each have a switch in the table `feature_switches`. [`swiping`](SWIPING.md) has one too, and works only while `people` is on. **All eight are off until the owner decides to open them** (C2).
 
 - While a feature is off, its routes answer 404 and no other feature shows its content. Only features that are on appear in `GET /discovery/features`, so the app shows no button that leads nowhere.
 - The switch is read from the database and kept in memory for 15 seconds. A feature that has to be closed in a hurry is therefore closed on every server within 15 seconds, without a new release.

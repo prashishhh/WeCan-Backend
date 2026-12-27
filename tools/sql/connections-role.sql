@@ -15,7 +15,7 @@ GRANT EXECUTE ON FUNCTION wecan.may_interact(uuid, uuid) TO wecan_connections;
 GRANT EXECUTE ON FUNCTION wecan.can_discover(uuid, uuid) TO wecan_connections;
 
 GRANT SELECT, DELETE,
-      INSERT (id, low_id, high_id, requester_id, introduction, created_at, expires_at),
+      INSERT (id, low_id, high_id, requester_id, introduction, created_at, expires_at, status, accepted_at, is_match),
       UPDATE (status, introduction, accepted_at, closed_at)
     ON wecan.connections TO wecan_connections;
 GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at)
@@ -34,3 +34,9 @@ GRANT SELECT (kind, source_id, conversation_id) ON wecan.conversation_links TO w
 -- The main photo beside a person's name (step D7).
 GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_connections;
 GRANT SELECT ON wecan.shown_photos TO wecan_connections;
+
+-- The private choices of swiping, which become a connection when both people want one (decision C49).
+GRANT SELECT, DELETE,
+      INSERT (user_id, other_id, wants_contact, created_at, expires_at),
+      UPDATE (wants_contact, created_at, expires_at)
+    ON wecan.people_choices TO wecan_connections;

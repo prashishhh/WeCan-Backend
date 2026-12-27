@@ -26,7 +26,7 @@ public sealed class SavedItemRulesTests
     public void EveryFeatureHasItsOwnCode()
     {
         var features = Enum.GetValues<DiscoveryFeature>();
-        Assert.Equal(7, features.Select(DiscoveryFeatureCodes.Code).Distinct().Count());
+        Assert.Equal(8, features.Select(DiscoveryFeatureCodes.Code).Distinct().Count());
         Assert.Throws<ArgumentOutOfRangeException>(() => DiscoveryFeatureCodes.Code(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => SavedItemRules.Code(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => SavedItemRules.Feature(0));

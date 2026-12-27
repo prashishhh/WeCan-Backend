@@ -3,7 +3,7 @@ using WeCan.Domain.Features.Discovery;
 
 namespace WeCan.Application.Features.Moderation.FeatureSwitches;
 
-/// <summary>The switches of the seven features, as managers see and change them.</summary>
+/// <summary>The switches of the Discovery features, as managers see and change them.</summary>
 /// <remarks>The requests of people read <c>IFeatureSwitches</c>, whose role can change nothing.</remarks>
 public interface IFeatureSwitchDesk
 {

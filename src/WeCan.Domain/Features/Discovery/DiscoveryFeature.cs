@@ -1,6 +1,6 @@
 namespace WeCan.Domain.Features.Discovery;
 
-/// <summary>The seven features of Discovery. Values match <c>feature_switches.feature</c> and are never renumbered.</summary>
+/// <summary>The features of Discovery that a switch opens. Values match <c>feature_switches.feature</c> and are never renumbered.</summary>
 public enum DiscoveryFeature
 {
     /// <summary>Finding people.</summary>
@@ -22,5 +22,8 @@ public enum DiscoveryFeature
     Places = 6,
 
     /// <summary>Jobs, volunteering and projects.</summary>
-    Opportunities = 7
+    Opportunities = 7,
+
+    /// <summary>The cards of People. It works only while <see cref="People"/> is open too.</summary>
+    Swiping = 8
 }

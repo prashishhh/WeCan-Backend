@@ -109,7 +109,7 @@ Migration `030_people.sql` adds two views and two functions, and no table. It on
 | `wecan.area_distances(area)` | Distances without the centres |
 | `wecan.profile_setup(account)` | Which parts of the setup are done, for every feature that needs it, such as [WE CAN NOW](NOW.md) |
 
-Nothing is stored about who looked at whom, so there is nothing to delete with an account. Logs never contain a filter or a person.
+Nothing is stored about who looked at whom, so there is nothing to delete with an account. What somebody decides about a [card](SWIPING.md#data) is stored for a time. Logs never contain a filter or a person.
 
 The new role `wecan_people` in [tools/sql/people-role.sql](../../../tools/sql/people-role.sql), connected through ConnectionStrings__WeCanPeople, only reads. The API requires it while the token server is on. [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts that it reaches no birth date, full name, contact, block or introduction.
 
@@ -125,4 +125,5 @@ After pulling, run `bash tools/local-db.sh reset`. It applies migration 030, cre
 
 ## Not built
 
+- One card at a time is a feature of its own: [swiping](SWIPING.md).
 - The shared [search](SEARCH.md) does not find people, so nobody can be looked up by name. The owner still has to confirm this.
