@@ -29,6 +29,7 @@ internal static class SignInPageView
         p.divider{margin:1.5rem 0 1rem;text-align:center;color:#5b616b}
         button.provider+button.provider{margin-top:.75rem}
         button.apple{background:#000;color:#fff;border-color:#000}
+        button.link{width:auto;margin-top:1rem;padding:0;background:none;color:#1f5fd6;font-weight:400;text-decoration:underline}
         """;
 
     /// <summary>
@@ -71,7 +72,9 @@ internal static class SignInPageView
             .Append("<label for=\"password\">Password</label>\n")
             .Append("<input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required maxlength=\"256\"")
             .Append(login is null ? string.Empty : " autofocus").Append(">\n")
-            .Append("<button type=\"submit\">Sign in</button>\n");
+            .Append("<button type=\"submit\">Sign in</button>\n")
+            // Posts the typed email or phone number back to the app, which runs the reset on its own screens.
+            .Append("<button type=\"submit\" name=\"action\" value=\"forgot-password\" class=\"link\" formnovalidate>Forgot password?</button>\n");
         if (google || apple)
         {
             // A form of its own, so choosing a provider never sends what was typed above. It repeats the request so

@@ -11,10 +11,14 @@ Step 2B lets a registered person sign in to the app with their email address and
 
 The app never sees the password, and the page never sees the tokens.
 
+### Forgot password
+
+Under the form, "Forgot password?" posts the page with `action=forgot-password`. The server checks only the anti-forgery field and the request, ignores a typed password, records nothing and issues no code. It redirects the browser to the app's registered return address with `password_reset=requested`, the request's `state` and, when one was typed, the email address or phone number as `login_hint`. The app closes the browser, runs the reset on its own screens with the [forgot-password routes](PASSWORD_RESET.md), and then opens a new sign-in request with the same `login_hint`.
+
 | Operation | Route | Answer |
 | --- | --- | --- |
 | GetSignInPage | `GET /connect/authorize` | 200 with the form. `prompt=none` goes back to the app with `login_required`, because signing in always needs the password |
-| SignIn | `POST /connect/authorize` | 302 to the app with a code; 200 with the form again after a wrong address or password, or with the device choice when five devices are signed in ([SESSIONS.md](SESSIONS.md)); 403 for an account that may not sign in; 429 with Retry-After when limited; 400 when the page expired |
+| SignIn | `POST /connect/authorize` | 302 to the app with a code; 200 with the form again after a wrong address or password, or with the device choice when five devices are signed in ([SESSIONS.md](SESSIONS.md)); 403 for an account that may not sign in; 302 to the app with `password_reset=requested` after "Forgot password?"; 429 with Retry-After when limited; 400 when the page expired |
 
 Both are anonymous by design and rate limited, and are in the reviewed anonymous list and the [OpenAPI contract](../../../contracts/openapi.json).
 

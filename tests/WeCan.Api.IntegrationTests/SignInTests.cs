@@ -168,6 +168,47 @@ public sealed class SignInTests
     }
 
     [Fact]
+    public async Task ForgotPasswordReturnsToTheAppWithTheTypedLoginAsync()
+    {
+        await using var api = new SignInApi();
+        var (email, userId) = await api.RegisterAsync();
+        using var browser = api.Browser();
+        using var page = await browser.GetAsync(TokenServerHost.AuthorizeUri());
+        Assert.Contains("value=\"forgot-password\"", await page.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var hidden = await OpenAsync(browser);
+
+        // A typed password is ignored: nothing is checked, counted or recorded, and no code is issued.
+        using var response = await PostAsync(browser, [.. hidden, new("login", $"  {email} "),
+            new("password", WrongPassword), new("action", "forgot-password")]);
+        var parameters = ReturnParameters(response);
+        Assert.Equal("requested", parameters["password_reset"]);
+        Assert.Equal(email, parameters["login_hint"]);
+        Assert.Equal(hidden.Single(field => field.Key == "state").Value, parameters["state"]);
+        Assert.False(parameters.ContainsKey("code"));
+        Assert.Equal("no-store", response.Headers.CacheControl!.ToString());
+        Assert.Equal(0, await api.Registration.CountAsync(
+            "SELECT count(*) FROM wecan.user_security_events WHERE user_id = $1 AND event_type LIKE 'login.%'",
+            userId));
+
+        // Without a typed login the app opens an empty reset screen.
+        using var empty = await PostAsync(browser, [.. await OpenAsync(browser), new("action", "forgot-password")]);
+        Assert.False(ReturnParameters(empty).ContainsKey("login_hint"));
+    }
+
+    [Fact]
+    public async Task ForgotPasswordNeedsTheAntiforgeryTokenAsync()
+    {
+        await using var api = new SignInApi();
+        using var browser = api.Browser();
+        var hidden = await OpenAsync(browser);
+
+        using var response = await PostAsync(browser, [.. hidden.Where(field => field.Key != "__RequestVerificationToken"),
+            new("login", "someone@example.com"), new("action", "forgot-password")]);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Null(response.Headers.Location);
+    }
+
+    [Fact]
     public async Task TamperedRequestIsCheckedAgainOnPostAsync()
     {
         await using var api = new SignInApi();

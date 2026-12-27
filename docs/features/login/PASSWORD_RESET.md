@@ -24,6 +24,10 @@ Errors use the [Problem Details codes](../../ERRORS.md):
 | A phone number while WhatsApp is not configured | 503 `delivery_unavailable` |
 | Token server off | 404 |
 
+## Reaching it
+
+The app opens the reset from its own screens, or when the sign-in page sends the browser back with `password_reset=requested` after the person tapped "Forgot password?" there ([SIGN_IN.md](SIGN_IN.md#forgot-password)). That redirect carries the typed email address or phone number as `login_hint`, which the app can fill in as `login`. After the new password is set, the app opens a new sign-in request.
+
 ## The flow
 
 1. **Start.** The login is read with the sign-in rule: text with `@` is an email address, anything else an international phone number. The server looks for an account whose confirmed contact matches. The answer is the same whether or not one exists or uses the other kind of contact. Every account that is not deleted gets a code, sent to the contact exactly as the account stores it. A suspended or banned person proves with it who they are on the [account page](../users/ACCOUNT_PAGE.md), and still cannot sign in to the app. A new password never cancels a deletion: the person then signs in and chooses "Keep my account" ([ACCOUNT_DELETION.md](../users/ACCOUNT_DELETION.md)), and never reactivates a deactivated one, which needs "Reactivate my account" ([ACCOUNT_DEACTIVATION.md](../users/ACCOUNT_DEACTIVATION.md)). The same role also adds a first password to a signed-in Google or Apple account from the app ([ADD_PASSWORD.md](ADD_PASSWORD.md)).

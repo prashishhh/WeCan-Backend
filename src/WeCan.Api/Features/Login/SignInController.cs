@@ -80,6 +80,13 @@ public sealed class SignInController(
     // The parameter that carries a sign-up handoff code to the app's return address.
     private const string RegistrationCodeParameter = "registration_code";
 
+    // The page action that sends the person to the app's own forgot-password screens.
+    private const string ForgotPasswordAction = "forgot-password";
+
+    // The parameter that tells the app a password reset was asked for, and its only value.
+    private const string PasswordResetParameter = "password_reset";
+    private const string PasswordResetRequested = "requested";
+
     // Field names of this page. A copy of any of them in the authorization request is never echoed back.
     private static readonly HashSet<string> PageFields =
         new(["login", "password", "action", "selection", "session", "provider", "deletion",
@@ -143,7 +150,7 @@ public sealed class SignInController(
     [RequestSizeLimit(16 * 1024)]
     [RequestFormLimits(ValueCountLimit = 32, KeyLengthLimit = 64, ValueLengthLimit = 4096)]
     [EndpointSummary("Sign in with an email address or phone number and a password from the sign-in page.")]
-    [EndpointDescription("Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google or provider=apple instead, when that provider is configured, redirects the browser to it; nothing typed is sent. On success a device session starts and the browser is redirected to the app's registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403. When the browser holds an offer to link Google or Apple from this request, a correct password for the active account that has the provider's address links the provider to it before the sign-in continues, and the account's email gets a notice; the offer works once.")]
+    [EndpointDescription("Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google or provider=apple instead, when that provider is configured, redirects the browser to it; nothing typed is sent. On success a device session starts and the browser is redirected to the app's registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403. Posting action=forgot-password instead checks nothing and redirects the browser to the app's registered return address with password_reset=requested, the request's state and, when one was typed, the login as login_hint, so the app opens its own forgot-password screens. When the browser holds an offer to link Google or Apple from this request, a correct password for the active account that has the provider's address links the provider to it before the sign-in continues, and the account's email gets a notice; the offer works once.")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/html")]
     [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest, "text/html")]
@@ -168,6 +175,14 @@ public sealed class SignInController(
         if (request.HasPromptValue(PromptValues.None))
         {
             return LoginRequired();
+        }
+
+        // Forgot password: nothing is checked or recorded, and the password field, if filled in, is ignored. The app
+        // runs the reset with its own screens and then opens a new sign-in request.
+        if (string.Equals(form.Action, ForgotPasswordAction, StringComparison.Ordinal) && form.Selection is null
+            && form.Deletion is null && form.Reactivation is null && form.Provider is null)
+        {
+            return PasswordResetHandOff(request, login);
         }
 
         if (form.Provider is not null)
@@ -345,6 +360,29 @@ public sealed class SignInController(
         if (request.State is { } state)
         {
             parameters[Parameters.State] = state;
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        return Redirect(QueryHelpers.AddQueryString(request.RedirectUri!, parameters));
+    }
+
+    /// <summary>
+    /// Returns the person to the app to reset the password there. The address is the request's registered return
+    /// address, already checked by the token server. It carries <c>password_reset=requested</c>, the request's state
+    /// and, when one was typed, the email address or phone number as <c>login_hint</c> to fill in the reset screen.
+    /// </summary>
+    private RedirectResult PasswordResetHandOff(OpenIddictRequest request, string? login)
+    {
+        var parameters = new Dictionary<string, string?> { [PasswordResetParameter] = PasswordResetRequested };
+        if (request.State is { } state)
+        {
+            parameters[Parameters.State] = state;
+        }
+
+        if (login is not null)
+        {
+            parameters[Parameters.LoginHint] = login;
         }
 
         Response.Headers.CacheControl = "no-store";
