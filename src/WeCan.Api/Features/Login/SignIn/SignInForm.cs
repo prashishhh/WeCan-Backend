@@ -18,7 +18,8 @@ public sealed class SignInForm
 
     /// <summary>
     /// On the device-limit page: <c>replace</c> to sign out the chosen device and continue, or <c>cancel</c> to stop
-    /// and keep every device signed in.
+    /// and keep every device signed in. On the sign-in form: <c>forgot-password</c> to return to the app's own
+    /// forgot-password screens with the typed email address or phone number.
     /// </summary>
     [FromForm(Name = "action")]
     public string? Action { get; init; }
