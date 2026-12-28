@@ -144,7 +144,7 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 
 ## Data
 
-Migration `032_activities.sql` adds the tables below, functions and a trigger, and widens conversations, notifications and reports. An older API version keeps working beside it, but does not know group chats, so all servers are updated together. Migration `034_community_posts.sql` adds `community_id`. Migration `057_plans_page.sql` adds the identifier from the app and what changed to the notifications.
+Migration `032_activities.sql` adds the tables below, functions and a trigger, and widens conversations, notifications and reports. An older API version keeps working beside it, but does not know group chats, so all servers are updated together. Migration `034_community_posts.sql` adds `community_id`. Migration `058_plans_page.sql` adds the identifier from the app and what changed to the notifications.
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
