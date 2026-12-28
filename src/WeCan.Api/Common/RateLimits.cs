@@ -63,6 +63,13 @@ internal static class RateLimits
     public const int ChatPerAccountPerMinute = 300;
 
     /// <summary>
+    /// Fitness band requests per account, all its routes together. The app copies readings every few hours, so the
+    /// budget leaves room for retries and little else.
+    /// </summary>
+    public const string Band = "band";
+    public const int BandPerAccountPerMinute = 60;
+
+    /// <summary>
     /// Photos opened per client address while development serves them from a folder. In production the route serves
     /// nothing, and the budget bounds what guessing at it costs.
     /// </summary>

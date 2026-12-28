@@ -145,3 +145,6 @@ GRANT EXECUTE ON FUNCTION wecan.contacts_of_banned(uuid) TO wecan_account_deleti
 GRANT EXECUTE ON FUNCTION wecan.keep_ban_codes(uuid, smallint[], bytea[], timestamptz, timestamptz)
     TO wecan_account_deletion;
 GRANT SELECT (user_id), DELETE ON wecan.sign_up_reviews TO wecan_account_deletion;
+
+-- Everything a fitness band brought is removed when a deletion completes. The role cannot read any of it.
+GRANT EXECUTE ON FUNCTION wecan.delete_band_data(uuid) TO wecan_account_deletion;

@@ -61,6 +61,8 @@ internal static class TokenServerHost
             ["ConnectionStrings:WeCanEvents"] = Environment.GetEnvironmentVariable("WECAN_TEST_EVENTS")!,
             ["ConnectionStrings:WeCanPlaces"] = Environment.GetEnvironmentVariable("WECAN_TEST_PLACES")!,
             ["ConnectionStrings:WeCanOpportunities"] = Environment.GetEnvironmentVariable("WECAN_TEST_OPPORTUNITIES")!,
+            ["Band:Enabled"] = "true",
+            ["ConnectionStrings:WeCanBand"] = Environment.GetEnvironmentVariable("WECAN_TEST_BAND")!,
             ["Staff:DashboardUrl"] = "https://staff.wecan.test",
             ["BanRecords:Enabled"] = "true",
             ["BanRecords:Key"] = BanKey

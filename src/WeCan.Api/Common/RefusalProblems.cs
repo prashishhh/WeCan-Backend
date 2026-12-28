@@ -34,6 +34,8 @@ internal static class RefusalProblems
         Refusal.NotFound => Coded(controller, StatusCodes.Status404NotFound, "not_found"),
         Refusal.RoleRequired => Coded(controller, StatusCodes.Status403Forbidden, "role_required"),
         Refusal.Conflict conflict => Coded(controller, StatusCodes.Status409Conflict, conflict.Code),
+        Refusal.Unavailable missing =>
+            Coded(controller, StatusCodes.Status503ServiceUnavailable, missing.Code),
         Refusal.Incomplete incomplete => DiscoveryProblems.Incomplete(controller, incomplete.MissingCodes),
         Refusal.LimitReached limit => DiscoveryProblems.LimitReached(controller, limit.RetryAfter),
         Refusal.NotEligible => DiscoveryProblems.NotAvailable(controller),
