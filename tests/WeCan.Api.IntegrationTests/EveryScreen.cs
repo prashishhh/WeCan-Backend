@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using WeCan.Domain.Features.Discovery;
 using Xunit;
 
 namespace WeCan.Api.IntegrationTests;
@@ -90,6 +91,9 @@ internal sealed class EveryScreen(ConnectionsApi people, string q, string area)
         string[] choices = parameters switch
         {
             _ when parameters.Contains("direction") => ["direction=received", "direction=sent"],
+            // The saved list needs no type, and My Discovery needs one and knows applications.
+            _ when parameters.Contains("type") && route.EndsWith("/saved", StringComparison.Ordinal) =>
+                ["", .. Enum.GetValues<SavedItemType>().Select(type => "type=" + SavedItemRules.Code(type))],
             _ when parameters.Contains("type") =>
                 ["type=activity", "type=event", "type=community", "type=opportunity", "type=application",
                     "type=activity&when=past", "type=event&when=past", "type=opportunity&when=past"],
