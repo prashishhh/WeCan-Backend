@@ -1,4 +1,6 @@
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Features.Profiles.ChoiceLists;
+using WeCan.Application.Features.Profiles.GroupPeople;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Discovery;
@@ -39,4 +41,14 @@ public interface IOwnItems
 /// </param>
 /// <param name="OrderedAt">The moment that gives it its place in the list.</param>
 public sealed record OwnItem(Guid Id, string Title, AreaChoice? Area, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt,
-    string? TimeZone, string Status, string Mine, int? Waiting, Guid? OpportunityId, DateTimeOffset OrderedAt);
+    string? TimeZone, string Status, string Mine, int? Waiting, Guid? OpportunityId, DateTimeOffset OrderedAt)
+{
+    /// <summary>Who hosts an activity, as its card names them. Null for any other type.</summary>
+    public GroupPerson? Host { get; init; }
+
+    /// <summary>Who organizes an event, as its card names them. Null for any other type.</summary>
+    public GroupPerson? Organizer { get; init; }
+
+    /// <summary>Where to open the approved cover of an event. Null without one, and for any other type.</summary>
+    public PhotoLinks? Cover { get; init; }
+}

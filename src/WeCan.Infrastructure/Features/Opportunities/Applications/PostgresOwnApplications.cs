@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using WeCan.Application.Features.Discovery.OwnItems;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Opportunities;
@@ -11,7 +12,8 @@ namespace WeCan.Infrastructure.Features.Opportunities.Applications;
 
 /// <summary>What a person applied for. The title is the one they saw when they applied, so it tells nothing new.</summary>
 internal sealed class PostgresOwnApplications(
-    [FromKeyedServices(DependencyInjection.OpportunitiesDatabase)] NpgsqlDataSource dataSource) : IOwnItems
+    [FromKeyedServices(DependencyInjection.OpportunitiesDatabase)] NpgsqlDataSource dataSource,
+    IPhotoStorage storage) : IOwnItems
 {
     private static readonly OwnItemSql.Source Source = new($"""
         SELECT w.id, w.title, NULL::text AS area_code, NULL::timestamptz AS starts_at, NULL::timestamptz AS ends_at,
@@ -28,5 +30,5 @@ internal sealed class PostgresOwnApplications(
 
     public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, PageRequest page, DateTimeOffset now,
         CancellationToken cancellationToken) =>
-        OwnItemSql.ListAsync(dataSource, Source, userId, past, page, now, cancellationToken);
+        OwnItemSql.ListAsync(dataSource, storage, Source, userId, past, page, now, cancellationToken);
 }
