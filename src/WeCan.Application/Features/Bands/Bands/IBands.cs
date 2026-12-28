@@ -68,5 +68,6 @@ public sealed record ConnectingBand(Guid ConnectionId, string Model, string? Fir
 /// <param name="Model">The model.</param>
 /// <param name="FirmwareVersion">The firmware version, or null when the band did not report one.</param>
 /// <param name="ConnectedAt">When it was connected.</param>
+/// <param name="LastSavedAt">When readings of it last arrived, or null when none have.</param>
 public sealed record ConnectedBand(Guid ConnectionId, string Model, string? FirmwareVersion,
-    DateTimeOffset ConnectedAt);
+    DateTimeOffset ConnectedAt, DateTimeOffset? LastSavedAt);

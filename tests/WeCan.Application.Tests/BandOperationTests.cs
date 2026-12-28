@@ -4,6 +4,9 @@ using WeCan.Application.Features.Bands.ConnectBand;
 using WeCan.Application.Features.Bands.DeleteBandData;
 using WeCan.Application.Features.Bands.DisconnectBand;
 using WeCan.Application.Features.Bands.GetBand;
+using WeCan.Application.Features.Bands.GetBandDay;
+using WeCan.Application.Features.Bands.Readings;
+using WeCan.Application.Features.Bands.SaveBandReadings;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.Outcomes;
 using WeCan.Domain.Features.Bands;
@@ -87,5 +90,52 @@ public sealed class BandOperationTests
         Assert.Null(await new DisconnectBandHandler(Person, store).HandleAsync(CancellationToken.None));
         Assert.Null(await new DeleteBandDataHandler(Person, store, Clock).HandleAsync(CancellationToken.None));
         Assert.Equal(["give HealthData", "withdraw Collection", "connect hk50", "disconnect", "delete"], store.Calls);
+    }
+
+    private sealed class ReadingStore : IBandReadingStore
+    {
+        public CopiedReadings? Copied { get; private set; }
+
+        public Task<Outcome<SavedReadings>> SaveAsync(Guid userId, CopiedReadings readings, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            Assert.Equal(PersonId, userId);
+            Copied = readings;
+            return Task.FromResult<Outcome<SavedReadings>>(
+                new Outcome<SavedReadings>.Done(new SavedReadings(2, 0, now)));
+        }
+
+        public Task<DayReadings?> ReadAsync(Guid userId, BandDay day, CancellationToken cancellationToken) =>
+            Task.FromResult<DayReadings?>(null);
+    }
+
+    [Fact]
+    public async Task ReadingsReachTheStoreInUtcAsync()
+    {
+        var store = new ReadingStore();
+        var command = new SaveBandReadingsCommand(Guid.NewGuid(), [new SentSteps("2026-12-28T06:15:00+05:45", 5, 4, 1)],
+            [new SentHeartRate("2026-12-28T06:16:00+05:45", 70)]);
+        var outside = await new SaveBandReadingsHandler(Outsider, store, Clock).HandleAsync(command,
+            CancellationToken.None);
+        Assert.IsType<Refusal.Forbidden>(Assert.IsType<Outcome<SavedReadings>.Refused>(outside).Reason);
+        Assert.Null(store.Copied);
+
+        Assert.IsType<Outcome<SavedReadings>.Done>(
+            await new SaveBandReadingsHandler(Person, store, Clock).HandleAsync(command, CancellationToken.None));
+        var slot = new DateTimeOffset(2026, 12, 28, 0, 30, 0, TimeSpan.Zero);
+        Assert.Equal(new StepSlot(slot, 5, 4, 1), Assert.Single(store.Copied!.Steps));
+        Assert.Equal(new HeartRate(slot.AddMinutes(1), 70), Assert.Single(store.Copied.HeartRates));
+    }
+
+    [Fact]
+    public async Task ADayIsShownOnlyToAnEligibleAccountAsync()
+    {
+        var query = new GetBandDayQuery("2026-12-28", "Asia/Kathmandu");
+        var outside = await new GetBandDayHandler(Outsider, new ReadingStore()).HandleAsync(query,
+            CancellationToken.None);
+        Assert.IsType<Refusal.Forbidden>(Assert.IsType<Outcome<DayReadings>.Refused>(outside).Reason);
+        var ineligible = await new GetBandDayHandler(Person, new ReadingStore()).HandleAsync(query,
+            CancellationToken.None);
+        Assert.IsType<Refusal.NotEligible>(Assert.IsType<Outcome<DayReadings>.Refused>(ineligible).Reason);
     }
 }

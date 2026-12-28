@@ -52,6 +52,8 @@ using WeCan.Application.Features.Bands.ConnectBand;
 using WeCan.Application.Features.Bands.DeleteBandData;
 using WeCan.Application.Features.Bands.DisconnectBand;
 using WeCan.Application.Features.Bands.GetBand;
+using WeCan.Application.Features.Bands.GetBandDay;
+using WeCan.Application.Features.Bands.SaveBandReadings;
 using WeCan.Application.Features.Chat.GetConversation;
 using WeCan.Application.Features.Chat.LeaveConversation;
 using WeCan.Application.Features.Chat.ListConversations;
@@ -647,6 +649,8 @@ if (tokenServer)
         builder.Services.AddScoped<DeleteBandDataHandler>();
         builder.Services.AddScoped<DisconnectBandHandler>();
         builder.Services.AddScoped<GetBandHandler>();
+        builder.Services.AddScoped<GetBandDayHandler>();
+        builder.Services.AddScoped<SaveBandReadingsHandler>();
     }
 
     // Places are read by the app on their own role. Without an address of the source, they are not refreshed.

@@ -14,7 +14,8 @@ public sealed record BandResponse(IReadOnlyList<BandPermissionResponse> Permissi
                 ? new BandDocumentResponse(document.Id, document.Version, document.Url)
                 : null))],
         state.Connection is { } band
-            ? new BandConnectionResponse(band.ConnectionId, band.Model, band.FirmwareVersion, band.ConnectedAt)
+            ? new BandConnectionResponse(band.ConnectionId, band.Model, band.FirmwareVersion, band.ConnectedAt,
+                band.LastSavedAt)
             : null);
 }
 
@@ -38,5 +39,6 @@ public sealed record BandDocumentResponse(Guid DocumentId, string Version, Uri U
 /// <param name="Model">The model.</param>
 /// <param name="FirmwareVersion">The firmware version, or null.</param>
 /// <param name="ConnectedAt">When it was connected.</param>
+/// <param name="LastSavedAt">When readings of it last arrived, or null when none have.</param>
 public sealed record BandConnectionResponse(Guid ConnectionId, string Model, string? FirmwareVersion,
-    DateTimeOffset ConnectedAt);
+    DateTimeOffset ConnectedAt, DateTimeOffset? LastSavedAt);

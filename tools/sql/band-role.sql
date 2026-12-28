@@ -12,7 +12,11 @@ GRANT EXECUTE ON FUNCTION wecan.lock_discovery_account(uuid) TO wecan_band;
 GRANT EXECUTE ON FUNCTION wecan.hold_account(uuid) TO wecan_band;
 
 GRANT SELECT, INSERT, DELETE, UPDATE (consent_document_id, given_at) ON wecan.band_permissions TO wecan_band;
-GRANT SELECT, INSERT, DELETE, UPDATE (model, firmware_version) ON wecan.band_connections TO wecan_band;
+GRANT SELECT, INSERT, DELETE, UPDATE (model, firmware_version, last_saved_at) ON wecan.band_connections TO wecan_band;
+
+-- Readings are added and corrected one by one. They are deleted only all together, through the function.
+GRANT SELECT, INSERT, UPDATE (steps, distance_meters, calories) ON wecan.band_steps TO wecan_band;
+GRANT SELECT, INSERT, UPDATE (beats_per_minute) ON wecan.band_heart_rates TO wecan_band;
 GRANT EXECUTE ON FUNCTION wecan.delete_band_data(uuid) TO wecan_band;
 
 -- Every decision is added to the consent history. The role cannot read, change or delete it.

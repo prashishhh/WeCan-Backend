@@ -29,7 +29,7 @@ internal sealed class PostgresBands([FromKeyedServices(DependencyInjection.BandD
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var command = new NpgsqlCommand("""
-            SELECT b.connection_id, b.model, b.firmware_version, b.connected_at
+            SELECT b.connection_id, b.model, b.firmware_version, b.connected_at, b.last_saved_at
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN wecan.band_connections b ON b.user_id = @user
             """, connection);
@@ -46,7 +46,9 @@ internal sealed class PostgresBands([FromKeyedServices(DependencyInjection.BandD
             {
                 band = new ConnectedBand(reader.GetGuid(0), reader.GetString(1),
                     await reader.IsDBNullAsync(2, cancellationToken) ? null : reader.GetString(2),
-                    await reader.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken));
+                    await reader.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken),
+                    await reader.IsDBNullAsync(4, cancellationToken)
+                        ? null : await reader.GetFieldValueAsync<DateTimeOffset>(4, cancellationToken));
             }
         }
 
@@ -192,7 +194,8 @@ internal sealed class PostgresBands([FromKeyedServices(DependencyInjection.BandD
         await transaction.CommitAsync(cancellationToken);
     }
 
-    private static Task TakeTurnAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid userId,
+    /// <summary>Lets everything that changes the band of one person take turns.</summary>
+    internal static Task TakeTurnAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid userId,
         CancellationToken cancellationToken) =>
         DiscoveryAccountSql.TakeTurnAsync(connection, transaction, "band", userId, cancellationToken);
 

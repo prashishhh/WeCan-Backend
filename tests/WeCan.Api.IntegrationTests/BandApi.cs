@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
@@ -33,6 +34,65 @@ internal static class BandApi
     public static Task<HttpResponseMessage> DisconnectAsync(HttpClient client) => client.DeleteAsync(Address(Connection));
 
     public static Task<HttpResponseMessage> DeleteAsync(HttpClient client) => client.DeleteAsync(Address(Route));
+
+    /// <summary>Sends readings, each kind as the items of a JSON array.</summary>
+    public static Task<HttpResponseMessage> SaveAsync(HttpClient client, Guid? connectionId, JsonArray? steps = null,
+        JsonArray? heartRates = null) => client.PostAsJsonAsync(Address(Route + "/readings"),
+            new JsonObject { ["connectionId"] = connectionId, ["steps"] = steps, ["heartRates"] = heartRates });
+
+    /// <summary>Sends readings that must be accepted, and returns the answer.</summary>
+    public static async Task<JsonObject> SavedAsync(HttpClient client, Guid connectionId, JsonArray? steps = null,
+        JsonArray? heartRates = null)
+    {
+        using var response = await SaveAsync(client, connectionId, steps, heartRates);
+        return await AccountNamesApi.OkAsync(response);
+    }
+
+    /// <summary>A slot of steps as the app sends it.</summary>
+    public static JsonObject Steps(DateTimeOffset startsAt, int steps, int? distanceMeters = null,
+        int? calories = null) => new()
+        {
+            ["startsAt"] = Time(startsAt),
+            ["steps"] = steps,
+            ["distanceMeters"] = distanceMeters,
+            ["calories"] = calories
+        };
+
+    /// <summary>A heart rate as the app sends it.</summary>
+    public static JsonObject Rate(DateTimeOffset measuredAt, int beatsPerMinute) =>
+        new() { ["measuredAt"] = Time(measuredAt), ["beatsPerMinute"] = beatsPerMinute };
+
+    public static Task<HttpResponseMessage> DayAsync(HttpClient client, string date, string? timeZone) =>
+        client.GetAsync(Address($"{Route}/days/{date}" + (timeZone is null ? "" : $"?timeZone={timeZone}")));
+
+    /// <summary>A day as the app shows it.</summary>
+    public static async Task<JsonObject> ShownDayAsync(HttpClient client, DateOnly date,
+        string timeZone = "Asia/Kathmandu")
+    {
+        using var response = await DayAsync(client, date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), timeZone);
+        return await AccountNamesApi.OkAsync(response);
+    }
+
+    /// <summary>
+    /// Connects a band as if it was three days ago, and returns the pairing and the beginning of yesterday in Nepal.
+    /// </summary>
+    public static async Task<(Guid Connection, DateTimeOffset Midnight)> WornAsync(SignInApi api, HttpClient client)
+    {
+        var connection = await ConnectedAsync(client);
+        // The clock cannot move instead, because the token of the client would expire.
+        await StaffApi.OwnerScalarAsync<Guid>("""
+            UPDATE wecan.band_connections SET connected_at = connected_at - interval '3 days'
+            WHERE connection_id = $1 RETURNING connection_id
+            """, connection);
+        var yesterday = api.Registration.Clock.GetUtcNow().ToOffset(Nepal).AddDays(-1);
+        return (connection, new DateTimeOffset(yesterday.Date, Nepal));
+    }
+
+    /// <summary>The offset of Nepal.</summary>
+    public static readonly TimeSpan Nepal = new(5, 45, 0);
+
+    private static string Time(DateTimeOffset time) =>
+        time.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture);
 
     /// <summary>One permission as GetBand shows it.</summary>
     public static JsonNode Permission(JsonObject band, string type) =>

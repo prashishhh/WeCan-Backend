@@ -19,8 +19,8 @@ public sealed class DeleteBandDataTests
         using (bikash)
         {
             await DoneAsync(DeleteAsync(asha));
-            await ConnectedAsync(asha);
-            await ConnectedAsync(bikash);
+            await FilledAsync(api, asha);
+            await FilledAsync(api, bikash);
 
             // Each table must hold something before, or this test would not notice one that is left behind.
             var tables = await AllTablesAsync();
@@ -45,7 +45,7 @@ public sealed class DeleteBandDataTests
         var (client, email, userId) = await AccountNamesApi.SignedInAsync(api, Scope);
         using (client)
         {
-            await ConnectedAsync(client);
+            await FilledAsync(api, client);
             Assert.Equal(await AllTablesAsync(), await TablesAsync(userId));
             await AccountDeletionApi.ScheduleAsync(api.Registration, email);
             api.Registration.Clock.Advance(AccountDeletionRules.RecoveryWindow + TimeSpan.FromMinutes(1));
@@ -59,5 +59,12 @@ public sealed class DeleteBandDataTests
     {
         await using var api = new SignInApi();
         await AssertClosedAsync(api, DeleteAsync);
+    }
+
+    /// <summary>Leaves something in every table of the band.</summary>
+    private static async Task FilledAsync(SignInApi api, HttpClient client)
+    {
+        var (connection, midnight) = await WornAsync(api, client);
+        await SavedAsync(client, connection, [Steps(midnight, 10)], [Rate(midnight, 70)]);
     }
 }
