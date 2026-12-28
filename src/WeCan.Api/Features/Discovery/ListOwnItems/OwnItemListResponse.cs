@@ -1,3 +1,4 @@
+using WeCan.Api.Features.Media;
 using WeCan.Api.Features.Profiles;
 using WeCan.Application.Features.Discovery.OwnItems;
 using WeCan.Application.Paging;
@@ -13,7 +14,10 @@ public sealed record OwnItemListResponse(IReadOnlyList<OwnItemResponse> Items, s
     internal static OwnItemListResponse From(Page<OwnItem> page) => new(
         [.. page.Items.Select(item => new OwnItemResponse(item.Id, item.Title,
             item.Area is { } area ? AreaResponse.From(area) : null, item.StartsAt, item.EndsAt, item.TimeZone,
-            item.Status, item.Mine, item.Waiting, item.OpportunityId))],
+            item.Status, item.Mine, item.Waiting, item.OpportunityId,
+            item.Host is { } host ? GroupPersonResponse.From(host) : null,
+            item.Organizer is { } organizer ? GroupPersonResponse.From(organizer) : null,
+            item.Cover is { } cover ? PhotoLinksResponse.From(cover) : null))],
         page.Next?.Encode());
 }
 
@@ -31,5 +35,11 @@ public sealed record OwnItemListResponse(IReadOnlyList<OwnItemResponse> Items, s
 /// </param>
 /// <param name="Waiting">How many people wait for the caller's answer. Null when that cannot happen.</param>
 /// <param name="OpportunityId">For an application, its listing while the caller can open it. Null otherwise.</param>
+/// <param name="Host">For an activity, its host as on the card of the activity. Null for any other type.</param>
+/// <param name="Organizer">For an event, its organizer as on the card of the event. Null for any other type.</param>
+/// <param name="Cover">
+/// For an event, where to open its approved cover, or null without one. Always null for any other type.
+/// </param>
 public sealed record OwnItemResponse(Guid Id, string Title, AreaResponse? Area, DateTimeOffset? StartsAt,
-    DateTimeOffset? EndsAt, string? TimeZone, string Status, string Mine, int? Waiting, Guid? OpportunityId);
+    DateTimeOffset? EndsAt, string? TimeZone, string Status, string Mine, int? Waiting, Guid? OpportunityId,
+    GroupPersonResponse? Host, GroupPersonResponse? Organizer, PhotoLinksResponse? Cover);

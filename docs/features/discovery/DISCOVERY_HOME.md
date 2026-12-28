@@ -46,6 +46,8 @@ The parts are read at the same time, each on the database role of its feature. I
 - **`status`** uses the codes of the feature. The time counts at once: a plan whose end has passed is `completed` before the background job marks it.
 - **`waiting`** is how many people wait for the person's answer. Only the host, the publisher, and the owner and admins of a community get it.
 - **`id`** opens the record in its feature. An application has its own `id`, and `opportunityId` while its listing can still be opened. Its title is the one the person saw when applying.
+- **`host`** of an activity and **`organizer`** of an event are the same person object as on the card: `userId`, `displayName`, `username` and `photo`. The same rules hold. Somebody who does not appear in People for the caller, such as after a block, keeps the display name of the shared plan, and `username` and `photo` are null. A photo that staff did not approve is never sent. Both are null for every other type.
+- **`cover`** of an event is the approved cover as `small`, `large` and `expiresAt`, as on the card, or null without one. A new cover that waits or was refused is not sent, not even to the organizer, who finds it in GetEvent. It is null for every other type, because activities have no photos.
 - **What is left out.** Plans that were declined, left or removed from, drafts that were given up, and what staff removed. A block takes a waiting request away. It takes no seat away, as in the feature itself.
 
 Connection requests and NOW invitations have their own lists: [`GET /connections/requests`](CONNECTIONS.md) and [`GET /now/invitations`](NOW.md).
@@ -53,7 +55,7 @@ Connection requests and NOW invitations have their own lists: [`GET /connections
 ## How it is built
 
 - `DiscoveryCardsReader` asks the same interfaces as the lists of the features, also for the [search](SEARCH.md), so the first screen cannot show what a list hides.
-- `IOwnItems` is implemented once for each type, in the folder of the feature that owns it. `OwnItemSql` adds the paging and the check of the account around each query.
+- `IOwnItems` is implemented once for each type, in the folder of the feature that owns it. `OwnItemSql` adds the paging and the check of the account around each query, and the person and the cover from the same parts as the cards.
 - Opening the first screen uses up to nine database connections for a moment, one from each [pool](../registration/SHARED_LIMITS.md).
 - There is no migration, no new role and no new setting. Nothing is logged about what a person sees.
 
