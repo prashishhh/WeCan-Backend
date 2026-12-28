@@ -23,7 +23,7 @@ All need the scope `discovery:use` and share the limit of 120 requests a minute.
 | `requests` | `connection_requested`, `activity_requested`, `community_requested`, `application_received` |
 | `invitations` | `now_invitation_received`, `activity_invited`, `community_invited` |
 | `answers` | `connection_accepted`, `connection_matched`, `now_invitation_accepted`, `activity_accepted`, `activity_declined`, `community_accepted`, `application_accepted`, `application_declined` |
-| `changes` | `activity_changed`, `activity_cancelled`, `event_changed`, `event_cancelled`, `event_registration_removed` |
+| `changes` | `activity_changed`, `activity_cancelled`, `event_changed`, `event_cancelled`, `event_registration_removed`, `now_plan_cancelled` |
 | `reminders` | `activity_reminder`, `event_reminder` |
 
 Every switch is on until the person changes it, but nothing arrives before they allow alerts when the phone asks. All other kinds, such as decisions of staff or updates of an organizer, stay in the app.
@@ -44,7 +44,7 @@ Each person can choose hours in which their phones stay silent (decision C45). T
 | --- | --- |
 | `activity_changed`, `activity_cancelled`, `event_changed`, `event_cancelled`, `event_registration_removed` | The plan starts within 12 hours |
 | `activity_reminder`, `event_reminder` | The plan starts within 12 hours |
-| `now_invitation_accepted` | Always |
+| `now_invitation_accepted`, `now_plan_cancelled` | Always |
 
 - An alert that comes through says as little as every other one. A group that is switched off stays off.
 - **Time zone.** `from` and `until` follow the clock on the wall in `timeZone`, also over midnight and on nights when the clock is changed. The app sends the zone of the phone, and sends it again when the person travels. It counts for all phones of the account.

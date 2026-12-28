@@ -178,5 +178,8 @@ public enum NotificationKind
     OpportunityChanged = 57,
 
     /// <summary>Two people chose each other, and their chat is open. It is told to the one who chose first.</summary>
-    ConnectionMatched = 58
+    ConnectionMatched = 58,
+
+    /// <summary>The other person ended an accepted WE CAN NOW plan. The subject is the invitation.</summary>
+    NowPlanCancelled = 59
 }

@@ -32,6 +32,10 @@ public sealed class ResumeNowSessionTests
         Assert.Equal((short)NowInvitationStatus.Released, await InvitationStatusAsync(people, first));
         Assert.Equal([id], await SeenAsync(chandra.Client));
 
+        // The person whose plan it was is told once, instead of finding nothing in their list (C51).
+        Assert.Equal(["now_plan_cancelled"], await ToldAsync(people, bikash.Client));
+        Assert.Empty(await ItemsAsync(NowApi.ListAsync(bikash.Client, "?direction=sent")));
+
         // The first person keeps the chat, cannot invite twice, and somebody else can be accepted now.
         await ChatApi.WrittenAsync(bikash.Client, chat, "Sorry, I could not come.");
         await RefusedAsync(InviteAsync(bikash.Client, id), HttpStatusCode.Conflict, "already_invited");

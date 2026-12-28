@@ -62,6 +62,50 @@ public sealed class LiveConnectionTests
     }
 
     [Fact]
+    public async Task ChangesOfWeCanNowAreHeardWithoutSayingWhatAsync()
+    {
+        await using var people = Live();
+        people.Switches.On.Add(DiscoveryFeature.Now);
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+        var id = await NowApi.StartedAsync(asha.Client, ("minutes", 30));
+        using var publisher = await ConnectAsync(people, asha);
+        using var visitor = await ConnectAsync(people, bikash);
+        using var declined = await ConnectAsync(people, chandra);
+
+        var invitation = await NowApi.InvitedAsync(bikash.Client, id);
+        foreach (var phone in new[] { publisher, visitor })
+        {
+            var signal = await HearAsync(phone, IsNow);
+            Assert.Equal("""{"kind":"now","id":null}""", signal["arguments"]![0]!.ToJsonString());
+        }
+
+        // A decline stays silent for its sender. The first they hear of is the new end of the session they wait for.
+        var refused = await NowApi.InvitedAsync(chandra.Client, id);
+        await HearAsync(publisher, IsNow);
+        await HearAsync(declined, IsNow);
+        await DoneAsync(NowApi.AnswerAsync(asha.Client, refused, "decline"));
+        await HearAsync(publisher, IsNow);
+        using (var longer = await NowApi.ExtendAsync(asha.Client, id, 60))
+        {
+            Assert.Equal(HttpStatusCode.OK, longer.StatusCode);
+        }
+
+        await HearAsync(visitor, IsNow);
+        await StaffApi.OwnerAsync($"SELECT wecan.signal_live('{Marker}', NULL, ARRAY[$1])", chandra.Id);
+        Assert.Equal(Marker, Kind(await HearAsync(declined, item => IsNow(item) || Kind(item) == Marker)));
+
+        // The end of a plan is heard by both.
+        await HearAsync(publisher, IsNow);
+        await NowApi.AcceptedAsync(asha.Client, invitation);
+        await HearAsync(publisher, IsNow);
+        await HearAsync(visitor, IsNow);
+        await DoneAsync(NowApi.ChangeAsync(asha.Client, id, "end"));
+        await HearAsync(visitor, IsNow);
+    }
+
+    [Fact]
     public async Task ADeviceThatIsSignedOutHearsNothingMoreAsync()
     {
         await using var people = Live();
@@ -181,6 +225,8 @@ public sealed class LiveConnectionTests
     /// <summary>The chat that the next signal about a chat names.</summary>
     private static async Task<Guid> NextChatAsync(WebSocket phone) =>
         (await HearAsync(phone, item => Kind(item) == "conversation"))["arguments"]![0]!["id"]!.GetValue<Guid>();
+
+    private static bool IsNow(JsonObject message) => Kind(message) == "now";
 
     private static string? Kind(JsonObject message) => message["arguments"]?[0]?["kind"]?.GetValue<string>();
 

@@ -86,6 +86,7 @@ Only the owner's own decisions are listed here, with their date.
 | C48 | The new points of the client's policy document, such as fees, venue bookings and identity documents, come [later](MODULE_2_REVIEW.md#11-the-clients-policy-document). | 2026-12-25 |
 | C49 | [Swiping](SWIPING.md) is added to People, for connecting with people and not for dating. Right means "connect", left means "not now", and both stay private. Two people who both swipe right are connected. The list and the connection request stay, and swiping has a switch of its own. | 2026-12-27 |
 | C50 | A place can have [one photo](PLACES.md#the-photo-of-a-place). Only the team adds it: one that it took or has the right to use, never from Google Maps or another website, and with nobody recognisable in it. The app shows a credit when the licence asks for one. A refresh of OpenStreetMap never removes it. | 2026-12-28 |
+| C51 | For the [WE CAN NOW](NOW.md) page: a running session can be made longer, up to the two hours it may have had from the start. The person whose invitation was accepted can take it back, which pauses the session. Whoever did not end an accepted plan is told. Requests, sessions and the match show what the meeting is about and whether the two are connected. This extends C15. | 2026-12-28 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -179,9 +180,10 @@ Setup opens the first time a person taps People or NOW, or tries to join, regist
 | Length | 30, 60, 90 or 120 minutes, starting now *(guide)* |
 | Per person | One session at a time, even from two phones *(guide)* |
 | Contents | Intents, optional category, short note of up to 140 characters *(suggested)*, area, and audience: people nearby or connections only (C14) |
+| More time | The publisher can make a running session longer, up to 120 minutes from its start (C51) |
 | Pause | Hides the session and stops new invitations. Waiting ones cannot be accepted while paused *(guide)*. The end time does not move *(suggested)*. |
 | Invitation | One per person per session *(guide)*. The visitor invites and the publisher accepts. |
-| Accepting | Opens a private chat for those two. It does not connect them *(guide)*. One at a time: accepting hides the session, and the publisher can show it again before the end time (C15). Other waiting invitations cannot be accepted until then *(suggested)*. |
+| Accepting | Opens a private chat for those two. It does not connect them *(guide)*. One at a time: accepting hides the session, and the publisher can show it again before the end time (C15). Either of the two can end an accepted plan, and the other is told (C51). Other waiting invitations cannot be accepted until then *(suggested)*. |
 
 **Session states:** active, matched, paused, ended, expired. **Invitation states:** pending, accepted, declined, cancelled, expired, and released when the publisher shows the session again after a match.
 
@@ -315,7 +317,7 @@ Text only. No photos, files, voice or calls.
 | Feature | Notifies about |
 | --- | --- |
 | People | Request received, request accepted |
-| NOW | Invitation received, invitation accepted, session about to end |
+| NOW | Invitation received, invitation accepted, accepted plan cancelled, session about to end |
 | Activities | Join request, accepted, declined, changed, cancelled, reminder |
 | Events | Approved or refused by staff, registered, changed, organizer update, cancelled, reminder |
 | Communities | Approved or refused by staff, join request, accepted, reply to own post, role changed |
@@ -395,6 +397,8 @@ Unblocking restores nothing.
 | NOW | Two people write 24 hours after their session ended, without connecting | Refused. Old messages stay readable. |
 | NOW | They connect before the 24 hours are over | The same chat stays open |
 | NOW | The publisher accepts two invitations at the same moment | One accepted, one refused |
+| NOW | The publisher shows the session again while the accepted person cancels | The plan ends once, and one of them is told |
+| NOW | The publisher asks for more time after the end | Refused as ended |
 | NOW | The publisher pauses while an invitation is being accepted | Either accepted before the pause, or refused. Never both. |
 | Activities | Two people are approved for the last seat | One accepted, one told it is full |
 | Activities | A person who is not accepted opens an activity with a hidden place | The city is shown, and the app says that members see the place |

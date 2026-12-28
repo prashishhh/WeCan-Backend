@@ -9,6 +9,7 @@ using WeCan.Api.Features.Now.SendNowInvitation;
 using WeCan.Application.Features.Now.AcceptNowInvitation;
 using WeCan.Application.Features.Now.CancelNowInvitation;
 using WeCan.Application.Features.Now.DeclineNowInvitation;
+using WeCan.Application.Features.Now.GetNowInvitation;
 using WeCan.Application.Features.Now.ListNowInvitations;
 using WeCan.Application.Features.Now.SendNowInvitation;
 
@@ -31,14 +32,14 @@ namespace WeCan.Api.Features.Now;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public sealed class NowInvitationsController(ListNowInvitationsHandler listNowInvitationsHandler,
-    SendNowInvitationHandler sendNowInvitationHandler, AcceptNowInvitationHandler acceptNowInvitationHandler,
-    DeclineNowInvitationHandler declineNowInvitationHandler,
+    GetNowInvitationHandler getNowInvitationHandler, SendNowInvitationHandler sendNowInvitationHandler,
+    AcceptNowInvitationHandler acceptNowInvitationHandler, DeclineNowInvitationHandler declineNowInvitationHandler,
     CancelNowInvitationHandler cancelNowInvitationHandler) : ControllerBase
 {
     /// <summary>Lists invitations.</summary>
     [HttpGet("invitations", Name = "ListNowInvitations")]
     [EndpointSummary("List the invitations of sessions that still run. Requires discovery:use.")]
-    [EndpointDescription("direction: received, or sent. The newest first, with status pending or accepted. An invitation that was declined, cancelled or released, or whose session is over, is not listed. limit: 1–50, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. A wrong direction, cursor or limit returns 400 invalid_input. Returns 404 not_found while WE CAN NOW is switched off.")]
+    [EndpointDescription("direction: received, or sent. The newest first, with status pending or accepted. details is what the session says, and contact what is between the other person and the caller. An invitation that was declined, cancelled or released, or whose session is over, is not listed. limit: 1–50, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. A wrong direction, cursor or limit returns 400 invalid_input. Returns 404 not_found while WE CAN NOW is switched off.")]
     [ProducesResponseType<NowInvitationListResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> ListNowInvitationsAsync([FromQuery] string? direction,
@@ -51,6 +52,21 @@ public sealed class NowInvitationsController(ListNowInvitationsHandler listNowIn
             ListNowInvitationsResult.NotEligible => DiscoveryProblems.NotAvailable(this),
             ListNowInvitationsResult.Forbidden => Forbid(),
             _ => throw new InvalidOperationException("Unexpected invitation list outcome.")
+        };
+
+    /// <summary>Opens one invitation.</summary>
+    [HttpGet("invitations/{invitationId:guid}", Name = "GetNowInvitation")]
+    [EndpointSummary("Read one invitation you received or sent. Requires discovery:use.")]
+    [EndpointDescription("The same as in the list, for the subjectId of a notification. Returns 404 not_found, whatever the reason, for an invitation that was declined, cancelled or released, whose session is over, or that is between other people. Returns 404 not_found while WE CAN NOW is switched off.")]
+    [ProducesResponseType<NowInvitationResponse>(StatusCodes.Status200OK, "application/json")]
+    public async Task<IActionResult> GetNowInvitationAsync(Guid invitationId, CancellationToken cancellationToken) =>
+        await getNowInvitationHandler.HandleAsync(invitationId, cancellationToken) switch
+        {
+            GetNowInvitationResult.Found found => Ok(NowInvitationResponse.From(found.Invitation)),
+            GetNowInvitationResult.NotFound => Coded(StatusCodes.Status404NotFound, "not_found"),
+            GetNowInvitationResult.NotEligible => DiscoveryProblems.NotAvailable(this),
+            GetNowInvitationResult.Forbidden => Forbid(),
+            _ => throw new InvalidOperationException("Unexpected invitation outcome.")
         };
 
     /// <summary>Invites the publisher of a session.</summary>
@@ -127,7 +143,7 @@ public sealed class NowInvitationsController(ListNowInvitationsHandler listNowIn
     /// <summary>Takes back a sent invitation.</summary>
     [HttpPost("invitations/{invitationId:guid}/cancel", Name = "CancelNowInvitation")]
     [EndpointSummary("Take back an invitation you sent. Requires discovery:use.")]
-    [EndpointDescription("The invitation and its notification disappear for the publisher. It still counts as the one invitation for that session. Cancelling again gives the same answer. Returns 409 now_ended when the session is over, 409 invitation_closed when the invitation was answered, and 404 not_found for any other invitation.")]
+    [EndpointDescription("Before the answer, the invitation and its notification disappear for the publisher. After it was accepted, this ends the plan: the publisher is told with now_plan_cancelled, their session becomes paused, and the chat stays open as agreed. It still counts as the one invitation for that session. Cancelling again gives the same answer. Returns 409 now_ended when the session is over, 409 invitation_closed when the invitation was declined or released, and 404 not_found for any other invitation.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> CancelNowInvitationAsync(Guid invitationId, CancellationToken cancellationToken) =>
