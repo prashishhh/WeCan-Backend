@@ -755,7 +755,7 @@ BEGIN
                                                             'wecan_connections', 'wecan_notifications', 'wecan_chat',
                                                             'wecan_photos', 'wecan_people', 'wecan_now',
                                                             'wecan_activities', 'wecan_communities', 'wecan_events',
-                                                            'wecan_places', 'wecan_opportunities')
+                                                            'wecan_places', 'wecan_opportunities', 'wecan_band')
            OR (r.rolname <> 'wecan_owner' AND r.rolname <> 'wecan_discovery_profile' AND f.proname = 'fold_area_name')
            OR (r.rolname IN ('wecan_notifications', 'wecan_people', 'wecan_places')
                AND f.proname = 'lock_discovery_account'))
@@ -1420,7 +1420,8 @@ BEGIN
                                                   'end_now_when_hidden', 'end_now_with_account')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_now' AND f.proname NOT LIKE 'end\_%')
-      AND NOT (r.rolname IN ('wecan_activities', 'wecan_communities', 'wecan_events', 'wecan_opportunities')
+      AND NOT (r.rolname IN ('wecan_activities', 'wecan_communities', 'wecan_events', 'wecan_opportunities',
+                             'wecan_band')
                AND f.proname = 'hold_account')
       AND NOT (r.rolname = 'wecan_opportunities' AND f.proname = 'lock_visibility')
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
@@ -1805,6 +1806,50 @@ BEGIN
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected search function access: %', other;
+    END IF;
+END $$;
+ROLLBACK;
+
+-- Fitness bands: their role keeps the permissions and the band, adds to the consent history and reaches nothing else. No
+-- other role reads what it keeps, and only it and the account deletion may delete everything.
+BEGIN;
+DO $$
+DECLARE
+    other text;
+BEGIN
+    IF NOT has_column_privilege('wecan_band', 'wecan.user_consents', 'action', 'INSERT')
+       OR has_any_column_privilege('wecan_band', 'wecan.user_consents', 'SELECT, UPDATE')
+       OR has_table_privilege('wecan_band', 'wecan.user_consents', 'DELETE')
+       OR has_any_column_privilege('wecan_band', 'wecan.consent_documents', 'INSERT, UPDATE')
+       OR has_column_privilege('wecan_band', 'wecan.band_permissions', 'user_id', 'UPDATE')
+       OR has_column_privilege('wecan_band', 'wecan.band_connections', 'user_id', 'UPDATE')
+       OR has_column_privilege('wecan_band', 'wecan.band_connections', 'connection_id', 'UPDATE') THEN
+        RAISE EXCEPTION 'wecan_band has the wrong privileges';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO other
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v') AND c.relname NOT LIKE 'band\_%'
+      AND c.relname NOT IN ('consent_documents', 'user_consents')
+      AND (has_table_privilege('wecan_band', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege('wecan_band', c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'wecan_band can reach %', other;
+    END IF;
+    SELECT string_agg(r.rolname || ' ' || c.relname, ', ') INTO other
+    FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v') AND c.relname LIKE 'band\_%'
+      AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator', 'wecan_band')
+      AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+           OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected access to bands: %', other;
+    END IF;
+    SELECT string_agg(r.rolname, ', ') INTO other
+    FROM pg_roles r
+    WHERE r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_band', 'wecan_account_deletion')
+      AND has_function_privilege(r.oid, 'wecan.delete_band_data(uuid)', 'EXECUTE');
+    IF other IS NOT NULL THEN
+        RAISE EXCEPTION 'unexpected right to delete bands: %', other;
     END IF;
 END $$;
 ROLLBACK;

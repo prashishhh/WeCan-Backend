@@ -15,6 +15,7 @@ using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
 using WeCan.Api;
 using WeCan.Api.Common;
+using WeCan.Api.Features.Bands;
 using WeCan.Api.Features.Discovery.CleanUpDiscovery;
 using WeCan.Api.Features.Live;
 using WeCan.Api.Features.Login;
@@ -46,6 +47,11 @@ using WeCan.Application.Features.Activities.ListActivityMembers;
 using WeCan.Application.Features.Activities.PublishActivity;
 using WeCan.Application.Features.Activities.RemoveActivityMember;
 using WeCan.Application.Features.Activities.UpdateActivity;
+using WeCan.Application.Features.Bands.ChangeBandPermission;
+using WeCan.Application.Features.Bands.ConnectBand;
+using WeCan.Application.Features.Bands.DeleteBandData;
+using WeCan.Application.Features.Bands.DisconnectBand;
+using WeCan.Application.Features.Bands.GetBand;
 using WeCan.Application.Features.Chat.GetConversation;
 using WeCan.Application.Features.Chat.LeaveConversation;
 using WeCan.Application.Features.Chat.ListConversations;
@@ -365,6 +371,8 @@ builder.Services.AddScoped<RegistrationCodeDelivery>();
 // The authorization server (decision 0003) stays off unless enabled, and then refuses to start without its keys,
 // issuer, app return addresses and database roles.
 var tokenServer = builder.Configuration.GetValue("TokenServer:Enabled", defaultValue: false);
+var bands = new BandSwitch(builder.Configuration.GetValue("Band:Enabled", defaultValue: false));
+builder.Services.AddSingleton(bands);
 if (tokenServer)
 {
     // OpenIddict writes each extracted request at Information and below. It redacts codes, refresh tokens and
@@ -621,6 +629,19 @@ if (tokenServer)
     builder.Services.AddScoped<PublishOpportunityHandler>();
     builder.Services.AddScoped<UpdateOpportunityHandler>();
     builder.Services.AddScoped<WithdrawApplicationHandler>();
+    // Fitness bands stay off until the owner opens them. Until then neither their role nor their services exist here.
+    if (bands.IsOn)
+    {
+        builder.Services.AddBands(builder.Configuration.GetConnectionString("WeCanBand") is { Length: > 0 } band
+            ? band
+            : throw new InvalidOperationException("Configure ConnectionStrings:WeCanBand."));
+        builder.Services.AddScoped<ChangeBandPermissionHandler>();
+        builder.Services.AddScoped<ConnectBandHandler>();
+        builder.Services.AddScoped<DeleteBandDataHandler>();
+        builder.Services.AddScoped<DisconnectBandHandler>();
+        builder.Services.AddScoped<GetBandHandler>();
+    }
+
     // Places are read by the app on their own role. Without an address of the source, they are not refreshed.
     builder.Services.AddPlaces(builder.Configuration.GetConnectionString("WeCanPlaces") is { Length: > 0 } places
         ? places
@@ -809,6 +830,7 @@ builder.Services.AddRateLimiter(options =>
         }));
     options.AddPolicy(RateLimits.Discovery, context => PerAccount(context, RateLimits.DiscoveryPerAccountPerMinute));
     options.AddPolicy(RateLimits.Chat, context => PerAccount(context, RateLimits.ChatPerAccountPerMinute));
+    options.AddPolicy(RateLimits.Band, context => PerAccount(context, RateLimits.BandPerAccountPerMinute));
     options.AddPolicy(RateLimits.Media, context => PerClientAddress(context, RateLimits.MediaPerAddressPerHour));
     options.AddPolicy(RateLimits.StaffSignIn, context => PerClientAddress(context,
         RateLimits.StaffSignInPerAddressPerHour));
@@ -991,6 +1013,8 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAssertion(context => HasScope(context.User, Policies.UseDiscovery)))
     .AddPolicy(Policies.UseChat, policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(context => HasScope(context.User, Policies.UseChat)))
+    .AddPolicy(Policies.UseBand, policy => policy.RequireAuthenticatedUser()
+        .RequireAssertion(context => HasScope(context.User, Policies.UseBand)))
     .AddPolicy(Policies.ManageOwnSessions, policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(context => HasScope(context.User, Policies.ManageOwnSessions)))
     .AddPolicy(Policies.ManageOwnSignInMethods, policy => policy.RequireAuthenticatedUser()

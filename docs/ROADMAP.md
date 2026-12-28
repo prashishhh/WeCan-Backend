@@ -36,6 +36,18 @@ The work is built in six phases. None of them is a public release on its own.
 
 Public launch waits for all seven. It also needs staff checks and report review, so the admin dashboard below must be ready before launch (owner, 2026-12-24). Its staff checks are built first, in step D10.
 
+## Fitness band
+
+Plan approved by the owner on 2026-12-28. The backend is built first and stays switched off. The app part is built in the app's own repository once a sample band is there.
+
+| Step | Scope | State |
+| --- | --- | --- |
+| 1 | [Permission, connection and deletion](features/band/BAND.md) | Built, switched off |
+| 2 | Steps and heart rate | Planned |
+| 3 | Sleep and workouts | Planned |
+| 4 | Totals of days and weeks, removal of detail after 12 months, reminder after 3 days without readings | Planned |
+| 5 | Fitness circles: small private groups with a leaderboard | Planned |
+
 ## Admin dashboard and 5E (deferred, built last)
 
 "Last" means the last large part before launch, not after it. The staff checks that Discovery needs come first, and statistics follow.

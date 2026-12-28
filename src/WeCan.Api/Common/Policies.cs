@@ -27,6 +27,9 @@ internal static class Policies
     /// <summary>A WeCan access token may read and write in its own account's chats and hold the live connection.</summary>
     public const string UseChat = "chat:use";
 
+    /// <summary>A WeCan access token may manage its own account's fitness band and what the band brought.</summary>
+    public const string UseBand = "band:use";
+
     /// <summary>A live staff session may do the daily work of the dashboard. No token of the app ever has this.</summary>
     public const string WorkAsStaff = "staff:work";
 

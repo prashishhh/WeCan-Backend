@@ -16,6 +16,8 @@ VALUES (gen_random_uuid(), 'terms', '1', 'https://example.invalid/terms', now(),
        (gen_random_uuid(), 'marketing', '2026-12', 'https://example.invalid/marketing', now(), false),
        (gen_random_uuid(), 'marketing', 'scheduled', 'https://example.invalid/future', now() + interval '1 day', false),
        (gen_random_uuid(), 'fitness', '1', 'https://example.invalid/fitness', now(), true),
+       (gen_random_uuid(), 'health_data', '1', 'https://example.invalid/health-data', now(), true),
+       (gen_random_uuid(), 'band_collection', '1', 'https://example.invalid/band-collection', now(), true),
        (gen_random_uuid(), 'discovery', '1', 'https://example.invalid/discovery', now(), true),
        (gen_random_uuid(), 'discovery', 'scheduled', 'https://example.invalid/later', now() + interval '1 day', true);
 

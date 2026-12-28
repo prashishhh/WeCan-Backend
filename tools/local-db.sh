@@ -115,6 +115,7 @@ SQL
     sql -d "$database" -f tools/sql/events-role.sql
     sql -d "$database" -f tools/sql/places-role.sql
     sql -d "$database" -f tools/sql/opportunities-role.sql
+    sql -d "$database" -f tools/sql/band-role.sql
     seed_documents
     write_blocklist
     write_token_keys
@@ -148,6 +149,7 @@ SQL
     ensure_env ConnectionStrings__WeCanEvents "Host=$root;Port=5432;Database=$database;Username=wecan_events"
     ensure_env ConnectionStrings__WeCanPlaces "Host=$root;Port=5432;Database=$database;Username=wecan_places"
     ensure_env ConnectionStrings__WeCanOpportunities "Host=$root;Port=5432;Database=$database;Username=wecan_opportunities"
+    ensure_env ConnectionStrings__WeCanBand "Host=$root;Port=5432;Database=$database;Username=wecan_band"
     ensure_env PhotoStorage__Folder "$PWD/.local/photos"
     ensure_env Staff__DashboardUrl "http://localhost:3000"
     ensure_env Identity__PasswordBlocklistPath "$blocklist"
@@ -165,7 +167,7 @@ SQL
     echo "Local database is ready: $database in $root"
 }
 
-# Publishes placeholder terms, privacy, marketing and discovery documents so each consent can be tried locally.
+# Publishes placeholder terms, privacy, marketing, discovery and band documents so each consent can be tried locally.
 # The URLs are not real policies. Production documents are published by an operator, never by this script.
 seed_documents() {
     sql -d "$database" <<'SQL'
@@ -173,9 +175,11 @@ INSERT INTO wecan.consent_documents (id, document_type, version, document_url, p
 VALUES (gen_random_uuid(), 'terms', 'dev-1', 'https://example.invalid/terms', now(), true),
        (gen_random_uuid(), 'privacy', 'dev-1', 'https://example.invalid/privacy', now(), true),
        (gen_random_uuid(), 'marketing', 'dev-1', 'https://example.invalid/marketing', now(), false),
-       (gen_random_uuid(), 'discovery', 'dev-1', 'https://example.invalid/discovery', now(), true);
+       (gen_random_uuid(), 'discovery', 'dev-1', 'https://example.invalid/discovery', now(), true),
+       (gen_random_uuid(), 'health_data', 'dev-1', 'https://example.invalid/health-data', now(), true),
+       (gen_random_uuid(), 'band_collection', 'dev-1', 'https://example.invalid/band-collection', now(), true);
 SQL
-    echo "Published placeholder terms, privacy, marketing and discovery documents."
+    echo "Published placeholder terms, privacy, marketing, discovery and band documents."
 }
 
 # Writes a small development blocklist: SHA-256 digests of a few well-known passwords, one per line.

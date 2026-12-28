@@ -50,4 +50,8 @@ public abstract record Refusal
     /// <summary>The state of the record does not allow it.</summary>
     /// <param name="Code">The stable code of the reason. Each feature lists its own.</param>
     public sealed record Conflict(string Code) : Refusal;
+
+    /// <summary>Something the operation needs has not been set up by an operator yet.</summary>
+    /// <param name="Code">The stable code of the reason.</param>
+    public sealed record Unavailable(string Code) : Refusal;
 }

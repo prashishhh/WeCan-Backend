@@ -52,6 +52,8 @@ internal sealed partial class TokenClientRegistration(IServiceScopeFactory scope
             "Use Discovery with your WeCan account", cancellationToken);
         await RegisterScopeAsync(scopeManager, TokenServerSettings.UseChatScope,
             "Read and send your WeCan messages", cancellationToken);
+        await RegisterScopeAsync(scopeManager, TokenServerSettings.UseBandScope,
+            "Connect your fitness band to your WeCan account", cancellationToken);
         await RegisterClientAsync(scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -104,7 +106,8 @@ internal sealed partial class TokenClientRegistration(IServiceScopeFactory scope
                 Permissions.Prefixes.Scope + TokenServerSettings.DeactivateAccountScope,
                 Permissions.Prefixes.Scope + TokenServerSettings.EditProfileScope,
                 Permissions.Prefixes.Scope + TokenServerSettings.UseDiscoveryScope,
-                Permissions.Prefixes.Scope + TokenServerSettings.UseChatScope
+                Permissions.Prefixes.Scope + TokenServerSettings.UseChatScope,
+                Permissions.Prefixes.Scope + TokenServerSettings.UseBandScope
             },
             Requirements = { Requirements.Features.ProofKeyForCodeExchange }
         };

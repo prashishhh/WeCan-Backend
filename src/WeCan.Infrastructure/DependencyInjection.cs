@@ -13,6 +13,7 @@ using OpenIddict.Validation.AspNetCore;
 using WeCan.Application.Failures;
 using WeCan.Application.Features.Activities.Activities;
 using WeCan.Application.Features.Activities.Members;
+using WeCan.Application.Features.Bands.Bands;
 using WeCan.Application.Features.Chat.Conversations;
 using WeCan.Application.Features.Communities.Communities;
 using WeCan.Application.Features.Communities.Members;
@@ -97,6 +98,7 @@ using WeCan.Application.RateLimiting;
 using WeCan.Infrastructure.Failures;
 using WeCan.Infrastructure.Features.Activities.Activities;
 using WeCan.Infrastructure.Features.Activities.Members;
+using WeCan.Infrastructure.Features.Bands;
 using WeCan.Infrastructure.Features.Chat.Conversations;
 using WeCan.Infrastructure.Features.Communities.Communities;
 using WeCan.Infrastructure.Features.Communities.Members;
@@ -217,6 +219,9 @@ public static class DependencyInjection
 
     /// <summary>The key of the data source of Opportunities.</summary>
     internal const string OpportunitiesDatabase = "opportunities";
+
+    /// <summary>The key of the data source of fitness bands.</summary>
+    internal const string BandDatabase = "band";
 
     /// <summary>The path, relative to the issuer, that Google returns the person to after sign-in.</summary>
     public const string GoogleCallbackPath = "connect/callback/google";
@@ -684,6 +689,18 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers fitness bands with their own database role, which reads no account, contact or birth date.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">Connection string for the band database role.</param>
+    public static IServiceCollection AddBands(this IServiceCollection services, string connectionString)
+    {
+        var options = SecureConnectionString(connectionString);
+        services.AddKeyedSingleton(BandDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        return services.AddScoped<IBands, PostgresBands>();
+    }
+
+    /// <summary>
     /// Registers Places with their own database role, which reads the listed places and nothing about people, and the
     /// source they come from (decision 0008).
     /// </summary>
@@ -1007,7 +1024,7 @@ public static class DependencyInjection
                         TokenServerSettings.ManageSessionsScope, TokenServerSettings.ManageSignInMethodsScope,
                         TokenServerSettings.DeleteAccountScope, TokenServerSettings.DeactivateAccountScope,
                         TokenServerSettings.EditProfileScope, TokenServerSettings.UseDiscoveryScope,
-                        TokenServerSettings.UseChatScope)
+                        TokenServerSettings.UseChatScope, TokenServerSettings.UseBandScope)
                     .SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
                     .SetRefreshTokenLifetime(TimeSpan.FromDays(30))
                     // A used refresh token still works for 30 seconds, so a response lost on a mobile network does
