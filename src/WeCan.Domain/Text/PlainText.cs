@@ -35,6 +35,12 @@ public static class PlainText
         return normalized.Length <= maxLength ? normalized : null;
     }
 
+    /// <summary>The same for a text on one line.</summary>
+    /// <param name="input">What the person wrote.</param>
+    /// <param name="maxLength">The longest accepted text, in stored characters.</param>
+    public static string? TryCleanLine(string? input, int maxLength) =>
+        TryClean(input, maxLength) is { } text && !text.Contains('\n', StringComparison.Ordinal) ? text : null;
+
     /// <summary>
     /// The same for a text that may be left out. An empty one is none, and not a wrong one. Returns false for a wrong one.
     /// </summary>

@@ -37,7 +37,7 @@ A person saves an activity, community, event, place or opportunity to find it ag
 | `type`, `id` | What was saved |
 | `savedAt` | When. The last saved comes first. |
 | `available` | False when the caller can no longer see it. Everything below is then null. |
-| `title`, `areaName`, `startsAt` | What a list row shows. The last two are null when the item has none. |
+| `title`, `areaName`, `startsAt`, `cover` | What a list row shows. The last three are null when the item has none. The cover is the approved one of an event or community, or the [photo of a place](PLACES.md#the-photo-of-a-place), as signed links of one hour. |
 
 - **Checked on every read.** Only the type and identifier are stored, never a copy. The feature that owns the item is asked again each time, so an item that was cancelled, hidden, made private or belongs to someone who blocked the caller turns into "no longer available". No reason is given.
 - **Only what the caller can see can be saved.** An unknown item, an unknown type and a hidden item give the same 404 `not_found`, so saving cannot be used to find out what exists.

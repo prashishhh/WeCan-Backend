@@ -42,4 +42,16 @@ public interface IPlaceDesk
     /// <summary>Notes that a place is right as it is, and answers its reports.</summary>
     Task<DecisionOutcome> CheckAsync(Guid placeId, int seenReports, StaffDecision decision,
         CancellationToken cancellationToken);
+
+    /// <summary>Gives a place this stored picture as its cover. The one it had goes at once.</summary>
+    /// <param name="placeId">The place, whatever its state.</param>
+    /// <param name="storageKey">The key of the stored files.</param>
+    /// <param name="source">Where the picture comes from.</param>
+    /// <param name="decision">Who adds it.</param>
+    /// <param name="cancellationToken">Cancels before it is saved.</param>
+    Task<DecisionOutcome> SetCoverAsync(Guid placeId, string storageKey, PlacePhotoSource source,
+        StaffDecision decision, CancellationToken cancellationToken);
+
+    /// <summary>Takes the cover of a place away. Repeating it changes nothing.</summary>
+    Task<DecisionOutcome> RemoveCoverAsync(Guid placeId, StaffDecision decision, CancellationToken cancellationToken);
 }

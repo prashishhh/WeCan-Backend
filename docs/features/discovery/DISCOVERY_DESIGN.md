@@ -134,7 +134,7 @@ New tables follow the [agreed conventions](../registration/REGISTRATION_REQUIREM
 | Communities | `communities` | At most one owner, scope, visibility, joining rule, status, including waiting for review (C18) and read-only with its closing date (C26) |
 | Communities | `community_members` | Unique community and user, role, status |
 | Communities | `community_posts`, `community_replies` | Author, text, moderation state |
-| [Places](PLACES.md#data) | `places`, `place_source_entries`, `place_corrections` | Source, optional outside id (unique per source), last checked time, status. Team corrections are kept apart. |
+| [Places](PLACES.md#data) | `places`, `place_source_entries`, `place_corrections`, `place_covers` | Source, optional outside id (unique per source), last checked time, status. Team corrections and the cover with its origin and credit are kept apart. |
 | [Opportunities](OPPORTUNITIES.md#data) | `opportunities`, `opportunity_skills`, `opportunity_categories`, `skills` | Work arrangement, closing time, status, including waiting for review (C20) |
 | [Opportunities](OPPORTUNITIES.md#data) | `opportunity_applications` | Unique listing and applicant, introduction, status |
 

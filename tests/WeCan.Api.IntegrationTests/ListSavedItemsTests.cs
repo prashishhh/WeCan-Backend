@@ -40,7 +40,7 @@ public sealed class ListSavedItemsTests
             saved.Places.Visible.Remove(cafe);
             var first = await PageAsync(client, "?limit=2");
             var items = first["items"]!.AsArray();
-            Assert.Equal(["type", "id", "savedAt", "available", "title", "areaName", "startsAt"],
+            Assert.Equal(["type", "id", "savedAt", "available", "title", "areaName", "startsAt", "cover"],
                 items[0]!.AsObject().Select(member => member.Key));
             Assert.Equal(cafe, items[0]!["id"]!.GetValue<Guid>());
             Assert.False(items[0]!["available"]!.GetValue<bool>());

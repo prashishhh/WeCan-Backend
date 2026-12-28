@@ -2,8 +2,10 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Features.Moderation.Decisions;
 using WeCan.Application.Features.Moderation.Places;
+using WeCan.Application.Features.Places.Places;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Moderation;
 using WeCan.Domain.Features.Places;
@@ -20,7 +22,8 @@ namespace WeCan.Infrastructure.Features.Moderation.Places;
 /// a refresh takes seconds once a week.
 /// </remarks>
 internal sealed class PostgresPlaceDesk(
-    [FromKeyedServices(DependencyInjection.ModerationDatabase)] NpgsqlDataSource dataSource) : IPlaceDesk
+    [FromKeyedServices(DependencyInjection.ModerationDatabase)] NpgsqlDataSource dataSource,
+    IPhotoStorage storage) : IPlaceDesk
 {
     // An area starts at column 4, and what only the page of a place shows at DetailStart.
     private const string CardColumns =
@@ -95,12 +98,14 @@ internal sealed class PostgresPlaceDesk(
                 await reader.TextAsync(DetailStart + 4, cancellationToken),
                 await reader.TimeAsync(DetailStart + 5, cancellationToken),
                 await reader.TimeAsync(DetailStart + 6, cancellationToken),
-                await reader.TimeAsync(DetailStart + 7, cancellationToken), [], reader.GetInt32(DetailStart + 8), []);
+                await reader.TimeAsync(DetailStart + 7, cancellationToken), [], reader.GetInt32(DetailStart + 8), [],
+                Cover: null);
         }
 
         return place with
         {
             Corrections = await ReadCorrectionsAsync(connection, placeId, cancellationToken),
+            Cover = await ReadCoverAsync(connection, placeId, cancellationToken),
             Reports = await ReadReportsAsync(connection, placeId, cancellationToken)
         };
     }
@@ -263,6 +268,94 @@ internal sealed class PostgresPlaceDesk(
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new DecisionOutcome.Done();
+    }
+
+    public async Task<DecisionOutcome> SetCoverAsync(Guid placeId, string storageKey, PlacePhotoSource source,
+        StaffDecision decision, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(decision);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (await LockAsync(connection, transaction, placeId, cancellationToken) is null)
+        {
+            return new DecisionOutcome.NotFound();
+        }
+
+        await DeleteCoverAsync(connection, transaction, placeId, cancellationToken);
+        await using (var command = new NpgsqlCommand("""
+            INSERT INTO wecan.place_covers (place_id, storage_key, origin, origin_note, credit_text, credit_url, added_by,
+                                            added_at)
+            VALUES (@place, @key, @origin, @note, @text, @url, @staff, @now)
+            """, connection, transaction))
+        {
+            command.Add("place", NpgsqlDbType.Uuid, placeId);
+            command.Add("key", NpgsqlDbType.Text, storageKey);
+            command.Add("origin", NpgsqlDbType.Smallint, (short)source.Origin);
+            command.Add("note", NpgsqlDbType.Text, source.Source);
+            command.Add("text", NpgsqlDbType.Text, (object?)source.Credit?.Text ?? DBNull.Value);
+            command.Add("url", NpgsqlDbType.Text, (object?)source.Credit?.Url ?? DBNull.Value);
+            command.Add("staff", NpgsqlDbType.Uuid, decision.StaffId);
+            command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(decision.At));
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await RecordAsync(connection, transaction, StaffActionKind.PlaceCoverSet, placeId, caseId: null, decision,
+            cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new DecisionOutcome.Done();
+    }
+
+    public async Task<DecisionOutcome> RemoveCoverAsync(Guid placeId, StaffDecision decision,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(decision);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (await LockAsync(connection, transaction, placeId, cancellationToken) is null)
+        {
+            return new DecisionOutcome.NotFound();
+        }
+
+        if (await DeleteCoverAsync(connection, transaction, placeId, cancellationToken))
+        {
+            await RecordAsync(connection, transaction, StaffActionKind.PlaceCoverRemoved, placeId, caseId: null,
+                decision, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return new DecisionOutcome.Done();
+    }
+
+    // Its files are noted for deletion by a trigger.
+    private static async Task<bool> DeleteCoverAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid placeId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("DELETE FROM wecan.place_covers WHERE place_id = @place",
+            connection, transaction);
+        command.Add("place", NpgsqlDbType.Uuid, placeId);
+        return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
+    }
+
+    private async Task<StaffPlaceCover?> ReadCoverAsync(NpgsqlConnection connection, Guid placeId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT storage_key, origin, origin_note, credit_text, credit_url, added_at
+            FROM wecan.place_covers WHERE place_id = @place
+            """, connection);
+        command.Add("place", NpgsqlDbType.Uuid, placeId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            return null;
+        }
+
+        var credit = await reader.IsDBNullAsync(3, cancellationToken)
+            ? null : new PhotoCredit(reader.GetString(3), reader.GetString(4));
+        return new StaffPlaceCover(storage.Links(reader.GetString(0)),
+            new PlacePhotoSource((PlacePhotoOrigin)reader.GetInt16(1), reader.GetString(2), credit),
+            await reader.GetFieldValueAsync<DateTimeOffset>(5, cancellationToken));
     }
 
     private static async Task<LockedPlace?> LockAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,

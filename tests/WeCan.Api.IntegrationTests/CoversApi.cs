@@ -61,6 +61,13 @@ internal static class CoversApi
         return [.. found];
     }
 
+    /// <summary>The cover of the only item that a person saved, or null.</summary>
+    public static async Task<JsonNode?> SavedCoverAsync(HttpClient client)
+    {
+        using var response = await SavedItemsApi.ListAsync(client);
+        return Assert.Single((await AccountNamesApi.OkAsync(response))["items"]!.AsArray())!["cover"];
+    }
+
     /// <summary>The address of the large size of the shown cover.</summary>
     public static string Address(JsonObject opened) => opened["card"]!["cover"]!["large"]!.GetValue<string>();
 }

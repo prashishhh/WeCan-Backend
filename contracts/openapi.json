@@ -8612,6 +8612,252 @@
         ]
       }
     },
+    "/api/v1/staff/places/{placeId}/cover": {
+      "put": {
+        "tags": [
+          "StaffPlaceCover"
+        ],
+        "summary": "Staff: give a place a cover, or replace the one it has.",
+        "description": "Only a photo that the team took or has the right to use, never one from Google Maps or another website without permission. Look at it first: nobody may be recognisable, and nobodyRecognisable true says so. Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side. People see it at once while the place is listed. Returns 400 invalid_input with field, 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found, 429 rate_limited after 100 uploads in a day, and 503 photos_unavailable.",
+        "operationId": "SetPlaceCover",
+        "parameters": [
+          {
+            "name": "placeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "File": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  },
+                  "Origin": {
+                    "type": "string"
+                  },
+                  "Source": {
+                    "type": "string"
+                  },
+                  "CreditText": {
+                    "type": "string"
+                  },
+                  "CreditUrl": {
+                    "type": "string"
+                  },
+                  "NobodyRecognisable": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Staff": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "StaffPlaceCover"
+        ],
+        "summary": "Staff: remove the cover of a place.",
+        "description": "The app shows the category instead. Open reports stay open. Repeating it changes nothing. Returns 404 not_found when there is no such place.",
+        "operationId": "RemovePlaceCover",
+        "parameters": [
+          {
+            "name": "placeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Staff": []
+          }
+        ]
+      }
+    },
     "/api/v1/staff/photos/{photoId}": {
       "get": {
         "tags": [
@@ -18731,7 +18977,7 @@
           "Places"
         ],
         "summary": "Read one place. Requires discovery:use.",
-        "description": "Open directions in the phone\u0027s own map app with latitude and longitude. Show checkedAt, and credit when it is there. Returns 404 not_found for a place that is not listed any more.",
+        "description": "Open directions in the phone\u0027s own map app with latitude and longitude. Show checkedAt, credit when it is there, and coverCredit with the cover when it is there. Without a cover, show the category. Returns 404 not_found for a place that is not listed any more.",
         "operationId": "GetPlace",
         "parameters": [
           {
@@ -25046,7 +25292,8 @@
           "available",
           "title",
           "areaName",
-          "startsAt"
+          "startsAt",
+          "cover"
         ],
         "type": "object",
         "properties": {
@@ -25082,6 +25329,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoLinksResponse"
+              }
+            ]
           }
         }
       },
@@ -29362,6 +29619,21 @@
         },
         "additionalProperties": false
       },
+      "CoverCreditResponse": {
+        "required": [
+          "text",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "HidePlaceRequest": {
         "required": [
           "reportCount",
@@ -29390,7 +29662,8 @@
           "category",
           "address",
           "area",
-          "source"
+          "source",
+          "cover"
         ],
         "type": "object",
         "properties": {
@@ -29415,6 +29688,16 @@
           },
           "source": {
             "type": "string"
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoLinksResponse"
+              }
+            ]
           }
         }
       },
@@ -29581,7 +29864,8 @@
           "facilities",
           "checkedAt",
           "sourceUrl",
-          "credit"
+          "credit",
+          "coverCredit"
         ],
         "type": "object",
         "properties": {
@@ -29635,6 +29919,16 @@
                 "$ref": "#/components/schemas/PlaceCreditResponse"
               }
             ]
+          },
+          "coverCredit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CoverCreditResponse"
+              }
+            ]
           }
         }
       },
@@ -29677,6 +29971,44 @@
           }
         }
       },
+      "StaffPlaceCoverResponse": {
+        "required": [
+          "links",
+          "origin",
+          "source",
+          "creditText",
+          "creditUrl",
+          "addedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "links": {
+            "$ref": "#/components/schemas/PhotoLinksResponse"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "creditText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "creditUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "StaffPlaceListResponse": {
         "required": [
           "items",
@@ -29711,7 +30043,8 @@
           "correctedAt",
           "corrections",
           "reportCount",
-          "reports"
+          "reports",
+          "cover"
         ],
         "type": "object",
         "properties": {
@@ -29792,6 +30125,16 @@
             "items": {
               "$ref": "#/components/schemas/PlaceReportResponse"
             }
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StaffPlaceCoverResponse"
+              }
+            ]
           }
         }
       },
@@ -31166,6 +31509,9 @@
     },
     {
       "name": "StaffActions"
+    },
+    {
+      "name": "StaffPlaceCover"
     },
     {
       "name": "StaffPlaces"

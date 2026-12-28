@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Domain.Features.Discovery;
 
 namespace WeCan.Application.Features.Discovery.SavedItems;
@@ -23,4 +24,6 @@ public interface ISavableItems
 /// <param name="Title">Its title or name.</param>
 /// <param name="AreaName">The city or municipality, or null when it has none.</param>
 /// <param name="StartsAt">When it starts, or null when it has no start.</param>
-public sealed record ItemCard(string Title, string? AreaName = null, DateTimeOffset? StartsAt = null);
+/// <param name="Cover">Where to open its cover, or null without one.</param>
+public sealed record ItemCard(string Title, string? AreaName = null, DateTimeOffset? StartsAt = null,
+    PhotoLinks? Cover = null);

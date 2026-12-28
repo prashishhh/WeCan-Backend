@@ -35,10 +35,11 @@ public sealed record StaffPlaceCard(Guid Id, string Name, string CategoryCode, s
 /// <param name="Corrections">The corrected fields.</param>
 /// <param name="ReportCount">How many open reports there are.</param>
 /// <param name="Reports">The oldest of them.</param>
+/// <param name="Cover">Its photo, or null without one.</param>
 public sealed record StaffPlace(StaffPlaceCard Card, decimal Latitude, decimal Longitude, string? OpeningHours,
     IReadOnlyList<string> Facilities, string? ExternalId, DateTimeOffset? CheckedAt, DateTimeOffset? MissingSince,
     DateTimeOffset? CorrectedAt, IReadOnlyList<PlaceCorrection> Corrections, int ReportCount,
-    IReadOnlyList<PlaceReport> Reports);
+    IReadOnlyList<PlaceReport> Reports, StaffPlaceCover? Cover);
 
 /// <summary>One corrected field. Null values are empty ones.</summary>
 /// <param name="Field">Its name, as in the request that corrects a place.</param>

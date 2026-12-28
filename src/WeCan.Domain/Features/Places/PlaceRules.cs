@@ -12,6 +12,15 @@ public static class PlaceRules
     /// <summary>The longest text of the opening hours.</summary>
     public const int OpeningHoursMaxLength = 255;
 
+    /// <summary>The longest note on where a photo comes from.</summary>
+    public const int PhotoSourceMaxLength = 300;
+
+    /// <summary>The longest credit of a photo.</summary>
+    public const int CreditTextMaxLength = 200;
+
+    /// <summary>The longest address that a credit links to.</summary>
+    public const int CreditUrlMaxLength = 500;
+
     /// <summary>Digits after the point of a position, which is about one metre.</summary>
     public const int PositionDigits = 5;
 
@@ -46,6 +55,34 @@ public static class PlaceRules
         PlaceState.Hidden => "hidden",
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unknown place state.")
     };
+
+    /// <summary>The stable code of the origin of a photo.</summary>
+    public static string Code(PlacePhotoOrigin origin) => origin switch
+    {
+        PlacePhotoOrigin.OwnPhoto => "own_photo",
+        PlacePhotoOrigin.Permission => "permission",
+        PlacePhotoOrigin.OpenLicence => "open_licence",
+        _ => throw new ArgumentOutOfRangeException(nameof(origin), origin, "Unknown photo origin.")
+    };
+
+    /// <summary>The origin with exactly this code, or null for any other text.</summary>
+    public static PlacePhotoOrigin? PhotoOrigin(string? code) => code switch
+    {
+        "own_photo" => PlacePhotoOrigin.OwnPhoto,
+        "permission" => PlacePhotoOrigin.Permission,
+        "open_licence" => PlacePhotoOrigin.OpenLicence,
+        _ => null
+    };
+
+    /// <summary>
+    /// The address that a credit links to in its standard form, or null unless it is an https address of a public host
+    /// name without a user name.
+    /// </summary>
+    public static string? CreditUrl(string? address) =>
+        Uri.TryCreate(address?.Trim(), UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps
+        && url.UserInfo.Length == 0 && url.HostNameType is UriHostNameType.Dns
+        && url.IdnHost.Contains('.', StringComparison.Ordinal) && url.AbsoluteUri.Length <= CreditUrlMaxLength
+            ? url.AbsoluteUri : null;
 
     /// <summary>The state with exactly this code, or null for any other text.</summary>
     public static PlaceState? State(string? code) => code switch

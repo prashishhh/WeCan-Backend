@@ -15,6 +15,27 @@ public sealed class PlaceRulesTests
         Assert.Equal(["openstreetmap", "wecan"], Enum.GetValues<PlaceSource>().Select(PlaceRules.Code));
     }
 
+    [Fact]
+    public void AnOriginIsReadByItsExactCode()
+    {
+        Assert.All(Enum.GetValues<PlacePhotoOrigin>(),
+            origin => Assert.Equal(origin, PlaceRules.PhotoOrigin(PlaceRules.Code(origin))));
+        Assert.Null(PlaceRules.PhotoOrigin("google_maps"));
+        Assert.Null(PlaceRules.PhotoOrigin(null));
+    }
+
+    [Theory]
+    [InlineData(" https://example.com/a b ", "https://example.com/a%20b")]
+    [InlineData("http://example.com", null)]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData("https://user@example.com", null)]
+    [InlineData("https://localhost/a", null)]
+    [InlineData("https://127.0.0.1/a", null)]
+    [InlineData("/a", null)]
+    [InlineData(null, null)]
+    public void ACreditLinksToAPublicHttpsPage(string? address, string? expected) =>
+        Assert.Equal(expected, PlaceRules.CreditUrl(address));
+
     [Theory]
     [InlineData(90, 180, true)]
     [InlineData(-90, -180, true)]
