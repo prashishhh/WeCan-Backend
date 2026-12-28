@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using WeCan.Application.Features.Discovery.OwnItems;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Opportunities;
@@ -11,7 +12,8 @@ namespace WeCan.Infrastructure.Features.Opportunities;
 
 /// <summary>The listings a person published, with how many applications wait. A closed draft is not listed.</summary>
 internal sealed class PostgresOwnOpportunities(
-    [FromKeyedServices(DependencyInjection.OpportunitiesDatabase)] NpgsqlDataSource dataSource) : IOwnItems
+    [FromKeyedServices(DependencyInjection.OpportunitiesDatabase)] NpgsqlDataSource dataSource,
+    IPhotoStorage storage) : IOwnItems
 {
     // The time counts, also when the job that ends a listing is late.
     private const string Over = "(l.state = 3 AND l.closes_at <= @now)";
@@ -34,5 +36,5 @@ internal sealed class PostgresOwnOpportunities(
 
     public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, PageRequest page, DateTimeOffset now,
         CancellationToken cancellationToken) =>
-        OwnItemSql.ListAsync(dataSource, Source, userId, past, page, now, cancellationToken);
+        OwnItemSql.ListAsync(dataSource, storage, Source, userId, past, page, now, cancellationToken);
 }

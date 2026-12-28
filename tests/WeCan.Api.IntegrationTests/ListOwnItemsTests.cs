@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using Xunit;
 using static WeCan.Api.IntegrationTests.ConnectionsApi;
 using static WeCan.Api.IntegrationTests.DiscoveryApi;
@@ -46,7 +47,7 @@ public sealed class ListOwnItemsTests
             var page = await AccountNamesApi.OkAsync(response);
             var first = page["items"]!.AsArray()[0]!.AsObject();
             Assert.Equal(["id", "title", "area", "startsAt", "endsAt", "timeZone", "status", "mine", "waiting",
-                "opportunityId"], first.Select(member => member.Key));
+                "opportunityId", "host", "organizer", "cover"], first.Select(member => member.Key));
             Assert.Equal(tea, first["id"]!.GetValue<Guid>());
             Assert.Equal("np-kaski-pokhara", first["area"]!["code"]!.GetValue<string>());
             Assert.Equal(start, first["startsAt"]!.GetValue<DateTimeOffset>());
@@ -157,6 +158,93 @@ public sealed class ListOwnItemsTests
     }
 
     [Fact]
+    public async Task PlansNameTheirHostAndOrganizerAsTheCardsDoAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var staff = await StaffApi.StaffAsync(people.Api);
+        var tea = await ActivitiesApi.PublishedAsync(people, asha.Client, ("title", "Tea"));
+        var talk = await EventsApi.PublishedAsync(people, asha.Client, ("title", "Talk"));
+        await ActivitiesApi.JoinedAsync(bikash.Client, tea);
+        await DoneAsync(EventsApi.RegisterAsync(bikash.Client, talk));
+
+        // A cover is there for nobody until staff approved it, also not for the organizer.
+        var cover = await CoversApi.SentAsync(asha.Client, CoversApi.EventCover(talk));
+        Assert.Null((await OnlyAsync(asha.Client, "event"))["cover"]);
+        Assert.Null((await OnlyAsync(bikash.Client, "event"))["cover"]);
+        await CoversApi.ApproveAsync(staff, cover);
+        await AssertLikeTheCardsAsync("");
+        var organizer = (await OnlyAsync(bikash.Client, "event"))["organizer"]!;
+        Assert.Equal(asha.Id, organizer["userId"]!.GetValue<Guid>());
+        Assert.NotNull(organizer["username"]);
+        Assert.NotNull(organizer["photo"]!["small"]);
+        Assert.NotNull((await OnlyAsync(asha.Client, "event"))["cover"]!["expiresAt"]);
+
+        // The next cover waits, and the approved one stays.
+        await CoversApi.SentAsync(asha.Client, CoversApi.EventCover(talk));
+        await AssertLikeTheCardsAsync("");
+
+        // A block takes no seat away, but the username and the photo of the other person.
+        await DoneAsync(BlockAsync(asha.Client, bikash.Id));
+        foreach (var (type, role) in new[] { ("activity", "host"), ("event", "organizer") })
+        {
+            var person = (await OnlyAsync(bikash.Client, type))[role]!;
+            Assert.NotNull(person["displayName"]);
+            Assert.Null(person["username"]);
+            Assert.Null(person["photo"]);
+        }
+
+        await AssertLikeTheCardsAsync("");
+        await DoneAsync(ActivitiesApi.ActAsync(asha.Client, tea, "cancel"));
+        await DoneAsync(EventsApi.ActAsync(asha.Client, talk, "cancel"));
+        await AssertLikeTheCardsAsync(Past);
+        Assert.NotNull((await OnlyAsync(asha.Client, "event", Past))["cover"]);
+
+        async Task AssertLikeTheCardsAsync(string when)
+        {
+            foreach (var client in new[] { asha.Client, bikash.Client })
+            {
+                var activity = await OnlyAsync(client, "activity", when);
+                var activityCard = (await ActivitiesApi.OpenedAsync(client, tea))["card"]!;
+                AssertSame(activityCard["host"], activity["host"]);
+                Assert.Null(activity["organizer"]);
+                Assert.Null(activity["cover"]);
+                var held = await OnlyAsync(client, "event", when);
+                var eventCard = (await EventsApi.OpenedAsync(client, talk))["card"]!;
+                AssertSame(eventCard["organizer"], held["organizer"]);
+                AssertSame(eventCard["cover"], held["cover"]);
+                Assert.Null(held["host"]);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task OtherTypesNameNobodyAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var staff = await StaffApi.StaffAsync(people.Api);
+        var community = await CommunitiesApi.OpenedByStaffAsync(people, asha.Client);
+        await CoversApi.ApproveAsync(staff,
+            await CoversApi.SentAsync(asha.Client, CoversApi.CommunityCover(community)));
+        await OpportunitiesApi.AppliedAsync(bikash.Client, await OpportunitiesApi.PublishedAsync(people, asha.Client));
+        foreach (var (client, type) in new[]
+                 {
+                     (asha.Client, "community"), (asha.Client, "opportunity"), (bikash.Client, "application")
+                 })
+        {
+            var item = await OnlyAsync(client, type);
+            Assert.All(["host", "organizer", "cover"], member =>
+            {
+                Assert.True(item.ContainsKey(member));
+                Assert.Null(item[member]);
+            });
+        }
+    }
+
+    [Fact]
     public async Task ABlockTakesARequestAwayButNotASeatAsync()
     {
         await using var people = DiscoveryApi.People();
@@ -205,4 +293,10 @@ public sealed class ListOwnItemsTests
             await RefusedAsync(MineAsync(asha.Client, query), HttpStatusCode.BadRequest, "invalid_input");
         }
     }
+
+    private static async Task<JsonObject> OnlyAsync(HttpClient client, string type, string more = "") =>
+        Assert.Single(await ItemsAsync(client, type, more))!.AsObject();
+
+    private static void AssertSame(JsonNode? expected, JsonNode? actual) =>
+        Assert.True(JsonNode.DeepEquals(expected, actual), $"Expected {expected} instead of {actual}.");
 }

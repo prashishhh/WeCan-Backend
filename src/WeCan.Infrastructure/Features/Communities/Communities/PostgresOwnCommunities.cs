@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using WeCan.Application.Features.Discovery.OwnItems;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Communities;
@@ -11,7 +12,8 @@ namespace WeCan.Infrastructure.Features.Communities.Communities;
 
 /// <summary>The communities a person belongs to, asked to join or is invited to. A closed draft is not listed.</summary>
 internal sealed class PostgresOwnCommunities(
-    [FromKeyedServices(DependencyInjection.CommunitiesDatabase)] NpgsqlDataSource dataSource) : IOwnItems
+    [FromKeyedServices(DependencyInjection.CommunitiesDatabase)] NpgsqlDataSource dataSource,
+    IPhotoStorage storage) : IOwnItems
 {
     // Lies above every state, so that the role of a member and the state of anybody else fit in one column.
     private const short Roles = 100;
@@ -38,5 +40,5 @@ internal sealed class PostgresOwnCommunities(
 
     public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, PageRequest page, DateTimeOffset now,
         CancellationToken cancellationToken) =>
-        OwnItemSql.ListAsync(dataSource, Source, userId, past, page, now, cancellationToken);
+        OwnItemSql.ListAsync(dataSource, storage, Source, userId, past, page, now, cancellationToken);
 }

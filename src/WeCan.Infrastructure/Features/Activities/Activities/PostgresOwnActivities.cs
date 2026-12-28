@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using WeCan.Application.Features.Discovery.OwnItems;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Activities;
@@ -11,7 +12,8 @@ namespace WeCan.Infrastructure.Features.Activities.Activities;
 
 /// <summary>What a person hosts, joined, asked to join or is invited to. A cancelled draft is not listed.</summary>
 internal sealed class PostgresOwnActivities(
-    [FromKeyedServices(DependencyInjection.ActivitiesDatabase)] NpgsqlDataSource dataSource) : IOwnItems
+    [FromKeyedServices(DependencyInjection.ActivitiesDatabase)] NpgsqlDataSource dataSource,
+    IPhotoStorage storage) : IOwnItems
 {
     // The time counts, also when the job that completes an activity is late.
     private const string Over = "(a.state > 2 OR (a.state = 2 AND a.ends_at <= @now))";
@@ -24,7 +26,7 @@ internal sealed class PostgresOwnActivities(
                     THEN (SELECT count(*)::int FROM wecan.activity_members w
                           WHERE w.activity_id = a.id AND w.state = 1 AND wecan.may_interact(@user, w.user_id)) END
                    AS waiting,
-               NULL::uuid AS listing_id, a.starts_at AS ordered_at
+               NULL::uuid AS listing_id, a.starts_at AS ordered_at, a.host_id AS person_id
         FROM wecan.activities a
         LEFT JOIN wecan.activity_members me ON me.activity_id = a.id AND me.user_id = @user
         WHERE a.id IN (SELECT h.id FROM wecan.activities h WHERE h.host_id = @user
@@ -34,11 +36,12 @@ internal sealed class PostgresOwnActivities(
           AND {Over} = @past AND (a.state < 4 OR a.published_at IS NOT NULL) AND {ActivitySql.Visible}
         """,
         state => ActivityCodes.Code((ActivityState)state),
-        mine => mine is 0 ? "host" : ActivityCodes.Code((ActivityMemberState)mine), SoonestFirst: true);
+        mine => mine is 0 ? "host" : ActivityCodes.Code((ActivityMemberState)mine), SoonestFirst: true,
+        WithPerson: (item, host) => item with { Host = host });
 
     public OwnItemType Type => OwnItemType.Activity;
 
     public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, PageRequest page, DateTimeOffset now,
         CancellationToken cancellationToken) =>
-        OwnItemSql.ListAsync(dataSource, Source, userId, past, page, now, cancellationToken);
+        OwnItemSql.ListAsync(dataSource, storage, Source, userId, past, page, now, cancellationToken);
 }

@@ -1,8 +1,13 @@
 using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Discovery.OwnItems;
+using WeCan.Application.Features.Media.Storage;
+using WeCan.Application.Features.Profiles.GroupPeople;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
+using WeCan.Infrastructure.Features.Media;
+using WeCan.Infrastructure.Features.Media.Covers;
+using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Registration;
 
@@ -11,26 +16,38 @@ namespace WeCan.Infrastructure.Features.Discovery.OwnItems;
 /// <summary>Reads one page of My Discovery from the query of a feature, on that feature's own database role.</summary>
 internal static class OwnItemSql
 {
+    private const int PersonStart = 18;
+    private const int CoverStart = 22;
+
     /// <summary>What a feature selects, and how its numbers are named.</summary>
     /// <param name="Items">
     /// A query over the parameters <c>@user</c>, <c>@past</c> and <c>@now</c> with the columns <c>id, title, area_code,
-    /// starts_at, ends_at, time_zone, state, mine, waiting, listing_id, ordered_at</c>.
+    /// starts_at, ends_at, time_zone, state, mine, waiting, listing_id, ordered_at</c>, and <c>person_id</c> with <paramref name="WithPerson"/>.
     /// </param>
     /// <param name="Status">The code of a state.</param>
     /// <param name="Mine">The code of the person's part.</param>
     /// <param name="SoonestFirst">Whether the current ones start with the soonest. Every other list has the newest first.</param>
+    /// <param name="WithPerson">Gives an item the person who runs it, or null for a list that names nobody.</param>
+    /// <param name="HasCover">Whether the items can have a cover.</param>
     internal sealed record Source(string Items, Func<short, string> Status, Func<short, string> Mine,
-        bool SoonestFirst = false);
+        bool SoonestFirst = false, Func<OwnItem, GroupPerson, OwnItem>? WithPerson = null, bool HasCover = false);
 
     // The first row says that the account may use Discovery, so an empty list and a refused account differ.
-    internal static async Task<Outcome<Page<OwnItem>>> ListAsync(NpgsqlDataSource dataSource, Source source,
-        Guid userId, bool past, PageRequest page, DateTimeOffset now, CancellationToken cancellationToken)
+    internal static async Task<Outcome<Page<OwnItem>>> ListAsync(NpgsqlDataSource dataSource,
+        IPhotoStorage storage, Source source, Guid userId, bool past, PageRequest page, DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(page);
         var (after, order) = source.SoonestFirst && !past ? (">", "ASC") : ("<", "DESC");
+
+        // Read after the page is cut, so only for the items that are shown.
+        var (person, joins) = source.WithPerson is null
+            ? ("NULL::uuid, NULL::text, NULL::text, NULL::text", "")
+            : (GroupPersonSql.Columns("f.person_id"), GroupPersonSql.Joins("f.person_id"));
+        var cover = source.HasCover ? CoverSql.ShownOf("f.id") : "NULL::text";
         await using var command = dataSource.CreateCommand($"""
             SELECT f.id, f.title, f.starts_at, f.ends_at, f.time_zone, f.state, f.mine, f.waiting, f.listing_id,
-                   f.ordered_at, {AreaRow.Columns}
+                   f.ordered_at, {AreaRow.Columns}, {person}, ({cover})
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
                 SELECT i.* FROM ({source.Items}) i
@@ -39,6 +56,7 @@ internal static class OwnItemSql
                 LIMIT @limit
             ) f ON true
             LEFT JOIN wecan.area_choices a ON a.code = f.area_code
+            {joins}
             ORDER BY f.ordered_at {order}, f.id {order}
             """);
         command.Add("user", NpgsqlDbType.Uuid, userId);
@@ -54,7 +72,7 @@ internal static class OwnItemSql
             items ??= [];
             if (!await reader.IsDBNullAsync(0, cancellationToken))
             {
-                items.Add(Read(reader, source));
+                items.Add(Read(reader, source, storage));
             }
         }
 
@@ -64,7 +82,15 @@ internal static class OwnItemSql
                 page.ToPage(items, item => new PageCursor(item.OrderedAt, item.Id)));
     }
 
-    private static OwnItem Read(NpgsqlDataReader reader, Source source) => new(reader.GetGuid(0), reader.GetString(1),
+    private static OwnItem Read(NpgsqlDataReader reader, Source source, IPhotoStorage storage)
+    {
+        var item = ReadItem(reader, source) with { Cover = ShownPhoto.Read(reader, CoverStart, storage) };
+        return source.WithPerson is { } withPerson && !reader.IsDBNull(PersonStart + 1)
+            ? withPerson(item, GroupPersonSql.Read(reader, PersonStart, storage))
+            : item;
+    }
+
+    private static OwnItem ReadItem(NpgsqlDataReader reader, Source source) => new(reader.GetGuid(0), reader.GetString(1),
         reader.IsDBNull(10) ? null : AreaRow.Read(reader, 10), Time(reader, 2), Time(reader, 3),
         reader.IsDBNull(4) ? null : reader.GetString(4), source.Status(reader.GetInt16(5)),
         source.Mine(reader.GetInt16(6)), reader.IsDBNull(7) ? null : reader.GetInt32(7),
