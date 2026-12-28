@@ -74,7 +74,8 @@ public sealed class ActivityHandlerTests
             CancellationToken cancellationToken) => DoneAsync("cancel");
 
         public Task<Outcome<ActivityDetails>> GetAsync(Guid userId, Guid activityId, DateTimeOffset now,
-            CancellationToken cancellationToken) => DoneAsync<ActivityDetails>("get", null!);
+            CancellationToken cancellationToken) => DoneAsync("get",
+                new ActivityDetails(null!, "", null, false, null, null, false, null));
 
         public Task<Outcome<Page<ActivityCard>>> BrowseAsync(Guid userId, PlanFilter filter, PageRequest page,
             DateTimeOffset now, CancellationToken cancellationToken) =>
@@ -209,12 +210,13 @@ public sealed class ActivityHandlerTests
         var rules = new Rules(open);
         var gate = new FeatureGate(outsider ? Outsider : Caller, rules);
         var check = new ActivityPlanCheck(new PublicTextCheck(rules), Clock);
+        var saved = new SavedItemsFake();
         object?[] results =
         [
             await new BrowseActivitiesHandler(gate, records, Clock)
                 .HandleAsync(new BrowseActivitiesCommand(null, null, null, null, null, null, null, null, null), default),
             await new CreateActivityHandler(gate, check, records, Clock).HandleAsync(Valid, default),
-            await new GetActivityHandler(gate, records, Clock).HandleAsync(Record, default),
+            await new GetActivityHandler(gate, records, saved, Clock).HandleAsync(Record, default),
             await new UpdateActivityHandler(gate, check, records, Clock).HandleAsync(Record, Valid, default),
             await new PublishActivityHandler(gate, records, Clock).HandleAsync(Record, default),
             await new CancelActivityHandler(gate, records, Clock).HandleAsync(Record, default),
@@ -226,6 +228,7 @@ public sealed class ActivityHandlerTests
             await new DeclineActivityMemberHandler(gate, records, Clock).HandleAsync(Record, Account, default),
             await new RemoveActivityMemberHandler(gate, records, Clock).HandleAsync(Record, Account, default)
         ];
+        Assert.Equal(expected is null ? [(SavedItemType.Activity, Record)] : [], saved.Asked);
         Assert.All(results, result => Assert.Equal(expected, ReasonOf(result)?.GetType().Name));
         Assert.Equal(expected is null
             ? ["browse", "create", "get", "update", "publish", "cancel", "join", "leave", "invite", "Accepted", "Accept",

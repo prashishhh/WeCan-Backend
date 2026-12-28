@@ -3,7 +3,7 @@
 -- must match. Review every change here as a security change.
 --
 -- It turns events into notifications, lists them and marks them as read. It cannot add an event, so it cannot invent
--- something that never happened, and it reads no record a notification refers to.
+-- something that never happened, and it reads no record a notification refers to. The feature that owns the record names it.
 CREATE ROLE wecan_notifications LOGIN;
 GRANT USAGE ON SCHEMA wecan TO wecan_notifications;
 
@@ -13,6 +13,11 @@ GRANT EXECUTE ON FUNCTION wecan.may_interact(uuid, uuid) TO wecan_notifications;
 GRANT SELECT, DELETE ON wecan.outbox_events TO wecan_notifications;
 GRANT SELECT, INSERT, DELETE, UPDATE (read_at) ON wecan.notifications TO wecan_notifications;
 GRANT SELECT (user_id, display_name) ON wecan.user_profiles TO wecan_notifications;
+
+-- The photo of the person who caused a notification: approved ones only, and only while the reader may find them.
+GRANT EXECUTE ON FUNCTION wecan.can_discover(uuid, uuid) TO wecan_notifications;
+GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_notifications;
+GRANT SELECT ON wecan.shown_photos TO wecan_notifications;
 
 -- Tells the phones that are connected to read their new notifications (step D4).
 GRANT EXECUTE ON FUNCTION wecan.signal_live(text, uuid, uuid[]) TO wecan_notifications;

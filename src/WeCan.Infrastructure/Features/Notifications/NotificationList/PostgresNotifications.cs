@@ -1,10 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Features.Notifications.NotificationList;
 using WeCan.Application.Features.Notifications.PhoneAlerts;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Notifications;
+using WeCan.Infrastructure.Features.Media;
 using WeCan.Infrastructure.Features.Registration;
 
 namespace WeCan.Infrastructure.Features.Notifications.NotificationList;
@@ -12,15 +14,16 @@ namespace WeCan.Infrastructure.Features.Notifications.NotificationList;
 /// <summary>Notifications on their own role, which reads the events and none of the records they refer to.</summary>
 internal sealed class PostgresNotifications(
     [FromKeyedServices(DependencyInjection.NotificationsDatabase)] NpgsqlDataSource dataSource,
-    IPhoneAlertSender phoneAlerts) : INotifications
+    IPhoneAlertSender phoneAlerts, IPhotoStorage storage) : INotifications
 {
-    // The first row says that the account may use Discovery and carries the unread count, also for an empty page.
+    // The first row says that the account may use Discovery and carries the unread count, also for an empty page. The
+    // photo follows the rule of People, so somebody hidden is named without it.
     public async Task<NotificationPage?> ListAsync(Guid userId, PageRequest page, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(page);
-        await using var command = dataSource.CreateCommand("""
+        await using var command = dataSource.CreateCommand($"""
             SELECT unread.total, n.id, n.kind, n.actor_id, p.display_name, n.subject_id, n.created_at,
-                   n.read_at IS NOT NULL
+                   n.read_at IS NOT NULL, s.storage_key
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             CROSS JOIN LATERAL (
                 SELECT count(*)::int AS total FROM (
@@ -37,6 +40,7 @@ internal sealed class PostgresNotifications(
                 LIMIT @limit
             ) n ON true
             LEFT JOIN wecan.user_profiles p ON p.user_id = n.actor_id
+            LEFT JOIN LATERAL ({ShownPhoto.MainOf("n.actor_id")}) s ON wecan.can_discover(@user, n.actor_id)
             ORDER BY n.created_at DESC, n.id DESC
             """);
         command.Add("user", NpgsqlDbType.Uuid, userId);
@@ -55,7 +59,8 @@ internal sealed class PostgresNotifications(
             {
                 var actor = await reader.IsDBNullAsync(3, cancellationToken)
                     ? null
-                    : new NotificationActor(reader.GetGuid(3), reader.GetString(4));
+                    : new NotificationActor(reader.GetGuid(3), reader.GetString(4),
+                        ShownPhoto.Read(reader, 8, storage));
                 items.Add(new Notification(reader.GetGuid(1), (NotificationKind)reader.GetInt16(2), actor,
                     reader.GetGuid(5), await reader.GetFieldValueAsync<DateTimeOffset>(6, cancellationToken),
                     reader.GetBoolean(7)));
@@ -88,6 +93,25 @@ internal sealed class PostgresNotifications(
         return !reader.GetBoolean(0) ? NotificationReading.NotEligible
             : reader.GetBoolean(1) ? NotificationReading.Done
             : NotificationReading.NotFound;
+    }
+
+    public async Task<bool> MarkAllReadAsync(Guid userId, DateTimeOffset until, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand("""
+            WITH eligible AS (
+                SELECT wecan.can_use_discovery(@user) AS yes
+            ), marked AS (
+                UPDATE wecan.notifications SET read_at = @now
+                WHERE user_id = @user AND read_at IS NULL AND created_at <= @until
+                  AND (actor_id IS NULL OR wecan.may_interact(@user, actor_id)) AND (SELECT yes FROM eligible)
+            )
+            SELECT yes FROM eligible
+            """);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("until", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(until).ToUniversalTime());
+        command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
     /// <remarks>

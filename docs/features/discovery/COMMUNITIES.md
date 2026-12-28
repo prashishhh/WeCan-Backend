@@ -8,7 +8,7 @@ Step D11 lets a person open a group around a topic, with members, roles and a ch
 | --- | --- | --- |
 | BrowseCommunities | `GET /api/v1/communities?category=&area=&scope=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}`, the newest first |
 | CreateCommunity | `POST /api/v1/communities` | 201 `{"communityId"}`, a draft |
-| GetCommunity | `GET /api/v1/communities/{communityId}` | 200 `{"card", "description", "rules", "owner", "refusal", "waitingRequests", "closesAt", "newCover"}` |
+| GetCommunity | `GET /api/v1/communities/{communityId}` | 200 `{"card", "description", "rules", "owner", "refusal", "waitingRequests", "closesAt", "newCover", "saved"}` |
 | UpdateCommunity | `PUT /api/v1/communities/{communityId}` | 204 |
 | SetCommunityCover | `PUT /api/v1/communities/{communityId}/cover`, a form with `file` | 204, the picture [waits for staff](PHOTOS.md#covers) |
 | RemoveCommunityCover | `DELETE /api/v1/communities/{communityId}/cover` | 204 |
@@ -173,7 +173,7 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 
 - The [report](SAFETY.md#reports) target `community` is for everyone but its owner. It copies the owner's public profile with the name, description, rules and cover. "Hide content" by [staff](REPORT_REVIEW.md) closes the community and shows it to nobody, its members included.
 - The targets `community_post` and `community_reply` are for everyone who can read the text but its author. The report copies the text, its time and the name of the community. "Hide content" deletes the text.
-- A community can be [saved](SHARED_PARTS.md#saved-items). The list shows its name and area while the person may see it.
+- A community can be [saved](SHARED_PARTS.md#saved-items). The list shows its name, category, area and cover while the person may see it.
 
 ## Data
 

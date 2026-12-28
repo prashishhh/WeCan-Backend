@@ -30,6 +30,8 @@ public sealed class GetCommunityTests
         Assert.Equal("pending", await CardAsync(bikash.Client, id, "mine"));
         Assert.Null(await CardAsync(bikash.Client, id, "role"));
 
+        await SavedItemsApi.AssertShownAsync("community", id, chandra.Client, asha.Client, OpenedAsync);
+
         // A hidden owner shows only their display name.
         await DiscoveryProfileApi.VisibilityAsync(asha.Client, false);
         Assert.Null((await OpenedAsync(chandra.Client, id))["owner"]!["username"]);

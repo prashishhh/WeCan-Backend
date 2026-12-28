@@ -20,6 +20,7 @@ public sealed class GetOpportunityTests
         Assert.StartsWith("We make a small book", opened["description"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Null(opened["refusal"]);
         Assert.Equal(asha.Id, opened["card"]!["publisher"]!["userId"]!.GetValue<Guid>());
+        await SavedItemsApi.AssertShownAsync("opportunity", id, newcomer.Client, asha.Client, OpenedAsync);
         await DoneAsync(ActAsync(asha.Client, id, "close"));
         await NotFoundAsync(OpportunitiesApi.GetAsync(newcomer.Client, id));
         Assert.Equal("closed", await CardAsync(asha.Client, id, "status"));

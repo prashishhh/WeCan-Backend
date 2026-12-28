@@ -77,7 +77,8 @@ public sealed class OpportunityOperationTests
         }
 
         public Task<Outcome<OpportunityDetails>> GetAsync(Guid userId, Guid opportunityId, DateTimeOffset now,
-            CancellationToken cancellationToken) => DoneAsync<OpportunityDetails>("get", null!);
+            CancellationToken cancellationToken) => DoneAsync("get",
+                new OpportunityDetails(null!, "", null, null, null, null));
 
         public Task<Outcome<Page<OpportunityCard>>> BrowseAsync(Guid userId, OpportunityFilter filter,
             PageRequest page, DateTimeOffset now, CancellationToken cancellationToken) =>
@@ -184,6 +185,7 @@ public sealed class OpportunityOperationTests
         var publish = await new PublishOpportunityHandler(gate, records, Clock).HandleAsync(Record, default);
         var update = await new UpdateOpportunityHandler(gate, Check(rules), records, Clock)
             .HandleAsync(Record, Valid, default);
+        var saved = new SavedItemsFake();
         object?[] results =
         [
             publish, update,
@@ -192,9 +194,10 @@ public sealed class OpportunityOperationTests
             await new BrowseOpportunitiesHandler(gate, records, Clock).HandleAsync(
                 new BrowseOpportunitiesCommand(null, null, null, null, null, null, null, null), default),
             await new CreateOpportunityHandler(gate, Check(rules), records, Clock).HandleAsync(Valid, default),
-            await new GetOpportunityHandler(gate, records, Clock).HandleAsync(Record, default),
+            await new GetOpportunityHandler(gate, records, saved, Clock).HandleAsync(Record, default),
             await new CloseOpportunityHandler(gate, records, Clock).HandleAsync(Record, default)
         ];
+        Assert.Equal(expected is null ? [(SavedItemType.Opportunity, Record)] : [], saved.Asked);
         Assert.All(results, result => Assert.Equal(expected, ReasonOf(result)?.GetType().Name));
         Assert.Equal(expected is null ? results.Length : 0, records.Calls.Count);
         if (expected is null)

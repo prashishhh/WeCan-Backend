@@ -27,6 +27,8 @@ public sealed class GetActivityTests
         Assert.Null(before["conversationId"]);
         Assert.Null(before["card"]!["mine"]);
 
+        await SavedItemsApi.AssertShownAsync("activity", id, bikash.Client, asha.Client, OpenedAsync);
+
         Assert.Equal("accepted", await JoinedAsync(bikash.Client, id));
         var after = await OpenedAsync(bikash.Client, id);
         Assert.Equal("The north gate", after["meetingPlace"]!.GetValue<string>());

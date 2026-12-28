@@ -5,7 +5,9 @@ using WeCan.Application.Paging;
 namespace WeCan.Application.Features.Notifications.ListNotifications;
 
 /// <summary>Lists what happened to the caller's requests, plans and groups.</summary>
-public sealed class ListNotificationsHandler(ICurrentCaller caller, INotifications notifications)
+/// <remarks>The feature that owns the plan, community or listing names it, by the rules of its own page.</remarks>
+public sealed class ListNotificationsHandler(ICurrentCaller caller, INotifications notifications,
+    NotificationSubjects subjects)
 {
     /// <summary>Runs the operation for the current caller.</summary>
     /// <param name="cursor">The cursor of the page before, or null for the first page.</param>
@@ -25,9 +27,14 @@ public sealed class ListNotificationsHandler(ICurrentCaller caller, INotificatio
             return new ListNotificationsResult.Invalid();
         }
 
-        var found = await notifications.ListAsync(account.UserId, request, cancellationToken);
-        return found is null
-            ? new ListNotificationsResult.NotEligible()
-            : new ListNotificationsResult.Found(found.Page, found.Unread);
+        if (await notifications.ListAsync(account.UserId, request, cancellationToken) is not { } found)
+        {
+            return new ListNotificationsResult.NotEligible();
+        }
+
+        var named = await subjects.FindAsync(account.UserId, found.Page.Items, cancellationToken);
+        return new ListNotificationsResult.Found(new Page<NotificationView>(
+            [.. found.Page.Items.Select(item => new NotificationView(item, named.GetValueOrDefault(item.Id)))],
+            found.Page.Next), found.Unread);
     }
 }

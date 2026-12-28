@@ -13,5 +13,6 @@ public sealed class SavableCommunities(ICommunities communities) : ISavableItems
     public async Task<IReadOnlyDictionary<Guid, ItemCard>> FindAsync(Guid viewerId, IReadOnlyCollection<Guid> itemIds,
         CancellationToken cancellationToken) =>
         (await communities.FindAsync(viewerId, itemIds, cancellationToken))
-            .ToDictionary(card => card.Id, card => new ItemCard(card.Name, card.Area?.Name, Cover: card.Cover));
+            .ToDictionary(card => card.Id, card => new ItemCard(card.Name, card.Area?.Name, Cover: card.Cover,
+                Category: card.Category));
 }

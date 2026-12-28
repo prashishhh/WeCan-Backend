@@ -51,4 +51,8 @@ public sealed record EventCard(Guid Id, string Title, Choice Category, AreaChoic
 /// <param name="Change">A change that waits for staff, for the organizer only, otherwise null.</param>
 /// <param name="NewCover">A cover that waits or was refused, for the organizer only, otherwise null.</param>
 public sealed record EventDetails(EventCard Card, string Description, string? Venue, Guid? PlaceId,
-    string? OnlineLink, string? Refusal, EventChange? Change, NewCover? NewCover);
+    string? OnlineLink, string? Refusal, EventChange? Change, NewCover? NewCover)
+{
+    /// <summary>Whether the viewer saved it. Only the viewer is told.</summary>
+    public bool IsSaved { get; init; }
+}

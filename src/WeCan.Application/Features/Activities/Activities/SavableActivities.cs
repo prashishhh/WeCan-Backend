@@ -13,5 +13,6 @@ public sealed class SavableActivities(IActivities activities, TimeProvider clock
     public async Task<IReadOnlyDictionary<Guid, ItemCard>> FindAsync(Guid viewerId, IReadOnlyCollection<Guid> itemIds,
         CancellationToken cancellationToken) =>
         (await activities.FindAsync(viewerId, itemIds, clock.GetUtcNow(), cancellationToken))
-            .ToDictionary(card => card.Id, card => new ItemCard(card.Title, card.Area.Name, card.StartsAt));
+            .ToDictionary(card => card.Id, card => new ItemCard(card.Title, card.Area.Name, card.StartsAt,
+                Category: card.Category, Host: card.Host));
 }

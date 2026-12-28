@@ -13,5 +13,6 @@ public sealed class SavableOpportunities(IOpportunities opportunities, TimeProvi
     public async Task<IReadOnlyDictionary<Guid, ItemCard>> FindAsync(Guid viewerId, IReadOnlyCollection<Guid> itemIds,
         CancellationToken cancellationToken) =>
         (await opportunities.FindAsync(viewerId, itemIds, clock.GetUtcNow(), cancellationToken))
-            .ToDictionary(card => card.Id, card => new ItemCard(card.Title, card.Area?.Name));
+            .ToDictionary(card => card.Id, card => new ItemCard(card.Title, card.Area?.Name,
+                Category: card.Category));
 }
