@@ -1,6 +1,7 @@
 using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Notifications;
+using WeCan.Domain.Features.Plans;
 
 namespace WeCan.Application.Features.Notifications.NotificationList;
 
@@ -50,6 +51,12 @@ public sealed record Notification(Guid Id, NotificationKind Kind, NotificationAc
 {
     /// <summary>The stable code of the kind, as the app reads it.</summary>
     public string Code => NotificationRules.Code(Kind);
+
+    /// <summary>What changed in the activity or event it is about, or null for any other kind.</summary>
+    public PlanChanges? Changes { get; init; }
+
+    /// <summary>The stable codes of <see cref="Changes"/>, as the app reads them.</summary>
+    public IReadOnlyList<string>? ChangeCodes => Changes is { } changes ? PlanChangeCodes.Codes(changes) : null;
 }
 
 /// <summary>The person who caused a notification.</summary>

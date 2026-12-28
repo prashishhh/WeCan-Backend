@@ -7,9 +7,10 @@ Two reads bring the seven features together. The first screen shows the start of
 | Operation | Route | Answer |
 | --- | --- | --- |
 | GetDiscoveryHome | `GET /api/v1/discovery/home?area=` | 200 with the first screen |
-| ListOwnItems | `GET /api/v1/discovery/mine?type=&when=&cursor=&limit=` | 200 with one page of one type |
+| ListOwnItems | `GET /api/v1/discovery/mine?type=&when=&needsAnswer=&cursor=&limit=` | 200 with one page of one type |
+| GetPlanAllowance | `GET /api/v1/discovery/plan-allowance` | 200 `{"activities": {"left", "nextAt"}, "events": {"left", "nextAt", "needsCheck"}}` |
 
-Both need the scope `discovery:use`, an account that [may use Discovery](DISCOVERY_PROFILE.md#who-may-use-it), and share the limit of 120 requests a minute. A value that is not understood gives 400 `invalid_input`.
+All need the scope `discovery:use`, an account that [may use Discovery](DISCOVERY_PROFILE.md#who-may-use-it), and share the limit of 120 requests a minute. A value that is not understood gives 400 `invalid_input`.
 
 ## The first screen
 
@@ -45,6 +46,8 @@ The parts are read at the same time, each on the database role of its feature. I
 - **Order.** Current activities and events start with the soonest, and every other list with the newest.
 - **`status`** uses the codes of the feature. The time counts at once: a plan whose end has passed is `completed` before the background job marks it.
 - **`waiting`** is how many people wait for the person's answer. Only the host, the publisher, and the owner and admins of a community get it.
+- **`needsAnswer=true`** lists only what waits for the person: an invitation to them, and an item whose `waiting` is above 0 (C52). It has pages and an order of its own, so the app can show all of it on top of the list.
+- **`going` and `capacity`** of an activity or event are the numbers of its card. **`conversationId`** opens the group chat of an activity, for its host and members once it is published. They are null for every other type (C52).
 - **`id`** opens the record in its feature. An application has its own `id`, and `opportunityId` while its listing can still be opened. Its title is the one the person saw when applying.
 - **`host`** of an activity and **`organizer`** of an event are the same person object as on the card: `userId`, `displayName`, `username` and `photo`. The same rules hold. Somebody who does not appear in People for the caller, such as after a block, keeps the display name of the shared plan, and `username` and `photo` are null. A photo that staff did not approve is never sent. Both are null for every other type.
 - **`cover`** of an event is the approved cover as `small`, `large` and `expiresAt`, as on the card, or null without one. A new cover that waits or was refused is not sent, not even to the organizer, who finds it in GetEvent. It is null for every other type, because activities have no photos.
@@ -52,12 +55,22 @@ The parts are read at the same time, each on the database role of its feature. I
 
 Connection requests and NOW invitations have their own lists: [`GET /connections/requests`](CONNECTIONS.md) and [`GET /now/invitations`](NOW.md).
 
+## What a person can still plan
+
+| Field | Holds |
+| --- | --- |
+| `left` | How many new ones the person can create now, up to 5 activities and 3 events. Each one counts for 24 hours, also a draft and a cancelled one. |
+| `nextAt` | When the next one is possible, while `left` is 0. Otherwise null. |
+| `needsCheck` | Whether staff look at the [first event](EVENTS.md#the-check-of-a-first-event) before others see it |
+
+`activities` or `events` is null while its feature is switched off. With both switched off the answer is 404. The numbers promise nothing: creating and publishing ask again under a lock.
+
 ## How it is built
 
 - `DiscoveryCardsReader` asks the same interfaces as the lists of the features, also for the [search](SEARCH.md), so the first screen cannot show what a list hides.
 - `IOwnItems` is implemented once for each type, in the folder of the feature that owns it. `OwnItemSql` adds the paging and the check of the account around each query, and the person and the cover from the same parts as the cards.
 - Opening the first screen uses up to nine database connections for a moment, one from each [pool](../registration/SHARED_LIMITS.md).
-- There is no migration, no new role and no new setting. Nothing is logged about what a person sees.
+- The first screen and My Discovery need no migration, no role and no setting of their own. Nothing is logged about what a person sees.
 
 ## Local testing
 

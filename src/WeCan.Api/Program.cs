@@ -94,6 +94,7 @@ using WeCan.Application.Features.Connections.SendConnectionRequest;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
 using WeCan.Application.Features.Discovery.Cards;
 using WeCan.Application.Features.Discovery.GetDiscoveryHome;
+using WeCan.Application.Features.Discovery.GetPlanAllowance;
 using WeCan.Application.Features.Discovery.ListDiscoveryFeatures;
 using WeCan.Application.Features.Discovery.ListOwnItems;
 using WeCan.Application.Features.Discovery.SearchDiscovery;
@@ -523,6 +524,7 @@ if (tokenServer)
     builder.Services.AddScoped<ListDiscoveryFeaturesHandler>();
     builder.Services.AddScoped<ListSavedItemsHandler>();
     builder.Services.AddScoped<ListOwnItemsHandler>();
+    builder.Services.AddScoped<GetPlanAllowanceHandler>();
     builder.Services.AddScoped<DiscoveryCardsReader>();
     builder.Services.AddScoped<SearchDiscoveryHandler>();
     builder.Services.AddScoped<GetDiscoveryHomeHandler>();

@@ -19,7 +19,8 @@ GRANT EXECUTE ON FUNCTION wecan.profile_setup(uuid) TO wecan_activities;
 -- An activity is completed or cancelled only through the function, which also closes what belongs to it.
 GRANT SELECT, DELETE,
       INSERT (id, host_id, title, description, category_code, area_code, starts_at, ends_at, time_zone, meeting_place,
-              place_id, place_for_everyone, capacity, joining, visibility, community_id, cost_note, created_at, updated_at),
+              place_id, place_for_everyone, capacity, joining, visibility, community_id, cost_note, created_at, updated_at,
+              client_id),
       UPDATE (state, title, description, category_code, area_code, starts_at, ends_at, time_zone, meeting_place,
               place_id, place_for_everyone, capacity, joining, visibility, community_id, cost_note, updated_at, published_at,
               reminder_at)
@@ -29,7 +30,7 @@ GRANT SELECT, DELETE,
       UPDATE (state, asked_count, invited_at, joined_at, closed_at)
     ON wecan.activity_members TO wecan_activities;
 GRANT EXECUTE ON FUNCTION wecan.close_activity(uuid, smallint, timestamptz) TO wecan_activities;
-GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at)
+GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at, changes)
     ON wecan.outbox_events TO wecan_activities;
 
 -- A host invites their connections.

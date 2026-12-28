@@ -33,6 +33,7 @@ public sealed class ListOwnItemsHandler(ICurrentCaller caller, FeatureGate gate,
         return entry.Refusal is { } refusal
             ? new Outcome<Page<OwnItem>>.Refused(refusal)
             : await lists.Single(list => list.Type == type)
-                .ListAsync(entry.UserId, command.When is "past", page, clock.GetUtcNow(), cancellationToken);
+                .ListAsync(entry.UserId, command.When is "past", command.NeedsAnswer, page, clock.GetUtcNow(),
+                    cancellationToken);
     }
 }

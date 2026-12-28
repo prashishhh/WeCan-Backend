@@ -1626,10 +1626,12 @@ BEGIN
     END IF;
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
-    WHERE n.nspname = 'wecan' AND f.proname IN ('reminder_time', 'publish_event', 'expire_event_check', 'close_event',
+    WHERE n.nspname = 'wecan' AND f.proname IN ('reminder_time', 'publish_event', 'checks_events_of', 'expire_event_check',
+                                                  'close_event',
                                                   'end_events_with_account')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
-      AND NOT (r.rolname = 'wecan_events' AND f.proname IN ('publish_event', 'expire_event_check', 'close_event'))
+      AND NOT (r.rolname = 'wecan_events' AND f.proname IN ('publish_event', 'checks_events_of', 'expire_event_check',
+                                                               'close_event'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected Events function access: %', other;

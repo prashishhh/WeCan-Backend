@@ -8,7 +8,7 @@ namespace WeCan.Api.Features.Events;
 /// <param name="Description">Up to 2,000 characters.</param>
 /// <param name="Category">A code from the list of categories.</param>
 /// <param name="AreaCode">A city or municipality.</param>
-/// <param name="StartsAt">In the future, at most 90 days ahead.</param>
+/// <param name="StartsAt">In the future, at most 180 days ahead.</param>
 /// <param name="EndsAt">After the start, at most 14 days later.</param>
 /// <param name="TimeZone">A name from the IANA list, such as Asia/Kathmandu.</param>
 /// <param name="Capacity">How many people can register, 1 to 1,000. The organizer takes no seat.</param>
@@ -19,6 +19,10 @@ namespace WeCan.Api.Features.Events;
 /// <param name="CommunityId">A community of the caller that it belongs to, or null.</param>
 /// <param name="PlaceId">
 /// A place from GET /places in the same area, or null. Without a venue, its name and address are used.
+/// </param>
+/// <param name="ClientEventId">
+/// A random identifier from the app, the same for every attempt to save this draft, so that a lost answer never makes a
+/// second one. Only creating uses it.
 /// </param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record EventRequest(
@@ -35,7 +39,8 @@ public sealed record EventRequest(
     string? OnlineLink = null,
     DateTimeOffset? RegistrationEndsAt = null,
     Guid? CommunityId = null,
-    Guid? PlaceId = null)
+    Guid? PlaceId = null,
+    Guid? ClientEventId = null)
 {
     /// <summary>Maps the request to the application's command.</summary>
     internal EventCommand ToCommand() => new(Title, Description, Category, AreaCode, StartsAt, EndsAt, TimeZone, Venue,

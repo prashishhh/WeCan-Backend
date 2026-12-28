@@ -69,6 +69,45 @@ public sealed class RegisterForEventTests
     }
 
     [Fact]
+    public async Task TheCardSaysBeforehandWhetherRegisteringWorksAsync()
+    {
+        await using var people = EventsApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+
+        var id = await DraftedAsync(people, asha.Client, ("capacity", 1));
+        Assert.False(await CanRegisterAsync(asha.Client));
+        await PublishAsync(asha.Client, id);
+        Assert.True(await DecideAsync(people, id, approve: true));
+        Assert.False(await CanRegisterAsync(asha.Client));
+        Assert.True(await CanRegisterAsync(bikash.Client));
+        await DoneAsync(RegisterAsync(bikash.Client, id));
+        Assert.False(await CanRegisterAsync(bikash.Client));
+        Assert.False(await CanRegisterAsync(chandra.Client));
+        await ConflictAsync(RegisterAsync(chandra.Client, id), "event_full");
+
+        // Whoever gave the seat back may come again. Whoever was removed may not.
+        await DoneAsync(UnregisterAsync(bikash.Client, id));
+        Assert.True(await CanRegisterAsync(bikash.Client));
+        await DoneAsync(RegisterAsync(bikash.Client, id));
+        await DoneAsync(RemoveAsync(asha.Client, id, bikash.Id));
+        Assert.False(await CanRegisterAsync(bikash.Client));
+        await ConflictAsync(RegisterAsync(bikash.Client, id), "registration_closed");
+        Assert.True(await CanRegisterAsync(chandra.Client));
+
+        var ends = people.Api.Registration.Clock.GetUtcNow().AddDays(1);
+        Assert.False(await ChangedAsync(asha.Client, id, Plan(people, ("registrationEndsAt", ends))));
+        people.Api.Registration.Clock.Advance(TimeSpan.FromDays(1));
+        using var late = await people.AgainAsync(chandra);
+        Assert.False(await CanRegisterAsync(late.Client));
+        await ConflictAsync(RegisterAsync(late.Client, id), "registration_closed");
+
+        async Task<bool> CanRegisterAsync(HttpClient client) =>
+            (await OpenedAsync(client, id))["card"]!["canRegister"]!.GetValue<bool>();
+    }
+
+    [Fact]
     public async Task DeniedAsync()
     {
         await using var people = EventsApi.People();

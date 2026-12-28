@@ -47,7 +47,8 @@ public sealed class ListOwnItemsTests
             var page = await AccountNamesApi.OkAsync(response);
             var first = page["items"]!.AsArray()[0]!.AsObject();
             Assert.Equal(["id", "title", "area", "startsAt", "endsAt", "timeZone", "status", "mine", "waiting",
-                "opportunityId", "host", "organizer", "cover"], first.Select(member => member.Key));
+                "opportunityId", "host", "organizer", "cover", "going", "capacity", "conversationId"],
+                first.Select(member => member.Key));
             Assert.Equal(tea, first["id"]!.GetValue<Guid>());
             Assert.Equal("np-kaski-pokhara", first["area"]!["code"]!.GetValue<string>());
             Assert.Equal(start, first["startsAt"]!.GetValue<DateTimeOffset>());
@@ -236,12 +237,99 @@ public sealed class ListOwnItemsTests
                  })
         {
             var item = await OnlyAsync(client, type);
-            Assert.All(["host", "organizer", "cover"], member =>
+            Assert.All(["host", "organizer", "cover", "going", "capacity", "conversationId"], member =>
             {
                 Assert.True(item.ContainsKey(member));
                 Assert.Null(item[member]);
             });
         }
+    }
+
+    [Fact]
+    public async Task OnlyWhatNeedsAnAnswerIsListedWhenAskedAsync()
+    {
+        const string Open = "&needsAnswer=true";
+        await using var people = DiscoveryApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+        await ConnectAsync(asha, chandra);
+
+        var quiet = await ActivitiesApi.PublishedAsync(people, asha.Client, ("title", "Quiet"));
+        var walk = await ActivitiesApi.PublishedAsync(people, asha.Client, ("title", "Walk"), ("joining", "approval"));
+        await EventsApi.PublishedAsync(people, asha.Client);
+        var walkers = await CommunitiesApi.OpenedByStaffAsync(people, asha.Client, ("name", "Walkers"),
+            ("joining", "approval"));
+        var book = await OpportunitiesApi.PublishedAsync(people, asha.Client, ("title", "Book"));
+        foreach (var type in new[] { "activity", "event", "community", "opportunity", "application" })
+        {
+            Assert.Empty(await ItemsAsync(asha.Client, type, Open));
+        }
+
+        await ActivitiesApi.JoinedAsync(bikash.Client, quiet);
+        await ActivitiesApi.JoinedAsync(bikash.Client, walk);
+        await DoneAsync(ActivitiesApi.InviteAsync(asha.Client, walk, chandra.Id));
+        await CommunitiesApi.JoinedAsync(bikash.Client, walkers);
+        await DoneAsync(CommunitiesApi.InviteAsync(asha.Client, walkers, chandra.Id));
+        await OpportunitiesApi.AppliedAsync(bikash.Client, book);
+        Assert.Equal(["Walk: published, host, 1"], await LinesAsync(asha.Client, "activity", Open));
+        Assert.Equal(["Walkers: active, owner, 1"], await LinesAsync(asha.Client, "community", Open));
+        Assert.Equal(["Book: published, publisher, 1"], await LinesAsync(asha.Client, "opportunity", Open));
+        Assert.Equal(["Walk: published, invited, -"], await LinesAsync(chandra.Client, "activity", Open));
+        Assert.Equal(["Walkers: active, invited, -"], await LinesAsync(chandra.Client, "community", Open));
+        foreach (var type in new[] { "activity", "event", "community", "application" })
+        {
+            Assert.Empty(await ItemsAsync(bikash.Client, type, Open));
+        }
+
+        // Once it is answered, it is gone from here and stays in the whole list.
+        await DoneAsync(ActivitiesApi.DecideAsync(asha.Client, walk, bikash.Id, "accept"));
+        await ActivitiesApi.JoinedAsync(chandra.Client, walk);
+        Assert.Empty(await ItemsAsync(asha.Client, "activity", Open));
+        Assert.Empty(await ItemsAsync(chandra.Client, "activity", Open));
+        Assert.Equal(2, (await ItemsAsync(asha.Client, "activity")).Count);
+    }
+
+    [Fact]
+    public async Task PlansCountTheirSeatsAndOpenTheirChatAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+        await ConnectAsync(asha, chandra);
+
+        var draft = await ActivitiesApi.DraftedAsync(people, asha.Client, ("capacity", 6));
+        var item = await OnlyAsync(asha.Client, "activity");
+        Assert.Equal((1, 6), Seats(item));
+        Assert.Null(item["conversationId"]);
+        await DoneAsync(ActivitiesApi.ActAsync(asha.Client, draft, "publish"));
+        await ActivitiesApi.JoinedAsync(bikash.Client, draft);
+        await DoneAsync(ActivitiesApi.InviteAsync(asha.Client, draft, chandra.Id));
+        var chat = await ActivitiesApi.ChatOfAsync(asha.Client, draft);
+        foreach (var client in new[] { asha.Client, bikash.Client })
+        {
+            item = await OnlyAsync(client, "activity");
+            Assert.Equal((2, 6), Seats(item));
+            Assert.Equal(chat, item["conversationId"]!.GetValue<Guid>());
+        }
+
+        // An invited person knows how many go, and is in no chat yet.
+        item = await OnlyAsync(chandra.Client, "activity");
+        Assert.Equal((2, 6), Seats(item));
+        Assert.Null(item["conversationId"]);
+
+        var talk = await EventsApi.PublishedAsync(people, asha.Client, ("capacity", 40));
+        await DoneAsync(EventsApi.RegisterAsync(bikash.Client, talk));
+        foreach (var client in new[] { asha.Client, bikash.Client })
+        {
+            item = await OnlyAsync(client, "event");
+            Assert.Equal((1, 40), Seats(item));
+            Assert.Null(item["conversationId"]);
+        }
+
+        static (int, int) Seats(JsonObject item) =>
+            (item["going"]!.GetValue<int>(), item["capacity"]!.GetValue<int>());
     }
 
     [Fact]

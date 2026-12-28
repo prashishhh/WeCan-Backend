@@ -19,11 +19,12 @@ public interface IOwnItems
     /// <summary>One page of the person's own items that they may still see.</summary>
     /// <param name="userId">Whose items they are.</param>
     /// <param name="past">Whether to list what is over, instead of what is still going on.</param>
+    /// <param name="needsAnswer">Whether to list only invitations to the person, and what others wait at.</param>
     /// <param name="page">Which part of the list.</param>
     /// <param name="now">The current time, which decides what is over.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, PageRequest page, DateTimeOffset now,
-        CancellationToken cancellationToken);
+    Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, bool needsAnswer, PageRequest page,
+        DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 /// <summary>Something a person takes part in.</summary>
@@ -51,4 +52,13 @@ public sealed record OwnItem(Guid Id, string Title, AreaChoice? Area, DateTimeOf
 
     /// <summary>Where to open the approved cover of an event. Null without one, and for any other type.</summary>
     public PhotoLinks? Cover { get; init; }
+
+    /// <summary>How many seats of an activity or event are taken, as its card counts them. Null for any other type.</summary>
+    public int? Going { get; init; }
+
+    /// <summary>How many seats an activity or event has. Null for any other type.</summary>
+    public int? Capacity { get; init; }
+
+    /// <summary>The group chat of an activity, for its host and members once it is published. Null otherwise.</summary>
+    public Guid? ConversationId { get; init; }
 }

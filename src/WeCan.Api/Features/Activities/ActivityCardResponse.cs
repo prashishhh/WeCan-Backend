@@ -21,16 +21,20 @@ namespace WeCan.Api.Features.Activities;
 /// <param name="Mine">
 /// The caller's part in it: host, pending, accepted, declined, withdrawn, removed or invited. Null without any.
 /// </param>
+/// <param name="CanJoin">
+/// Whether joining would give the caller a seat or a new request now. False when it is full, has started or cannot be asked
+/// for any more. An unfinished setup is not part of it.
+/// </param>
 /// <param name="Community">The community it belongs to. Null without one, and when the caller may not see that one.</param>
 public sealed record ActivityCardResponse(Guid ActivityId, string Title, ChoiceResponse Category, AreaResponse Area,
     DateTimeOffset StartsAt, DateTimeOffset EndsAt, string TimeZone, GroupPersonResponse Host, int Capacity, int Going,
-    string Joining, string Visibility, string Status, string? Mine,
+    string Joining, string Visibility, string Status, string? Mine, bool CanJoin,
     PlanCommunityResponse? Community)
 {
     /// <summary>Maps the application's card to the contract.</summary>
     internal static ActivityCardResponse From(ActivityCard card) => new(card.Id, card.Title,
         new ChoiceResponse(card.Category.Code, card.Category.Name, card.Category.NameNe), AreaResponse.From(card.Area),
         card.StartsAt, card.EndsAt, card.TimeZone, GroupPersonResponse.From(card.Host), card.Capacity, card.Going,
-        card.JoiningCode, card.VisibilityCode, card.StateCode, card.MineCode,
+        card.JoiningCode, card.VisibilityCode, card.StateCode, card.MineCode, card.CanJoin,
         card.Community is { } community ? new PlanCommunityResponse(community.Id, community.Name) : null);
 }

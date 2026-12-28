@@ -28,7 +28,7 @@ internal sealed class PostgresActivities(
     /// <summary>The activities the job reads at once.</summary>
     private const int BatchSize = 200;
 
-    public async Task<Outcome<Guid>> CreateAsync(Guid userId, ActivityPlan plan, DateTimeOffset now,
+    public async Task<Outcome<Guid>> CreateAsync(Guid userId, ActivityPlan plan, Guid? clientId, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(plan);
@@ -42,6 +42,11 @@ internal sealed class PostgresActivities(
 
         // New activities of one person take turns, so several at once cannot pass the limit.
         await DiscoveryAccountSql.TakeTurnAsync(connection, transaction, "activities", userId, cancellationToken);
+        if (await FindSavedAsync(connection, transaction, userId, clientId, cancellationToken) is { } saved)
+        {
+            return new Outcome<Guid>.Done(saved);
+        }
+
         // A draft can be written while the photo still waits for staff. Publishing needs it.
         var missing = await ProfileSetupSql.MissingAsync(connection, transaction, userId, needsPhoto: false,
             cancellationToken);
@@ -74,18 +79,31 @@ internal sealed class PostgresActivities(
         await using (var command = new NpgsqlCommand("""
             INSERT INTO wecan.activities (id, host_id, title, description, category_code, area_code, starts_at, ends_at,
                                           time_zone, meeting_place, place_id, place_for_everyone, capacity, joining,
-                                          visibility, community_id, cost_note, created_at, updated_at)
+                                          visibility, community_id, cost_note, created_at, updated_at, client_id)
             VALUES (@id, @user, @title, @description, @category, @area, @starts, @ends, @zone, @place, @placeId,
-                    @everyone, @capacity, @joining, @visibility, @community, @cost, @now, @now)
+                    @everyone, @capacity, @joining, @visibility, @community, @cost, @now, @now, @client)
             """, connection, transaction))
         {
             command.Add("user", NpgsqlDbType.Uuid, userId);
+            command.Add("client", NpgsqlDbType.Uuid, (object?)clientId ?? DBNull.Value);
             AddPlan(command, id, plan, now);
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
         return new Outcome<Guid>.Done(id);
+    }
+
+    public async Task<Outcome<PlanAllowance>> ReadAllowanceAsync(Guid userId, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand($"""
+            SELECT wecan.can_use_discovery(@user), {PlanSql.AllowanceColumns}
+            FROM (SELECT created_at FROM wecan.activities WHERE host_id = @user AND created_at > @now - @window
+                  ORDER BY created_at DESC LIMIT @most) recent
+            """);
+        return await PlanSql.ReadAllowanceAsync(command, userId, ActivityRules.CreatedPerWindow, ActivityRules.Window,
+            now, (_, allowance) => allowance, cancellationToken);
     }
 
     public async Task<Refusal?> UpdateAsync(Guid userId, Guid activityId, ActivityPlan plan, DateTimeOffset now,
@@ -159,7 +177,7 @@ internal sealed class PostgresActivities(
         if (published && (moved || rescheduled))
         {
             await ActivitySql.TellMembersAsync(connection, transaction, activityId, NotificationKind.ActivityChanged,
-                alsoHost: false, now, cancellationToken);
+                alsoHost: false, now, cancellationToken, PlanSql.Changes(moved, rescheduled));
             await using var chat = new NpgsqlCommand("SELECT wecan.close_group_chat(@id, @closes)", connection,
                 transaction);
             chat.Add("id", NpgsqlDbType.Uuid, activityId);
@@ -291,7 +309,7 @@ internal sealed class PostgresActivities(
                    CASE WHEN a.host_id = @user OR me.state = 2 OR a.place_for_everyone THEN a.meeting_place END,
                    CASE WHEN a.host_id = @user OR me.state = 2 OR a.place_for_everyone
                         THEN wecan.shown_place(a.place_id) END,
-                   a.place_for_everyone, h.id
+                   a.place_for_everyone, h.id, {ActivitySql.Waiting}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
                 SELECT a.id FROM wecan.activities a
@@ -320,7 +338,10 @@ internal sealed class PostgresActivities(
                 await reader.IsDBNullAsync(Start + 3, cancellationToken) ? null : reader.GetString(Start + 3),
                 await reader.IsDBNullAsync(Start + 4, cancellationToken) ? null : reader.GetGuid(Start + 4),
                 reader.GetBoolean(Start + 5),
-                await reader.IsDBNullAsync(Start + 6, cancellationToken) ? null : reader.GetGuid(Start + 6)));
+                await reader.IsDBNullAsync(Start + 6, cancellationToken) ? null : reader.GetGuid(Start + 6))
+            {
+                Waiting = await reader.IsDBNullAsync(Start + 7, cancellationToken) ? null : reader.GetInt32(Start + 7)
+            });
     }
 
     // The page is chosen first, so the details are read only for the activities it shows. The first row says that the
@@ -530,6 +551,21 @@ internal sealed class PostgresActivities(
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         await reader.ReadAsync(cancellationToken);
         return (reader.GetBoolean(0), reader.GetBoolean(1));
+    }
+
+    private static async Task<Guid?> FindSavedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid userId, Guid? clientId, CancellationToken cancellationToken)
+    {
+        if (clientId is null)
+        {
+            return null;
+        }
+
+        await using var command = new NpgsqlCommand(
+            "SELECT id FROM wecan.activities WHERE host_id = @user AND client_id = @client", connection, transaction);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("client", NpgsqlDbType.Uuid, clientId.Value);
+        return await command.ExecuteScalarAsync(cancellationToken) as Guid?;
     }
 
     // The limit is reached while its last allowed activity is younger than the window, and ends when that one leaves it.

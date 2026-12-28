@@ -33,7 +33,7 @@ public sealed class ListNotificationsTests
         var list = await AccountNamesApi.OkAsync(response);
         Assert.Equal(1, list["unreadCount"]!.GetValue<int>());
         var item = Assert.Single(list["items"]!.AsArray())!;
-        Assert.Equal(["notificationId", "type", "actor", "subjectId", "createdAt", "read", "subject"],
+        Assert.Equal(["notificationId", "type", "actor", "subjectId", "createdAt", "read", "subject", "changes"],
             item.AsObject().Select(member => member.Key));
         Assert.Equal("connection_requested", item["type"]!.GetValue<string>());
         Assert.Equal(asha.Id, item["actor"]!["userId"]!.GetValue<Guid>());
