@@ -45,7 +45,7 @@ public sealed record PlaceContent
     internal static (PlaceContent? Content, string Field) TryCreate(PlaceInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (Line(input.Name, PlaceRules.NameMaxLength) is not { } name)
+        if (PlainText.TryCleanLine(input.Name, PlaceRules.NameMaxLength) is not { } name)
         {
             return (null, "name");
         }
@@ -85,13 +85,9 @@ public sealed record PlaceContent
             : (null, "facilities");
     }
 
-    private static string? Line(string? text, int maxLength) =>
-        PlainText.TryClean(text, maxLength) is { } clean && !clean.Contains('\n', StringComparison.Ordinal)
-            ? clean : null;
-
     private static bool TryLine(string? text, int maxLength, out string? line)
     {
-        line = Line(text, maxLength);
+        line = PlainText.TryCleanLine(text, maxLength);
         return line is not null || string.IsNullOrWhiteSpace(text);
     }
 

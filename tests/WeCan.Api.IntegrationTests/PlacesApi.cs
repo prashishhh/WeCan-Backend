@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
@@ -110,6 +111,46 @@ internal sealed class PlacesApi : IAsyncDisposable
 
     public static Task<HttpResponseMessage> ListForAllAsync(HttpClient staff, Guid id) =>
         staff.PostAsync(new Uri($"{StaffPlaces}/{id}/list", UriKind.Relative), content: null);
+
+    public static string Cover(Guid id) => $"{StaffPlaces}/{id}/cover";
+
+    /// <summary>What the dashboard sends with a photo that the team took.</summary>
+    public static Dictionary<string, string> OwnPhoto() => new(StringComparer.Ordinal)
+    {
+        ["origin"] = "own_photo",
+        ["source"] = "Taken by the team in Thamel",
+        ["nobodyRecognisable"] = "true"
+    };
+
+    /// <summary>What the dashboard sends with a photo under an open licence.</summary>
+    public static Dictionary<string, string> OpenLicence() => new(OwnPhoto(), StringComparer.Ordinal)
+    {
+        ["origin"] = "open_licence",
+        ["source"] = "https://commons.wikimedia.org/wiki/File:Cafe.jpg",
+        ["creditText"] = "Asha Rai, CC BY-SA 4.0",
+        ["creditUrl"] = "https://commons.wikimedia.org/wiki/File:Cafe.jpg"
+    };
+
+    public static async Task<HttpResponseMessage> SetCoverAsync(HttpClient staff, Guid id,
+        Dictionary<string, string>? fields = null, byte[]? file = null)
+    {
+        using var part = new ByteArrayContent(file ?? PhotosApi.Picture(800, 450));
+        part.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+        using var form = new MultipartFormDataContent { { part, "file", "cover.jpg" } };
+        foreach (var (name, value) in fields ?? OwnPhoto())
+        {
+            form.Add(new StringContent(value), name);
+        }
+
+        return await staff.PutAsync(new Uri(Cover(id), UriKind.Relative), form);
+    }
+
+    public static Task<HttpResponseMessage> RemoveCoverAsync(HttpClient staff, Guid id) =>
+        staff.DeleteAsync(new Uri(Cover(id), UriKind.Relative));
+
+    /// <summary>The key of the stored files of a cover, or an empty text without one.</summary>
+    public static Task<string> CoverKeyAsync(Guid id) => StaffApi.OwnerScalarAsync<string>(
+        "SELECT coalesce((SELECT storage_key FROM wecan.place_covers WHERE place_id = $1), '')", id);
 
     public static Task<HttpResponseMessage> StaffGetAsync(HttpClient staff, string route) =>
         staff.GetAsync(new Uri(StaffPlaces + route, UriKind.Relative));

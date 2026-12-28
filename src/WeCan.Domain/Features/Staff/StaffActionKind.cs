@@ -103,5 +103,11 @@ public enum StaffActionKind : short
     FeatureOpened = 33,
 
     /// <summary>A manager closed a feature for everybody.</summary>
-    FeatureClosed = 34
+    FeatureClosed = 34,
+
+    /// <summary>A place got a cover, or another one.</summary>
+    PlaceCoverSet = 35,
+
+    /// <summary>The cover of a place was taken away.</summary>
+    PlaceCoverRemoved = 36
 }

@@ -71,6 +71,8 @@ GRANT SELECT,
     ON wecan.places TO wecan_moderation;
 GRANT SELECT ON wecan.place_source_entries TO wecan_moderation;
 GRANT SELECT, INSERT, UPDATE, DELETE ON wecan.place_corrections TO wecan_moderation;
+-- A cover is added or taken away as a whole. Triggers care for its files, so nothing here deletes one.
+GRANT SELECT, INSERT, DELETE ON wecan.place_covers TO wecan_moderation;
 GRANT SELECT ON wecan.place_categories TO wecan_moderation;
 GRANT SELECT ON wecan.area_choices TO wecan_moderation;
 GRANT EXECUTE ON FUNCTION wecan.area_at(numeric, numeric) TO wecan_moderation;

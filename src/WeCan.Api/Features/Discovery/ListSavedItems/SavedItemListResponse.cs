@@ -1,3 +1,4 @@
+using WeCan.Api.Features.Media;
 using WeCan.Application.Features.Discovery.ListSavedItems;
 using WeCan.Application.Paging;
 
@@ -11,7 +12,8 @@ public sealed record SavedItemListResponse(IReadOnlyList<SavedItemResponse> Item
     /// <summary>Maps the application's page to the contract.</summary>
     internal static SavedItemListResponse From(Page<SavedItemView> page) => new(
         [.. page.Items.Select(item => new SavedItemResponse(item.Type, item.ItemId, item.SavedAt, item.Card is not null,
-            item.Card?.Title, item.Card?.AreaName, item.Card?.StartsAt))],
+            item.Card?.Title, item.Card?.AreaName, item.Card?.StartsAt,
+            item.Card?.Cover is { } cover ? PhotoLinksResponse.From(cover) : null))],
         page.Next?.Encode());
 }
 
@@ -23,5 +25,6 @@ public sealed record SavedItemListResponse(IReadOnlyList<SavedItemResponse> Item
 /// <param name="Title">Its title or name.</param>
 /// <param name="AreaName">Its city or municipality, when it has one.</param>
 /// <param name="StartsAt">When it starts, in UTC, when it has a start.</param>
+/// <param name="Cover">Where to open the cover of an event, community or place, or null without one.</param>
 public sealed record SavedItemResponse(string Type, Guid Id, DateTimeOffset SavedAt, bool Available, string? Title,
-    string? AreaName, DateTimeOffset? StartsAt);
+    string? AreaName, DateTimeOffset? StartsAt, PhotoLinksResponse? Cover);

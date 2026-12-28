@@ -104,6 +104,8 @@ public static class StaffRules
         StaffActionKind.BanMatchKept => "ban_match_kept",
         StaffActionKind.FeatureOpened => "feature_opened",
         StaffActionKind.FeatureClosed => "feature_closed",
+        StaffActionKind.PlaceCoverSet => "place_cover_set",
+        StaffActionKind.PlaceCoverRemoved => "place_cover_removed",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown staff action.")
     };
 

@@ -85,6 +85,7 @@ Only the owner's own decisions are listed here, with their date.
 | C47 | Changes of the title, description, category, external links or cover of something approved wait for staff, also for trusted organizers. The approved version stays visible. Date, time, seats and corrections of how a venue is written (capitals, spaces, punctuation) apply at once, and the people who take part are told. Any other change of a venue, such as another gate, another location or an unverified address, waits for staff. This replaces the free changes under C17 and C18. | 2026-12-25 |
 | C48 | The new points of the client's policy document, such as fees, venue bookings and identity documents, come [later](MODULE_2_REVIEW.md#11-the-clients-policy-document). | 2026-12-25 |
 | C49 | [Swiping](SWIPING.md) is added to People, for connecting with people and not for dating. Right means "connect", left means "not now", and both stay private. Two people who both swipe right are connected. The list and the connection request stay, and swiping has a switch of its own. | 2026-12-27 |
+| C50 | A place can have [one photo](PLACES.md#the-photo-of-a-place). Only the team adds it: one that it took or has the right to use, never from Google Maps or another website, and with nobody recognisable in it. The app shows a credit when the licence asks for one. A refresh of OpenStreetMap never removes it. | 2026-12-28 |
 
 **Decisions from Module 1 that apply here:**
 

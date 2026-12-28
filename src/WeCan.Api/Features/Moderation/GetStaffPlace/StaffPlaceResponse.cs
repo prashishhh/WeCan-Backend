@@ -1,3 +1,4 @@
+using WeCan.Api.Features.Media;
 using WeCan.Application.Features.Moderation.Places;
 
 namespace WeCan.Api.Features.Moderation.GetStaffPlace;
@@ -15,10 +16,11 @@ namespace WeCan.Api.Features.Moderation.GetStaffPlace;
 /// <param name="Corrections">The corrected fields beside what OpenStreetMap says.</param>
 /// <param name="ReportCount">How many open reports there are. A decision sends it back.</param>
 /// <param name="Reports">The oldest 50 of them, without who sent them.</param>
+/// <param name="Cover">Its photo and where that comes from, or null without one.</param>
 public sealed record StaffPlaceResponse(StaffPlaceCardResponse Card, decimal Latitude, decimal Longitude,
     string? OpeningHours, IReadOnlyList<string> Facilities, string? SourceUrl, DateTimeOffset? CheckedAt,
     DateTimeOffset? MissingSince, DateTimeOffset? CorrectedAt, IReadOnlyList<PlaceCorrectionResponse> Corrections,
-    int ReportCount, IReadOnlyList<PlaceReportResponse> Reports)
+    int ReportCount, IReadOnlyList<PlaceReportResponse> Reports, StaffPlaceCoverResponse? Cover)
 {
     /// <summary>Maps the application's place to the contract.</summary>
     internal static StaffPlaceResponse From(StaffPlace place) => new(StaffPlaceCardResponse.From(place.Card),
@@ -28,7 +30,24 @@ public sealed record StaffPlaceResponse(StaffPlaceCardResponse Card, decimal Lat
         [.. place.Corrections.Select(item => new PlaceCorrectionResponse(item.Field, item.Shown, item.Source,
             item.SourceBefore, item.IsNew))],
         place.ReportCount,
-        [.. place.Reports.Select(report => new PlaceReportResponse(report.ReasonCode, report.Note, report.At))]);
+        [.. place.Reports.Select(report => new PlaceReportResponse(report.ReasonCode, report.Note, report.At))],
+        place.Cover is { } cover ? StaffPlaceCoverResponse.From(cover) : null);
+}
+
+/// <summary>The cover of a place, as the team sees it.</summary>
+/// <param name="Links">Where to open it.</param>
+/// <param name="Origin">own_photo, permission or open_licence.</param>
+/// <param name="Source">Who took or allowed it, or the page it comes from.</param>
+/// <param name="CreditText">The credit that the app shows, or null.</param>
+/// <param name="CreditUrl">The page that the credit links to, or null.</param>
+/// <param name="AddedAt">When the team added it, in UTC.</param>
+public sealed record StaffPlaceCoverResponse(PhotoLinksResponse Links, string Origin, string Source,
+    string? CreditText, string? CreditUrl, DateTimeOffset AddedAt)
+{
+    /// <summary>Maps the application's cover to the contract.</summary>
+    internal static StaffPlaceCoverResponse From(StaffPlaceCover cover) => new(PhotoLinksResponse.From(cover.Links),
+        cover.Source.OriginCode, cover.Source.Source, cover.Source.Credit?.Text, cover.Source.Credit?.Url,
+        cover.AddedAt);
 }
 
 /// <summary>One corrected field.</summary>

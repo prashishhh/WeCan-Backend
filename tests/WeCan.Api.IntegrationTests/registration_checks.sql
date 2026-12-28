@@ -1188,6 +1188,7 @@ BEGIN
        OR has_table_privilege('wecan_moderation', 'wecan.places', 'DELETE')
        OR has_column_privilege('wecan_moderation', 'wecan.places', 'source', 'UPDATE')
        OR has_any_column_privilege('wecan_moderation', 'wecan.place_source_entries', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.place_covers', 'UPDATE')
        OR has_any_column_privilege('wecan_moderation', 'wecan.place_categories', 'INSERT, UPDATE')
        OR has_any_column_privilege('wecan_moderation', 'wecan.appeals', 'INSERT')
        OR has_table_privilege('wecan_moderation', 'wecan.appeals', 'DELETE')
@@ -1206,8 +1207,8 @@ BEGIN
                             'outbox_events', 'user_sessions', 'password_reset_tokens', 'user_security_events',
                             'banned_words', 'feature_switches',
                             'media_files', 'content_checks', 'communities', 'community_members',
-                            'places', 'place_source_entries', 'place_corrections', 'place_categories', 'area_choices',
-                            'appeals', 'ban_records', 'ban_identifiers', 'sign_up_reviews')
+                            'places', 'place_source_entries', 'place_corrections', 'place_covers', 'place_categories',
+                            'area_choices', 'appeals', 'ban_records', 'ban_identifiers', 'sign_up_reviews')
       AND (has_table_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1654,11 +1655,12 @@ BEGIN
     FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan'
       AND c.relname IN ('places', 'place_source_entries', 'place_corrections', 'place_refreshes', 'listed_places',
-                        'area_shapes')
+                        'place_covers', 'area_shapes')
       AND r.rolname LIKE 'wecan\_%'
       AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator')
       AND NOT (r.rolname = 'wecan_places' AND c.relname IN ('listed_places', 'place_refreshes'))
-      AND NOT (r.rolname = 'wecan_moderation' AND c.relname IN ('places', 'place_source_entries', 'place_corrections'))
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname IN ('places', 'place_source_entries', 'place_corrections',
+                                                                  'place_covers'))
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1667,7 +1669,8 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('area_at', 'show_places', 'begin_place_refresh', 'refresh_places',
-                                                'place_name', 'plan_place', 'shown_place', 'tell_hosts_of_hidden_place')
+                                                'place_name', 'plan_place', 'shown_place', 'tell_hosts_of_hidden_place',
+                                                'keep_place_cover_files')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_places' AND f.proname IN ('begin_place_refresh', 'refresh_places', 'place_name'))
       AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('area_at', 'show_places'))

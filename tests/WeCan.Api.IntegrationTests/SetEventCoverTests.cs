@@ -45,8 +45,11 @@ public sealed class SetEventCoverTests
             Assert.Empty(check["others"]!.AsArray());
         }
 
+        await DoneAsync(SavedItemsApi.SaveAsync(bikash.Client, "event", id));
+        Assert.Null(await SavedCoverAsync(bikash.Client));
         await ApproveAsync(staff, first);
         Assert.Equal(["shown"], Covers(await EventsApi.OpenedAsync(bikash.Client, id)));
+        Assert.NotNull(await SavedCoverAsync(bikash.Client));
         Assert.Contains("event_cover_approved", await EventsApi.ToldAsync(people, asha.Client, id));
 
         // The approved one stays until the next is approved, and only the newest waits.
