@@ -1372,8 +1372,8 @@ BEGIN
 END $$;
 ROLLBACK;
 
--- WE CAN NOW (step D8): the role keeps sessions and invitations. It closes a session only through the function that also
--- closes what belongs to it, and reaches no message, contact, birth date, bio or the words of a request.
+-- WE CAN NOW (step D8): the role keeps sessions and invitations. It closes a session, or makes it longer, only through
+-- the functions that also take care of what belongs to it, and reaches no message, contact, birth date, bio or the words of a request.
 BEGIN;
 DO $$
 DECLARE
@@ -1420,9 +1420,11 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('hold_account', 'lock_visibility', 'close_now_session',
-                                                  'end_now_when_hidden', 'end_now_with_account')
+                                                  'extend_now_session', 'end_now_when_hidden',
+                                                  'end_now_with_account', 'signal_now_session',
+                                                  'signal_now_invitation')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
-      AND NOT (r.rolname = 'wecan_now' AND f.proname NOT LIKE 'end\_%')
+      AND NOT (r.rolname = 'wecan_now' AND f.proname NOT LIKE 'end\_%' AND f.proname NOT LIKE 'signal\_%')
       AND NOT (r.rolname IN ('wecan_activities', 'wecan_communities', 'wecan_events', 'wecan_opportunities')
                AND f.proname = 'hold_account')
       AND NOT (r.rolname = 'wecan_opportunities' AND f.proname = 'lock_visibility')

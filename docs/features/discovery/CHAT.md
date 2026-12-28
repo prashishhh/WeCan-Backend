@@ -72,6 +72,7 @@ The app opens a SignalR connection to `/api/v1/live` while it is in the foregrou
 | --- | --- | --- |
 | `changed` `{"kind": "conversation", "id"}` | Something in this chat changed | Reads messages after its last `sequence`, and the chat |
 | `changed` `{"kind": "notifications", "id": null}` | The notification list changed | Reads the list |
+| `changed` `{"kind": "now", "id": null}` | The own session or an invitation of [WE CAN NOW](NOW.md#changes-while-the-app-is-open) changed | Reads `GET /now/me` and the invitations |
 | `refresh` | Signals may have been missed | Reads everything it shows |
 
 - After every connect the app reads what it shows, in this order: connect first, then read. Nothing falls between the two.

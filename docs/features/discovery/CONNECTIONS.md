@@ -67,7 +67,7 @@ A block, a request and an answer between the same two people take the same lock,
 | `connection_requested` | The person who was asked | The request | It is answered, cancelled or expires |
 | `connection_accepted` | The sender | The connection | — |
 | `connection_matched` | The one who [swiped](SWIPING.md) first | The connection | — |
-| `now_invitation_received`, `now_invitation_accepted`, `now_ending` | See [WE CAN NOW](NOW.md#notifications) | The invitation or session | It is answered or over |
+| `now_invitation_received`, `now_invitation_accepted`, `now_ending`, `now_plan_cancelled` | See [WE CAN NOW](NOW.md#notifications) | The invitation or session | It is answered or over |
 | `activity_requested`, `activity_accepted`, `activity_declined`, `activity_changed`, `activity_cancelled`, `activity_reminder`, `activity_invited`, `activity_place_hidden` | See [Activities](ACTIVITIES.md#notifications) | The activity | See there |
 | `community_replied` | See [Communities](COMMUNITIES.md#notifications) | The post | See there |
 | `community_approved`, `community_refused`, `community_requested`, `community_accepted`, `community_invited`, `community_role_changed` | See [Communities](COMMUNITIES.md#notifications) | The community | See there |

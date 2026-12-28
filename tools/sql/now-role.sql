@@ -16,7 +16,7 @@ GRANT EXECUTE ON FUNCTION wecan.may_interact(uuid, uuid) TO wecan_now;
 GRANT EXECUTE ON FUNCTION wecan.can_discover(uuid, uuid) TO wecan_now;
 GRANT EXECUTE ON FUNCTION wecan.profile_setup(uuid) TO wecan_now;
 
--- A session is closed only through the function, which also closes what belongs to it.
+-- A session is closed or made longer only through a function, which also takes care of what belongs to it.
 GRANT SELECT, DELETE,
       INSERT (id, user_id, intents, category_code, note, area_code, audience, starts_at, ends_at),
       UPDATE (status, ending_told_at)
@@ -26,13 +26,15 @@ GRANT SELECT,
       UPDATE (status, accepted_at, closed_at)
     ON wecan.now_invitations TO wecan_now;
 GRANT EXECUTE ON FUNCTION wecan.close_now_session(uuid, smallint, timestamptz) TO wecan_now;
+GRANT EXECUTE ON FUNCTION wecan.extend_now_session(uuid, timestamptz, timestamptz) TO wecan_now;
 GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at)
     ON wecan.outbox_events TO wecan_now;
 
 -- Who may see a session: people in the same area with a shared intent, or connections.
 GRANT SELECT (user_id, area_code) ON wecan.discovery_profiles TO wecan_now;
 GRANT SELECT (user_id, intent) ON wecan.user_intents TO wecan_now;
-GRANT SELECT (low_id, high_id, status) ON wecan.connections TO wecan_now;
+-- A card also says whether the two are connected or one of them asked, and never with which words.
+GRANT SELECT (id, low_id, high_id, requester_id, status, expires_at) ON wecan.connections TO wecan_now;
 
 -- What a card shows.
 GRANT SELECT (id, username) ON wecan.users TO wecan_now;

@@ -59,6 +59,7 @@ public static class NotificationRules
         NotificationKind.NowInvitationReceived => "now_invitation_received",
         NotificationKind.NowInvitationAccepted => "now_invitation_accepted",
         NotificationKind.NowEnding => "now_ending",
+        NotificationKind.NowPlanCancelled => "now_plan_cancelled",
         NotificationKind.ActivityRequested => "activity_requested",
         NotificationKind.ActivityAccepted => "activity_accepted",
         NotificationKind.ActivityDeclined => "activity_declined",

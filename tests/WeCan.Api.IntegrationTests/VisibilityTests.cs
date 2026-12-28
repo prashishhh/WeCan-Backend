@@ -37,7 +37,7 @@ public sealed class VisibilityTests
         var gathering = await EventsApi.PublishedAsync(people, bikash.Client, ("title", word), ("areaCode", Area));
         var listing = await OpportunitiesApi.PublishedAsync(people, bikash.Client, ("title", word), ("areaCode", Area));
         var session = await NowApi.StartedAsync(bikash.Client);
-        await NowApi.InvitedAsync(bikash.Client, await NowApi.StartedAsync(asha.Client));
+        var invitation = await NowApi.InvitedAsync(bikash.Client, await NowApi.StartedAsync(asha.Client));
         await SentAsync(bikash.Client, asha.Id);
         await people.DispatchAsync();
         foreach (var (type, id) in new[]
@@ -55,14 +55,14 @@ public sealed class VisibilityTests
             {
                 ["activityId"] = activity, ["eventId"] = gathering, ["opportunityId"] = listing,
                 ["userId"] = bikash.Id, ["communityId"] = none, ["conversationId"] = none, ["placeId"] = none,
-                ["postId"] = none
+                ["postId"] = none, ["sessionId"] = session, ["invitationId"] = invitation
             }
         };
         object[] traces = [bikash.Id, activity, gathering, listing, session, word];
         Assert.Equal([
             "BrowseActivities", "BrowseEvents", "BrowseNowSessions", "BrowseOpportunities", "BrowsePeople",
-            "GetActivity", "GetDiscoveryHome", "GetEvent", "GetOpportunity", "GetPerson", "ListConnectionRequests",
-            "ListNotifications", "ListNowInvitations", "ListSavedItems", "SearchDiscovery"
+            "GetActivity", "GetDiscoveryHome", "GetEvent", "GetNowInvitation", "GetNowSession", "GetOpportunity",
+            "GetPerson", "ListConnectionRequests", "ListNotifications", "ListNowInvitations", "ListSavedItems", "SearchDiscovery"
         ], await screens.ShowingAsync(asha.Client, traces));
 
         var viewer = await ChangeAsync(people, asha, bikash, state);
@@ -93,7 +93,8 @@ public sealed class VisibilityTests
             Ids =
             {
                 ["activityId"] = activity, ["eventId"] = none, ["opportunityId"] = none, ["userId"] = none,
-                ["communityId"] = none, ["conversationId"] = chat, ["placeId"] = none, ["postId"] = none
+                ["communityId"] = none, ["conversationId"] = chat, ["placeId"] = none, ["postId"] = none,
+                ["sessionId"] = none, ["invitationId"] = none
             }
         };
         object[] traces = [chat, word];
@@ -123,7 +124,8 @@ public sealed class VisibilityTests
             Ids =
             {
                 ["activityId"] = activity, ["eventId"] = none, ["opportunityId"] = none, ["userId"] = bikash.Id,
-                ["communityId"] = none, ["conversationId"] = none, ["placeId"] = none, ["postId"] = none
+                ["communityId"] = none, ["conversationId"] = none, ["placeId"] = none, ["postId"] = none,
+                ["sessionId"] = none, ["invitationId"] = none
             }
         };
         object[] traces = [bikash.Id, activity];
@@ -249,7 +251,8 @@ public sealed class VisibilityTests
             Ids =
             {
                 ["activityId"] = activity, ["eventId"] = gathering, ["opportunityId"] = none, ["userId"] = none,
-                ["communityId"] = community, ["conversationId"] = none, ["placeId"] = place, ["postId"] = post
+                ["communityId"] = community, ["conversationId"] = none, ["placeId"] = place, ["postId"] = post,
+                ["sessionId"] = none, ["invitationId"] = none
             }
         };
         object[] traces = [activity, gathering, post, word];

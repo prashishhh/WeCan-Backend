@@ -5,7 +5,7 @@ using WeCan.Domain.Features.Discovery;
 
 namespace WeCan.Application.Features.Now.CancelNowInvitation;
 
-/// <summary>Takes back an invitation the caller sent.</summary>
+/// <summary>Takes back an invitation the caller sent, also after it was accepted (decision C51).</summary>
 public sealed class CancelNowInvitationHandler(ICurrentCaller caller, IFeatureSwitches switches,
     INowInvitations invitations, TimeProvider clock)
 {

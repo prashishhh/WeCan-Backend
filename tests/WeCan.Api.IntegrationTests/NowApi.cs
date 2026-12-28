@@ -76,6 +76,18 @@ internal static class NowApi
     public static Task<HttpResponseMessage> ChangeAsync(HttpClient client, Guid sessionId, string action) =>
         client.PostAsync(new Uri($"{Sessions}/{sessionId}/{action}", UriKind.Relative), content: null);
 
+    /// <summary>Asks for a longer session. The minutes count from its start.</summary>
+    public static Task<HttpResponseMessage> ExtendAsync(HttpClient client, Guid sessionId, int minutes) =>
+        client.PostAsJsonAsync(new Uri($"{Sessions}/{sessionId}/extend", UriKind.Relative),
+            new JsonObject { ["minutes"] = minutes });
+
+    /// <summary>One session of somebody else, or one invitation, opened by its identifier.</summary>
+    public static async Task<JsonObject> OpenedAsync(HttpClient client, string list, Guid id)
+    {
+        using var response = await DiscoveryProfileApi.GetAsync(client, $"{list}/{id}");
+        return await AccountNamesApi.OkAsync(response);
+    }
+
     public static Task<HttpResponseMessage> InviteAsync(HttpClient client, Guid sessionId, string? note = null) =>
         client.PostAsJsonAsync(new Uri($"{Sessions}/{sessionId}/invitations", UriKind.Relative),
             new JsonObject { ["note"] = note });

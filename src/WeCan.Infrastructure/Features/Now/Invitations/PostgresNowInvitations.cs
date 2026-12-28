@@ -10,6 +10,7 @@ using WeCan.Domain.Features.Notifications;
 using WeCan.Domain.Features.Now;
 using WeCan.Infrastructure.Features.Media;
 using WeCan.Infrastructure.Features.Notifications;
+using WeCan.Infrastructure.Features.People;
 using WeCan.Infrastructure.Features.Profiles;
 using WeCan.Infrastructure.Features.Registration;
 
@@ -159,8 +160,19 @@ internal sealed class PostgresNowInvitations(
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        await Outbox.WithdrawAsync(connection, transaction, NotificationKind.NowInvitationReceived,
-            parties.PublisherId, invitationId, now, cancellationToken);
+        // The publisher does not show the session to others without wanting it, as after a block.
+        if (row.Status is NowInvitationStatus.Accepted)
+        {
+            await NowSql.SetStatusAsync(connection, transaction, parties.SessionId, NowStatus.Paused, cancellationToken);
+            await NowSql.TellCancelledAsync(connection, transaction, invitationId, parties.InviterId, userId, otherId,
+                now, cancellationToken);
+        }
+        else
+        {
+            await Outbox.WithdrawAsync(connection, transaction, NotificationKind.NowInvitationReceived,
+                parties.PublisherId, invitationId, now, cancellationToken);
+        }
+
         Guid? chat = null;
         if (action is InvitationAction.Accept)
         {
@@ -172,61 +184,39 @@ internal sealed class PostgresNowInvitations(
         return new InvitationAnswer(InvitationClosing.Done, chat);
     }
 
-    // The first row says that the account may use Discovery, so an empty list and a refused account differ. A person who
-    // is suspended, deactivated or leaving is left out before paging.
     public async Task<Page<NowInvitation>?> ListAsync(Guid userId, RequestDirection direction, PageRequest page,
         DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(page);
-        var (own, other) = direction is RequestDirection.Sent
-            ? ("i.inviter_id", "s.user_id")
-            : ("s.user_id", "i.inviter_id");
-        await using var command = dataSource.CreateCommand($"""
-            SELECT f.id, f.session_id, f.other_id, n.display_name, u.username, p.storage_key, f.status, f.note,
-                   l.conversation_id, f.created_at, f.ends_at
-            FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
-            LEFT JOIN LATERAL (
-                SELECT i.id, i.session_id, {other} AS other_id, i.status, i.note, i.created_at, s.ends_at
-                FROM wecan.now_invitations i JOIN wecan.now_sessions s ON s.id = i.session_id
-                WHERE {own} = @user AND s.ends_at > @now
-                  AND s.status NOT IN ({(short)NowStatus.Ended}, {(short)NowStatus.Expired})
-                  AND i.status IN ({(short)NowInvitationStatus.Pending}, {(short)NowInvitationStatus.Accepted})
-                  AND (@at::timestamptz IS NULL OR (i.created_at, i.id) < (@at, @after))
-                  AND wecan.may_interact(@user, {other})
-                ORDER BY i.created_at DESC, i.id DESC
-                LIMIT @limit
-            ) f ON true
-            LEFT JOIN wecan.users u ON u.id = f.other_id
-            LEFT JOIN wecan.user_profiles n ON n.user_id = f.other_id
-            LEFT JOIN wecan.conversation_links l
-                ON l.kind = {(short)ChatLinkKind.NowInvitation} AND l.source_id = f.id
-            LEFT JOIN LATERAL ({ShownPhoto.MainOf("f.other_id")}) p ON true
-            ORDER BY f.created_at DESC, f.id DESC
-            """);
+        await using var command = dataSource.CreateCommand(Rows(
+            direction is RequestDirection.Sent ? "i.inviter_id = @user" : "s.user_id = @user", """
+            AND (@at::timestamptz IS NULL OR (i.created_at, i.id) < (@at, @after))
+            ORDER BY i.created_at DESC, i.id DESC
+            LIMIT @limit
+            """));
         command.Add("user", NpgsqlDbType.Uuid, userId);
         command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
         command.Add("at", NpgsqlDbType.TimestampTz, (object?)page.After?.At ?? DBNull.Value);
         command.Add("after", NpgsqlDbType.Uuid, (object?)page.After?.Id ?? DBNull.Value);
         command.Add("limit", NpgsqlDbType.Integer, page.Fetch);
-        List<NowInvitation>? items = null;
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            items ??= [];
-            if (!await reader.IsDBNullAsync(0, cancellationToken))
-            {
-                items.Add(new NowInvitation(reader.GetGuid(0), reader.GetGuid(1),
-                    new PersonName(reader.GetGuid(2), reader.GetString(3), reader.GetString(4),
-                        ShownPhoto.Read(reader, 5, storage)),
-                    (NowInvitationStatus)reader.GetInt16(6),
-                    await reader.IsDBNullAsync(7, cancellationToken) ? null : reader.GetString(7),
-                    await reader.IsDBNullAsync(8, cancellationToken) ? null : reader.GetGuid(8),
-                    await reader.GetFieldValueAsync<DateTimeOffset>(9, cancellationToken),
-                    await reader.GetFieldValueAsync<DateTimeOffset>(10, cancellationToken)));
-            }
-        }
-
+        var items = await ReadAsync(command, cancellationToken);
         return items is null ? null : page.ToPage(items, item => new PageCursor(item.SentAt, item.Id));
+    }
+
+    public async Task<InvitationOpening> OpenAsync(Guid userId, Guid invitationId, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand(
+            Rows("i.id = @id AND @user IN (i.inviter_id, s.user_id)"));
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("id", NpgsqlDbType.Uuid, invitationId);
+        command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
+        return await ReadAsync(command, cancellationToken) switch
+        {
+            null => new InvitationOpening.NotEligible(),
+            [var invitation] => new InvitationOpening.Found(invitation),
+            _ => new InvitationOpening.NotFound()
+        };
     }
 
     /// <summary>A session under a lock that keeps it from changing, and what it means to the caller.</summary>
@@ -243,6 +233,67 @@ internal sealed class PostgresNowInvitations(
     private sealed record LockedRow(NowInvitationStatus Status, NowStatus Session, DateTimeOffset SessionEndsAt,
         bool MayInteract);
 
+    /// <summary>
+    /// The query for invitations of the caller that wait or were accepted, of sessions that still run.
+    /// <see cref="ReadAsync"/> reads its rows.
+    /// </summary>
+    /// <remarks>
+    /// The first row says that the account may use Discovery, so an empty answer and a refused account differ. A person
+    /// who is blocked, suspended, deactivated or leaving is left out before paging.
+    /// </remarks>
+    /// <param name="wanted">Which invitations.</param>
+    /// <param name="page">The rest of the condition, the order and the limit of a page.</param>
+    private static string Rows(string wanted, string page = "") => $"""
+        SELECT f.id, f.inviter_id = @user, f.session_id, f.other_id, n.display_name, u.username, p.storage_key,
+               f.status, f.note, l.conversation_id, f.created_at, {PersonContactSql.Columns}, {NowSql.DetailColumns}
+        FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
+        LEFT JOIN LATERAL (
+            SELECT i.id, i.session_id, i.inviter_id, o.other_id, i.status, i.note, i.created_at
+            FROM wecan.now_invitations i JOIN wecan.now_sessions s ON s.id = i.session_id
+            CROSS JOIN LATERAL (SELECT CASE i.inviter_id WHEN @user THEN s.user_id ELSE i.inviter_id END AS other_id) o
+            WHERE {wanted} AND s.ends_at > @now
+              AND s.status NOT IN ({(short)NowStatus.Ended}, {(short)NowStatus.Expired})
+              AND i.status IN ({(short)NowInvitationStatus.Pending}, {(short)NowInvitationStatus.Accepted})
+              AND wecan.may_interact(@user, o.other_id)
+            {page}
+        ) f ON true
+        LEFT JOIN wecan.now_sessions s ON s.id = f.session_id
+        LEFT JOIN wecan.activity_categories c ON c.code = s.category_code
+        LEFT JOIN wecan.area_choices a ON a.code = s.area_code
+        LEFT JOIN wecan.users u ON u.id = f.other_id
+        LEFT JOIN wecan.user_profiles n ON n.user_id = f.other_id
+        LEFT JOIN wecan.conversation_links l
+            ON l.kind = {(short)ChatLinkKind.NowInvitation} AND l.source_id = f.id
+        {PersonContactSql.Join("f.other_id")}
+        LEFT JOIN LATERAL ({ShownPhoto.MainOf("f.other_id")}) p ON true
+        ORDER BY f.created_at DESC, f.id DESC
+        """;
+
+    /// <summary>The invitations of a query from <see cref="Rows"/>, or null when the account may not use Discovery.</summary>
+    private async Task<List<NowInvitation>?> ReadAsync(NpgsqlCommand command, CancellationToken cancellationToken)
+    {
+        List<NowInvitation>? items = null;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            items ??= [];
+            if (!await reader.IsDBNullAsync(0, cancellationToken))
+            {
+                items.Add(new NowInvitation(reader.GetGuid(0),
+                    reader.GetBoolean(1) ? RequestDirection.Sent : RequestDirection.Received, reader.GetGuid(2),
+                    NowSql.Details(reader, 14),
+                    new PersonName(reader.GetGuid(3), reader.GetString(4), reader.GetString(5),
+                        ShownPhoto.Read(reader, 6, storage)),
+                    PersonContactSql.Read(reader, 11), (NowInvitationStatus)reader.GetInt16(7),
+                    await reader.IsDBNullAsync(8, cancellationToken) ? null : reader.GetString(8),
+                    await reader.IsDBNullAsync(9, cancellationToken) ? null : reader.GetGuid(9),
+                    await reader.GetFieldValueAsync<DateTimeOffset>(10, cancellationToken)));
+            }
+        }
+
+        return items;
+    }
+
     private static InvitationClosing? Refusal(LockedRow row, InvitationAction action, DateTimeOffset now)
     {
         if (row.Session is NowStatus.Ended or NowStatus.Expired || row.SessionEndsAt <= now)
@@ -250,7 +301,9 @@ internal sealed class PostgresNowInvitations(
             return InvitationClosing.SessionEnded;
         }
 
-        if (row.Status is not NowInvitationStatus.Pending)
+        // The sender may also take back an invitation that was accepted, when they cannot come after all (C51).
+        if (row.Status is not NowInvitationStatus.Pending
+            && (row.Status, action) is not (NowInvitationStatus.Accepted, InvitationAction.Cancel))
         {
             return InvitationClosing.Closed;
         }
@@ -352,14 +405,7 @@ internal sealed class PostgresNowInvitations(
         Parties parties, Guid invitationId, DateTimeOffset sessionEndsAt, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        await using (var command = new NpgsqlCommand("UPDATE wecan.now_sessions SET status = @status WHERE id = @id",
-            connection, transaction))
-        {
-            command.Add("status", NpgsqlDbType.Smallint, (short)NowStatus.Matched);
-            command.Add("id", NpgsqlDbType.Uuid, parties.SessionId);
-            await command.ExecuteNonQueryAsync(cancellationToken);
-        }
-
+        await NowSql.SetStatusAsync(connection, transaction, parties.SessionId, NowStatus.Matched, cancellationToken);
         await Outbox.AddAsync(connection, transaction, NotificationKind.NowInvitationAccepted, parties.InviterId,
             parties.PublisherId, invitationId, now, cancellationToken);
         await using var chat = new NpgsqlCommand(

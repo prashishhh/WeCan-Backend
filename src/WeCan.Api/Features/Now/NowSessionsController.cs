@@ -4,10 +4,13 @@ using Microsoft.AspNetCore.RateLimiting;
 using WeCan.Api.Common;
 using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Now.BrowseNowSessions;
+using WeCan.Api.Features.Now.ExtendNowSession;
 using WeCan.Api.Features.Now.GetOwnNow;
 using WeCan.Api.Features.Now.StartNowSession;
 using WeCan.Application.Features.Now.BrowseNowSessions;
 using WeCan.Application.Features.Now.EndNowSession;
+using WeCan.Application.Features.Now.ExtendNowSession;
+using WeCan.Application.Features.Now.GetNowSession;
 using WeCan.Application.Features.Now.GetOwnNow;
 using WeCan.Application.Features.Now.PauseNowSession;
 using WeCan.Application.Features.Now.ResumeNowSession;
@@ -32,14 +35,15 @@ namespace WeCan.Api.Features.Now;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public sealed class NowSessionsController(BrowseNowSessionsHandler browseNowSessionsHandler,
-    GetOwnNowHandler getOwnNowHandler, StartNowSessionHandler startNowSessionHandler,
-    PauseNowSessionHandler pauseNowSessionHandler, ResumeNowSessionHandler resumeNowSessionHandler,
+    GetNowSessionHandler getNowSessionHandler, GetOwnNowHandler getOwnNowHandler,
+    StartNowSessionHandler startNowSessionHandler, PauseNowSessionHandler pauseNowSessionHandler,
+    ResumeNowSessionHandler resumeNowSessionHandler, ExtendNowSessionHandler extendNowSessionHandler,
     EndNowSessionHandler endNowSessionHandler) : ControllerBase
 {
     /// <summary>Lists who is free right now.</summary>
     [HttpGet("sessions", Name = "BrowseNowSessions")]
     [EndpointSummary("List the people who are free right now. Requires discovery:use.")]
-    [EndpointDescription("Sessions of people in the caller's own city or municipality who share an intent, and of the caller's connections, the newest first. Paused, matched and finished ones are left out. limit: 1–50, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. A wrong cursor or limit returns 400 invalid_input, and an unfinished setup 409 profile_incomplete with missing; a photo that waits for staff is no obstacle. Returns 404 not_found while WE CAN NOW is switched off.")]
+    [EndpointDescription("Sessions of people in the caller's own city or municipality who share an intent, and of the caller's connections, the newest first. Paused, matched and finished ones are left out. contact says what is between that person and the caller: none, request_sent, request_received or connected. limit: 1–50, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. A wrong cursor or limit returns 400 invalid_input, and an unfinished setup 409 profile_incomplete with missing; a photo that waits for staff is no obstacle. Returns 404 not_found while WE CAN NOW is switched off.")]
     [ProducesResponseType<NowSessionListResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -56,10 +60,27 @@ public sealed class NowSessionsController(BrowseNowSessionsHandler browseNowSess
             _ => throw new InvalidOperationException("Unexpected session list outcome.")
         };
 
+    /// <summary>Opens one session.</summary>
+    [HttpGet("sessions/{sessionId:guid}", Name = "GetNowSession")]
+    [EndpointSummary("Read one session of a person who is free right now. Requires discovery:use.")]
+    [EndpointDescription("The same as in the list, for a session that the list would show the caller. Returns 409 profile_incomplete with missing for an unfinished setup, and 404 not_found, whatever the reason, for one that is over, paused, matched, the caller's own or not meant for them. Returns 404 not_found while WE CAN NOW is switched off.")]
+    [ProducesResponseType<NowSessionResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> GetNowSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        await getNowSessionHandler.HandleAsync(sessionId, cancellationToken) switch
+        {
+            GetNowSessionResult.Found found => Ok(NowSessionResponse.From(found.Card)),
+            GetNowSessionResult.Incomplete incomplete => DiscoveryProblems.Incomplete(this, incomplete.Missing),
+            GetNowSessionResult.NotFound => Coded(StatusCodes.Status404NotFound, "not_found"),
+            GetNowSessionResult.NotEligible => DiscoveryProblems.NotAvailable(this),
+            GetNowSessionResult.Forbidden => Forbid(),
+            _ => throw new InvalidOperationException("Unexpected session outcome.")
+        };
+
     /// <summary>Reads the caller's own session.</summary>
     [HttpGet("me", Name = "GetOwnNow")]
     [EndpointSummary("Read your own running session. Requires discovery:use.")]
-    [EndpointDescription("session is null when none runs. lastChoices fills in the form for the next one, and is null after 30 days without a session. Returns 404 not_found while WE CAN NOW is switched off.")]
+    [EndpointDescription("session is null when none runs. lastChoices fills in the form for the next one, and is null after 30 days without a session. invitationsLeft is how many of the 20 invitations in 24 hours are left. Returns 404 not_found while WE CAN NOW is switched off.")]
     [ProducesResponseType<OwnNowResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetOwnNowAsync(CancellationToken cancellationToken) =>
         await getOwnNowHandler.HandleAsync(cancellationToken) switch
@@ -127,7 +148,7 @@ public sealed class NowSessionsController(BrowseNowSessionsHandler browseNowSess
     /// <summary>Shows the session again.</summary>
     [HttpPost("sessions/{sessionId:guid}/resume", Name = "ResumeNowSession")]
     [EndpointSummary("Show your session again, after a pause or a match. Requires discovery:use.")]
-    [EndpointDescription("After a match it releases the accepted invitation, so that another one can be accepted; the chat with that person stays open as agreed. The end time does not move. Repeating it gives the same answer. Returns 409 now_ended when the session is over, and 404 not_found for any other session.")]
+    [EndpointDescription("After a match it releases the accepted invitation, so that another one can be accepted, and tells that person with now_plan_cancelled; the chat with them stays open as agreed. The end time does not move. Repeating it gives the same answer. Returns 409 now_ended when the session is over, and 404 not_found for any other session.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> ResumeNowSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
@@ -140,6 +161,33 @@ public sealed class NowSessionsController(BrowseNowSessionsHandler browseNowSess
             ResumeNowSessionResult.Forbidden => Forbid(),
             _ => throw new InvalidOperationException("Unexpected session outcome.")
         };
+
+    /// <summary>Makes the session longer.</summary>
+    [HttpPost("sessions/{sessionId:guid}/extend", Name = "ExtendNowSession")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(1024)]
+    [EndpointSummary("Give your running session more time. Requires discovery:use.")]
+    [EndpointDescription("minutes is the whole length from its start, not what is added: 60, 90 or 120, so a session never lasts more than two hours. Works while it is active, paused or matched. Waiting invitations stay, and a chat it opened stays open 24 hours after the new end. Repeating it gives the same answer. Any other number returns 400 invalid_input with field. Returns 409 now_not_longer when the session is longer already, 409 now_ended when it is over, and 404 not_found for any other session.")]
+    [ProducesResponseType<ExtendNowSessionResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> ExtendNowSessionAsync(Guid sessionId, ExtendNowSessionRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return await extendNowSessionHandler.HandleAsync(sessionId, request.Minutes, cancellationToken) switch
+        {
+            ExtendNowSessionResult.Extended extended => Ok(new ExtendNowSessionResponse(extended.EndsAt)),
+            ExtendNowSessionResult.Invalid =>
+                Coded(StatusCodes.Status400BadRequest, "invalid_input", ("field", "minutes")),
+            ExtendNowSessionResult.NotLonger => Coded(StatusCodes.Status409Conflict, "now_not_longer"),
+            ExtendNowSessionResult.Ended => Coded(StatusCodes.Status409Conflict, "now_ended"),
+            ExtendNowSessionResult.NotFound => Coded(StatusCodes.Status404NotFound, "not_found"),
+            ExtendNowSessionResult.NotEligible => DiscoveryProblems.NotAvailable(this),
+            ExtendNowSessionResult.Forbidden => Forbid(),
+            _ => throw new InvalidOperationException("Unexpected session outcome.")
+        };
+    }
 
     /// <summary>Ends the session.</summary>
     [HttpPost("sessions/{sessionId:guid}/end", Name = "EndNowSession")]

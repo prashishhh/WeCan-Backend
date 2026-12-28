@@ -15,6 +15,8 @@ public sealed class AlertRulesTests
     [InlineData(NotificationKind.NowInvitationReceived, AlertGroup.Invitations)]
     [InlineData(NotificationKind.ActivityDeclined, AlertGroup.Answers)]
     [InlineData(NotificationKind.EventCancelled, AlertGroup.Changes)]
+    [InlineData(NotificationKind.NowPlanCancelled, AlertGroup.Changes)]
+    [InlineData(NotificationKind.NowEnding, null)]
     [InlineData(NotificationKind.EventRegistrationRemoved, AlertGroup.Changes)]
     [InlineData(NotificationKind.ActivityReminder, AlertGroup.Reminders)]
     [InlineData(NotificationKind.WarningReceived, null)]

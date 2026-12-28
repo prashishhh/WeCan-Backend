@@ -1,4 +1,6 @@
 using WeCan.Application.Features.Connections.Connections;
+using WeCan.Application.Features.Now.Sessions;
+using WeCan.Application.Features.People.VisiblePeople;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Now;
 using WeCan.Domain.Features.Profiles;
@@ -18,7 +20,8 @@ public interface INowInvitations
 
     /// <summary>
     /// Accepts or declines an invitation the caller received, or cancels one the caller sent. Accepting hides the session
-    /// and opens the chat of the two people in the same transaction.
+    /// and opens the chat of the two people in the same transaction. Cancelling an accepted invitation pauses the session,
+    /// so that it does not appear again without its publisher's wish, and tells them.
     /// </summary>
     Task<InvitationAnswer> AnswerAsync(Guid userId, Guid invitationId, InvitationAction action, DateTimeOffset now,
         CancellationToken cancellationToken);
@@ -29,6 +32,10 @@ public interface INowInvitations
     /// </summary>
     Task<Page<NowInvitation>?> ListAsync(Guid userId, RequestDirection direction, PageRequest page,
         DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>One invitation that a list of the caller holds as well.</summary>
+    Task<InvitationOpening> OpenAsync(Guid userId, Guid invitationId, DateTimeOffset now,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>What one of the two people does with an invitation.</summary>
@@ -44,20 +51,41 @@ public enum InvitationAction
     Cancel
 }
 
-/// <summary>One invitation in a list.</summary>
+/// <summary>One invitation, for one of its two people.</summary>
 /// <param name="Id">The invitation.</param>
+/// <param name="Direction">Whether the caller received or sent it.</param>
 /// <param name="SessionId">The session it is for.</param>
+/// <param name="Details">What the session says.</param>
 /// <param name="Person">The other person.</param>
+/// <param name="Contact">What is between the other person and the caller.</param>
 /// <param name="Status">Pending or accepted.</param>
 /// <param name="Note">The sender's words, or null.</param>
 /// <param name="ConversationId">The chat of the two people once it is accepted, otherwise null.</param>
 /// <param name="SentAt">When it was sent.</param>
-/// <param name="SessionEndsAt">When the time of the session is over.</param>
-public sealed record NowInvitation(Guid Id, Guid SessionId, PersonName Person, NowInvitationStatus Status, string? Note,
-    Guid? ConversationId, DateTimeOffset SentAt, DateTimeOffset SessionEndsAt)
+public sealed record NowInvitation(Guid Id, RequestDirection Direction, Guid SessionId, NowDetails Details,
+    PersonName Person, PersonContact Contact, NowInvitationStatus Status, string? Note, Guid? ConversationId,
+    DateTimeOffset SentAt)
 {
+    /// <summary>The stable code of the direction.</summary>
+    public string DirectionCode => Direction is RequestDirection.Sent ? "sent" : "received";
+
     /// <summary>The stable code of the state.</summary>
     public string StatusCode => NowCodes.Code(Status);
+}
+
+/// <summary>The outcome of opening one invitation, in the database.</summary>
+public abstract record InvitationOpening
+{
+    private InvitationOpening() { }
+
+    /// <summary>The invitation, as the list shows it.</summary>
+    public sealed record Found(NowInvitation Invitation) : InvitationOpening;
+
+    /// <summary>No list of the caller holds it now. The reason is never told apart.</summary>
+    public sealed record NotFound : InvitationOpening;
+
+    /// <summary>The account may not use Discovery.</summary>
+    public sealed record NotEligible : InvitationOpening;
 }
 
 /// <summary>The outcome of inviting, in the database.</summary>

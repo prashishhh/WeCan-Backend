@@ -107,7 +107,9 @@ The order is confirmed: look around first, set up when needed (decision C5). The
 
 - Suman pauses. The card disappears and waiting invitations stay until the session continues or ends.
 - Suman declines. Riya gets no notification.
-- Riya cannot come after all. Suman shows the session again for the time that is left.
+- Riya cannot come after all and cancels the accepted invitation. Suman is told, and the session is paused. Suman shows it again for the time that is left.
+- Suman has to meet somebody else and shows the session again. Riya is told, and the chat stays open.
+- They enjoy themselves. Suman gives the session 30 more minutes.
 - Suman turns the plan into an activity. The form is filled in, and nobody is added.
 - After meeting, the chat shows that it closes in 24 hours. Riya sends a connection request, Suman accepts, and the chat stays open.
 - Nobody sends a request. After 24 hours the chat is read-only.

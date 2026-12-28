@@ -80,22 +80,19 @@ internal sealed class PostgresVisiblePeople(
 
     private const int AreaColumn = 13;
 
-    // A request that ran out counts as none, also while the cleanup is late. OFFSET 0 makes PostgreSQL read
-    // the view person by person. It would otherwise build it for everybody before the join.
+    // OFFSET 0 makes PostgreSQL read the view person by person. It would otherwise build it for everybody before the join.
     private static string Cards(string people) => $"""
         SELECT v.user_id, v.display_name, v.username, v.age, v.area_code = @area, d.km,
                ARRAY(SELECT i.intent FROM wecan.user_intents i WHERE i.user_id = v.user_id ORDER BY i.intent),
                ARRAY(SELECT t.interest_code FROM wecan.user_interests t WHERE t.user_id = v.user_id
                      ORDER BY t.interest_code),
-               s.storage_key, c.id, c.status, c.requester_id = @user, v.bio, {AreaRow.Columns}
+               s.storage_key, {PersonContactSql.Columns}, v.bio, {AreaRow.Columns}
         FROM ({people}) f
         CROSS JOIN LATERAL (SELECT * FROM wecan.visible_people p WHERE p.user_id = f.user_id OFFSET 0) v
         JOIN wecan.area_choices a ON a.code = v.area_code
         LEFT JOIN wecan.area_distances(@area) d ON d.area_code = v.area_code
         LEFT JOIN LATERAL ({ShownPhoto.MainOf("f.user_id")}) s ON true
-        LEFT JOIN wecan.connections c ON c.low_id = least(@user, v.user_id) AND c.high_id = greatest(@user, v.user_id)
-            AND (c.status = {(short)ConnectionStatus.Accepted}
-                 OR (c.status = {(short)ConnectionStatus.Pending} AND c.expires_at > @now))
+        {PersonContactSql.Join("v.user_id")}
         ORDER BY f.score DESC, f.turn, f.user_id
         """;
 
@@ -276,13 +273,6 @@ internal sealed class PostgresVisiblePeople(
                 sameArea ? null : PeopleRules.ShownDistance(reader.GetDouble(5))),
             [.. reader.GetFieldValue<short[]>(6).Select(value => IntentCodes.Code((Intent)value))],
             [.. reader.GetFieldValue<string[]>(7).Intersect(viewer.Interests, StringComparer.Ordinal)],
-            ShownPhoto.Read(reader, 8, storage), Contact(reader));
+            ShownPhoto.Read(reader, 8, storage), PersonContactSql.Read(reader, 9));
     }
-
-    private static PersonContact Contact(NpgsqlDataReader reader) => reader.IsDBNull(9)
-        ? new PersonContact("none", null)
-        : new PersonContact(
-            reader.GetInt16(10) == (short)ConnectionStatus.Accepted ? "connected"
-                : reader.GetBoolean(11) ? "request_sent" : "request_received",
-            reader.GetGuid(9));
 }
