@@ -30,4 +30,8 @@ public sealed record PlaceCard(Guid Id, string Name, Choice Category, string? Ad
 /// <param name="CoverCredit">What to show with the cover, or null when nobody asks for a credit.</param>
 public sealed record PlaceDetails(PlaceCard Card, decimal Latitude, decimal Longitude, string? OpeningHours,
     IReadOnlyList<string> Facilities, string? ExternalId, DateTimeOffset CheckedAt,
-    PhotoCredit? CoverCredit);
+    PhotoCredit? CoverCredit)
+{
+    /// <summary>Whether the viewer saved it. Only the viewer is told.</summary>
+    public bool IsSaved { get; init; }
+}

@@ -15,10 +15,11 @@ public sealed class ListSavedItemsHandler(ICurrentCaller caller, IFeatureSwitche
     IEnumerable<ISavableItems> sources, ISavedItems saved)
 {
     /// <summary>Runs the operation for the current caller.</summary>
+    /// <param name="type">The code of the only type to list, or null for all of them.</param>
     /// <param name="cursor">The cursor of the page before, or null for the first page.</param>
     /// <param name="limit">The wanted page size, or null for the default.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    public async Task<ListSavedItemsResult> HandleAsync(string? cursor, int? limit,
+    public async Task<ListSavedItemsResult> HandleAsync(string? type, string? cursor, int? limit,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -27,13 +28,15 @@ public sealed class ListSavedItemsHandler(ICurrentCaller caller, IFeatureSwitche
             return new ListSavedItemsResult.Forbidden();
         }
 
-        if (PageRequest.TryCreate(cursor, limit) is not { } request)
+        var only = SavedItemRules.Parse(type);
+        if ((type is not null && only is null) || PageRequest.TryCreate(cursor, limit) is not { } request)
         {
             return new ListSavedItemsResult.Invalid();
         }
 
         var on = await switches.OnAsync(cancellationToken);
-        var open = sources.Where(source => on.Contains(SavedItemRules.Feature(source.Type)))
+        var open = sources
+            .Where(source => (only is null || source.Type == only) && on.Contains(SavedItemRules.Feature(source.Type)))
             .ToDictionary(source => source.Type);
         if (await saved.ListAsync(account.UserId, open.Keys, request, cancellationToken) is not { } page)
         {

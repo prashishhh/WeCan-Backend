@@ -1,4 +1,5 @@
 using WeCan.Domain.Features.Connections;
+using WeCan.Domain.Features.Discovery;
 using WeCan.Domain.Features.Notifications;
 using Xunit;
 
@@ -40,5 +41,23 @@ public sealed class ConnectionRulesTests
         var kinds = Enum.GetValues<NotificationKind>();
         Assert.Equal(kinds.Length, kinds.Select(NotificationRules.Code).Distinct().Count());
         Assert.Throws<ArgumentOutOfRangeException>(() => NotificationRules.Code(0));
+    }
+
+    // The app opens the page of this type, so a kind without its type would lead nowhere.
+    [Fact]
+    public void EveryKindOfAPlanCommunityOrListingNamesItsType()
+    {
+        foreach (var kind in Enum.GetValues<NotificationKind>())
+        {
+            var type = NotificationRules.SubjectType(kind);
+            Assert.Equal(NotificationRules.Code(kind).Split('_')[0] switch
+            {
+                "activity" => "activity",
+                "community" => "community",
+                "event" => "event",
+                "opportunity" or "application" => "opportunity",
+                _ => null
+            }, type is { } known ? SavedItemRules.Code(known) : null);
+        }
     }
 }

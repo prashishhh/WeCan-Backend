@@ -48,6 +48,9 @@ public sealed class DiscoveryHandlerTests
         public Task<SavedItemChange> RemoveAsync(Guid userId, SavedItemType type, Guid itemId,
             CancellationToken cancellationToken) => ChangeAsync();
 
+        public Task<bool> HasAsync(Guid userId, SavedItemType type, Guid itemId,
+            CancellationToken cancellationToken) => Task.FromResult(itemId == Place);
+
         public Task<Page<SavedItem>?> ListAsync(Guid userId, IReadOnlyCollection<SavedItemType> types,
             PageRequest page, CancellationToken cancellationToken)
         {
@@ -74,9 +77,10 @@ public sealed class DiscoveryHandlerTests
     private static Task<RemoveSavedItemResult> RemoveAsync(World world, string type, CurrentCaller? caller = null) =>
         new RemoveSavedItemHandler(caller ?? Caller, world).HandleAsync(type, Place, CancellationToken.None);
 
-    private static Task<ListSavedItemsResult> ListAsync(World world, int? limit = null, CurrentCaller? caller = null) =>
+    private static Task<ListSavedItemsResult> ListAsync(World world, int? limit = null, CurrentCaller? caller = null,
+        string? type = null) =>
         new ListSavedItemsHandler(caller ?? Caller, world, [world], world)
-            .HandleAsync(null, limit, CancellationToken.None);
+            .HandleAsync(type, null, limit, CancellationToken.None);
 
     private static Task<ListDiscoveryFeaturesResult> FeaturesAsync(World world, CurrentCaller? caller = null) =>
         new ListDiscoveryFeaturesHandler(caller ?? Caller, world, world).HandleAsync(CancellationToken.None);
@@ -135,6 +139,11 @@ public sealed class DiscoveryHandlerTests
         Assert.Null(found.Page.Items[1].Card);
         Assert.Equal([SavedItemType.Place], world.Listed);
         Assert.IsType<ListSavedItemsResult.Invalid>(await ListAsync(world, 0));
+        foreach (var type in new[] { "profile", "Place", "" })
+        {
+            Assert.IsType<ListSavedItemsResult.Invalid>(await ListAsync(world, type: type));
+        }
+
         Assert.IsType<ListSavedItemsResult.Forbidden>(await ListAsync(world, caller: Outsider));
         Assert.IsType<ListSavedItemsResult.NotEligible>(await ListAsync(new World(eligible: false)));
     }

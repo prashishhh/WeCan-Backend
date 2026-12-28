@@ -56,4 +56,8 @@ public sealed record CommunityCard(Guid Id, string Name, Choice Category, Commun
 /// <param name="Change">A change that waits for staff, for the owner and admins, otherwise null.</param>
 /// <param name="NewCover">A cover that waits or was refused, for the owner and admins, otherwise null.</param>
 public sealed record CommunityDetails(CommunityCard Card, string Description, string Rules, GroupPerson? Owner,
-    string? Refusal, int? Waiting, DateTimeOffset? ClosesAt, CommunityChange? Change, NewCover? NewCover);
+    string? Refusal, int? Waiting, DateTimeOffset? ClosesAt, CommunityChange? Change, NewCover? NewCover)
+{
+    /// <summary>Whether the viewer saved it. Only the viewer is told.</summary>
+    public bool IsSaved { get; init; }
+}

@@ -12,7 +12,7 @@ Opportunities are not a job board. Paid work, lending, fundraising, investments 
 | ListOpportunityCategories | `GET /api/v1/opportunities/categories` | 200 `{"items": [{"code", "name", "nameNe"}]}` |
 | ListSkills | `GET /api/v1/opportunities/skills` | 200, the same form |
 | CreateOpportunity | `POST /api/v1/opportunities` | 201 `{"opportunityId"}`, a draft |
-| GetOpportunity | `GET /api/v1/opportunities/{opportunityId}` | 200 `{"card", "description", "deadline", "refusal", "application"}` |
+| GetOpportunity | `GET /api/v1/opportunities/{opportunityId}` | 200 `{"card", "description", "deadline", "refusal", "application", "saved"}` |
 | UpdateOpportunity | `PUT /api/v1/opportunities/{opportunityId}` | 200 `{"status"}` |
 | PublishOpportunity | `POST /api/v1/opportunities/{opportunityId}/publish` | 200 `{"status"}`, `waiting_for_check` |
 | CloseOpportunity | `POST /api/v1/opportunities/{opportunityId}/close` | 204 |
@@ -137,7 +137,7 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 - The [report](SAFETY.md#reports) target `opportunity` is for everyone but the publisher. It copies the publisher's public profile with the title and the description. A listing that was public can be reported for as long as it exists.
 - The target `opportunity_application` is for the publisher who received it. It copies the applicant's public profile with the introduction and the title of the listing.
 - "Hide content" by [staff](REPORT_REVIEW.md) closes the listing and shows it to nobody, its publisher included. Its waiting applications are withdrawn. For an application, the introduction is taken away and the application stays.
-- A listing can be [saved](SHARED_PARTS.md#saved-items). The list shows its title and area while the person may see it.
+- A listing can be [saved](SHARED_PARTS.md#saved-items). The list shows its title, category and area while the person may see it.
 
 ## Data
 

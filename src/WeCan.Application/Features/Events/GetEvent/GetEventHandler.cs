@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Discovery.SavedItems;
 using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Application.Features.Events.Events;
 using WeCan.Application.Outcomes;
@@ -6,7 +7,7 @@ using WeCan.Domain.Features.Discovery;
 namespace WeCan.Application.Features.Events.GetEvent;
 
 /// <summary>Reads one event as the caller may see it.</summary>
-public sealed class GetEventHandler(FeatureGate gate, IEvents events, TimeProvider clock)
+public sealed class GetEventHandler(FeatureGate gate, IEvents events, ISavedItems saved, TimeProvider clock)
 {
     /// <summary>Runs the operation for the current caller.</summary>
     /// <param name="eventId">The event.</param>
@@ -19,6 +20,12 @@ public sealed class GetEventHandler(FeatureGate gate, IEvents events, TimeProvid
             return new Outcome<EventDetails>.Refused(refusal);
         }
 
-        return await events.GetAsync(entry.UserId, eventId, clock.GetUtcNow(), cancellationToken);
+        var found = await events.GetAsync(entry.UserId, eventId, clock.GetUtcNow(), cancellationToken);
+        return found is Outcome<EventDetails>.Done(var details)
+            ? new Outcome<EventDetails>.Done(details with
+            {
+                IsSaved = await saved.HasAsync(entry.UserId, SavedItemType.Event, eventId, cancellationToken)
+            })
+            : found;
     }
 }

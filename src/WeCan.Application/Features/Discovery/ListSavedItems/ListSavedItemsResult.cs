@@ -10,7 +10,7 @@ public abstract record ListSavedItemsResult
     /// <summary>One page of the list, the newest first.</summary>
     public sealed record Found(Page<SavedItemView> Page) : ListSavedItemsResult;
 
-    /// <summary>The cursor or the limit is not valid.</summary>
+    /// <summary>The type, the cursor or the limit is not valid.</summary>
     public sealed record Invalid : ListSavedItemsResult;
 
     /// <summary>The account is not active, has no birth date or is under 18.</summary>

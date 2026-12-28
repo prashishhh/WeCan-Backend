@@ -75,7 +75,8 @@ public sealed class CommunityHandlerTests
             CancellationToken cancellationToken) => DoneAsync("close");
 
         public Task<Outcome<CommunityDetails>> GetAsync(Guid userId, Guid communityId,
-            CancellationToken cancellationToken) => DoneAsync<CommunityDetails>("get", null!);
+            CancellationToken cancellationToken) => DoneAsync("get",
+                new CommunityDetails(null!, "", "", null, null, null, null, null, null));
 
         public Task<Outcome<Page<CommunityCard>>> BrowseAsync(Guid userId, CommunityFilter filter, PageRequest page,
             CancellationToken cancellationToken) => DoneAsync("browse", new Page<CommunityCard>([], null));
@@ -208,12 +209,13 @@ public sealed class CommunityHandlerTests
         var rules = new Rules(open);
         var gate = new FeatureGate(outsider ? Outsider : Caller, rules);
         var check = new CommunityPlanCheck(new PublicTextCheck(rules));
+        var saved = new SavedItemsFake();
         object?[] results =
         [
             await new BrowseCommunitiesHandler(gate, records)
                 .HandleAsync(new BrowseCommunitiesCommand(null, null, null, null, null, null), default),
             await new CreateCommunityHandler(gate, check, records, Clock).HandleAsync(Valid, default),
-            await new GetCommunityHandler(gate, records).HandleAsync(Record, default),
+            await new GetCommunityHandler(gate, records, saved).HandleAsync(Record, default),
             await new UpdateCommunityHandler(gate, check, records, Clock).HandleAsync(Record, Valid, default),
             await new SubmitCommunityHandler(gate, records, Clock).HandleAsync(Record, default),
             await new CloseCommunityHandler(gate, records, Clock).HandleAsync(Record, default),
@@ -228,6 +230,7 @@ public sealed class CommunityHandlerTests
             await new ChangeCommunityRoleHandler(gate, records, Clock)
                 .HandleAsync(Record, Account, "moderator", default)
         ];
+        Assert.Equal(expected is null ? [(SavedItemType.Community, Record)] : [], saved.Asked);
         Assert.All(results, result => Assert.Equal(expected, ReasonOf(result)?.GetType().Name));
         Assert.Equal(expected is null
             ? ["browse", "create", "get", "update", "submit", "close", "join", "leave", "invite", "transfer",

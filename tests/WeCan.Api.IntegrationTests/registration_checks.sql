@@ -826,7 +826,7 @@ BEGIN
       AND NOT (r.rolname IN ('wecan_connections', 'wecan_now', 'wecan_activities', 'wecan_communities', 'wecan_events')
                AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))
       AND NOT (r.rolname = 'wecan_opportunities' AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))
-      AND NOT (r.rolname = 'wecan_notifications' AND f.proname IN ('may_interact', 'plan_start'))
+      AND NOT (r.rolname = 'wecan_notifications' AND f.proname IN ('may_interact', 'can_discover', 'plan_start'))
       AND NOT (r.rolname = 'wecan_people' AND f.proname IN ('can_discover', 'person_by_username'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
@@ -913,7 +913,7 @@ BEGIN
                                              'people_choices']),
                  ('wecan_notifications', ARRAY['notifications', 'outbox_events', 'user_profiles',
                                                'account_notices', 'push_devices', 'phone_alerts',
-                                               'notification_settings'])) r(role, tables)
+                                               'notification_settings', 'shown_photos'])) r(role, tables)
     CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v') AND c.relname <> ALL (r.tables)
       AND (has_table_privilege(r.role, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
@@ -1305,7 +1305,8 @@ BEGIN
       AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('main_photo', 'lock_photos', 'remove_photo',
                                                                 'cover_subject'))
       AND NOT (r.rolname IN ('wecan_discovery_profile', 'wecan_people', 'wecan_connections', 'wecan_chat', 'wecan_now',
-                             'wecan_activities', 'wecan_communities', 'wecan_events', 'wecan_opportunities')
+                             'wecan_activities', 'wecan_communities', 'wecan_events', 'wecan_opportunities',
+                             'wecan_notifications')
                AND f.proname = 'main_photo')
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
@@ -1340,7 +1341,8 @@ BEGIN
     WHERE n.nspname = 'wecan' AND c.relname IN ('visible_people', 'shown_photos')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_people', 'wecan_writer', 'wecan_migrator')
       AND NOT (r.rolname IN ('wecan_connections', 'wecan_chat', 'wecan_now', 'wecan_activities',
-                             'wecan_communities', 'wecan_events', 'wecan_opportunities')
+                             'wecan_communities', 'wecan_events', 'wecan_opportunities',
+                             'wecan_notifications')
                AND c.relname = 'shown_photos')
       AND has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE');
     IF other IS NOT NULL THEN

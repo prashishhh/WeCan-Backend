@@ -14,6 +14,9 @@ public interface ISavedItems
     Task<SavedItemChange> RemoveAsync(Guid userId, SavedItemType type, Guid itemId,
         CancellationToken cancellationToken);
 
+    /// <summary>Whether the person saved this item.</summary>
+    Task<bool> HasAsync(Guid userId, SavedItemType type, Guid itemId, CancellationToken cancellationToken);
+
     /// <summary>
     /// The person's saved items of the given types, the newest first, or null when the account may not use Discovery.
     /// </summary>

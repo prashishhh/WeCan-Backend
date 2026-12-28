@@ -1,11 +1,14 @@
 using WeCan.Application.Features.Media.Storage;
+using WeCan.Application.Features.Profiles.ChoiceLists;
+using WeCan.Application.Features.Profiles.GroupPeople;
 using WeCan.Domain.Features.Discovery;
 
 namespace WeCan.Application.Features.Discovery.SavedItems;
 
 /// <summary>
 /// The items of one type that can be saved. The feature that owns the type implements it, so saved items never read
-/// another feature's tables and always follow that feature's own access rules.
+/// another feature's tables and always follow that feature's own access rules. Notifications name their subject the same
+/// way.
 /// </summary>
 public interface ISavableItems
 {
@@ -25,5 +28,7 @@ public interface ISavableItems
 /// <param name="AreaName">The city or municipality, or null when it has none.</param>
 /// <param name="StartsAt">When it starts, or null when it has no start.</param>
 /// <param name="Cover">Where to open its cover, or null without one.</param>
+/// <param name="Category">Its category.</param>
+/// <param name="Host">The host of an activity as the viewer may see them, or null for every other type.</param>
 public sealed record ItemCard(string Title, string? AreaName = null, DateTimeOffset? StartsAt = null,
-    PhotoLinks? Cover = null);
+    PhotoLinks? Cover = null, Choice? Category = null, GroupPerson? Host = null);

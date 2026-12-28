@@ -8,7 +8,7 @@ Step D13 fills Places with public places in all of Nepal and gives the team the 
 | --- | --- | --- |
 | BrowsePlaces | `GET /api/v1/places?category=&area=&q=&cursor=&limit=` | 200 `{"items": [card], "nextCursor", "credit"}`, by name |
 | ListPlaceCategories | `GET /api/v1/places/categories` | 200 `{"items"}` with English and Nepali names |
-| GetPlace | `GET /api/v1/places/{placeId}` | 200 `{"card", "latitude", "longitude", "openingHours", "facilities", "checkedAt", "sourceUrl", "credit", "coverCredit"}` |
+| GetPlace | `GET /api/v1/places/{placeId}` | 200 `{"card", "latitude", "longitude", "openingHours", "facilities", "checkedAt", "sourceUrl", "credit", "coverCredit", "saved"}` |
 
 These need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. Nobody needs a finished setup to look around (C5). While Places is [switched off](SHARED_PARTS.md#feature-switches), every route answers 404. Lists have [pages](SAFETY.md#lists-in-pages).
 
@@ -168,7 +168,7 @@ A host chooses a place for an [activity](ACTIVITIES.md) or an [event](EVENTS.md)
 ## Reports and saved items
 
 - The [report](SAFETY.md#reports) target `place` takes the reasons `incorrect_place_data`, `scam`, `unsafe_activity` and `objectionable_content`. It copies the name, address and opening hours. The reporter learns that it was reviewed.
-- A place can be [saved](SHARED_PARTS.md#saved-items). The list shows its name, area and cover while it is listed.
+- A place can be [saved](SHARED_PARTS.md#saved-items). The list shows its name, category, area and cover while it is listed.
 
 ## Data
 

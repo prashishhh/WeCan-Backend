@@ -53,6 +53,10 @@ public sealed class CommunityPostHandlerTests
         public Task<Outcome<CommunityPost>> GetAsync(Guid userId, Guid postId, CancellationToken cancellationToken) =>
             DoneAsync<CommunityPost>("get", null!);
 
+        public Task<IReadOnlyDictionary<Guid, Guid>> FindCommunitiesAsync(Guid userId,
+            IReadOnlyCollection<Guid> postIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, Guid>>(new Dictionary<Guid, Guid>());
+
         public Task<Outcome<Page<CommunityPost>>> ListAsync(Guid userId, Guid communityId, PageRequest page,
             CancellationToken cancellationToken) => DoneAsync("posts", new Page<CommunityPost>([], null));
 

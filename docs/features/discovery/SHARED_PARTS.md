@@ -7,7 +7,7 @@ Step D5 adds what the seven Discovery features share: a switch for each feature,
 | Operation | Route | Answer |
 | --- | --- | --- |
 | ListDiscoveryFeatures | `GET /api/v1/discovery/features` | 200 `{"features": ["people", "places"]}` |
-| ListSavedItems | `GET /api/v1/saved?cursor=&limit=` | 200 `{"items": [...], "nextCursor"}` |
+| ListSavedItems | `GET /api/v1/saved?type=&cursor=&limit=` | 200 `{"items": [...], "nextCursor"}` |
 | SaveItem | `PUT /api/v1/saved/{type}/{id}` | 204 |
 | RemoveSavedItem | `DELETE /api/v1/saved/{type}/{id}` | 204, whether or not it was saved |
 
@@ -38,7 +38,11 @@ A person saves an activity, community, event, place or opportunity to find it ag
 | `savedAt` | When. The last saved comes first. |
 | `available` | False when the caller can no longer see it. Everything below is then null. |
 | `title`, `areaName`, `startsAt`, `cover` | What a list row shows. The last three are null when the item has none. The cover is the approved one of an event or community, or the [photo of a place](PLACES.md#the-photo-of-a-place), as signed links of one hour. |
+| `category` | Its category, in the form of its card |
+| `host` | The host of an activity in the form of its card, otherwise null. The username and photo are there only while the host appears in People for the caller. |
 
+- **One type alone.** `type` is `activity`, `community`, `event`, `place` or `opportunity` and lists only these, with pages of its own. Any other value gives 400 `invalid_input`. A type whose feature is switched off gives an empty list.
+- **On the page of an item.** GetActivity, GetCommunity, GetEvent, GetPlace and GetOpportunity answer with `saved`, which is true when the caller saved the item. Nobody else is told, its owner included.
 - **Checked on every read.** Only the type and identifier are stored, never a copy. The feature that owns the item is asked again each time, so an item that was cancelled, hidden, made private or belongs to someone who blocked the caller turns into "no longer available". No reason is given.
 - **Only what the caller can see can be saved.** An unknown item, an unknown type and a hidden item give the same 404 `not_found`, so saving cannot be used to find out what exists.
 - **Closed features.** Items of a feature that is switched off are left out, and return when it is on again.
@@ -47,7 +51,7 @@ A person saves an activity, community, event, place or opportunity to find it ag
 
 ### Adding a type
 
-The step that builds a feature implements `ISavableItems` for its own type: it returns the cards of the items the viewer may see now. Nothing else changes. [Activities](ACTIVITIES.md), [communities](COMMUNITIES.md), [events](EVENTS.md), [places](PLACES.md) and [opportunities](OPPORTUNITIES.md) do so.
+The step that builds a feature implements `ISavableItems` for its own type: it returns the cards of the items the viewer may see now. [Notifications](CONNECTIONS.md#what-a-notification-shows) take the title of their subject from the same cards. The operation that opens one item asks `ISavedItems.HasAsync` for `saved`. [Activities](ACTIVITIES.md), [communities](COMMUNITIES.md), [events](EVENTS.md), [places](PLACES.md) and [opportunities](OPPORTUNITIES.md) do so.
 
 ## Data
 

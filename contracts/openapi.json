@@ -3884,9 +3884,16 @@
           "SavedItems"
         ],
         "summary": "List what you saved. Requires discovery:use.",
-        "description": "The last saved first. Each item is checked again: available is false, without a reason, when it was cancelled, hidden or removed. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown cursor or limit returns 400 invalid_input.",
+        "description": "The last saved first. Each item is checked again: available is false, without a reason, when it was cancelled, hidden or removed. type: activity, community, event, place or opportunity lists only these, and without it all are listed. category has the form of the cards. host is the host of an activity as on its card, otherwise null. cover is null for an activity, for an opportunity and while no approved photo is there. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown type, cursor or limit returns 400 invalid_input.",
         "operationId": "ListSavedItems",
         "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "cursor",
             "in": "query",
@@ -4207,7 +4214,7 @@
           "Notifications"
         ],
         "summary": "List your notifications. Requires discovery:use.",
-        "description": "The newest first, for 90 days. Each names a record to open and never holds its text. type: connection_requested, connection_accepted, connection_matched, message_received, report_reviewed, warning_received, content_removed, photo_approved, photo_refused, now_invitation_received, now_invitation_accepted, now_ending, activity_requested, activity_accepted, activity_declined, activity_changed, activity_cancelled, activity_reminder, activity_invited, community_approved, community_refused, community_requested, community_accepted, community_invited, community_role_changed or community_replied; later features add more, so ignore an unknown one. unreadCount covers the whole list and stops at 100. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown cursor or limit returns 400 invalid_input.",
+        "description": "The newest first, for 90 days. Each names a record to open and never holds what somebody wrote in a message, request or post. actor.photo is null without an approved photo and while the person does not appear in People for the caller. subject names the activity, community, event or opportunity it is about; it is null, without a reason, when the caller may not see that now, and for every other type. type: connection_requested, connection_accepted, connection_matched, message_received, report_reviewed, warning_received, content_removed, photo_approved, photo_refused, now_invitation_received, now_invitation_accepted, now_ending, activity_requested, activity_accepted, activity_declined, activity_changed, activity_cancelled, activity_reminder, activity_invited, community_approved, community_refused, community_requested, community_accepted, community_invited, community_role_changed or community_replied; later features add more, so ignore an unknown one. unreadCount covers the whole list and stops at 100. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown cursor or limit returns 400 invalid_input.",
         "operationId": "ListNotifications",
         "parameters": [
           {
@@ -4377,6 +4384,104 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/read": {
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Mark all your notifications up to a time as read. Requires discovery:use.",
+        "description": "until is the createdAt of the newest notification the app has shown, exactly as it was sent. Notifications made after it stay unread, so one that arrives meanwhile is not missed. Repeating it changes nothing. A missing or wrong until returns 400.",
+        "operationId": "MarkNotificationsRead",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkNotificationsReadRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkNotificationsReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -25293,7 +25398,9 @@
           "title",
           "areaName",
           "startsAt",
-          "cover"
+          "cover",
+          "category",
+          "host"
         ],
         "type": "object",
         "properties": {
@@ -25337,6 +25444,26 @@
               },
               {
                 "$ref": "#/components/schemas/PhotoLinksResponse"
+              }
+            ]
+          },
+          "category": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChoiceResponse"
+              }
+            ]
+          },
+          "host": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GroupPersonResponse"
               }
             ]
           }
@@ -25463,7 +25590,8 @@
       "NotificationActorResponse": {
         "required": [
           "userId",
-          "displayName"
+          "displayName",
+          "photo"
         ],
         "type": "object",
         "properties": {
@@ -25473,6 +25601,16 @@
           },
           "displayName": {
             "type": "string"
+          },
+          "photo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoLinksResponse"
+              }
+            ]
           }
         }
       },
@@ -25513,7 +25651,8 @@
           "actor",
           "subjectId",
           "createdAt",
-          "read"
+          "read",
+          "subject"
         ],
         "type": "object",
         "properties": {
@@ -25544,6 +25683,16 @@
           },
           "read": {
             "type": "boolean"
+          },
+          "subject": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NotificationSubjectResponse"
+              }
+            ]
           }
         }
       },
@@ -25761,6 +25910,19 @@
               "string"
             ],
             "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MarkNotificationsReadRequest": {
+        "type": "object",
+        "properties": {
+          "until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -28108,7 +28270,8 @@
           "meetingPlace",
           "placeId",
           "placeShownTo",
-          "conversationId"
+          "conversationId",
+          "saved"
         ],
         "type": "object",
         "properties": {
@@ -28142,6 +28305,9 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "saved": {
+            "type": "boolean"
           },
           "placeId": {
             "type": [
@@ -28622,7 +28788,8 @@
           "waitingRequests",
           "closesAt",
           "change",
-          "newCover"
+          "newCover",
+          "saved"
         ],
         "type": "object",
         "properties": {
@@ -28676,6 +28843,9 @@
                 "$ref": "#/components/schemas/NewCoverResponse"
               }
             ]
+          },
+          "saved": {
+            "type": "boolean"
           },
           "change": {
             "oneOf": [
@@ -29376,7 +29546,8 @@
           "onlineLink",
           "refusal",
           "change",
-          "newCover"
+          "newCover",
+          "saved"
         ],
         "type": "object",
         "properties": {
@@ -29413,6 +29584,9 @@
                 "$ref": "#/components/schemas/NewCoverResponse"
               }
             ]
+          },
+          "saved": {
+            "type": "boolean"
           },
           "placeId": {
             "type": [
@@ -29865,7 +30039,8 @@
           "checkedAt",
           "sourceUrl",
           "credit",
-          "coverCredit"
+          "coverCredit",
+          "saved"
         ],
         "type": "object",
         "properties": {
@@ -29929,6 +30104,9 @@
                 "$ref": "#/components/schemas/CoverCreditResponse"
               }
             ]
+          },
+          "saved": {
+            "type": "boolean"
           }
         }
       },
@@ -30312,7 +30490,8 @@
           "deadline",
           "refusal",
           "change",
-          "application"
+          "application",
+          "saved"
         ],
         "type": "object",
         "properties": {
@@ -30344,6 +30523,9 @@
                 "$ref": "#/components/schemas/OwnApplicationResponse"
               }
             ]
+          },
+          "saved": {
+            "type": "boolean"
           },
           "change": {
             "oneOf": [
@@ -30520,6 +30702,26 @@
           },
           "reminders": {
             "type": "boolean"
+          }
+        }
+      },
+      "NotificationSubjectResponse": {
+        "required": [
+          "type",
+          "id",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
           }
         }
       },

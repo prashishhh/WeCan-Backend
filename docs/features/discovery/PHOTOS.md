@@ -161,7 +161,7 @@ Run the Postman folder "16. Staff accounts" up to "Sign in" first. The folder "1
 
 ## Where others see them
 
-[People](PEOPLE.md) shows the main photo on a card and all approved ones on the profile. The lists of requests, connections and open chats show the main one.
+[People](PEOPLE.md) shows the main photo on a card and all approved ones on the profile. The lists of requests, connections and open chats show the main one. So do activities, communities and other groups, and [notifications](CONNECTIONS.md#what-a-notification-shows), while the person appears in People for the viewer.
 
 ## Later
 

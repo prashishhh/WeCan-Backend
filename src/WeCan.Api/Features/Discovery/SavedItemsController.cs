@@ -28,12 +28,12 @@ public sealed class SavedItemsController(ListSavedItemsHandler listSavedItemsHan
     /// <summary>Lists the saved items.</summary>
     [HttpGet(Name = "ListSavedItems")]
     [EndpointSummary("List what you saved. Requires discovery:use.")]
-    [EndpointDescription("The last saved first. Each item is checked again: available is false, without a reason, when it was cancelled, hidden or removed. limit: 1–50, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown cursor or limit returns 400 invalid_input.")]
+    [EndpointDescription("The last saved first. Each item is checked again: available is false, without a reason, when it was cancelled, hidden or removed. type: activity, community, event, place or opportunity lists only these, and without it all are listed. category has the form of the cards. host is the host of an activity as on its card, otherwise null. cover is null for an activity, for an opportunity and while no approved photo is there. limit: 1–50, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown type, cursor or limit returns 400 invalid_input.")]
     [ProducesResponseType<SavedItemListResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
-    public async Task<IActionResult> ListSavedItemsAsync([FromQuery] string? cursor, [FromQuery] int? limit,
-        CancellationToken cancellationToken) =>
-        await listSavedItemsHandler.HandleAsync(cursor, limit, cancellationToken) switch
+    public async Task<IActionResult> ListSavedItemsAsync([FromQuery] string? type, [FromQuery] string? cursor,
+        [FromQuery] int? limit, CancellationToken cancellationToken) =>
+        await listSavedItemsHandler.HandleAsync(type, cursor, limit, cancellationToken) switch
         {
             ListSavedItemsResult.Found found => Ok(SavedItemListResponse.From(found.Page)),
             ListSavedItemsResult.Invalid =>

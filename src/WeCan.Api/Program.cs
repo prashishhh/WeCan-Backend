@@ -185,6 +185,8 @@ using WeCan.Application.Features.Notifications.GetNotificationSettings;
 using WeCan.Application.Features.Notifications.GetQuietHours;
 using WeCan.Application.Features.Notifications.ListNotifications;
 using WeCan.Application.Features.Notifications.MarkNotificationRead;
+using WeCan.Application.Features.Notifications.MarkNotificationsRead;
+using WeCan.Application.Features.Notifications.NotificationList;
 using WeCan.Application.Features.Notifications.RegisterPhone;
 using WeCan.Application.Features.Notifications.RemovePhone;
 using WeCan.Application.Features.Notifications.SaveNotificationSettings;
@@ -660,6 +662,8 @@ if (tokenServer)
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanNotifications."));
     builder.Services.AddScoped<ListNotificationsHandler>();
     builder.Services.AddScoped<MarkNotificationReadHandler>();
+    builder.Services.AddScoped<MarkNotificationsReadHandler>();
+    builder.Services.AddScoped<NotificationSubjects>();
 
     // Alerts on the phone need the key of a Google service account. Without it notifications stay in the app.
     var pushCredentials = builder.Configuration["Push:CredentialsPath"];

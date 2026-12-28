@@ -8,7 +8,7 @@ Step D9 lets a person plan something for a small group, find the plans of others
 | --- | --- | --- |
 | BrowseActivities | `GET /api/v1/activities?category=&area=&from=&to=&community=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}`, the soonest first |
 | CreateActivity | `POST /api/v1/activities` | 201 `{"activityId"}`, a draft |
-| GetActivity | `GET /api/v1/activities/{activityId}` | 200 `{"card", "description", "costNote", "hasMeetingPlace", "meetingPlace", "placeId", "placeShownTo", "conversationId"}` |
+| GetActivity | `GET /api/v1/activities/{activityId}` | 200 `{"card", "description", "costNote", "hasMeetingPlace", "meetingPlace", "placeId", "placeShownTo", "conversationId", "saved"}` |
 | UpdateActivity | `PUT /api/v1/activities/{activityId}` | 204 |
 | PublishActivity | `POST /api/v1/activities/{activityId}/publish` | 204 |
 | CancelActivity | `POST /api/v1/activities/{activityId}/cancel` | 204 |
@@ -136,7 +136,7 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 ## Reports and saved items
 
 - The [report](SAFETY.md#reports) target `activity` is for everyone but the host. It copies the host's public profile with the title, description, meeting place and note about costs. "Hide content" by [staff](REPORT_REVIEW.md) cancels the activity and shows it to nobody, its host included.
-- An activity can be [saved](SHARED_PARTS.md#saved-items). The list shows its title, area and start while the person may see it.
+- An activity can be [saved](SHARED_PARTS.md#saved-items). The list shows its title, category, area, start and host while the person may see it.
 
 ## Data
 
