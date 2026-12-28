@@ -79,7 +79,7 @@ internal sealed record LiveMessage(string Name, LiveChange? Change)
 }
 
 /// <summary>What the app is told.</summary>
-/// <param name="Kind">What changed: conversation or notifications. The app ignores a kind it does not know.</param>
+/// <param name="Kind">What changed: conversation, notifications or now. The app ignores a kind it does not know.</param>
 /// <param name="Id">The record to read again, or null when the kind says it all.</param>
 internal sealed record LiveChange(string Kind, Guid? Id);
 

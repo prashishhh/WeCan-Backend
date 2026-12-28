@@ -21,6 +21,10 @@ public interface ICommunityPosts
     /// <summary>One post that the viewer may read.</summary>
     Task<Outcome<CommunityPost>> GetAsync(Guid userId, Guid postId, CancellationToken cancellationToken);
 
+    /// <summary>The community of each of these posts. A post in one that the viewer may not read is left out.</summary>
+    Task<IReadOnlyDictionary<Guid, Guid>> FindCommunitiesAsync(Guid userId, IReadOnlyCollection<Guid> postIds,
+        CancellationToken cancellationToken);
+
     /// <summary>The posts of a community, the newest first.</summary>
     Task<Outcome<Page<CommunityPost>>> ListAsync(Guid userId, Guid communityId, PageRequest page,
         CancellationToken cancellationToken);

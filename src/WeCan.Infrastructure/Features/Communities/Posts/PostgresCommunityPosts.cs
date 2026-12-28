@@ -77,6 +77,26 @@ internal sealed class PostgresCommunityPosts(
             : new Outcome<CommunityPost>.Done(ReadPost(reader, 0));
     }
 
+    public async Task<IReadOnlyDictionary<Guid, Guid>> FindCommunitiesAsync(Guid userId,
+        IReadOnlyCollection<Guid> postIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(postIds);
+        await using var command = dataSource.CreateCommand("""
+            SELECT t.id, t.community_id FROM wecan.community_posts t
+            WHERE t.id = ANY(@ids) AND wecan.reads_community(@user, t.community_id) AND wecan.can_use_discovery(@user)
+            """);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("ids", NpgsqlDbType.Array | NpgsqlDbType.Uuid, postIds.ToArray());
+        var communities = new Dictionary<Guid, Guid>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            communities.Add(reader.GetGuid(0), reader.GetGuid(1));
+        }
+
+        return communities;
+    }
+
     // The first row says that the account may use Discovery and what the caller may read, so an empty list and a refusal
     // differ.
     public async Task<Outcome<Page<CommunityPost>>> ListAsync(Guid userId, Guid communityId, PageRequest page,

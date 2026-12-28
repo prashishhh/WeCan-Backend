@@ -74,7 +74,8 @@ public sealed class EventOperationTests
             CancellationToken cancellationToken) => DoneAsync("cancel");
 
         public Task<Outcome<EventDetails>> GetAsync(Guid userId, Guid eventId, DateTimeOffset now,
-            CancellationToken cancellationToken) => DoneAsync<EventDetails>("get", null!);
+            CancellationToken cancellationToken) => DoneAsync("get",
+                new EventDetails(null!, "", null, null, null, null, null, null));
 
         public Task<Outcome<Page<EventCard>>> BrowseAsync(Guid userId, PlanFilter filter, PageRequest page,
             DateTimeOffset now, CancellationToken cancellationToken) =>
@@ -221,13 +222,14 @@ public sealed class EventOperationTests
         var texts = new PublicTextCheck(rules);
         var check = new EventPlanCheck(texts, Clock);
         var publish = await new PublishEventHandler(gate, records, Clock).HandleAsync(Record, default);
+        var saved = new SavedItemsFake();
         object?[] results =
         [
             publish,
             await new BrowseEventsHandler(gate, records, Clock)
                 .HandleAsync(new BrowseEventsCommand(null, null, null, null, null, null, null, null, null), default),
             await new CreateEventHandler(gate, check, records, Clock).HandleAsync(Valid, default),
-            await new GetEventHandler(gate, records, Clock).HandleAsync(Record, default),
+            await new GetEventHandler(gate, records, saved, Clock).HandleAsync(Record, default),
             await new UpdateEventHandler(gate, check, records, Clock).HandleAsync(Record, Valid, default),
             await new CancelEventHandler(gate, records, Clock).HandleAsync(Record, default),
             await new RegisterForEventHandler(gate, records, Clock).HandleAsync(Record, default),
@@ -237,6 +239,7 @@ public sealed class EventOperationTests
             await new ListEventUpdatesHandler(gate, records).HandleAsync(Record, null, null, default),
             await new SendEventUpdateHandler(gate, texts, records, Clock).HandleAsync(Record, Account, "Hi", default)
         ];
+        Assert.Equal(expected is null ? [(SavedItemType.Event, Record)] : [], saved.Asked);
         Assert.All(results, result => Assert.Equal(expected, ReasonOf(result)?.GetType().Name));
         Assert.Equal(expected is null
             ? ["publish", "browse", "create", "get", "update", "cancel", "register", "unregister", "registrations",

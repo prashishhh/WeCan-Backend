@@ -38,4 +38,8 @@ public sealed record OpportunityCard(Guid Id, string Title, Choice Category, IRe
 /// <param name="Change">A change that waits for staff, for the publisher only, otherwise null.</param>
 /// <param name="Application">The viewer's own application, or null when they never applied.</param>
 public sealed record OpportunityDetails(OpportunityCard Card, string Description, DateTimeOffset? Deadline,
-    string? Refusal, OpportunityChange? Change, OwnApplication? Application);
+    string? Refusal, OpportunityChange? Change, OwnApplication? Application)
+{
+    /// <summary>Whether the viewer saved it. Only the viewer is told.</summary>
+    public bool IsSaved { get; init; }
+}

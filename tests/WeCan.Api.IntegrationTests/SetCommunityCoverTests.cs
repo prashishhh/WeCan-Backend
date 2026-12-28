@@ -51,7 +51,10 @@ public sealed class SetCommunityCoverTests
         await CommunitiesApi.JoinedAsync(bikash.Client, id);
         await DoneAsync(CommunitiesApi.RoleAsync(asha.Client, id, bikash.Id, "admin"));
         var cover = await SentAsync(bikash.Client, CommunityCover(id));
+        await DoneAsync(SavedItemsApi.SaveAsync(chandra.Client, "community", id));
+        Assert.Null(await SavedCoverAsync(chandra.Client));
         await ApproveAsync(staff, cover);
+        Assert.NotNull(await SavedCoverAsync(chandra.Client));
 
         // The report is about the owner, while an admin added the cover. It is not reported on its own.
         await CommunitiesApi.NotFoundAsync(ReportAsync(chandra.Client, cover, targetType: "photo"));

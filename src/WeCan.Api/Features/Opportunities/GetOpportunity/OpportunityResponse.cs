@@ -9,12 +9,13 @@ namespace WeCan.Api.Features.Opportunities.GetOpportunity;
 /// <param name="Refusal">What staff wrote when they refused it or its last change, for its publisher, otherwise null.</param>
 /// <param name="Change">A change that waits for staff, for its publisher, otherwise null.</param>
 /// <param name="Application">The caller's own application, or null when they never applied.</param>
+/// <param name="Saved">Whether the caller saved it.</param>
 public sealed record OpportunityResponse(OpportunityCardResponse Card, string Description, DateTimeOffset? Deadline,
-    string? Refusal, OpportunityChangeResponse? Change, OwnApplicationResponse? Application)
+    string? Refusal, OpportunityChangeResponse? Change, OwnApplicationResponse? Application, bool Saved)
 {
     /// <summary>Maps the application's listing to the contract.</summary>
     internal static OpportunityResponse From(OpportunityDetails details) =>
         new(OpportunityCardResponse.From(details.Card), details.Description, details.Deadline, details.Refusal,
             OpportunityChangeResponse.From(details.Change),
-            details.Application is { } own ? OwnApplicationResponse.From(own) : null);
+            details.Application is { } own ? OwnApplicationResponse.From(own) : null, details.IsSaved);
 }

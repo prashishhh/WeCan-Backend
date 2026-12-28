@@ -35,7 +35,8 @@ public static class AlertRules
             or NotificationKind.CommunityAccepted or NotificationKind.ApplicationAccepted
             or NotificationKind.ApplicationDeclined => AlertGroup.Answers,
         NotificationKind.ActivityChanged or NotificationKind.ActivityCancelled or NotificationKind.EventChanged
-            or NotificationKind.EventCancelled or NotificationKind.EventRegistrationRemoved => AlertGroup.Changes,
+            or NotificationKind.EventCancelled or NotificationKind.EventRegistrationRemoved
+            or NotificationKind.NowPlanCancelled => AlertGroup.Changes,
         NotificationKind.ActivityReminder or NotificationKind.EventReminder => AlertGroup.Reminders,
         _ => null
     };
@@ -59,7 +60,7 @@ public static class AlertRules
     public static TimeSpan DeliveredWithin(NotificationKind kind) => kind switch
     {
         NotificationKind.NowInvitationReceived or NotificationKind.NowInvitationAccepted
-            or NotificationKind.ActivityReminder or NotificationKind.EventReminder => TimeSpan.FromHours(1),
+            or NotificationKind.NowPlanCancelled or NotificationKind.ActivityReminder or NotificationKind.EventReminder => TimeSpan.FromHours(1),
         _ => TimeSpan.FromDays(1)
     };
 
@@ -77,13 +78,13 @@ public static class AlertRules
 
     /// <summary>
     /// Whether an alert reaches the phone in quiet hours too, because it would be useless afterwards: somebody accepted
-    /// to meet now, or a plan that starts soon was changed, cancelled or is about to begin.
+    /// to meet now or cannot come after all, or a plan that starts soon was changed, cancelled or is about to begin.
     /// </summary>
     /// <param name="kind">What happened.</param>
     /// <param name="planStartsAt">When the plan starts that it is about, or null.</param>
     /// <param name="now">The present moment.</param>
     public static bool ComesThrough(NotificationKind kind, DateTimeOffset? planStartsAt, DateTimeOffset now) =>
-        kind == NotificationKind.NowInvitationAccepted
+        kind is NotificationKind.NowInvitationAccepted or NotificationKind.NowPlanCancelled
         || (Group(kind) is AlertGroup.Changes or AlertGroup.Reminders && planStartsAt - now <= SoonPlan);
 
     /// <summary>How long to wait after a failed attempt.</summary>

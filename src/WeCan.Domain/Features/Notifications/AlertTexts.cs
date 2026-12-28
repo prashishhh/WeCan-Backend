@@ -54,6 +54,7 @@ public static class AlertTexts
         NotificationKind.EventChanged => new("Event changed", "See what is new, such as the time or place."),
         NotificationKind.EventCancelled => new("Event cancelled", "An event you registered for will not take place."),
         NotificationKind.EventRegistrationRemoved => new("Event update", "You no longer have a seat at an event."),
+        NotificationKind.NowPlanCancelled => new("WE CAN NOW", "Your plan to meet now was cancelled."),
         NotificationKind.ActivityReminder => new("Starting soon", "Your activity starts soon."),
         NotificationKind.EventReminder => new("Starting soon", "Your event starts soon."),
         _ => throw NoAlert(kind)
@@ -82,6 +83,7 @@ public static class AlertTexts
         NotificationKind.EventChanged => new("कार्यक्रम परिवर्तन भयो", "समय वा स्थान जस्ता नयाँ विवरण हेर्नुहोस्।"),
         NotificationKind.EventCancelled => new("कार्यक्रम रद्द भयो", "तपाईंले दर्ता गरेको एउटा कार्यक्रम हुने छैन।"),
         NotificationKind.EventRegistrationRemoved => new("कार्यक्रमको जानकारी", "एउटा कार्यक्रममा तपाईंको सिट अब छैन।"),
+        NotificationKind.NowPlanCancelled => new("WE CAN NOW", "अहिले भेट्ने तपाईंको योजना रद्द भयो।"),
         NotificationKind.ActivityReminder => new("चाँडै सुरु हुँदैछ", "तपाईंको गतिविधि चाँडै सुरु हुँदैछ।"),
         NotificationKind.EventReminder => new("चाँडै सुरु हुँदैछ", "तपाईंको कार्यक्रम चाँडै सुरु हुँदैछ।"),
         _ => throw NoAlert(kind)

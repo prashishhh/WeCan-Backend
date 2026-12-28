@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Notifications;
 
@@ -18,6 +19,13 @@ public interface INotifications
 
     /// <summary>Marks one notification of the person as read. Repeating it changes nothing.</summary>
     Task<NotificationReading> MarkReadAsync(Guid userId, Guid notificationId, DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Marks the notifications the person has up to the given time as read, and leaves newer ones unread. One that the
+    /// list leaves out stays as it is. Returns whether the account may use Discovery.
+    /// </summary>
+    Task<bool> MarkAllReadAsync(Guid userId, DateTimeOffset until, DateTimeOffset now,
         CancellationToken cancellationToken);
 
     /// <summary>
@@ -47,7 +55,10 @@ public sealed record Notification(Guid Id, NotificationKind Kind, NotificationAc
 /// <summary>The person who caused a notification.</summary>
 /// <param name="UserId">The account.</param>
 /// <param name="DisplayName">The name shown to others, as it is now.</param>
-public sealed record NotificationActor(Guid UserId, string DisplayName);
+/// <param name="Photo">
+/// Where to open their approved main photo, or null without one and while they do not appear in People for the viewer.
+/// </param>
+public sealed record NotificationActor(Guid UserId, string DisplayName, PhotoLinks? Photo);
 
 /// <summary>One page of the list.</summary>
 /// <param name="Page">The notifications.</param>

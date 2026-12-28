@@ -53,7 +53,7 @@ public sealed class PlacesController(BrowsePlacesHandler browsePlacesHandler, Ge
     /// <summary>Opens one place.</summary>
     [HttpGet("{placeId:guid}", Name = "GetPlace")]
     [EndpointSummary("Read one place. Requires discovery:use.")]
-    [EndpointDescription("Open directions in the phone's own map app with latitude and longitude. Show checkedAt, and credit when it is there. Returns 404 not_found for a place that is not listed any more.")]
+    [EndpointDescription("Open directions in the phone's own map app with latitude and longitude. Show checkedAt, credit when it is there, and coverCredit with the cover when it is there. Without a cover, show the category. Returns 404 not_found for a place that is not listed any more.")]
     [ProducesResponseType<PlaceResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetPlaceAsync(Guid placeId, CancellationToken cancellationToken) =>
         this.Answer(await getPlaceHandler.HandleAsync(placeId, cancellationToken),

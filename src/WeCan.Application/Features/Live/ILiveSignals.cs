@@ -18,7 +18,7 @@ public interface ILiveSignals
 }
 
 /// <summary>One change. It holds identifiers only, and the app reads the change through the normal routes.</summary>
-/// <param name="Kind">What changed: <c>conversation</c> or <c>notifications</c>.</param>
+/// <param name="Kind">What changed: <c>conversation</c>, <c>notifications</c> or <c>now</c>.</param>
 /// <param name="SubjectId">The record that changed, or null when the kind says it all.</param>
 /// <param name="People">The accounts it concerns.</param>
 public sealed record LiveSignal(string Kind, Guid? SubjectId, IReadOnlyCollection<Guid> People);

@@ -826,7 +826,7 @@ BEGIN
       AND NOT (r.rolname IN ('wecan_connections', 'wecan_now', 'wecan_activities', 'wecan_communities', 'wecan_events')
                AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))
       AND NOT (r.rolname = 'wecan_opportunities' AND f.proname IN ('lock_pair', 'may_interact', 'can_discover'))
-      AND NOT (r.rolname = 'wecan_notifications' AND f.proname IN ('may_interact', 'plan_start'))
+      AND NOT (r.rolname = 'wecan_notifications' AND f.proname IN ('may_interact', 'can_discover', 'plan_start'))
       AND NOT (r.rolname = 'wecan_people' AND f.proname IN ('can_discover', 'person_by_username'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
@@ -913,7 +913,7 @@ BEGIN
                                              'people_choices']),
                  ('wecan_notifications', ARRAY['notifications', 'outbox_events', 'user_profiles',
                                                'account_notices', 'push_devices', 'phone_alerts',
-                                               'notification_settings'])) r(role, tables)
+                                               'notification_settings', 'shown_photos'])) r(role, tables)
     CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v') AND c.relname <> ALL (r.tables)
       AND (has_table_privilege(r.role, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
@@ -1188,6 +1188,7 @@ BEGIN
        OR has_table_privilege('wecan_moderation', 'wecan.places', 'DELETE')
        OR has_column_privilege('wecan_moderation', 'wecan.places', 'source', 'UPDATE')
        OR has_any_column_privilege('wecan_moderation', 'wecan.place_source_entries', 'INSERT, UPDATE')
+       OR has_any_column_privilege('wecan_moderation', 'wecan.place_covers', 'UPDATE')
        OR has_any_column_privilege('wecan_moderation', 'wecan.place_categories', 'INSERT, UPDATE')
        OR has_any_column_privilege('wecan_moderation', 'wecan.appeals', 'INSERT')
        OR has_table_privilege('wecan_moderation', 'wecan.appeals', 'DELETE')
@@ -1206,8 +1207,8 @@ BEGIN
                             'outbox_events', 'user_sessions', 'password_reset_tokens', 'user_security_events',
                             'banned_words', 'feature_switches',
                             'media_files', 'content_checks', 'communities', 'community_members',
-                            'places', 'place_source_entries', 'place_corrections', 'place_categories', 'area_choices',
-                            'appeals', 'ban_records', 'ban_identifiers', 'sign_up_reviews')
+                            'places', 'place_source_entries', 'place_corrections', 'place_covers', 'place_categories',
+                            'area_choices', 'appeals', 'ban_records', 'ban_identifiers', 'sign_up_reviews')
       AND (has_table_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_moderation', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1304,7 +1305,8 @@ BEGIN
       AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('main_photo', 'lock_photos', 'remove_photo',
                                                                 'cover_subject'))
       AND NOT (r.rolname IN ('wecan_discovery_profile', 'wecan_people', 'wecan_connections', 'wecan_chat', 'wecan_now',
-                             'wecan_activities', 'wecan_communities', 'wecan_events', 'wecan_opportunities')
+                             'wecan_activities', 'wecan_communities', 'wecan_events', 'wecan_opportunities',
+                             'wecan_notifications')
                AND f.proname = 'main_photo')
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
@@ -1339,7 +1341,8 @@ BEGIN
     WHERE n.nspname = 'wecan' AND c.relname IN ('visible_people', 'shown_photos')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname NOT IN ('wecan_owner', 'wecan_people', 'wecan_writer', 'wecan_migrator')
       AND NOT (r.rolname IN ('wecan_connections', 'wecan_chat', 'wecan_now', 'wecan_activities',
-                             'wecan_communities', 'wecan_events', 'wecan_opportunities')
+                             'wecan_communities', 'wecan_events', 'wecan_opportunities',
+                             'wecan_notifications')
                AND c.relname = 'shown_photos')
       AND has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE');
     IF other IS NOT NULL THEN
@@ -1369,8 +1372,8 @@ BEGIN
 END $$;
 ROLLBACK;
 
--- WE CAN NOW (step D8): the role keeps sessions and invitations. It closes a session only through the function that also
--- closes what belongs to it, and reaches no message, contact, birth date, bio or the words of a request.
+-- WE CAN NOW (step D8): the role keeps sessions and invitations. It closes a session, or makes it longer, only through
+-- the functions that also take care of what belongs to it, and reaches no message, contact, birth date, bio or the words of a request.
 BEGIN;
 DO $$
 DECLARE
@@ -1417,9 +1420,11 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('hold_account', 'lock_visibility', 'close_now_session',
-                                                  'end_now_when_hidden', 'end_now_with_account')
+                                                  'extend_now_session', 'end_now_when_hidden',
+                                                  'end_now_with_account', 'signal_now_session',
+                                                  'signal_now_invitation')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
-      AND NOT (r.rolname = 'wecan_now' AND f.proname NOT LIKE 'end\_%')
+      AND NOT (r.rolname = 'wecan_now' AND f.proname NOT LIKE 'end\_%' AND f.proname NOT LIKE 'signal\_%')
       AND NOT (r.rolname IN ('wecan_activities', 'wecan_communities', 'wecan_events', 'wecan_opportunities',
                              'wecan_band')
                AND f.proname = 'hold_account')
@@ -1655,11 +1660,12 @@ BEGIN
     FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan'
       AND c.relname IN ('places', 'place_source_entries', 'place_corrections', 'place_refreshes', 'listed_places',
-                        'area_shapes')
+                        'place_covers', 'area_shapes')
       AND r.rolname LIKE 'wecan\_%'
       AND r.rolname NOT IN ('wecan_owner', 'wecan_writer', 'wecan_migrator')
       AND NOT (r.rolname = 'wecan_places' AND c.relname IN ('listed_places', 'place_refreshes'))
-      AND NOT (r.rolname = 'wecan_moderation' AND c.relname IN ('places', 'place_source_entries', 'place_corrections'))
+      AND NOT (r.rolname = 'wecan_moderation' AND c.relname IN ('places', 'place_source_entries', 'place_corrections',
+                                                                  'place_covers'))
       AND (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -1668,7 +1674,8 @@ BEGIN
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
     WHERE n.nspname = 'wecan' AND f.proname IN ('area_at', 'show_places', 'begin_place_refresh', 'refresh_places',
-                                                'place_name', 'plan_place', 'shown_place', 'tell_hosts_of_hidden_place')
+                                                'place_name', 'plan_place', 'shown_place', 'tell_hosts_of_hidden_place',
+                                                'keep_place_cover_files')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_places' AND f.proname IN ('begin_place_refresh', 'refresh_places', 'place_name'))
       AND NOT (r.rolname = 'wecan_moderation' AND f.proname IN ('area_at', 'show_places'))

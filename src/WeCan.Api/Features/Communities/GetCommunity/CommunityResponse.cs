@@ -14,14 +14,15 @@ namespace WeCan.Api.Features.Communities.GetCommunity;
 /// <param name="ClosesAt">When a read-only community closes unless WeCan names an owner, in UTC, or null.</param>
 /// <param name="Change">A change that waits for staff, for its owner and admins, otherwise null.</param>
 /// <param name="NewCover">A cover that waits for staff or was refused, for its owner and admins, otherwise null.</param>
+/// <param name="Saved">Whether the caller saved it.</param>
 public sealed record CommunityResponse(CommunityCardResponse Card, string Description, string Rules,
     GroupPersonResponse? Owner, string? Refusal, int? WaitingRequests, DateTimeOffset? ClosesAt,
-    CommunityChangeResponse? Change, NewCoverResponse? NewCover)
+    CommunityChangeResponse? Change, NewCoverResponse? NewCover, bool Saved)
 {
     /// <summary>Maps the application's community to the contract.</summary>
     internal static CommunityResponse From(CommunityDetails community) => new(
         CommunityCardResponse.From(community.Card), community.Description, community.Rules,
         community.Owner is { } owner ? GroupPersonResponse.From(owner) : null, community.Refusal, community.Waiting,
         community.ClosesAt, CommunityChangeResponse.From(community.Change),
-        NewCoverResponse.From(community.NewCover));
+        NewCoverResponse.From(community.NewCover), community.IsSaved);
 }

@@ -2,8 +2,10 @@ using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Now.Sessions;
 using WeCan.Application.Features.Profiles.ChoiceLists;
+using WeCan.Domain.Features.Notifications;
 using WeCan.Domain.Features.Now;
 using WeCan.Domain.Features.Profiles;
+using WeCan.Infrastructure.Features.Notifications;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Registration;
 
@@ -49,6 +51,38 @@ internal static class NowSql
         (NowAudience)reader.GetInt16(start + 5),
         reader.GetFieldValue<DateTimeOffset>(start + 6),
         reader.GetFieldValue<DateTimeOffset>(start + 7));
+
+    /// <summary>Moves an open session to another open state.</summary>
+    public static async Task SetStatusAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid sessionId,
+        NowStatus status, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("UPDATE wecan.now_sessions SET status = @status WHERE id = @id",
+            connection, transaction);
+        command.Add("status", NpgsqlDbType.Smallint, (short)status);
+        command.Add("id", NpgsqlDbType.Uuid, sessionId);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Tells one of two people that the other ended their accepted plan, and takes back the good news the sender got.
+    /// </summary>
+    /// <param name="connection">The connection of the action.</param>
+    /// <param name="transaction">The transaction of the action.</param>
+    /// <param name="invitationId">The invitation that was accepted.</param>
+    /// <param name="inviterId">Its sender.</param>
+    /// <param name="userId">Who ended the plan.</param>
+    /// <param name="otherId">Who is told.</param>
+    /// <param name="now">When it happened.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    public static async Task TellCancelledAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid invitationId, Guid inviterId, Guid userId, Guid otherId, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await Outbox.WithdrawAsync(connection, transaction, NotificationKind.NowInvitationAccepted, inviterId,
+            invitationId, now, cancellationToken);
+        await Outbox.AddAsync(connection, transaction, NotificationKind.NowPlanCancelled, otherId, userId, invitationId,
+            now, cancellationToken);
+    }
 
     /// <summary>
     /// Closes a session with everything that belongs to it. Returns false when it was closed already.

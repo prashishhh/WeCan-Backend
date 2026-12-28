@@ -1,8 +1,10 @@
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using WeCan.Application.Features.Discovery.SavedItems;
 using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Domain.Features.Discovery;
+using Xunit;
 
 namespace WeCan.Api.IntegrationTests;
 
@@ -41,6 +43,20 @@ internal sealed class SavedItemsApi : IAsyncDisposable
 
     public static Task<HttpResponseMessage> ListAsync(HttpClient client, string query = "") =>
         client.GetAsync(new Uri(Route + query, UriKind.Relative));
+
+    /// <summary>
+    /// Asserts that the page of an item says whether its reader saved it, and tells nobody else, the owner included.
+    /// </summary>
+    public static async Task AssertShownAsync(string type, Guid id, HttpClient reader, HttpClient other,
+        Func<HttpClient, Guid, Task<JsonObject>> open)
+    {
+        Assert.False((await open(reader, id))["saved"]!.GetValue<bool>());
+        await SafetyApi.DoneAsync(SaveAsync(reader, type, id));
+        Assert.True((await open(reader, id))["saved"]!.GetValue<bool>());
+        Assert.False((await open(other, id))["saved"]!.GetValue<bool>());
+        await SafetyApi.DoneAsync(RemoveAsync(reader, type, id));
+        Assert.False((await open(reader, id))["saved"]!.GetValue<bool>());
+    }
 
     /// <summary>How many items an account saved.</summary>
     public Task<long> CountAsync(Guid userId) =>

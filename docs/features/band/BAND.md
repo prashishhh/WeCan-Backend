@@ -62,7 +62,7 @@ Both use one database function, `wecan.delete_band_data`. A later step that adds
 
 ## Data
 
-Migration `054_bands.sql` adds `band_permissions`, `band_connections` and the function. It adds only, so an older API version keeps working beside it.
+Migration `056_bands.sql` adds `band_permissions`, `band_connections` and the function. It adds only, so an older API version keeps working beside it.
 
 | Question | Answer |
 | --- | --- |
@@ -92,11 +92,11 @@ Before bands are opened, an operator publishes one document of each type, `healt
 
 ## Local testing
 
-After pulling, run `bash tools/local-db.sh reset`. It applies migration 054, creates the role and publishes placeholder documents. Set `Band__Enabled=true` in `.env`, start the API, and use the Postman folder "30. Fitness band".
+After pulling, run `bash tools/local-db.sh reset`. It applies migration 056, creates the role and publishes placeholder documents. Set `Band__Enabled=true` in `.env`, start the API, and use the Postman folder "30. Fitness band".
 
 ## Rollout
 
-Apply migration 054 and run `tools/apply-roles.sh` before the new API version starts, also while bands stay switched off: the deletion of an account already calls the new function.
+Apply migration 056 and run `tools/apply-roles.sh` before the new API version starts, also while bands stay switched off: the deletion of an account already calls the new function.
 
 ## Rollback
 

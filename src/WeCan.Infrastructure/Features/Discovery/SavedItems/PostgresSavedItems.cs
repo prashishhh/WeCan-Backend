@@ -79,6 +79,19 @@ internal sealed class PostgresSavedItems(
         return SavedItemChange.Done;
     }
 
+    public async Task<bool> HasAsync(Guid userId, SavedItemType type, Guid itemId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand("""
+            SELECT EXISTS (
+                SELECT FROM wecan.saved_items WHERE user_id = @user AND item_type = @type AND item_id = @item)
+            """);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("type", NpgsqlDbType.Smallint, (short)type);
+        command.Add("item", NpgsqlDbType.Uuid, itemId);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
     // The first row says that the account may use Discovery, so an empty list and a refused account differ.
     public async Task<Page<SavedItem>?> ListAsync(Guid userId, IReadOnlyCollection<SavedItemType> types,
         PageRequest page, CancellationToken cancellationToken)

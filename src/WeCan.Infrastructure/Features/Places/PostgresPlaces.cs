@@ -1,11 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
+using WeCan.Application.Features.Media.Storage;
 using WeCan.Application.Features.Places.Places;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Places;
+using WeCan.Infrastructure.Features.Media;
 using WeCan.Infrastructure.Features.Profiles.ChoiceLists;
 using WeCan.Infrastructure.Features.Registration;
 
@@ -13,13 +15,14 @@ namespace WeCan.Infrastructure.Features.Places;
 
 /// <summary>The listed places on their own role, which reads nothing about people.</summary>
 internal sealed class PostgresPlaces(
-    [FromKeyedServices(DependencyInjection.PlacesDatabase)] NpgsqlDataSource dataSource) : IPlaces
+    [FromKeyedServices(DependencyInjection.PlacesDatabase)] NpgsqlDataSource dataSource,
+    IPhotoStorage storage) : IPlaces
 {
     // An area starts at column 6, and what only a place page shows at DetailStart.
     private const string CardColumns =
-        $"p.id, p.name, c.code, c.name_en, c.name_ne, p.address, {AreaRow.Columns}, p.source";
+        $"p.id, p.name, c.code, c.name_en, c.name_ne, p.address, {AreaRow.Columns}, p.source, p.cover_key";
 
-    private const int DetailStart = 15;
+    private const int DetailStart = 16;
 
     private const string CardJoins = """
         LEFT JOIN wecan.place_categories c ON c.code = p.category_code
@@ -63,7 +66,8 @@ internal sealed class PostgresPlaces(
     public async Task<Outcome<PlaceDetails>> GetAsync(Guid userId, Guid placeId, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand($"""
-            SELECT {CardColumns}, p.latitude, p.longitude, p.opening_hours, p.facilities, p.external_id, p.checked_at
+            SELECT {CardColumns}, p.latitude, p.longitude, p.opening_hours, p.facilities, p.external_id, p.checked_at,
+                   p.cover_credit_text, p.cover_credit_url
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN wecan.listed_places p ON p.id = @place
             {CardJoins}
@@ -85,7 +89,9 @@ internal sealed class PostgresPlaces(
                 await reader.GetFieldValueAsync<string[]>(DetailStart + 3, cancellationToken),
                 await reader.IsDBNullAsync(DetailStart + 4, cancellationToken)
                     ? null : reader.GetString(DetailStart + 4),
-                await reader.GetFieldValueAsync<DateTimeOffset>(DetailStart + 5, cancellationToken)));
+                await reader.GetFieldValueAsync<DateTimeOffset>(DetailStart + 5, cancellationToken),
+                await reader.IsDBNullAsync(DetailStart + 6, cancellationToken)
+                    ? null : new PhotoCredit(reader.GetString(DetailStart + 6), reader.GetString(DetailStart + 7))));
     }
 
     public async Task<IReadOnlyList<PlaceCard>> FindAsync(Guid userId, IReadOnlyCollection<Guid> placeIds,
@@ -125,7 +131,7 @@ internal sealed class PostgresPlaces(
     }
 
     // Null when no row says that the account may use Discovery.
-    private static async Task<IReadOnlyList<PlaceCard>?> ReadCardsAsync(NpgsqlCommand command,
+    private async Task<IReadOnlyList<PlaceCard>?> ReadCardsAsync(NpgsqlCommand command,
         CancellationToken cancellationToken)
     {
         List<PlaceCard>? cards = null;
@@ -142,8 +148,8 @@ internal sealed class PostgresPlaces(
         return cards;
     }
 
-    private static PlaceCard ReadCard(NpgsqlDataReader reader) => new(reader.GetGuid(0), reader.GetString(1),
+    private PlaceCard ReadCard(NpgsqlDataReader reader) => new(reader.GetGuid(0), reader.GetString(1),
         new Choice(reader.GetString(2), reader.GetString(3), reader.GetString(4)),
         reader.IsDBNull(5) ? null : reader.GetString(5), AreaRow.Read(reader, 6),
-        (PlaceSource)reader.GetInt16(DetailStart - 1));
+        (PlaceSource)reader.GetInt16(DetailStart - 2), ShownPhoto.Read(reader, DetailStart - 1, storage));
 }

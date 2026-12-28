@@ -24,6 +24,11 @@ public static class PhotoRules
     /// <summary>Uploads of one account in <see cref="UploadWindow"/>, the refused ones included.</summary>
     public const int UploadsPerWindow = 10;
 
+    /// <summary>
+    /// Uploads of one member of the team in <see cref="UploadWindow"/>. It is higher, because the team fills whole lists.
+    /// </summary>
+    public const int TeamUploadsPerWindow = 100;
+
     /// <summary>The window of <see cref="UploadsPerWindow"/>.</summary>
     public static readonly TimeSpan UploadWindow = TimeSpan.FromDays(1);
 

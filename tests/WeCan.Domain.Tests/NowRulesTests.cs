@@ -45,8 +45,12 @@ public sealed class NowRulesTests
             Assert.False(ReportRules.Fits(target, ReportReason.IncorrectPlaceData));
         }
 
-        Assert.Equal(["now_invitation_received", "now_invitation_accepted", "now_ending"],
-            new[] { NotificationKind.NowInvitationReceived, NotificationKind.NowInvitationAccepted, NotificationKind.NowEnding }
+        Assert.Equal(["now_invitation_received", "now_invitation_accepted", "now_ending", "now_plan_cancelled"],
+            new[]
+                {
+                    NotificationKind.NowInvitationReceived, NotificationKind.NowInvitationAccepted,
+                    NotificationKind.NowEnding, NotificationKind.NowPlanCancelled
+                }
                 .Select(NotificationRules.Code));
     }
 

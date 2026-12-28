@@ -1,4 +1,5 @@
 using WeCan.Application.Paging;
+using WeCan.Domain.Features.Now;
 using WeCan.Domain.Features.Profiles;
 
 namespace WeCan.Application.Features.Now.Sessions;
@@ -19,6 +20,20 @@ public interface INowSessions
     /// <summary>Pauses, shows again or ends a session of the caller. Repeating it changes nothing.</summary>
     Task<NowChange> ChangeAsync(Guid userId, Guid sessionId, NowAction action, DateTimeOffset now,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes a running session of the caller longer, together with the chats it opened. Repeating it changes nothing.
+    /// </summary>
+    /// <param name="userId">The caller.</param>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="minutes">Its whole length from the start, one of <see cref="NowRules.Lengths"/>.</param>
+    /// <param name="now">The present moment.</param>
+    /// <param name="cancellationToken">Cancels the operation before it commits.</param>
+    Task<NowExtending> ExtendAsync(Guid userId, Guid sessionId, int minutes, DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>One session that the caller finds in the list as well.</summary>
+    Task<NowOpening> OpenAsync(Guid userId, Guid sessionId, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>The sessions the caller may see, the newest first.</summary>
     Task<NowReading> BrowseAsync(Guid userId, PageRequest page, DateTimeOffset now,
@@ -66,6 +81,27 @@ public enum NowChange
     NotEligible
 }
 
+/// <summary>The outcome of making a session longer, in the database.</summary>
+public abstract record NowExtending
+{
+    private NowExtending() { }
+
+    /// <summary>The session has the wanted length, now or already.</summary>
+    public sealed record Extended(DateTimeOffset EndsAt) : NowExtending;
+
+    /// <summary>It is longer already, and a session is never made shorter. Nothing changed.</summary>
+    public sealed record NotLonger : NowExtending;
+
+    /// <summary>The session is over. Nothing changed.</summary>
+    public sealed record Ended : NowExtending;
+
+    /// <summary>It does not exist for this caller.</summary>
+    public sealed record NotFound : NowExtending;
+
+    /// <summary>The account may not use Discovery.</summary>
+    public sealed record NotEligible : NowExtending;
+}
+
 /// <summary>The outcome of starting a session, in the database.</summary>
 public abstract record NowStarting
 {
@@ -106,4 +142,22 @@ public abstract record NowReading
 
     /// <summary>The account may not use Discovery.</summary>
     public sealed record NotEligible : NowReading;
+}
+
+/// <summary>The outcome of opening one session, in the database.</summary>
+public abstract record NowOpening
+{
+    private NowOpening() { }
+
+    /// <summary>The session, as the list shows it.</summary>
+    public sealed record Found(NowCard Card) : NowOpening;
+
+    /// <summary>The caller has not finished their own setup. A photo that waits for staff is no obstacle.</summary>
+    public sealed record Incomplete(IReadOnlyList<ProfileField> Missing) : NowOpening;
+
+    /// <summary>The caller does not find it now: it is over, hidden, their own or not meant for them.</summary>
+    public sealed record NotFound : NowOpening;
+
+    /// <summary>The account may not use Discovery.</summary>
+    public sealed record NotEligible : NowOpening;
 }

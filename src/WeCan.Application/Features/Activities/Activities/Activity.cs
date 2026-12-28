@@ -52,6 +52,9 @@ public sealed record ActivityCard(Guid Id, string Title, Choice Category, AreaCh
 public sealed record ActivityDetails(ActivityCard Card, string Description, string? CostNote, bool HasPlace,
     string? MeetingPlace, Guid? PlaceId, bool PlaceForEveryone, Guid? ConversationId)
 {
+    /// <summary>Whether the viewer saved it. Only the viewer is told.</summary>
+    public bool IsSaved { get; init; }
+
     /// <summary>The stable code of who sees the meeting place.</summary>
     public string PlaceShownTo =>
         PlaceForEveryone ? ActivityCodes.PlaceForEveryone : ActivityCodes.PlaceForMembers;

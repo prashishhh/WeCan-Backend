@@ -8,7 +8,7 @@ Step D12 lets a person organize a free gathering for a wider audience. People re
 | --- | --- | --- |
 | BrowseEvents | `GET /api/v1/events?category=&area=&from=&to=&community=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}`, the soonest first |
 | CreateEvent | `POST /api/v1/events` | 201 `{"eventId"}`, a draft |
-| GetEvent | `GET /api/v1/events/{eventId}` | 200 `{"card", "description", "venue", "placeId", "onlineLink", "refusal", "newCover"}` |
+| GetEvent | `GET /api/v1/events/{eventId}` | 200 `{"card", "description", "venue", "placeId", "onlineLink", "refusal", "newCover", "saved"}` |
 | UpdateEvent | `PUT /api/v1/events/{eventId}` | 204 |
 | SetEventCover | `PUT /api/v1/events/{eventId}/cover`, a form with `file` | 204, the picture [waits for staff](PHOTOS.md#covers) |
 | RemoveEventCover | `DELETE /api/v1/events/{eventId}/cover` | 204 |
@@ -147,7 +147,7 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 ## Reports and saved items
 
 - The [report](SAFETY.md#reports) target `event` is for everyone but the organizer. It copies the organizer's public profile with the title, description, venue, link, last 10 updates and cover. "Hide content" by [staff](REPORT_REVIEW.md) cancels the event and shows it to nobody, its organizer included.
-- An event can be [saved](SHARED_PARTS.md#saved-items). The list shows its title, area and start while the person may see it.
+- An event can be [saved](SHARED_PARTS.md#saved-items). The list shows its title, category, area, start and cover while the person may see it.
 
 ## Data
 

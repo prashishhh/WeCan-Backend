@@ -15,6 +15,7 @@ Step D3 lets two people connect by request, and adds the notification list that 
 | RemoveConnection | `DELETE /api/v1/connections/{connectionId}` | 204 |
 | ListNotifications | `GET /api/v1/notifications` | 200 `{"items": [...], "unreadCount", "nextCursor"}` |
 | MarkNotificationRead | `PUT /api/v1/notifications/{notificationId}/read` | 204 |
+| MarkNotificationsRead | `PUT /api/v1/notifications/read` `{"until"}` | 204 |
 
 `person` holds `userId`, `displayName`, `username` and `photo`, the links to the main [photo](PHOTOS.md#opening-a-photo). All operations need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. Lists have [pages](SAFETY.md#lists-in-pages).
 
@@ -66,7 +67,7 @@ A block, a request and an answer between the same two people take the same lock,
 | `connection_requested` | The person who was asked | The request | It is answered, cancelled or expires |
 | `connection_accepted` | The sender | The connection | — |
 | `connection_matched` | The one who [swiped](SWIPING.md) first | The connection | — |
-| `now_invitation_received`, `now_invitation_accepted`, `now_ending` | See [WE CAN NOW](NOW.md#notifications) | The invitation or session | It is answered or over |
+| `now_invitation_received`, `now_invitation_accepted`, `now_ending`, `now_plan_cancelled` | See [WE CAN NOW](NOW.md#notifications) | The invitation or session | It is answered or over |
 | `activity_requested`, `activity_accepted`, `activity_declined`, `activity_changed`, `activity_cancelled`, `activity_reminder`, `activity_invited`, `activity_place_hidden` | See [Activities](ACTIVITIES.md#notifications) | The activity | See there |
 | `community_replied` | See [Communities](COMMUNITIES.md#notifications) | The post | See there |
 | `community_approved`, `community_refused`, `community_requested`, `community_accepted`, `community_invited`, `community_role_changed` | See [Communities](COMMUNITIES.md#notifications) | The community | See there |
@@ -78,11 +79,28 @@ A block, a request and an answer between the same two people take the same lock,
 | `photo_approved`, `photo_refused` | The person whose [photo](PHOTOS.md#the-check-by-staff) was checked | The photo | — |
 | `warning_received`, `content_removed` | The person a decision of staff is about | The [notice](REPORT_REVIEW.md#operations) | — |
 
-- A notification names a record and never holds its text. The name in `actor` is the current one.
+- A notification names a record and never holds its text. What it shows is read again each time, see below.
 - One about a blocked, suspended or deleted person is not listed or counted.
 - `unreadCount` covers the whole list and stops at 100, so the app can show "99+".
 - Notifications are kept for 90 days, a technical default.
 - Later features add types. The app ignores one that it does not know.
+
+### What a notification shows
+
+| Member | Meaning |
+| --- | --- |
+| `notificationId`, `type`, `subjectId`, `createdAt`, `read` | What happened, to which record and when |
+| `actor` | Who caused it: `userId`, the current `displayName` and `photo`. Null when nobody did. |
+| `subject` | The plan, community or listing it is about: `type` (`activity`, `community`, `event` or `opportunity`), `id` and `title`. Null for every other type. |
+
+- **The photo follows the rule of People.** It is the approved main photo as signed links of one hour. It is null without one, and while the person does not appear in [People](PEOPLE.md) for the caller. A photo that waits for staff or was refused is never sent (tested).
+- **The feature that owns the subject names it.** It is asked at each read, by the rules of its own page. `subject` is null when the caller may not open that page now, or its feature is switched off. No reason is given, so a private, removed or cancelled plan shows no title to somebody who lost the right to see it (tested).
+- **A reply** keeps the post in `subjectId`, and its `subject` is the community of the post.
+- **On the phone nothing changes.** [Alerts](PHONE_ALERTS.md) hold no name and no title.
+
+### Marking them as read
+
+MarkNotificationRead takes one. MarkNotificationsRead takes all up to `until`, which is the `createdAt` of the newest one the app has shown, exactly as it was sent. One that arrives meanwhile is newer and stays unread. One that the list leaves out, such as from a suspended person, is not marked. A missing or wrong `until` gives 400. Repeating it changes nothing.
 
 The important ones also reach the phone (C24), see [PHONE_ALERTS.md](PHONE_ALERTS.md).
 
@@ -121,7 +139,7 @@ The deletion of an account removes all of it, for both people, when it completes
 | Role | Connection string | Reaches |
 | --- | --- | --- |
 | `wecan_connections` | ConnectionStrings__WeCanConnections | Requests and connections, the names of people, whether a profile is visible. It adds events and cannot read them. |
-| `wecan_notifications` | ConnectionStrings__WeCanNotifications | Events, notifications and display names. It cannot add an event or read a request. |
+| `wecan_notifications` | ConnectionStrings__WeCanNotifications | Events, notifications, display names and approved photos. It cannot add an event or read a request, plan, community or listing. |
 
 Both learn that two people may not deal with each other only as a yes or no, never as a block. The API requires both while the token server is on. The grants are in [connections-role.sql](../../../tools/sql/connections-role.sql) and [notifications-role.sql](../../../tools/sql/notifications-role.sql), and [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts them.
 

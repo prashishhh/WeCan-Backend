@@ -36,7 +36,9 @@ public sealed class GetPlaceTests
         await using var api = await StartAsync();
         await api.RefreshAsync(Cafe(1));
         using var asha = await api.People.HiddenAsync();
+        using var bikash = await api.People.HiddenAsync();
         var id = await IdAsync(1);
+        await SavedItemsApi.AssertShownAsync("place", id, asha.Client, bikash.Client, OpenedAsync);
 
         await SafetyApi.DoneAsync(SavedItemsApi.SaveAsync(asha.Client, "place", id));
         var saved = Assert.Single(await ItemsAsync(SavedItemsApi.ListAsync(asha.Client)))!.AsObject();

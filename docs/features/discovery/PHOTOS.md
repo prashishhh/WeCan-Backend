@@ -101,6 +101,8 @@ An event and a community can each have one cover image. It is optional.
 - A cover belongs to the account that added it. When that account is deleted, the cover goes too, and the community goes on without one.
 - A cover is reported with its event or community, not on its own. The report keeps the picture that was shown (`coverId`), like the photos of a profile. RemovePhoto with the `caseId` takes only the cover away and closes the case.
 
+The photo of a [place](PLACES.md#the-photo-of-a-place) follows the same file rules, but only the team adds it. It is shown without a second check, is kept in a table of its own and counts towards a limit of 100 uploads for each member of the team in 24 hours.
+
 ## Errors
 
 | Status and `code` | When |
@@ -159,7 +161,7 @@ Run the Postman folder "16. Staff accounts" up to "Sign in" first. The folder "1
 
 ## Where others see them
 
-[People](PEOPLE.md) shows the main photo on a card and all approved ones on the profile. The lists of requests, connections and open chats show the main one.
+[People](PEOPLE.md) shows the main photo on a card and all approved ones on the profile. The lists of requests, connections and open chats show the main one. So do activities, communities and other groups, and [notifications](CONNECTIONS.md#what-a-notification-shows), while the person appears in People for the viewer.
 
 ## Later
 

@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Discovery.SavedItems;
 using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Application.Features.Places.Places;
 using WeCan.Application.Outcomes;
@@ -6,7 +7,7 @@ using WeCan.Domain.Features.Discovery;
 namespace WeCan.Application.Features.Places.GetPlace;
 
 /// <summary>Reads one listed place.</summary>
-public sealed class GetPlaceHandler(FeatureGate gate, IPlaces places)
+public sealed class GetPlaceHandler(FeatureGate gate, IPlaces places, ISavedItems saved)
 {
     /// <summary>Runs the operation for the current caller.</summary>
     /// <param name="placeId">The place.</param>
@@ -14,8 +15,17 @@ public sealed class GetPlaceHandler(FeatureGate gate, IPlaces places)
     public async Task<Outcome<PlaceDetails>> HandleAsync(Guid placeId, CancellationToken cancellationToken)
     {
         var entry = await gate.EnterAsync(DiscoveryFeature.Places, cancellationToken);
-        return entry.Refusal is { } refusal
-            ? new Outcome<PlaceDetails>.Refused(refusal)
-            : await places.GetAsync(entry.UserId, placeId, cancellationToken);
+        if (entry.Refusal is { } refusal)
+        {
+            return new Outcome<PlaceDetails>.Refused(refusal);
+        }
+
+        var found = await places.GetAsync(entry.UserId, placeId, cancellationToken);
+        return found is Outcome<PlaceDetails>.Done(var details)
+            ? new Outcome<PlaceDetails>.Done(details with
+            {
+                IsSaved = await saved.HasAsync(entry.UserId, SavedItemType.Place, placeId, cancellationToken)
+            })
+            : found;
     }
 }

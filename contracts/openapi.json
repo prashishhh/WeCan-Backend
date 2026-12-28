@@ -4382,9 +4382,16 @@
           "SavedItems"
         ],
         "summary": "List what you saved. Requires discovery:use.",
-        "description": "The last saved first. Each item is checked again: available is false, without a reason, when it was cancelled, hidden or removed. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown cursor or limit returns 400 invalid_input.",
+        "description": "The last saved first. Each item is checked again: available is false, without a reason, when it was cancelled, hidden or removed. type: activity, community, event, place or opportunity lists only these, and without it all are listed. category has the form of the cards. host is the host of an activity as on its card, otherwise null. cover is null for an activity, for an opportunity and while no approved photo is there. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown type, cursor or limit returns 400 invalid_input.",
         "operationId": "ListSavedItems",
         "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "cursor",
             "in": "query",
@@ -4705,7 +4712,7 @@
           "Notifications"
         ],
         "summary": "List your notifications. Requires discovery:use.",
-        "description": "The newest first, for 90 days. Each names a record to open and never holds its text. type: connection_requested, connection_accepted, connection_matched, message_received, report_reviewed, warning_received, content_removed, photo_approved, photo_refused, now_invitation_received, now_invitation_accepted, now_ending, activity_requested, activity_accepted, activity_declined, activity_changed, activity_cancelled, activity_reminder, activity_invited, community_approved, community_refused, community_requested, community_accepted, community_invited, community_role_changed or community_replied; later features add more, so ignore an unknown one. unreadCount covers the whole list and stops at 100. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown cursor or limit returns 400 invalid_input.",
+        "description": "The newest first, for 90 days. Each names a record to open and never holds what somebody wrote in a message, request or post. actor.photo is null without an approved photo and while the person does not appear in People for the caller. subject names the activity, community, event or opportunity it is about; it is null, without a reason, when the caller may not see that now, and for every other type. type: connection_requested, connection_accepted, connection_matched, message_received, report_reviewed, warning_received, content_removed, photo_approved, photo_refused, now_invitation_received, now_invitation_accepted, now_ending, now_plan_cancelled, activity_requested, activity_accepted, activity_declined, activity_changed, activity_cancelled, activity_reminder, activity_invited, community_approved, community_refused, community_requested, community_accepted, community_invited, community_role_changed or community_replied; later features add more, so ignore an unknown one. unreadCount covers the whole list and stops at 100. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. An unknown cursor or limit returns 400 invalid_input.",
         "operationId": "ListNotifications",
         "parameters": [
           {
@@ -4875,6 +4882,104 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/read": {
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Mark all your notifications up to a time as read. Requires discovery:use.",
+        "description": "until is the createdAt of the newest notification the app has shown, exactly as it was sent. Notifications made after it stay unread, so one that arrives meanwhile is not missed. Repeating it changes nothing. A missing or wrong until returns 400.",
+        "operationId": "MarkNotificationsRead",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkNotificationsReadRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkNotificationsReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -9110,6 +9215,252 @@
         ]
       }
     },
+    "/api/v1/staff/places/{placeId}/cover": {
+      "put": {
+        "tags": [
+          "StaffPlaceCover"
+        ],
+        "summary": "Staff: give a place a cover, or replace the one it has.",
+        "description": "Only a photo that the team took or has the right to use, never one from Google Maps or another website without permission. Look at it first: nobody may be recognisable, and nobodyRecognisable true says so. Send a JPEG, PNG or WebP of at most 10 MB and at least 400 pixels a side. People see it at once while the place is listed. Returns 400 invalid_input with field, 400 photo_not_readable or photo_too_small, 413 photo_too_large, 404 not_found, 429 rate_limited after 100 uploads in a day, and 503 photos_unavailable.",
+        "operationId": "SetPlaceCover",
+        "parameters": [
+          {
+            "name": "placeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "File": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  },
+                  "Origin": {
+                    "type": "string"
+                  },
+                  "Source": {
+                    "type": "string"
+                  },
+                  "CreditText": {
+                    "type": "string"
+                  },
+                  "CreditUrl": {
+                    "type": "string"
+                  },
+                  "NobodyRecognisable": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Staff": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "StaffPlaceCover"
+        ],
+        "summary": "Staff: remove the cover of a place.",
+        "description": "The app shows the category instead. Open reports stay open. Repeating it changes nothing. Returns 404 not_found when there is no such place.",
+        "operationId": "RemovePlaceCover",
+        "parameters": [
+          {
+            "name": "placeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Staff": []
+          }
+        ]
+      }
+    },
     "/api/v1/staff/photos/{photoId}": {
       "get": {
         "tags": [
@@ -10951,7 +11302,7 @@
           "NowInvitations"
         ],
         "summary": "List the invitations of sessions that still run. Requires discovery:use.",
-        "description": "direction: received, or sent. The newest first, with status pending or accepted. An invitation that was declined, cancelled or released, or whose session is over, is not listed. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. A wrong direction, cursor or limit returns 400 invalid_input. Returns 404 not_found while WE CAN NOW is switched off.",
+        "description": "direction: received, or sent. The newest first, with status pending or accepted. details is what the session says, and contact what is between the other person and the caller. An invitation that was declined, cancelled or released, or whose session is over, is not listed. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. A wrong direction, cursor or limit returns 400 invalid_input. Returns 404 not_found while WE CAN NOW is switched off.",
         "operationId": "ListNowInvitations",
         "parameters": [
           {
@@ -11048,6 +11399,107 @@
               "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/now/invitations/{invitationId}": {
+      "get": {
+        "tags": [
+          "NowInvitations"
+        ],
+        "summary": "Read one invitation you received or sent. Requires discovery:use.",
+        "description": "The same as in the list, for the subjectId of a notification. Returns 404 not_found, whatever the reason, for an invitation that was declined, cancelled or released, whose session is over, or that is between other people. Returns 404 not_found while WE CAN NOW is switched off.",
+        "operationId": "GetNowInvitation",
+        "parameters": [
+          {
+            "name": "invitationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NowInvitationResponse"
                 }
               }
             }
@@ -11430,7 +11882,7 @@
           "NowInvitations"
         ],
         "summary": "Take back an invitation you sent. Requires discovery:use.",
-        "description": "The invitation and its notification disappear for the publisher. It still counts as the one invitation for that session. Cancelling again gives the same answer. Returns 409 now_ended when the session is over, 409 invitation_closed when the invitation was answered, and 404 not_found for any other invitation.",
+        "description": "Before the answer, the invitation and its notification disappear for the publisher. After it was accepted, this ends the plan: the publisher is told with now_plan_cancelled, their session becomes paused, and the chat stays open as agreed. It still counts as the one invitation for that session. Cancelling again gives the same answer. Returns 409 now_ended when the session is over, 409 invitation_closed when the invitation was declined or released, and 404 not_found for any other invitation.",
         "operationId": "CancelNowInvitation",
         "parameters": [
           {
@@ -11534,7 +11986,7 @@
           "NowSessions"
         ],
         "summary": "List the people who are free right now. Requires discovery:use.",
-        "description": "Sessions of people in the caller\u0027s own city or municipality who share an intent, and of the caller\u0027s connections, the newest first. Paused, matched and finished ones are left out. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. A wrong cursor or limit returns 400 invalid_input, and an unfinished setup 409 profile_incomplete with missing; a photo that waits for staff is no obstacle. Returns 404 not_found while WE CAN NOW is switched off.",
+        "description": "Sessions of people in the caller\u0027s own city or municipality who share an intent, and of the caller\u0027s connections, the newest first. Paused, matched and finished ones are left out. contact says what is between that person and the caller: none, request_sent, request_received or connected. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. A wrong cursor or limit returns 400 invalid_input, and an unfinished setup 409 profile_incomplete with missing; a photo that waits for staff is no obstacle. Returns 404 not_found while WE CAN NOW is switched off.",
         "operationId": "BrowseNowSessions",
         "parameters": [
           {
@@ -11782,13 +12234,124 @@
         }
       }
     },
+    "/api/v1/now/sessions/{sessionId}": {
+      "get": {
+        "tags": [
+          "NowSessions"
+        ],
+        "summary": "Read one session of a person who is free right now. Requires discovery:use.",
+        "description": "The same as in the list, for a session that the list would show the caller. Returns 409 profile_incomplete with missing for an unfinished setup, and 404 not_found, whatever the reason, for one that is over, paused, matched, the caller\u0027s own or not meant for them. Returns 404 not_found while WE CAN NOW is switched off.",
+        "operationId": "GetNowSession",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NowSessionResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/now/me": {
       "get": {
         "tags": [
           "NowSessions"
         ],
         "summary": "Read your own running session. Requires discovery:use.",
-        "description": "session is null when none runs. lastChoices fills in the form for the next one, and is null after 30 days without a session. Returns 404 not_found while WE CAN NOW is switched off.",
+        "description": "session is null when none runs. lastChoices fills in the form for the next one, and is null after 30 days without a session. invitationsLeft is how many of the 20 invitations in 24 hours are left. Returns 404 not_found while WE CAN NOW is switched off.",
         "operationId": "GetOwnNow",
         "responses": {
           "401": {
@@ -11982,7 +12545,7 @@
           "NowSessions"
         ],
         "summary": "Show your session again, after a pause or a match. Requires discovery:use.",
-        "description": "After a match it releases the accepted invitation, so that another one can be accepted; the chat with that person stays open as agreed. The end time does not move. Repeating it gives the same answer. Returns 409 now_ended when the session is over, and 404 not_found for any other session.",
+        "description": "After a match it releases the accepted invitation, so that another one can be accepted, and tells that person with now_plan_cancelled; the chat with them stays open as agreed. The end time does not move. Repeating it gives the same answer. Returns 409 now_ended when the session is over, and 404 not_found for any other session.",
         "operationId": "ResumeNowSession",
         "parameters": [
           {
@@ -12048,6 +12611,142 @@
           },
           "204": {
             "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/now/sessions/{sessionId}/extend": {
+      "post": {
+        "tags": [
+          "NowSessions"
+        ],
+        "summary": "Give your running session more time. Requires discovery:use.",
+        "description": "minutes is the whole length from its start, not what is added: 60, 90 or 120, so a session never lasts more than two hours. Works while it is active, paused or matched. Waiting invitations stay, and a chat it opened stays open 24 hours after the new end. Repeating it gives the same answer. Any other number returns 400 invalid_input with field. Returns 409 now_not_longer when the session is longer already, 409 now_ended when it is over, and 404 not_found for any other session.",
+        "operationId": "ExtendNowSession",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtendNowSessionRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtendNowSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtendNowSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "409": {
             "description": "Conflict",
@@ -19229,7 +19928,7 @@
           "Places"
         ],
         "summary": "Read one place. Requires discovery:use.",
-        "description": "Open directions in the phone\u0027s own map app with latitude and longitude. Show checkedAt, and credit when it is there. Returns 404 not_found for a place that is not listed any more.",
+        "description": "Open directions in the phone\u0027s own map app with latitude and longitude. Show checkedAt, credit when it is there, and coverCredit with the cover when it is there. Without a cover, show the category. Returns 404 not_found for a place that is not listed any more.",
         "operationId": "GetPlace",
         "parameters": [
           {
@@ -22196,7 +22895,7 @@
           "Discovery"
         ],
         "summary": "List your own plans, groups, listings and applications. Requires discovery:use.",
-        "description": "type: activity, event, community, opportunity or application. when: current, the default, or past. Current also holds your drafts, requests that wait and invitations; an application is past once it was answered or withdrawn. waiting counts the people who wait for your answer. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. Returns 404 not_found while the feature is switched off.",
+        "description": "type: activity, event, community, opportunity or application. when: current, the default, or past. Current also holds your drafts, requests that wait and invitations; an application is past once it was answered or withdrawn. waiting counts the people who wait for your answer. An activity has host, and an event has organizer and its approved cover, the same as on their cards; they are null for every other type. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. Returns 404 not_found while the feature is switched off.",
         "operationId": "ListOwnItems",
         "parameters": [
           {
@@ -25700,7 +26399,10 @@
           "available",
           "title",
           "areaName",
-          "startsAt"
+          "startsAt",
+          "cover",
+          "category",
+          "host"
         ],
         "type": "object",
         "properties": {
@@ -25736,6 +26438,36 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoLinksResponse"
+              }
+            ]
+          },
+          "category": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChoiceResponse"
+              }
+            ]
+          },
+          "host": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GroupPersonResponse"
+              }
+            ]
           }
         }
       },
@@ -25860,7 +26592,8 @@
       "NotificationActorResponse": {
         "required": [
           "userId",
-          "displayName"
+          "displayName",
+          "photo"
         ],
         "type": "object",
         "properties": {
@@ -25870,6 +26603,16 @@
           },
           "displayName": {
             "type": "string"
+          },
+          "photo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoLinksResponse"
+              }
+            ]
           }
         }
       },
@@ -25910,7 +26653,8 @@
           "actor",
           "subjectId",
           "createdAt",
-          "read"
+          "read",
+          "subject"
         ],
         "type": "object",
         "properties": {
@@ -25941,6 +26685,16 @@
           },
           "read": {
             "type": "boolean"
+          },
+          "subject": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NotificationSubjectResponse"
+              }
+            ]
           }
         }
       },
@@ -26158,6 +26912,19 @@
               "string"
             ],
             "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MarkNotificationsReadRequest": {
+        "type": "object",
+        "properties": {
+          "until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -27988,8 +28755,11 @@
       "NowInvitationResponse": {
         "required": [
           "invitationId",
+          "direction",
           "sessionId",
+          "details",
           "person",
+          "contact",
           "status",
           "note",
           "conversationId",
@@ -28002,12 +28772,21 @@
             "type": "string",
             "format": "uuid"
           },
+          "direction": {
+            "type": "string"
+          },
           "sessionId": {
             "type": "string",
             "format": "uuid"
           },
+          "details": {
+            "$ref": "#/components/schemas/NowDetailsResponse"
+          },
           "person": {
             "$ref": "#/components/schemas/PersonResponse"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/PersonContactResponse"
           },
           "status": {
             "type": "string"
@@ -28039,6 +28818,7 @@
         "required": [
           "invitationId",
           "person",
+          "contact",
           "conversationId"
         ],
         "type": "object",
@@ -28049,6 +28829,9 @@
           },
           "person": {
             "$ref": "#/components/schemas/PersonResponse"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/PersonContactResponse"
           },
           "conversationId": {
             "type": "string",
@@ -28081,6 +28864,7 @@
         "required": [
           "sessionId",
           "person",
+          "contact",
           "details",
           "invited"
         ],
@@ -28093,6 +28877,9 @@
           "person": {
             "$ref": "#/components/schemas/PersonResponse"
           },
+          "contact": {
+            "$ref": "#/components/schemas/PersonContactResponse"
+          },
           "details": {
             "$ref": "#/components/schemas/NowDetailsResponse"
           },
@@ -28104,7 +28891,8 @@
       "OwnNowResponse": {
         "required": [
           "session",
-          "lastChoices"
+          "lastChoices",
+          "invitationsLeft"
         ],
         "type": "object",
         "properties": {
@@ -28127,6 +28915,14 @@
                 "$ref": "#/components/schemas/NowDetailsResponse"
               }
             ]
+          },
+          "invitationsLeft": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -28505,7 +29301,8 @@
           "meetingPlace",
           "placeId",
           "placeShownTo",
-          "conversationId"
+          "conversationId",
+          "saved"
         ],
         "type": "object",
         "properties": {
@@ -28539,6 +29336,9 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "saved": {
+            "type": "boolean"
           },
           "placeId": {
             "type": [
@@ -29019,7 +29819,8 @@
           "waitingRequests",
           "closesAt",
           "change",
-          "newCover"
+          "newCover",
+          "saved"
         ],
         "type": "object",
         "properties": {
@@ -29073,6 +29874,9 @@
                 "$ref": "#/components/schemas/NewCoverResponse"
               }
             ]
+          },
+          "saved": {
+            "type": "boolean"
           },
           "change": {
             "oneOf": [
@@ -29773,7 +30577,8 @@
           "onlineLink",
           "refusal",
           "change",
-          "newCover"
+          "newCover",
+          "saved"
         ],
         "type": "object",
         "properties": {
@@ -29810,6 +30615,9 @@
                 "$ref": "#/components/schemas/NewCoverResponse"
               }
             ]
+          },
+          "saved": {
+            "type": "boolean"
           },
           "placeId": {
             "type": [
@@ -29867,6 +30675,35 @@
             "type": "string"
           },
           "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ExtendNowSessionRequest": {
+        "required": [
+          "minutes"
+        ],
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExtendNowSessionResponse": {
+        "required": [
+          "endsAt"
+        ],
+        "type": "object",
+        "properties": {
+          "endsAt": {
             "type": "string",
             "format": "date-time"
           }
@@ -30016,6 +30853,21 @@
         },
         "additionalProperties": false
       },
+      "CoverCreditResponse": {
+        "required": [
+          "text",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "HidePlaceRequest": {
         "required": [
           "reportCount",
@@ -30044,7 +30896,8 @@
           "category",
           "address",
           "area",
-          "source"
+          "source",
+          "cover"
         ],
         "type": "object",
         "properties": {
@@ -30069,6 +30922,16 @@
           },
           "source": {
             "type": "string"
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoLinksResponse"
+              }
+            ]
           }
         }
       },
@@ -30235,7 +31098,9 @@
           "facilities",
           "checkedAt",
           "sourceUrl",
-          "credit"
+          "credit",
+          "coverCredit",
+          "saved"
         ],
         "type": "object",
         "properties": {
@@ -30289,6 +31154,19 @@
                 "$ref": "#/components/schemas/PlaceCreditResponse"
               }
             ]
+          },
+          "coverCredit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CoverCreditResponse"
+              }
+            ]
+          },
+          "saved": {
+            "type": "boolean"
           }
         }
       },
@@ -30331,6 +31209,44 @@
           }
         }
       },
+      "StaffPlaceCoverResponse": {
+        "required": [
+          "links",
+          "origin",
+          "source",
+          "creditText",
+          "creditUrl",
+          "addedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "links": {
+            "$ref": "#/components/schemas/PhotoLinksResponse"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "creditText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "creditUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "StaffPlaceListResponse": {
         "required": [
           "items",
@@ -30365,7 +31281,8 @@
           "correctedAt",
           "corrections",
           "reportCount",
-          "reports"
+          "reports",
+          "cover"
         ],
         "type": "object",
         "properties": {
@@ -30446,6 +31363,16 @@
             "items": {
               "$ref": "#/components/schemas/PlaceReportResponse"
             }
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StaffPlaceCoverResponse"
+              }
+            ]
           }
         }
       },
@@ -30623,7 +31550,8 @@
           "deadline",
           "refusal",
           "change",
-          "application"
+          "application",
+          "saved"
         ],
         "type": "object",
         "properties": {
@@ -30655,6 +31583,9 @@
                 "$ref": "#/components/schemas/OwnApplicationResponse"
               }
             ]
+          },
+          "saved": {
+            "type": "boolean"
           },
           "change": {
             "oneOf": [
@@ -30831,6 +31762,26 @@
           },
           "reminders": {
             "type": "boolean"
+          }
+        }
+      },
+      "NotificationSubjectResponse": {
+        "required": [
+          "type",
+          "id",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
           }
         }
       },
@@ -31031,7 +31982,10 @@
           "status",
           "mine",
           "waiting",
-          "opportunityId"
+          "opportunityId",
+          "host",
+          "organizer",
+          "cover"
         ],
         "type": "object",
         "properties": {
@@ -31093,6 +32047,36 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "host": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GroupPersonResponse"
+              }
+            ]
+          },
+          "organizer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GroupPersonResponse"
+              }
+            ]
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhotoLinksResponse"
+              }
+            ]
           }
         }
       },
@@ -31787,6 +32771,9 @@
     },
     {
       "name": "StaffActions"
+    },
+    {
+      "name": "StaffPlaceCover"
     },
     {
       "name": "StaffPlaces"

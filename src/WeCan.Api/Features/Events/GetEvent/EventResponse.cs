@@ -14,11 +14,12 @@ namespace WeCan.Api.Features.Events.GetEvent;
 /// <param name="Refusal">What staff wrote when they refused it or its last change, for its organizer, otherwise null.</param>
 /// <param name="Change">A change that waits for staff, for the organizer, otherwise null.</param>
 /// <param name="NewCover">A cover that waits for staff or was refused, for the organizer, otherwise null.</param>
+/// <param name="Saved">Whether the caller saved it.</param>
 public sealed record EventResponse(EventCardResponse Card, string Description, string? Venue, Guid? PlaceId,
-    string? OnlineLink, string? Refusal, EventChangeResponse? Change, NewCoverResponse? NewCover)
+    string? OnlineLink, string? Refusal, EventChangeResponse? Change, NewCoverResponse? NewCover, bool Saved)
 {
     /// <summary>Maps the application's event to the contract.</summary>
     internal static EventResponse From(EventDetails details) => new(EventCardResponse.From(details.Card),
         details.Description, details.Venue, details.PlaceId, details.OnlineLink, details.Refusal,
-        EventChangeResponse.From(details.Change), NewCoverResponse.From(details.NewCover));
+        EventChangeResponse.From(details.Change), NewCoverResponse.From(details.NewCover), details.IsSaved);
 }

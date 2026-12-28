@@ -21,6 +21,7 @@ public sealed class GetEventTests
         Assert.Null(before["card"]!["mine"]);
         Assert.True(before["card"]!["isOnline"]!.GetValue<bool>());
         Assert.Equal("The boat house", before["venue"]!.GetValue<string>());
+        await SavedItemsApi.AssertShownAsync("event", id, bikash.Client, asha.Client, OpenedAsync);
         await DoneAsync(RegisterAsync(bikash.Client, id));
         var after = await OpenedAsync(bikash.Client, id);
         Assert.Equal(Link, after["onlineLink"]!.GetValue<string>());

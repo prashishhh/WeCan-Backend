@@ -40,7 +40,8 @@ public sealed class ListSavedItemsTests
             saved.Places.Visible.Remove(cafe);
             var first = await PageAsync(client, "?limit=2");
             var items = first["items"]!.AsArray();
-            Assert.Equal(["type", "id", "savedAt", "available", "title", "areaName", "startsAt"],
+            Assert.Equal(["type", "id", "savedAt", "available", "title", "areaName", "startsAt", "cover",
+                "category", "host"],
                 items[0]!.AsObject().Select(member => member.Key));
             Assert.Equal(cafe, items[0]!["id"]!.GetValue<Guid>());
             Assert.False(items[0]!["available"]!.GetValue<bool>());
@@ -55,14 +56,81 @@ public sealed class ListSavedItemsTests
             Assert.Equal(lake, Assert.Single(last["items"]!.AsArray())!["id"]!.GetValue<Guid>());
             Assert.Null(last["nextCursor"]);
 
+            // One type alone has pages of its own.
+            var places = await PageAsync(client, "?type=place&limit=1");
+            Assert.Equal(cafe, Assert.Single(places["items"]!.AsArray())!["id"]!.GetValue<Guid>());
+            places = await PageAsync(client, "?type=place&limit=1&cursor=" + places["nextCursor"]);
+            Assert.Equal(lake, Assert.Single(places["items"]!.AsArray())!["id"]!.GetValue<Guid>());
+            Assert.Null(places["nextCursor"]);
+            Assert.Empty((await PageAsync(client, "?type=opportunity"))["items"]!.AsArray());
+
             // A closed feature takes its items off the list, and they are back when it opens.
             saved.Switches.On.Remove(DiscoveryFeature.Places);
+            Assert.Empty((await PageAsync(client, "?type=place"))["items"]!.AsArray());
             Assert.Equal(walk, Assert.Single((await PageAsync(client))["items"]!.AsArray())!["id"]!.GetValue<Guid>());
             saved.Switches.On.Clear();
             Assert.Empty((await PageAsync(client))["items"]!.AsArray());
             saved.Switches.On.Add(DiscoveryFeature.Places);
             Assert.Equal(2, (await PageAsync(client))["items"]!.AsArray().Count);
         }
+    }
+
+    [Fact]
+    public async Task AnItemLooksAsItsCardDoesAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var staff = await StaffApi.StaffAsync(people.Api);
+        var tea = await ActivitiesApi.PublishedAsync(people, asha.Client, ("title", "Tea"));
+        var talk = await EventsApi.PublishedAsync(people, asha.Client, ("title", "Talk"));
+        var walkers = await CommunitiesApi.OpenedByStaffAsync(people, asha.Client, ("name", "Walkers"));
+        var book = await OpportunitiesApi.PublishedAsync(people, asha.Client, ("title", "Book"));
+        await ActivitiesApi.JoinedAsync(bikash.Client, tea);
+        foreach (var (type, id) in new[]
+            { ("activity", tea), ("event", talk), ("community", walkers), ("opportunity", book) })
+        {
+            await DoneAsync(SavedItemsApi.SaveAsync(bikash.Client, type, id));
+        }
+
+        // Nobody is sent a cover before staff approved it.
+        var cover = await CoversApi.SentAsync(asha.Client, CoversApi.EventCover(talk));
+        Assert.Null((await OnlyAsync("event"))["cover"]);
+        await CoversApi.ApproveAsync(staff, cover);
+        Assert.NotNull((await OnlyAsync("event"))["cover"]!["small"]);
+
+        var opened = new Dictionary<string, JsonObject>
+        {
+            ["activity"] = await ActivitiesApi.OpenedAsync(bikash.Client, tea),
+            ["event"] = await EventsApi.OpenedAsync(bikash.Client, talk),
+            ["community"] = await CommunitiesApi.OpenedAsync(bikash.Client, walkers),
+            ["opportunity"] = await OpportunitiesApi.OpenedAsync(bikash.Client, book)
+        };
+        foreach (var (type, page) in opened)
+        {
+            var item = await OnlyAsync(type);
+            Assert.NotNull(item["category"]!["nameNe"]);
+            Assert.True(JsonNode.DeepEquals(page["card"]!["category"], item["category"]), type);
+            Assert.Equal(type == "activity", item["host"] is not null);
+        }
+
+        var host = (await OnlyAsync("activity"))["host"]!;
+        Assert.Equal(["userId", "displayName", "username", "photo"], host.AsObject().Select(member => member.Key));
+        Assert.Equal(asha.Id, host["userId"]!.GetValue<Guid>());
+        Assert.NotNull(host["photo"]!["small"]);
+
+        // After a block the plan they share keeps the name of the host only, as its card does.
+        await DoneAsync(BlockAsync(asha.Client, bikash.Id));
+        host = (await OnlyAsync("activity"))["host"]!;
+        Assert.NotNull(host["displayName"]);
+        Assert.Null(host["username"]);
+        Assert.Null(host["photo"]);
+        var gone = await OnlyAsync("event");
+        Assert.False(gone["available"]!.GetValue<bool>());
+        Assert.All(gone.Skip(4), member => Assert.Null(member.Value));
+
+        async Task<JsonObject> OnlyAsync(string type) => Assert.Single(
+            (await PageAsync(bikash.Client, "?type=" + type))["items"]!.AsArray())!.AsObject();
     }
 
     [Fact]
@@ -82,7 +150,7 @@ public sealed class ListSavedItemsTests
             Assert.Empty((await PageAsync(bikash))["items"]!.AsArray());
             Assert.Empty((await PageAsync(bikash, "?cursor=" + cursor))["items"]!.AsArray());
 
-            foreach (var query in new[] { "?limit=0", "?limit=51", "?cursor=made-up" })
+            foreach (var query in new[] { "?limit=0", "?limit=51", "?cursor=made-up", "?type=profile", "?type=Place" })
             {
                 using var refused = await SavedItemsApi.ListAsync(asha, query);
                 await AssertProblemAsync(refused, HttpStatusCode.BadRequest, "invalid_input");

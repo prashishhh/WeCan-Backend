@@ -52,6 +52,7 @@ public sealed class QuietHoursTests
 
     [Theory]
     [InlineData(NotificationKind.NowInvitationAccepted, null, true)]
+    [InlineData(NotificationKind.NowPlanCancelled, null, true)]
     [InlineData(NotificationKind.NowInvitationReceived, null, false)]
     [InlineData(NotificationKind.MessageReceived, 1, false)]
     [InlineData(NotificationKind.ActivityCancelled, 12, true)]

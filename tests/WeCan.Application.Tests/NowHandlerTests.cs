@@ -5,6 +5,9 @@ using WeCan.Application.Features.Now.BrowseNowSessions;
 using WeCan.Application.Features.Now.CancelNowInvitation;
 using WeCan.Application.Features.Now.DeclineNowInvitation;
 using WeCan.Application.Features.Now.EndNowSession;
+using WeCan.Application.Features.Now.ExtendNowSession;
+using WeCan.Application.Features.Now.GetNowInvitation;
+using WeCan.Application.Features.Now.GetNowSession;
 using WeCan.Application.Features.Now.GetOwnNow;
 using WeCan.Application.Features.Now.Invitations;
 using WeCan.Application.Features.Now.ListNowInvitations;
@@ -48,7 +51,8 @@ public sealed class NowHandlerTests
 
     private sealed class Records(NowStarting? starting = null, NowChange change = NowChange.Done,
         NowReading? reading = null, InvitationSending? sending = null,
-        InvitationClosing closing = InvitationClosing.Done, bool eligible = true) : INowSessions, INowInvitations
+        InvitationClosing closing = InvitationClosing.Done, bool eligible = true, NowExtending? extending = null,
+        NowOpening? opening = null, InvitationOpening? invitation = null) : INowSessions, INowInvitations
     {
         public List<string> Calls { get; } = [];
 
@@ -60,7 +64,7 @@ public sealed class NowHandlerTests
         }
 
         public Task<OwnNow?> ReadOwnAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken) =>
-            Task.FromResult(eligible ? new OwnNow(null, null) : null);
+            Task.FromResult(eligible ? new OwnNow(null, null, 20) : null);
 
         public Task<NowChange> ChangeAsync(Guid userId, Guid sessionId, NowAction action, DateTimeOffset now,
             CancellationToken cancellationToken)
@@ -72,6 +76,27 @@ public sealed class NowHandlerTests
         public Task<NowReading> BrowseAsync(Guid userId, PageRequest page, DateTimeOffset now,
             CancellationToken cancellationToken) =>
             Task.FromResult(reading ?? new NowReading.Found(new Page<NowCard>([], null)));
+
+        public Task<NowExtending> ExtendAsync(Guid userId, Guid sessionId, int minutes, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            Calls.Add("extend " + minutes);
+            return Task.FromResult(extending ?? new NowExtending.Extended(now));
+        }
+
+        Task<NowOpening> INowSessions.OpenAsync(Guid userId, Guid sessionId, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            Calls.Add("open session");
+            return Task.FromResult(opening ?? new NowOpening.NotFound());
+        }
+
+        Task<InvitationOpening> INowInvitations.OpenAsync(Guid userId, Guid invitationId, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            Calls.Add("open invitation");
+            return Task.FromResult(invitation ?? new InvitationOpening.NotFound());
+        }
 
         public Task<int> KeepTimeAsync(DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(0);
 
@@ -184,6 +209,60 @@ public sealed class NowHandlerTests
     }
 
     [Fact]
+    public async Task ALongerSessionIsMappedAsync()
+    {
+        var rules = new Rules();
+        Task<ExtendNowSessionResult> ExtendAsync(Records records, int minutes = 90) =>
+            new ExtendNowSessionHandler(Caller, rules, records, Clock).HandleAsync(Record, minutes, default);
+        foreach (var (extending, expected) in new (NowExtending, Type)[]
+                 {
+                     (new NowExtending.Extended(Clock.GetUtcNow()), typeof(ExtendNowSessionResult.Extended)),
+                     (new NowExtending.NotLonger(), typeof(ExtendNowSessionResult.NotLonger)),
+                     (new NowExtending.Ended(), typeof(ExtendNowSessionResult.Ended)),
+                     (new NowExtending.NotFound(), typeof(ExtendNowSessionResult.NotFound)),
+                     (new NowExtending.NotEligible(), typeof(ExtendNowSessionResult.NotEligible))
+                 })
+        {
+            Assert.IsType(expected, await ExtendAsync(new Records(extending: extending)));
+        }
+
+        // A length that no session can have reaches nothing.
+        var untouched = new Records();
+        foreach (var minutes in new[] { 0, 45, 150, int.MaxValue })
+        {
+            Assert.IsType<ExtendNowSessionResult.Invalid>(await ExtendAsync(untouched, minutes));
+        }
+
+        Assert.Empty(untouched.Calls);
+    }
+
+    [Fact]
+    public async Task OpeningIsMappedAsync()
+    {
+        var rules = new Rules();
+        foreach (var (opening, expected) in new (NowOpening, Type)[]
+                 {
+                     (new NowOpening.Incomplete([ProfileField.Bio]), typeof(GetNowSessionResult.Incomplete)),
+                     (new NowOpening.NotFound(), typeof(GetNowSessionResult.NotFound)),
+                     (new NowOpening.NotEligible(), typeof(GetNowSessionResult.NotEligible))
+                 })
+        {
+            Assert.IsType(expected, await new GetNowSessionHandler(Caller, rules, new Records(opening: opening), Clock)
+                .HandleAsync(Record, default));
+        }
+
+        foreach (var (opening, expected) in new (InvitationOpening, Type)[]
+                 {
+                     (new InvitationOpening.NotFound(), typeof(GetNowInvitationResult.NotFound)),
+                     (new InvitationOpening.NotEligible(), typeof(GetNowInvitationResult.NotEligible))
+                 })
+        {
+            Assert.IsType(expected, await new GetNowInvitationHandler(Caller, rules,
+                new Records(invitation: opening), Clock).HandleAsync(Record, default));
+        }
+    }
+
+    [Fact]
     public async Task InvitingIsMappedAsync()
     {
         Assert.IsType<SendNowInvitationResult.Sent>(await InviteAsync(new Records(), "Hello"));
@@ -282,6 +361,9 @@ public sealed class NowHandlerTests
             await new StartNowSessionHandler(caller, rules, rules, records, Clock).HandleAsync(Valid, default),
             await new GetOwnNowHandler(caller, rules, records, Clock).HandleAsync(default),
             await new BrowseNowSessionsHandler(caller, rules, records, Clock).HandleAsync(null, null, default),
+            await new GetNowSessionHandler(caller, rules, records, Clock).HandleAsync(Record, default),
+            await new GetNowInvitationHandler(caller, rules, records, Clock).HandleAsync(Record, default),
+            await new ExtendNowSessionHandler(caller, rules, records, Clock).HandleAsync(Record, 60, default),
             await new PauseNowSessionHandler(caller, rules, records, Clock).HandleAsync(Record, default),
             await new ResumeNowSessionHandler(caller, rules, records, Clock).HandleAsync(Record, default),
             await new EndNowSessionHandler(caller, rules, records, Clock).HandleAsync(Record, default),
