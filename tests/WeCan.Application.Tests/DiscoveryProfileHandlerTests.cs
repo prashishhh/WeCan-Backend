@@ -37,7 +37,7 @@ public sealed class DiscoveryProfileHandlerTests
     private sealed class Profiles : IDiscoveryProfiles
     {
         public DiscoveryProfileState? State { get; set; } =
-            new([Intent.Study], [], null, GoodBio, [], false, false, false, null);
+            new([Intent.Study], [], null, GoodBio, [], false, 30, false, false, null);
 
         public ProfileSave? Save { get; set; }
 

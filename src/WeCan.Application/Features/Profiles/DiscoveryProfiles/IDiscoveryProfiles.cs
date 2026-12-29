@@ -51,12 +51,13 @@ public sealed record DiscoveryProfileAnswers(IReadOnlyList<Intent> Intents, IRea
 /// <param name="Bio">The public text.</param>
 /// <param name="Languages">Codes of the chosen languages.</param>
 /// <param name="ShowAge">Whether others may see the person's age in years.</param>
+/// <param name="Age">The person's own age in years, also while others may not see it.</param>
 /// <param name="IsVisible">Whether the person turned visibility on.</param>
 /// <param name="HasMainPhoto">Whether staff approved a photo that shows the person's face (decisions C6 and C38).</param>
 /// <param name="ConsentDocument">The document to accept before appearing, or null while none is published.</param>
 public sealed record DiscoveryProfileState(IReadOnlyList<Intent> Intents, IReadOnlyList<string> Interests,
-    AreaChoice? Area, string? Bio, IReadOnlyList<string> Languages, bool ShowAge, bool IsVisible,
-    bool HasMainPhoto, DiscoveryConsentDocument? ConsentDocument);
+    AreaChoice? Area, string? Bio, IReadOnlyList<string> Languages, bool ShowAge, int Age,
+    bool IsVisible, bool HasMainPhoto, DiscoveryConsentDocument? ConsentDocument);
 
 /// <summary>The published document that explains what appearing in Discovery shows to others.</summary>
 public sealed record DiscoveryConsentDocument(Guid Id, string Version, Uri Url);

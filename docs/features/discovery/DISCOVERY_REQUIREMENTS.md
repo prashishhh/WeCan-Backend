@@ -88,6 +88,7 @@ Only the owner's own decisions are listed here, with their date.
 | C50 | A place can have [one photo](PLACES.md#the-photo-of-a-place). Only the team adds it: one that it took or has the right to use, never from Google Maps or another website, and with nobody recognisable in it. The app shows a credit when the licence asks for one. A refresh of OpenStreetMap never removes it. | 2026-12-28 |
 | C51 | For the [WE CAN NOW](NOW.md) page: a running session can be made longer, up to the two hours it may have had from the start. The person whose invitation was accepted can take it back, which pauses the session. Whoever did not end an accepted plan is told. Requests, sessions and the match show what the meeting is about and whether the two are connected. This extends C15. | 2026-12-28 |
 | C52 | For the [Plans page](DISCOVERY_HOME.md#my-discovery): a draft is saved once however often the app sends it. The app can list only what needs an answer, and shows how many go. A person learns beforehand whether they can join, how many plans they can still make, and whether staff will check their event. Members are told what changed in a plan. | 2026-12-28 |
+| C53 | A person always sees their own age, in whole years, with their own Discovery profile, also while others may not see it. The birth date is never sent. | 2026-12-29 |
 
 **Decisions from Module 1 that apply here:**
 

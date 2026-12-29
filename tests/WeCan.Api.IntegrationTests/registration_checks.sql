@@ -726,6 +726,7 @@ BEGIN
        OR NOT has_table_privilege('wecan_discovery_profile', 'wecan.user_interests', 'DELETE')
        OR NOT has_table_privilege('wecan_discovery_profile', 'wecan.area_choices', 'SELECT')
        OR NOT has_column_privilege('wecan_discovery_profile', 'wecan.user_consents', 'action', 'INSERT')
+       OR NOT has_function_privilege('wecan_discovery_profile', 'wecan.discovery_age(uuid)', 'EXECUTE')
        OR has_column_privilege('wecan_discovery_profile', 'wecan.discovery_profiles', 'visible_since', 'INSERT')
        OR has_table_privilege('wecan_discovery_profile', 'wecan.discovery_profiles', 'DELETE')
        OR has_column_privilege('wecan_discovery_profile', 'wecan.discovery_profiles', 'user_id', 'UPDATE')
@@ -750,13 +751,15 @@ BEGIN
     END IF;
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
-    WHERE n.nspname = 'wecan' AND f.proname IN ('can_use_discovery', 'lock_discovery_account', 'fold_area_name')
+    WHERE n.nspname = 'wecan' AND f.proname IN ('can_use_discovery', 'lock_discovery_account', 'fold_area_name',
+                                                 'discovery_age')
       AND r.rolname LIKE 'wecan\_%' AND (r.rolname NOT IN ('wecan_owner', 'wecan_discovery_profile', 'wecan_safety', 'wecan_discovery',
                                                             'wecan_connections', 'wecan_notifications', 'wecan_chat',
                                                             'wecan_photos', 'wecan_people', 'wecan_now',
                                                             'wecan_activities', 'wecan_communities', 'wecan_events',
                                                             'wecan_places', 'wecan_opportunities', 'wecan_band')
-           OR (r.rolname <> 'wecan_owner' AND r.rolname <> 'wecan_discovery_profile' AND f.proname = 'fold_area_name')
+           OR (r.rolname <> 'wecan_owner' AND r.rolname <> 'wecan_discovery_profile'
+               AND f.proname IN ('fold_area_name', 'discovery_age'))
            OR (r.rolname IN ('wecan_notifications', 'wecan_people', 'wecan_places')
                AND f.proname = 'lock_discovery_account'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
