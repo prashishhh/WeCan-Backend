@@ -7,7 +7,7 @@ Step D7 lets a person find others from all of Nepal and open their profile. From
 | Operation | Route | Answer |
 | --- | --- | --- |
 | BrowsePeople | `GET /api/v1/people?intent=&interest=&area=&minAge=&maxAge=&language=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}` |
-| GetPerson | `GET /api/v1/people/{userId}` | 200 `{"person": card, "bio", "interests", "languages", "photos"}` |
+| GetPerson | `GET /api/v1/people/{userId}` | 200 `{"person": card, "bio", "interests", "languages", "photos", "request"}` |
 | FindPersonByUsername | `GET /api/v1/people/by-username?username=` | As GetPerson |
 
 All need the scope `discovery:use` and an account that may use Discovery, as described in [DISCOVERY_PROFILE.md](DISCOVERY_PROFILE.md#who-may-use-it), and share its limit of 120 requests a minute. One account opens up to 100 profiles (C39) and reads up to 60 pages of the list an hour, counted across all servers, so nobody copies everybody; guesses count too, and after that the answer is 429 `rate_limited` with `Retry-After`. While People is [switched off](SHARED_PARTS.md#feature-switches), all answer 404.
@@ -17,6 +17,7 @@ A **card** holds `userId`, `displayName`, `username`, `age`, `area`, `sameArea`,
 - `age` is null unless the person shows it. The birth date, full name, email and phone number are never part of an answer.
 - `photo` is the [main photo](PHOTOS.md#the-life-of-a-photo), with links that work for one hour.
 - `contact` is `{"state", "id"}`: `none`, `request_sent`, `request_received` or `connected`, seen from the caller. The app offers a request, an answer or the chat. People who are connected stay in the list with this state.
+- `request` is there while `contact.state` is `request_received`: `{"introduction", "expiresAt"}` of the [request](CONNECTIONS.md#sending-a-request) this person sent to the caller (C54). `contact.id` is the one to accept or decline. It is null in every other state, so the sender and others read nothing of it. The role of People still cannot read an introduction; the one of connections does.
 - Each entry of `photos` has an `id`, so that a single photo can be [reported](SAFETY.md#reports).
 
 ## Who is listed

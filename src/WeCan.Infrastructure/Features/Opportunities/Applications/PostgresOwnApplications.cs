@@ -28,7 +28,8 @@ internal sealed class PostgresOwnApplications(
 
     public OwnItemType Type => OwnItemType.Application;
 
-    public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, PageRequest page, DateTimeOffset now,
-        CancellationToken cancellationToken) =>
-        OwnItemSql.ListAsync(dataSource, storage, Source, userId, past, page, now, cancellationToken);
+    public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, bool needsAnswer, PageRequest page,
+        DateTimeOffset now, CancellationToken cancellationToken) =>
+        OwnItemSql.ListAsync(dataSource, storage, Source, userId, past, needsAnswer, page, now,
+            cancellationToken);
 }

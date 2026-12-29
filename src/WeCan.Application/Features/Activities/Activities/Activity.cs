@@ -27,6 +27,11 @@ public sealed record ActivityCard(Guid Id, string Title, Choice Category, AreaCh
     ActivityVisibility Visibility, ActivityState State, ActivityMemberState? Mine, bool IsHost,
     PlanCommunity? Community)
 {
+    /// <summary>
+    /// Whether joining would give the viewer a seat or a new request now. The viewer's own setup is not part of it.
+    /// </summary>
+    public bool CanJoin { get; init; }
+
     /// <summary>The stable code of the way of joining.</summary>
     public string JoiningCode => ActivityCodes.Code(Joining);
 
@@ -54,6 +59,9 @@ public sealed record ActivityDetails(ActivityCard Card, string Description, stri
 {
     /// <summary>Whether the viewer saved it. Only the viewer is told.</summary>
     public bool IsSaved { get; init; }
+
+    /// <summary>How many people wait for the host's answer. Null for everyone else, and before and after it is open.</summary>
+    public int? Waiting { get; init; }
 
     /// <summary>The stable code of who sees the meeting place.</summary>
     public string PlaceShownTo =>

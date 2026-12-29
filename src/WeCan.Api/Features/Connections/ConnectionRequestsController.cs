@@ -58,7 +58,7 @@ public sealed class ConnectionRequestsController(ListConnectionRequestsHandler l
     [Consumes("application/json")]
     [RequestSizeLimit(4 * 1024)]
     [EndpointSummary("Ask a person to connect. Requires discovery:use.")]
-    [EndpointDescription("The request waits 14 days, and no chat opens before it is accepted. Returns 400 invalid_introduction, text_not_allowed or invalid_input for the caller's own account; 404 not_found for a person who cannot be asked, whatever the reason; 409 profile_hidden when the caller does not appear in People, 409 request_already_waiting with requestId and direction (sent or received), 409 already_connected with connectionId, or 409 request_too_soon within 30 days of a decline; and 429 rate_limited with Retry-After after 20 requests in 24 hours, or 3 to the same person.")]
+    [EndpointDescription("The request waits 14 days, and no chat opens before it is accepted. Returns 400 invalid_introduction, contact_details_not_allowed for a phone number, email address or link in the introduction, text_not_allowed, or invalid_input for the caller's own account; 404 not_found for a person who cannot be asked, whatever the reason; 409 profile_hidden when the caller does not appear in People, 409 request_already_waiting with requestId and direction (sent or received), 409 already_connected with connectionId, or 409 request_too_soon within 30 days of a decline; and 429 rate_limited with Retry-After after 20 requests in 24 hours, or 3 to the same person.")]
     [ProducesResponseType<SendConnectionRequestResponse>(StatusCodes.Status201Created, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -74,6 +74,8 @@ public sealed class ConnectionRequestsController(ListConnectionRequestsHandler l
                 new SendConnectionRequestResponse(sent.RequestId, sent.ExpiresAt)),
             SendConnectionRequestResult.InvalidIntroduction =>
                 Coded(StatusCodes.Status400BadRequest, "invalid_introduction"),
+            SendConnectionRequestResult.ContactDetails =>
+                Coded(StatusCodes.Status400BadRequest, "contact_details_not_allowed"),
             SendConnectionRequestResult.TextNotAllowed => Coded(StatusCodes.Status400BadRequest, "text_not_allowed"),
             SendConnectionRequestResult.Oneself => Coded(StatusCodes.Status400BadRequest, "invalid_input"),
             SendConnectionRequestResult.NotFound => Coded(StatusCodes.Status404NotFound, "not_found"),

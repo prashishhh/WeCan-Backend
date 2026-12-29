@@ -42,7 +42,8 @@ internal sealed class PostgresDiscoveryProfiles(
                      ORDER BY i.interest_code),
                ARRAY(SELECT l.language_code FROM wecan.user_languages l WHERE l.user_id = @user
                      ORDER BY l.language_code),
-               d.id, d.version, d.document_url, wecan.main_photo(@user) IS NOT NULL, {AreaRow.Columns}
+               d.id, d.version, d.document_url, wecan.main_photo(@user) IS NOT NULL,
+               wecan.discovery_age(@user), {AreaRow.Columns}
         FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
         LEFT JOIN wecan.discovery_profiles p ON p.user_id = @user
         LEFT JOIN wecan.area_choices a ON a.code = p.area_code
@@ -287,10 +288,11 @@ internal sealed class PostgresDiscoveryProfiles(
         return new DiscoveryProfileState(
             [.. (await reader.GetFieldValueAsync<short[]>(3, cancellationToken)).Select(value => (Intent)value)],
             await reader.GetFieldValueAsync<string[]>(4, cancellationToken),
-            await reader.IsDBNullAsync(10, cancellationToken) ? null : AreaRow.Read(reader, 10),
+            await reader.IsDBNullAsync(11, cancellationToken) ? null : AreaRow.Read(reader, 11),
             await reader.IsDBNullAsync(0, cancellationToken) ? null : reader.GetString(0),
             await reader.GetFieldValueAsync<string[]>(5, cancellationToken),
             reader.GetBoolean(1),
+            reader.GetInt32(10),
             reader.GetBoolean(2),
             reader.GetBoolean(9),
             await reader.IsDBNullAsync(6, cancellationToken)

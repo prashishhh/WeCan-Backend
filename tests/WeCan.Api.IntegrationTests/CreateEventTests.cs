@@ -109,6 +109,39 @@ public sealed class CreateEventTests
     }
 
     [Fact]
+    public async Task SendingADraftAgainSavesItOnceAsync()
+    {
+        await using var people = EventsApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+
+        // Several attempts at once, as after an answer that got lost, and one with another text.
+        var key = Guid.NewGuid();
+        var answers = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
+            CreateAsync(asha.Client, Plan(people, ("clientEventId", key)))));
+        Array.ForEach(answers, answer => Assert.Equal(HttpStatusCode.Created, answer.StatusCode));
+        Array.ForEach(answers, answer => answer.Dispose());
+        var id = await DraftedAsync(people, asha.Client, ("clientEventId", key), ("title", "Other"));
+        Assert.Equal(1, await StaffApi.OwnerScalarAsync<long>(
+            "SELECT count(*) FROM wecan.events WHERE organizer_id = $1", asha.Id));
+        Assert.NotEqual("Other", (await OpenedAsync(asha.Client, id))["card"]!["title"]!.GetValue<string>());
+
+        // The identifier belongs to one person, and the limit counts what was saved. A repeated one passes it.
+        Assert.NotEqual(id, await DraftedAsync(people, bikash.Client, ("clientEventId", key)));
+        for (var more = 1; more < 3; more++)
+        {
+            await DraftedAsync(people, asha.Client);
+        }
+
+        await RefusedAsync(CreateAsync(asha.Client, Plan(people, ("clientEventId", Guid.NewGuid()))),
+            HttpStatusCode.TooManyRequests, "rate_limited");
+        Assert.Equal(id, await DraftedAsync(people, asha.Client, ("clientEventId", key)));
+        using var response = await CreateAsync(asha.Client, Plan(people, ("clientEventId", Guid.Empty)));
+        var problem = await DiscoveryProfileApi.AssertProblemAsync(response, HttpStatusCode.BadRequest, "invalid_input");
+        Assert.Equal("clientEventId", problem["field"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task DeniedAsync()
     {
         await using var people = EventsApi.People();

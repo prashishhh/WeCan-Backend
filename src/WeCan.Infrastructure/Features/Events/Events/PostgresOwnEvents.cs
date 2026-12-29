@@ -23,7 +23,8 @@ internal sealed class PostgresOwnEvents(
                CASE WHEN {Over} THEN greatest(e.state, 4::smallint) ELSE e.state END AS state,
                CASE WHEN e.organizer_id = @user THEN 0::smallint ELSE 1::smallint END AS mine,
                NULL::int AS waiting, NULL::uuid AS listing_id, e.starts_at AS ordered_at,
-               e.organizer_id AS person_id
+               e.organizer_id AS person_id, {EventSql.Registered} AS going, e.capacity::int AS capacity,
+               NULL::uuid AS conversation_id
         FROM wecan.events e
         LEFT JOIN wecan.event_registrations me ON me.event_id = e.id AND me.user_id = @user
         WHERE e.id IN (SELECT o.id FROM wecan.events o WHERE o.organizer_id = @user
@@ -33,11 +34,13 @@ internal sealed class PostgresOwnEvents(
         """,
         state => EventCodes.Code((EventState)state),
         mine => mine is 0 ? "organizer" : "registered", SoonestFirst: true,
-        WithPerson: (item, organizer) => item with { Organizer = organizer }, HasCover: true);
+        WithPerson: (item, organizer) => item with { Organizer = organizer }, HasCover: true,
+        HasSeats: true);
 
     public OwnItemType Type => OwnItemType.Event;
 
-    public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, PageRequest page, DateTimeOffset now,
-        CancellationToken cancellationToken) =>
-        OwnItemSql.ListAsync(dataSource, storage, Source, userId, past, page, now, cancellationToken);
+    public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, bool needsAnswer, PageRequest page,
+        DateTimeOffset now, CancellationToken cancellationToken) =>
+        OwnItemSql.ListAsync(dataSource, storage, Source, userId, past, needsAnswer, page, now,
+            cancellationToken);
 }

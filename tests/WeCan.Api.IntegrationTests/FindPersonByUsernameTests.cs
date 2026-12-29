@@ -37,7 +37,8 @@ public sealed class FindPersonByUsernameTests
         var profile = await AccountNamesApi.OkAsync(found);
         Assert.Equal((await ProfileAsync(asha.Client, bikash.Id))["person"]!["userId"]!.GetValue<Guid>(),
             profile["person"]!["userId"]!.GetValue<Guid>());
-        Assert.Equal(["person", "bio", "interests", "languages", "photos"], profile.Select(member => member.Key));
+        Assert.Equal(["person", "bio", "interests", "languages", "photos", "request"],
+            profile.Select(member => member.Key));
         Assert.DoesNotContain(bikash.Email, text, StringComparison.OrdinalIgnoreCase);
     }
 

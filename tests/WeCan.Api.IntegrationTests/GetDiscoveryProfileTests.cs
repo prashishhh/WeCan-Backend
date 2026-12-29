@@ -47,11 +47,43 @@ public sealed class GetDiscoveryProfileTests
             Assert.Equal("metropolitan_city", area["type"]!.GetValue<string>());
             Assert.Equal("Kaski", area["district"]!.GetValue<string>());
             // Private details and the centre of the area are never part of the answer.
-            Assert.Equal(["area", "bio", "consentDocument", "intents", "interests", "languages", "missing", "showAge",
-                "visible"], profile.Select(member => member.Key).Order(StringComparer.Ordinal));
+            Assert.Equal(["age", "area", "bio", "consentDocument", "intents", "interests", "languages", "missing",
+                "showAge", "visible"], profile.Select(member => member.Key).Order(StringComparer.Ordinal));
             Assert.Equal(["code", "district", "districtNe", "name", "nameNe", "province", "provinceNe", "type"],
                 area.Select(member => member.Key).Order(StringComparer.Ordinal));
         }
+    }
+
+    [Fact]
+    public async Task TheOwnAgeIsThereWhetherOrNotOthersSeeItAsync()
+    {
+        await using var api = new SignInApi();
+        var (client, _, userId) = await DiscoveryProfileApi.SignedInAsync(api);
+        using (client)
+        {
+            // Before the first save, on the day of the 30th birthday.
+            await BornAsync("interval '30 years'");
+            using var first = await DiscoveryProfileApi.ReadAsync(client);
+            Assert.Equal(30, (await OkAsync(first))["age"]!.GetValue<int>());
+
+            // The day before it, with the age hidden from others and then shown.
+            await BornAsync("interval '30 years' - interval '1 day'");
+            foreach (var shown in new[] { false, true })
+            {
+                using var saved = await SaveAsync(client, Answers(("showAge", shown)));
+                var answer = await OkAsync(saved);
+                Assert.Equal(shown, answer["showAge"]!.GetValue<bool>());
+                Assert.Equal(29, answer["age"]!.GetValue<int>());
+                using var read = await DiscoveryProfileApi.ReadAsync(client);
+                Assert.Equal(29, (await OkAsync(read))["age"]!.GetValue<int>());
+            }
+        }
+
+        // The service counts by the UTC date.
+        Task BornAsync(string ago) => api.Registration.ExecuteAsync(
+            $"UPDATE wecan.user_profiles SET date_of_birth = (now() AT TIME ZONE 'UTC')::date - ({ago}) "
+            + "WHERE user_id = $1",
+            userId);
     }
 
     [Fact]

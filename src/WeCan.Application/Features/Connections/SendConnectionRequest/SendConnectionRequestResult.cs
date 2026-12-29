@@ -13,6 +13,9 @@ public abstract record SendConnectionRequestResult
     /// <summary>The introduction breaks the text rules. Nothing changed.</summary>
     public sealed record InvalidIntroduction : SendConnectionRequestResult;
 
+    /// <summary>The introduction holds a phone number, an email address or a link. Nothing changed.</summary>
+    public sealed record ContactDetails : SendConnectionRequestResult;
+
     /// <summary>The introduction holds a banned word. Nothing changed.</summary>
     public sealed record TextNotAllowed : SendConnectionRequestResult;
 

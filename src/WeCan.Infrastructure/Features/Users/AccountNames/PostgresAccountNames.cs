@@ -43,6 +43,38 @@ internal sealed class PostgresAccountNames(
         return await reader.ReadAsync(cancellationToken) ? await StateAsync(reader, cancellationToken) : null;
     }
 
+    public async Task<UsernameCheck?> CheckUsernameAsync(Guid userId, string username, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        AccountNamesState? state;
+        await using (var command = new NpgsqlCommand(LockedAccount, connection))
+        {
+            command.Add("user", NpgsqlDbType.Uuid, userId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            state = await reader.ReadAsync(cancellationToken) ? await StateAsync(reader, cancellationToken) : null;
+        }
+
+        // The order of the rules is the one of ChangeUsernameAsync.
+        if (state is null)
+        {
+            return null;
+        }
+
+        if (string.Equals(state.Username, username, StringComparison.Ordinal))
+        {
+            return state.UsernameRequired ? UsernameCheck.NotAllowed : UsernameCheck.Free;
+        }
+
+        if (await WasRefusedAsync(connection, transaction: null, userId, NameKind.Username, username, cancellationToken))
+        {
+            return UsernameCheck.NotAllowed;
+        }
+
+        return await IsTakenAsync(connection, transaction: null, username, RegistrationSql.Truncate(now),
+            cancellationToken) ? UsernameCheck.Taken : UsernameCheck.Free;
+    }
+
     public async Task<NameChange> ChangeDisplayNameAsync(Guid userId, string displayName, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
@@ -128,17 +160,9 @@ internal sealed class PostgresAccountNames(
                 PostgresRegistrationCompletions.UsernameLockPrefix + name, cancellationToken);
         }
 
-        await using (var taken = new NpgsqlCommand("""
-            SELECT EXISTS (SELECT FROM wecan.users WHERE normalized_username = upper(@name))
-                OR EXISTS (SELECT FROM wecan.username_holds WHERE username = @name AND release_at > @now)
-            """, connection, transaction))
+        if (await IsTakenAsync(connection, transaction, username, now, cancellationToken))
         {
-            taken.Add("name", NpgsqlDbType.Varchar, username);
-            taken.Add("now", NpgsqlDbType.TimestampTz, now);
-            if ((bool)(await taken.ExecuteScalarAsync(cancellationToken))!)
-            {
-                return new NameChange.Taken();
-            }
+            return new NameChange.Taken();
         }
 
         // The old name is held for 30 days; a longer hold already on it is kept.
@@ -194,8 +218,21 @@ internal sealed class PostgresAccountNames(
                 : await reader.GetFieldValueAsync<DateTimeOffset>(1, cancellationToken),
             reader.GetBoolean(4), reader.GetBoolean(5));
 
+    // Whether an account uses the name or it is held. A rename asks under the lock of the name.
+    private static async Task<bool> IsTakenAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction,
+        string username, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT EXISTS (SELECT FROM wecan.users WHERE normalized_username = upper(@name))
+                OR EXISTS (SELECT FROM wecan.username_holds WHERE username = @name AND release_at > @now)
+            """, connection, transaction);
+        command.Add("name", NpgsqlDbType.Varchar, username);
+        command.Add("now", NpgsqlDbType.TimestampTz, now);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
     // A person cannot answer the team with the name it refused.
-    private static async Task<bool> WasRefusedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+    private static async Task<bool> WasRefusedAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction,
         Guid userId, NameKind kind, string name, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand("""

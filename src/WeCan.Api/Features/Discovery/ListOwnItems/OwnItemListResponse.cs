@@ -17,7 +17,8 @@ public sealed record OwnItemListResponse(IReadOnlyList<OwnItemResponse> Items, s
             item.Status, item.Mine, item.Waiting, item.OpportunityId,
             item.Host is { } host ? GroupPersonResponse.From(host) : null,
             item.Organizer is { } organizer ? GroupPersonResponse.From(organizer) : null,
-            item.Cover is { } cover ? PhotoLinksResponse.From(cover) : null))],
+            item.Cover is { } cover ? PhotoLinksResponse.From(cover) : null,
+            item.Going, item.Capacity, item.ConversationId))],
         page.Next?.Encode());
 }
 
@@ -40,6 +41,14 @@ public sealed record OwnItemListResponse(IReadOnlyList<OwnItemResponse> Items, s
 /// <param name="Cover">
 /// For an event, where to open its approved cover, or null without one. Always null for any other type.
 /// </param>
+/// <param name="Going">
+/// How many seats of an activity, with its host, or of an event are taken, as on its card. Null for any other type.
+/// </param>
+/// <param name="Capacity">How many seats an activity or event has. Null for any other type.</param>
+/// <param name="ConversationId">
+/// The group chat of an activity, for its host and accepted members once it is published. Null otherwise.
+/// </param>
 public sealed record OwnItemResponse(Guid Id, string Title, AreaResponse? Area, DateTimeOffset? StartsAt,
     DateTimeOffset? EndsAt, string? TimeZone, string Status, string Mine, int? Waiting, Guid? OpportunityId,
-    GroupPersonResponse? Host, GroupPersonResponse? Organizer, PhotoLinksResponse? Cover);
+    GroupPersonResponse? Host, GroupPersonResponse? Organizer, PhotoLinksResponse? Cover,
+    int? Going, int? Capacity, Guid? ConversationId);

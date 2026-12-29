@@ -17,11 +17,13 @@ namespace WeCan.Api.Features.Activities.GetActivity;
 /// <param name="PlaceShownTo">Who sees the meeting place: members or everyone.</param>
 /// <param name="ConversationId">The group chat, for the host and accepted members, otherwise null.</param>
 /// <param name="Saved">Whether the caller saved it.</param>
+/// <param name="Waiting">For the host while it is open, how many people wait for an answer. Null otherwise.</param>
 public sealed record ActivityResponse(ActivityCardResponse Card, string Description, string? CostNote,
-    bool HasMeetingPlace, string? MeetingPlace, Guid? PlaceId, string PlaceShownTo, Guid? ConversationId, bool Saved)
+    bool HasMeetingPlace, string? MeetingPlace, Guid? PlaceId, string PlaceShownTo, Guid? ConversationId, bool Saved,
+    int? Waiting)
 {
     /// <summary>Maps the application's activity to the contract.</summary>
     internal static ActivityResponse From(ActivityDetails activity) => new(ActivityCardResponse.From(activity.Card),
         activity.Description, activity.CostNote, activity.HasPlace, activity.MeetingPlace, activity.PlaceId,
-        activity.PlaceShownTo, activity.ConversationId, activity.IsSaved);
+        activity.PlaceShownTo, activity.ConversationId, activity.IsSaved, activity.Waiting);
 }

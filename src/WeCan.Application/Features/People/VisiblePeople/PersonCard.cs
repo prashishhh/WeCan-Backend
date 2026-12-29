@@ -28,7 +28,11 @@ public sealed record AreaDistance(bool IsSameArea, int? Kilometres);
 /// <c>none</c>, <c>request_sent</c>, <c>request_received</c> or <c>connected</c>, seen from the caller.
 /// </param>
 /// <param name="Id">The request or connection, or null for none.</param>
-public sealed record PersonContact(string State, Guid? Id);
+public sealed record PersonContact(string State, Guid? Id)
+{
+    /// <summary>The state while a request of the other person waits for the caller's answer.</summary>
+    public const string RequestReceived = "request_received";
+}
 
 /// <summary>A person's whole profile, as others see it.</summary>
 /// <param name="Card">What the list shows.</param>

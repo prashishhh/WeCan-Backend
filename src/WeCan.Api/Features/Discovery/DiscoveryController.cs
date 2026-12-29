@@ -3,10 +3,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using WeCan.Api.Common;
 using WeCan.Api.Features.Discovery.GetDiscoveryHome;
+using WeCan.Api.Features.Discovery.GetPlanAllowance;
 using WeCan.Api.Features.Discovery.ListOwnItems;
 using WeCan.Api.Features.Discovery.SearchDiscovery;
 using WeCan.Api.Features.Login;
 using WeCan.Application.Features.Discovery.GetDiscoveryHome;
+using WeCan.Application.Features.Discovery.GetPlanAllowance;
 using WeCan.Application.Features.Discovery.ListOwnItems;
 using WeCan.Application.Features.Discovery.SearchDiscovery;
 
@@ -25,7 +27,8 @@ namespace WeCan.Api.Features.Discovery;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public sealed class DiscoveryController(GetDiscoveryHomeHandler getDiscoveryHomeHandler,
-    SearchDiscoveryHandler searchDiscoveryHandler, ListOwnItemsHandler listOwnItemsHandler) : ControllerBase
+    SearchDiscoveryHandler searchDiscoveryHandler, ListOwnItemsHandler listOwnItemsHandler,
+    GetPlanAllowanceHandler getPlanAllowanceHandler) : ControllerBase
 {
     /// <summary>Reads the first screen.</summary>
     [HttpGet("home", Name = "GetDiscoveryHome")]
@@ -50,11 +53,23 @@ public sealed class DiscoveryController(GetDiscoveryHomeHandler getDiscoveryHome
     /// <summary>Lists what the caller takes part in.</summary>
     [HttpGet("mine", Name = "ListOwnItems")]
     [EndpointSummary("List your own plans, groups, listings and applications. Requires discovery:use.")]
-    [EndpointDescription("type: activity, event, community, opportunity or application. when: current, the default, or past. Current also holds your drafts, requests that wait and invitations; an application is past once it was answered or withdrawn. waiting counts the people who wait for your answer. An activity has host, and an event has organizer and its approved cover, the same as on their cards; they are null for every other type. limit: 1–50, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. Returns 404 not_found while the feature is switched off.")]
+    [EndpointDescription("type: activity, event, community, opportunity or application. when: current, the default, or past. Current also holds your drafts, requests that wait and invitations; an application is past once it was answered or withdrawn. waiting counts the people who wait for your answer. needsAnswer: true lists only invitations to you and the items with waiting above 0. An activity has host, and an event has organizer and its approved cover, the same as on their cards; they are null for every other type. Both have going and capacity, and an activity the conversationId of its group chat for its host and members. limit: 1–50, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. Returns 404 not_found while the feature is switched off.")]
     [ProducesResponseType<OwnItemListResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> ListOwnItemsAsync([FromQuery] string? type, [FromQuery] string? when,
-        [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken) =>
-        this.Answer(await listOwnItemsHandler.HandleAsync(new ListOwnItemsCommand(type, when, cursor, limit),
-            cancellationToken), page => Ok(OwnItemListResponse.From(page)));
+        [FromQuery] bool needsAnswer, [FromQuery] string? cursor, [FromQuery] int? limit,
+        CancellationToken cancellationToken) =>
+        this.Answer(await listOwnItemsHandler.HandleAsync(
+            new ListOwnItemsCommand(type, when, needsAnswer, cursor, limit), cancellationToken),
+            page => Ok(OwnItemListResponse.From(page)));
+
+    /// <summary>Reads what the caller can still plan.</summary>
+    [HttpGet("plan-allowance", Name = "GetPlanAllowance")]
+    [EndpointSummary("Read how many new activities and events you can still make. Requires discovery:use.")]
+    [EndpointDescription("Read it before showing the form. left counts down with every new draft and up again 24 hours after each one; nextAt says when the next one is possible while left is 0. needsCheck is true when staff look at the next event before others see it, so it should not start within the next 24 hours. activities or events is null while that feature is switched off, and 404 not_found while both are.")]
+    [ProducesResponseType<PlanAllowanceResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetPlanAllowanceAsync(CancellationToken cancellationToken) =>
+        this.Answer(await getPlanAllowanceHandler.HandleAsync(cancellationToken),
+            own => Ok(PlanAllowanceResponse.From(own)));
 }

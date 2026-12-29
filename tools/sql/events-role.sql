@@ -19,7 +19,8 @@ GRANT EXECUTE ON FUNCTION wecan.profile_setup(uuid) TO wecan_events;
 
 GRANT SELECT, DELETE,
       INSERT (id, organizer_id, title, description, category_code, area_code, starts_at, ends_at, time_zone, venue,
-              place_id, online_link, capacity, registration_ends_at, visibility, community_id, created_at, updated_at),
+              place_id, online_link, capacity, registration_ends_at, visibility, community_id, created_at, updated_at,
+              client_id),
       UPDATE (title, description, category_code, area_code, starts_at, ends_at, time_zone, venue, place_id, online_link,
               capacity, registration_ends_at, visibility, community_id, updated_at, reminder_at)
     ON wecan.events TO wecan_events;
@@ -27,6 +28,7 @@ GRANT SELECT, DELETE, INSERT (event_id, user_id, state, registered_at), UPDATE (
     ON wecan.event_registrations TO wecan_events;
 GRANT SELECT, INSERT ON wecan.event_updates TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.publish_event(uuid, timestamptz) TO wecan_events;
+GRANT EXECUTE ON FUNCTION wecan.checks_events_of(uuid) TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.send_check(smallint, uuid, uuid, jsonb, timestamptz) TO wecan_events;
 -- Changes of public content that wait for staff.
 GRANT EXECUTE ON FUNCTION wecan.propose_change(smallint, uuid, uuid, jsonb, jsonb, jsonb, timestamptz) TO wecan_events;
@@ -35,7 +37,7 @@ GRANT EXECUTE ON FUNCTION wecan.waiting_change(smallint, uuid) TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.expire_event_change(uuid, timestamptz) TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.expire_event_check(uuid, timestamptz) TO wecan_events;
 GRANT EXECUTE ON FUNCTION wecan.close_event(uuid, smallint, timestamptz) TO wecan_events;
-GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at)
+GRANT INSERT (kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at, changes)
     ON wecan.outbox_events TO wecan_events;
 
 -- An event can belong to a community. The role learns the name of one that a viewer may see, and nothing else of it.

@@ -31,6 +31,9 @@ public sealed record EventCard(Guid Id, string Title, Choice Category, AreaChoic
     DateTimeOffset RegistrationEndsAt, EventVisibility Visibility, EventState State, bool IsRegistered,
     bool IsOrganizer, PlanCommunity? Community, PhotoLinks? Cover)
 {
+    /// <summary>Whether registering would give the viewer a seat now. The viewer's own setup is not part of it.</summary>
+    public bool CanRegister { get; init; }
+
     /// <summary>The stable code of the visibility.</summary>
     public string VisibilityCode => EventCodes.Code(Visibility);
 

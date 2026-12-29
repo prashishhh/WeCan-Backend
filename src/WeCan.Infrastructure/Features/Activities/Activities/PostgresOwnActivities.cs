@@ -22,11 +22,10 @@ internal sealed class PostgresOwnActivities(
         SELECT a.id, a.title, a.area_code, a.starts_at, a.ends_at, a.time_zone,
                CASE WHEN {Over} THEN greatest(a.state, 3::smallint) ELSE a.state END AS state,
                CASE WHEN a.host_id = @user THEN 0::smallint ELSE me.state END AS mine,
-               CASE WHEN a.host_id = @user AND a.state = 2 AND NOT {Over}
-                    THEN (SELECT count(*)::int FROM wecan.activity_members w
-                          WHERE w.activity_id = a.id AND w.state = 1 AND wecan.may_interact(@user, w.user_id)) END
-                   AS waiting,
-               NULL::uuid AS listing_id, a.starts_at AS ordered_at, a.host_id AS person_id
+               {ActivitySql.Waiting} AS waiting, NULL::uuid AS listing_id, a.starts_at AS ordered_at,
+               a.host_id AS person_id, {ActivitySql.Going} AS going, a.capacity::int AS capacity,
+               (SELECT h.id FROM wecan.conversations h
+                WHERE h.activity_id = a.id AND (a.host_id = @user OR me.state = 2)) AS conversation_id
         FROM wecan.activities a
         LEFT JOIN wecan.activity_members me ON me.activity_id = a.id AND me.user_id = @user
         WHERE a.id IN (SELECT h.id FROM wecan.activities h WHERE h.host_id = @user
@@ -37,11 +36,12 @@ internal sealed class PostgresOwnActivities(
         """,
         state => ActivityCodes.Code((ActivityState)state),
         mine => mine is 0 ? "host" : ActivityCodes.Code((ActivityMemberState)mine), SoonestFirst: true,
-        WithPerson: (item, host) => item with { Host = host });
+        Invited: (short)ActivityMemberState.Invited, WithPerson: (item, host) => item with { Host = host }, HasSeats: true);
 
     public OwnItemType Type => OwnItemType.Activity;
 
-    public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, PageRequest page, DateTimeOffset now,
-        CancellationToken cancellationToken) =>
-        OwnItemSql.ListAsync(dataSource, storage, Source, userId, past, page, now, cancellationToken);
+    public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, bool needsAnswer, PageRequest page,
+        DateTimeOffset now, CancellationToken cancellationToken) =>
+        OwnItemSql.ListAsync(dataSource, storage, Source, userId, past, needsAnswer, page, now,
+            cancellationToken);
 }

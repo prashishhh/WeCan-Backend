@@ -12,6 +12,9 @@ GRANT USAGE ON SCHEMA wecan TO wecan_discovery_profile;
 GRANT EXECUTE ON FUNCTION wecan.can_use_discovery(uuid) TO wecan_discovery_profile;
 GRANT EXECUTE ON FUNCTION wecan.lock_discovery_account(uuid) TO wecan_discovery_profile;
 
+-- The age in years for the person's own profile, without the birth date (decision C53).
+GRANT EXECUTE ON FUNCTION wecan.discovery_age(uuid) TO wecan_discovery_profile;
+
 -- Whether the person has an approved photo that can come first (step D6).
 GRANT EXECUTE ON FUNCTION wecan.main_photo(uuid) TO wecan_discovery_profile;
 

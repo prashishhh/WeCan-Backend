@@ -96,6 +96,7 @@ using WeCan.Application.Features.Connections.SendConnectionRequest;
 using WeCan.Application.Features.Discovery.CleanUpDiscovery;
 using WeCan.Application.Features.Discovery.Cards;
 using WeCan.Application.Features.Discovery.GetDiscoveryHome;
+using WeCan.Application.Features.Discovery.GetPlanAllowance;
 using WeCan.Application.Features.Discovery.ListDiscoveryFeatures;
 using WeCan.Application.Features.Discovery.ListOwnItems;
 using WeCan.Application.Features.Discovery.SearchDiscovery;
@@ -290,6 +291,7 @@ using WeCan.Application.Features.Users.ChangeUsername;
 using WeCan.Application.Features.Users.CompleteAccountDeletions;
 using WeCan.Application.Features.Users.DeactivateAccount;
 using WeCan.Application.Features.Users.DeleteAccountOnPage;
+using WeCan.Application.Features.Users.CheckNewUsername;
 using WeCan.Application.Features.Users.GetAccountNames;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.Features.Users.KeepAccountOnPage;
@@ -476,6 +478,7 @@ if (tokenServer)
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanAccountNames."));
     builder.Services.AddScoped<GetAccountNamesHandler>();
     builder.Services.AddScoped<ChangeDisplayNameHandler>();
+    builder.Services.AddScoped<CheckNewUsernameHandler>();
     builder.Services.AddScoped<ChangeUsernameHandler>();
     // The Discovery profile and its choice lists run on their own role, which reads no account data.
     builder.Services.AddDiscoveryProfiles(builder.Configuration.GetConnectionString("WeCanDiscoveryProfile") is { Length: > 0 } discovery
@@ -525,6 +528,7 @@ if (tokenServer)
     builder.Services.AddScoped<ListDiscoveryFeaturesHandler>();
     builder.Services.AddScoped<ListSavedItemsHandler>();
     builder.Services.AddScoped<ListOwnItemsHandler>();
+    builder.Services.AddScoped<GetPlanAllowanceHandler>();
     builder.Services.AddScoped<DiscoveryCardsReader>();
     builder.Services.AddScoped<SearchDiscoveryHandler>();
     builder.Services.AddScoped<GetDiscoveryHomeHandler>();
@@ -846,6 +850,8 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
+    options.AddPolicy(RateLimits.UsernameCheck, context => PerAccount(context,
+        RateLimits.UsernameChecksPerAccountPerMinute));
     options.AddPolicy(RateLimits.Discovery, context => PerAccount(context, RateLimits.DiscoveryPerAccountPerMinute));
     options.AddPolicy(RateLimits.Chat, context => PerAccount(context, RateLimits.ChatPerAccountPerMinute));
     options.AddPolicy(RateLimits.Band, context => PerAccount(context, RateLimits.BandPerAccountPerMinute));

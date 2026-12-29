@@ -12,8 +12,15 @@ namespace WeCan.Application.Features.Events.Events;
 /// </remarks>
 public interface IEvents
 {
-    /// <summary>Saves a draft that only its organizer sees.</summary>
-    Task<Outcome<Guid>> CreateAsync(Guid userId, EventPlan plan, DateTimeOffset now,
+    /// <summary>
+    /// Saves a draft that only its organizer sees. The same <paramref name="clientId"/> of the same person gives the first one
+    /// back and saves nothing.
+    /// </summary>
+    Task<Outcome<Guid>> CreateAsync(Guid userId, EventPlan plan, Guid? clientId, DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>How many events the person can still create now, and whether staff check the next one.</summary>
+    Task<Outcome<EventAllowance>> ReadAllowanceAsync(Guid userId, DateTimeOffset now,
         CancellationToken cancellationToken);
 
     /// <summary>

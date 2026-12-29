@@ -29,17 +29,28 @@ public sealed class UpdateEventTests
         Assert.Equal("The Boat-House.", (await OpenedAsync(bikash.Client, id))["venue"]!.GetValue<string>());
         Assert.Equal(["event_changed", "event_registered"], await ToldAsync(people, bikash.Client, id));
         Assert.DoesNotContain("event_changed", await ToldAsync(people, asha.Client, id));
+        Assert.Equal("place", await ActivitiesApi.ChangesAsync(people, bikash.Client, id, "event_changed"));
+        Assert.Null(await ActivitiesApi.ChangesAsync(people, bikash.Client, id, "event_registered"));
+
+        // What staff approve later joins what was not read yet.
+        var start = people.Api.Registration.Clock.GetUtcNow().AddDays(5);
+        Assert.True(await ChangedAsync(asha.Client, id, Plan(people, ("venue", "The Boat-House."), ("title", "Lake day"),
+            ("startsAt", start), ("endsAt", start.AddHours(1)))));
+        Assert.Equal("time,place", await ActivitiesApi.ChangesAsync(people, bikash.Client, id, "event_changed"));
+        Assert.True(await DecideAsync(people, id, approve: true));
+        Assert.Equal("time,place,details",
+            await ActivitiesApi.ChangesAsync(people, bikash.Client, id, "event_changed"));
     }
 
     [Theory]
-    [InlineData("title", "Lake day")]
-    [InlineData("description", "We only have tea.")]
-    [InlineData("category", "cycling")]
-    [InlineData("onlineLink", "https://meet.example.org/other")]
-    [InlineData("onlineLink", null)]
-    [InlineData("venue", "The old bridge")]
-    [InlineData("areaCode", "np-kathmandu-kathmandu")]
-    public async Task AMaterialChangeWaitsWhileTheApprovedVersionStaysAsync(string field, string? value)
+    [InlineData("title", "Lake day", "details")]
+    [InlineData("description", "We only have tea.", "details")]
+    [InlineData("category", "cycling", "details")]
+    [InlineData("onlineLink", "https://meet.example.org/other", "link")]
+    [InlineData("onlineLink", null, "link")]
+    [InlineData("venue", "The old bridge", "place")]
+    [InlineData("areaCode", "np-kathmandu-kathmandu", "place")]
+    public async Task AMaterialChangeWaitsWhileTheApprovedVersionStaysAsync(string field, string? value, string told)
     {
         await using var people = EventsApi.People();
         using var asha = await people.VisibleAsync();
@@ -60,6 +71,7 @@ public sealed class UpdateEventTests
         Assert.NotEqual(before, (await OpenedAsync(bikash.Client, id)).ToJsonString());
         Assert.Null((await OpenedAsync(asha.Client, id))["change"]);
         Assert.Equal(["event_changed", "event_registered"], await ToldAsync(people, bikash.Client, id));
+        Assert.Equal(told, await ActivitiesApi.ChangesAsync(people, bikash.Client, id, "event_changed"));
         // Whoever cannot come any more gives the seat back.
         await DoneAsync(UnregisterAsync(bikash.Client, id));
     }

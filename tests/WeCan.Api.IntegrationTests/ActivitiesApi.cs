@@ -158,6 +158,17 @@ internal static class ActivitiesApi
             .Select(item => item!["type"]!.GetValue<string>())];
     }
 
+    /// <summary>What the only notification of one type about a plan says that changed, joined by commas.</summary>
+    public static async Task<string?> ChangesAsync(ConnectionsApi people, HttpClient client, Guid id, string type)
+    {
+        await people.DispatchAsync();
+        var told = Assert.Single(await ItemsAsync(NotificationsAsync(client)), item =>
+            item!["subjectId"]!.GetValue<Guid>() == id && item["type"]!.GetValue<string>() == type)!;
+        return told["changes"] is JsonArray changes
+            ? string.Join(",", changes.Select(change => change!.GetValue<string>()))
+            : null;
+    }
+
     public static Task<short> StateAsync(ConnectionsApi people, Guid id) =>
         people.Api.Registration.ScalarAsync<short>("SELECT state FROM wecan.activities WHERE id = $1", id);
 

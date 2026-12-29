@@ -11,8 +11,15 @@ namespace WeCan.Application.Features.Activities.Activities;
 /// </remarks>
 public interface IActivities
 {
-    /// <summary>Saves a draft that only its host sees.</summary>
-    Task<Outcome<Guid>> CreateAsync(Guid userId, ActivityPlan plan, DateTimeOffset now,
+    /// <summary>
+    /// Saves a draft that only its host sees. The same <paramref name="clientId"/> of the same person gives the first one
+    /// back and saves nothing.
+    /// </summary>
+    Task<Outcome<Guid>> CreateAsync(Guid userId, ActivityPlan plan, Guid? clientId, DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>How many activities the person can still create now.</summary>
+    Task<Outcome<PlanAllowance>> ReadAllowanceAsync(Guid userId, DateTimeOffset now,
         CancellationToken cancellationToken);
 
     /// <summary>Replaces what an activity says before it starts. Members are told when the time or place changed.</summary>

@@ -120,7 +120,7 @@ public sealed class PeopleController(BrowsePeopleHandler browsePeopleHandler, Ge
     /// <summary>Opens one person's profile.</summary>
     [HttpGet("{userId:guid}", Name = "GetPerson")]
     [EndpointSummary("Open the profile of a person who chose to appear. Requires discovery:use.")]
-    [EndpointDescription("Everything is checked again, so a card seen earlier opens nothing that is hidden now. person.contact says whether to offer a request, an answer or nothing. A profile is reported with its userId, and a single photo with its id. Returns 404 not_found for a person who cannot be seen, whatever the reason, for the caller's own account, and while People is switched off, and 409 profile_incomplete as in the list. An account opens up to 100 profiles an hour; after that the answer is 429 rate_limited with Retry-After.")]
+    [EndpointDescription("Everything is checked again, so a card seen earlier opens nothing that is hidden now. person.contact says whether to offer a request, an answer or nothing. request holds the introduction and expiresAt of a request this person sent to the caller, while person.contact.state is request_received, and is null otherwise. A profile is reported with its userId, and a single photo with its id. Returns 404 not_found for a person who cannot be seen, whatever the reason, for the caller's own account, and while People is switched off, and 409 profile_incomplete as in the list. An account opens up to 100 profiles an hour; after that the answer is 429 rate_limited with Retry-After.")]
     [ProducesResponseType<PersonProfileResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetPersonAsync(Guid userId, CancellationToken cancellationToken) =>
         Answer(await getPersonHandler.HandleAsync(userId, cancellationToken));
@@ -148,7 +148,7 @@ public sealed class PeopleController(BrowsePeopleHandler browsePeopleHandler, Ge
 
     private IActionResult Answer(GetPersonResult result) => result switch
     {
-        GetPersonResult.Found found => Ok(PersonProfileResponse.From(found.Person)),
+        GetPersonResult.Found found => Ok(PersonProfileResponse.From(found.Person, found.Request)),
         GetPersonResult.NotFound => DiscoveryProblems.Coded(this, StatusCodes.Status404NotFound, "not_found"),
         GetPersonResult.Incomplete incomplete => DiscoveryProblems.Incomplete(this, incomplete.Missing),
         GetPersonResult.LimitReached limit => DiscoveryProblems.LimitReached(this, limit.RetryAfter),
