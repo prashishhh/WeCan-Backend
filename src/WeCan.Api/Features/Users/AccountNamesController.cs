@@ -1,20 +1,24 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WeCan.Api.Common;
 using WeCan.Api.Features.Login;
 using WeCan.Api.Features.Users.ChangeDisplayName;
 using WeCan.Api.Features.Users.ChangeUsername;
+using WeCan.Api.Features.Users.CheckNewUsername;
 using WeCan.Api.Features.Users.GetAccountNames;
 using WeCan.Application.Features.Users.ChangeDisplayName;
 using WeCan.Application.Features.Users.ChangeUsername;
+using WeCan.Application.Features.Users.CheckNewUsername;
 using WeCan.Application.Features.Users.GetAccountNames;
 
 namespace WeCan.Api.Features.Users;
 
 /// <summary>Reading and changing the caller's own display name and username from the app's "Edit profile" screen.</summary>
 /// <remarks>
-/// Only the account's own WeCan access token reaches these routes: reading needs <c>profile:read</c> and changing
-/// needs <c>profile:edit</c>. The account is always the token's own; no identifier is taken from the request.
+/// Only the account's own WeCan access token reaches these routes: reading needs <c>profile:read</c>, and changing
+/// a name or checking a new one needs <c>profile:edit</c>. The account is always the token's own; no identifier is taken from the request.
 /// </remarks>
 [ApiController]
 [Route("api/v1/account/names")]
@@ -24,7 +28,8 @@ namespace WeCan.Api.Features.Users;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public sealed class AccountNamesController(GetAccountNamesHandler getAccountNamesHandler,
-    ChangeDisplayNameHandler changeDisplayNameHandler, ChangeUsernameHandler changeUsernameHandler) : ControllerBase
+    ChangeDisplayNameHandler changeDisplayNameHandler, CheckNewUsernameHandler checkNewUsernameHandler,
+    ChangeUsernameHandler changeUsernameHandler) : ControllerBase
 {
     /// <summary>Returns the caller's names and when each may next change.</summary>
     [HttpGet(Name = "GetAccountNames")]
@@ -65,6 +70,33 @@ public sealed class AccountNamesController(GetAccountNamesHandler getAccountName
             ChangeDisplayNameResult.TooSoon wait => TooSoon(wait.NextChangeAt),
             ChangeDisplayNameResult.Forbidden => Forbid(),
             _ => throw new InvalidOperationException("Unexpected display name outcome.")
+        };
+    }
+
+    /// <summary>Tells the caller whether a username is free, as at sign-up.</summary>
+    [HttpGet("username-availability", Name = "CheckNewUsername")]
+    [Authorize(Policy = Policies.EditOwnProfile)]
+    [EnableRateLimiting(RateLimits.UsernameCheck)]
+    [EndpointSummary("Check a username before changing to it, without reserving it. Requires profile:edit.")]
+    [EndpointDescription("The same answers as the check at sign-up. Use 3–30 ASCII letters, digits, underscores or periods. No leading, trailing or consecutive periods. Reserved names are invalid (400 invalid_input). A name with a banned word, one that looks like the WeCan team, or one that staff refused before returns 400 name_not_allowed. Your current username is available. The answer does not say who has a name or why it is not free, nor whether you may change yours yet: usernameChangeableAt says that. Up to 60 checks a minute.")]
+    [ProducesResponseType<CheckNewUsernameResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
+    public async Task<IActionResult> CheckNewUsernameAsync([FromQuery, Required] string username,
+        CancellationToken cancellationToken)
+    {
+        if (Request.Query.Count != 1 || Request.Query["username"].Count != 1)
+        {
+            return BadRequest();
+        }
+
+        return await checkNewUsernameHandler.HandleAsync(username, cancellationToken) switch
+        {
+            CheckNewUsernameResult.Checked check => Ok(new CheckNewUsernameResponse(check.Username, check.Available)),
+            CheckNewUsernameResult.Invalid => Problem(statusCode: StatusCodes.Status400BadRequest),
+            CheckNewUsernameResult.NotAllowed => CodedProblem(StatusCodes.Status400BadRequest, "name_not_allowed"),
+            CheckNewUsernameResult.Forbidden => Forbid(),
+            _ => throw new InvalidOperationException("Unexpected username check outcome.")
         };
     }
 

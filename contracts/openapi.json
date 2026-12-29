@@ -180,6 +180,106 @@
         }
       }
     },
+    "/api/v1/account/names/username-availability": {
+      "get": {
+        "tags": [
+          "AccountNames"
+        ],
+        "summary": "Check a username before changing to it, without reserving it. Requires profile:edit.",
+        "description": "The same answers as the check at sign-up. Use 3\u201330 ASCII letters, digits, underscores or periods. No leading, trailing or consecutive periods. Reserved names are invalid (400 invalid_input). A name with a banned word, one that looks like the WeCan team, or one that staff refused before returns 400 name_not_allowed. Your current username is available. The answer does not say who has a name or why it is not free, nor whether you may change yours yet: usernameChangeableAt says that. Up to 60 checks a minute.",
+        "operationId": "CheckNewUsername",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckNewUsernameResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/names/username": {
       "put": {
         "tags": [
@@ -26324,6 +26424,21 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "CheckNewUsernameResponse": {
+        "required": [
+          "username",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
           }
         }
       },

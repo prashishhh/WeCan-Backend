@@ -289,6 +289,7 @@ using WeCan.Application.Features.Users.ChangeUsername;
 using WeCan.Application.Features.Users.CompleteAccountDeletions;
 using WeCan.Application.Features.Users.DeactivateAccount;
 using WeCan.Application.Features.Users.DeleteAccountOnPage;
+using WeCan.Application.Features.Users.CheckNewUsername;
 using WeCan.Application.Features.Users.GetAccountNames;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.Features.Users.KeepAccountOnPage;
@@ -475,6 +476,7 @@ if (tokenServer)
         : throw new InvalidOperationException("Configure ConnectionStrings:WeCanAccountNames."));
     builder.Services.AddScoped<GetAccountNamesHandler>();
     builder.Services.AddScoped<ChangeDisplayNameHandler>();
+    builder.Services.AddScoped<CheckNewUsernameHandler>();
     builder.Services.AddScoped<ChangeUsernameHandler>();
     // The Discovery profile and its choice lists run on their own role, which reads no account data.
     builder.Services.AddDiscoveryProfiles(builder.Configuration.GetConnectionString("WeCanDiscoveryProfile") is { Length: > 0 } discovery
@@ -844,6 +846,8 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
+    options.AddPolicy(RateLimits.UsernameCheck, context => PerAccount(context,
+        RateLimits.UsernameChecksPerAccountPerMinute));
     options.AddPolicy(RateLimits.Discovery, context => PerAccount(context, RateLimits.DiscoveryPerAccountPerMinute));
     options.AddPolicy(RateLimits.Chat, context => PerAccount(context, RateLimits.ChatPerAccountPerMinute));
     options.AddPolicy(RateLimits.Band, context => PerAccount(context, RateLimits.BandPerAccountPerMinute));

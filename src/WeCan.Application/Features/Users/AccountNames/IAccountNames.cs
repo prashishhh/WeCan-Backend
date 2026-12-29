@@ -10,6 +10,13 @@ public interface IAccountNames
     Task<AccountNamesState?> ReadAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Whether an active account could take a username already checked against the registration rules, or null for any
+    /// other account. Its own username counts as free. Nothing is reserved, and the cooldown is not part of the answer.
+    /// </summary>
+    Task<UsernameCheck?> CheckUsernameAsync(Guid userId, string username, DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Saves a display name already checked against the registration rules. The same name is not a change and starts
     /// no cooldown.
     /// </summary>
@@ -33,6 +40,19 @@ public interface IAccountNames
 /// <param name="UsernameRequired">Whether staff required a new username that is not chosen yet.</param>
 public sealed record AccountNamesState(string DisplayName, string Username, DateTimeOffset? DisplayNameChangedAt,
     DateTimeOffset? UsernameChangedAt, bool DisplayNameRequired = false, bool UsernameRequired = false);
+
+/// <summary>Whether a person could take a username now.</summary>
+public enum UsernameCheck
+{
+    /// <summary>Nobody else uses it and it is not held.</summary>
+    Free,
+
+    /// <summary>Another account uses it, or it is held after a rename or deletion.</summary>
+    Taken,
+
+    /// <summary>Staff refused it for this person before, or left it as a placeholder.</summary>
+    NotAllowed
+}
 
 /// <summary>The outcome of one name change in the database.</summary>
 public abstract record NameChange
