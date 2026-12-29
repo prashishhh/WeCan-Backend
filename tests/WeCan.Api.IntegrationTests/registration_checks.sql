@@ -1835,7 +1835,11 @@ BEGIN
        OR has_any_column_privilege('wecan_band', 'wecan.consent_documents', 'INSERT, UPDATE')
        OR has_column_privilege('wecan_band', 'wecan.band_permissions', 'user_id', 'UPDATE')
        OR has_column_privilege('wecan_band', 'wecan.band_connections', 'user_id', 'UPDATE')
-       OR has_column_privilege('wecan_band', 'wecan.band_connections', 'connection_id', 'UPDATE') THEN
+       OR has_column_privilege('wecan_band', 'wecan.band_connections', 'connection_id', 'UPDATE')
+       OR has_column_privilege('wecan_band', 'wecan.band_steps', 'user_id', 'UPDATE')
+       OR has_column_privilege('wecan_band', 'wecan.band_heart_rates', 'user_id', 'UPDATE')
+       OR has_table_privilege('wecan_band', 'wecan.band_steps', 'DELETE')
+       OR has_table_privilege('wecan_band', 'wecan.band_heart_rates', 'DELETE') THEN
         RAISE EXCEPTION 'wecan_band has the wrong privileges';
     END IF;
     SELECT string_agg(c.relname, ', ') INTO other

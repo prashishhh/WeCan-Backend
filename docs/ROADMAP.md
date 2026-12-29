@@ -43,7 +43,7 @@ Plan approved by the owner on 2026-12-28. The backend is built first and stays s
 | Step | Scope | State |
 | --- | --- | --- |
 | 1 | [Permission, connection and deletion](features/band/BAND.md) | Built, switched off |
-| 2 | Steps and heart rate | Planned |
+| 2 | [Steps and heart rate](features/band/BAND.md#saving-readings), and one day of them | Built, switched off |
 | 3 | Sleep and workouts | Planned |
 | 4 | Totals of days and weeks, removal of detail after 12 months, reminder after 3 days without readings | Planned |
 | 5 | Fitness circles: small private groups with a leaderboard | Planned |

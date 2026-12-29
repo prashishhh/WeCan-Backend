@@ -14,6 +14,7 @@ using WeCan.Application.Failures;
 using WeCan.Application.Features.Activities.Activities;
 using WeCan.Application.Features.Activities.Members;
 using WeCan.Application.Features.Bands.Bands;
+using WeCan.Application.Features.Bands.Readings;
 using WeCan.Application.Features.Chat.Conversations;
 using WeCan.Application.Features.Communities.Communities;
 using WeCan.Application.Features.Communities.Members;
@@ -697,6 +698,7 @@ public static class DependencyInjection
     {
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(BandDatabase, (_, _) => NpgsqlDataSource.Create(options));
+        services.AddScoped<IBandReadingStore, PostgresBandReadings>();
         return services.AddScoped<IBands, PostgresBands>();
     }
 

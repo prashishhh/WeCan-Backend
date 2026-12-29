@@ -54,7 +54,7 @@ internal sealed class EveryScreen(ConnectionsApi people, string q, string area)
 
     private static async Task<IReadOnlyList<(string Operation, string Route, string[] Parameters)>> RoutesAsync()
     {
-        string[] elsewhere = ["account", "media", "registration", "sessions", "staff", "users"];
+        string[] elsewhere = ["account", "band", "media", "registration", "sessions", "staff", "users"];
         var contract = JsonNode.Parse(
             await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "openapi.json")))!;
         return [.. from path in contract["paths"]!.AsObject()
