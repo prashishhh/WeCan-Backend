@@ -5,6 +5,7 @@ using WeCan.Api.Common;
 using WeCan.Api.Features.Chat.ReadMessages;
 using WeCan.Api.Features.Chat.SendMessage;
 using WeCan.Api.Features.Login;
+using WeCan.Application.Features.Chat.DeleteMessage;
 using WeCan.Application.Features.Chat.ReadMessages;
 using WeCan.Application.Features.Chat.SendMessage;
 
@@ -22,8 +23,8 @@ namespace WeCan.Api.Features.Chat;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
-public sealed class MessagesController(ReadMessagesHandler readMessagesHandler, SendMessageHandler sendMessageHandler)
-    : ControllerBase
+public sealed class MessagesController(ReadMessagesHandler readMessagesHandler, SendMessageHandler sendMessageHandler,
+    DeleteMessageHandler deleteMessageHandler) : ControllerBase
 {
     /// <summary>Reads messages.</summary>
     [HttpGet(Name = "ReadMessages")]
@@ -71,6 +72,23 @@ public sealed class MessagesController(ReadMessagesHandler readMessagesHandler, 
             _ => throw new InvalidOperationException("Unexpected SendMessage outcome.")
         };
     }
+
+    /// <summary>Deletes an own message for everyone.</summary>
+    [HttpDelete("{messageId:guid}", Name = "DeleteMessage")]
+    [EndpointSummary("Delete one of your own messages for everyone. Requires chat:use.")]
+    [EndpointDescription("Its text is gone for good. The message keeps its place, sender and time, with text null and deleted true. It works at any time, also when the chat is closed. A report made before keeps its copy for staff. Deleting again gives the same answer. Returns 404 not_found for a message of somebody else, an unknown one, and a chat the caller is not in or left.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> DeleteMessageAsync(Guid conversationId, Guid messageId,
+        CancellationToken cancellationToken) =>
+        await deleteMessageHandler.HandleAsync(conversationId, messageId, cancellationToken) switch
+        {
+            DeleteMessageResult.Deleted => NoContent(),
+            DeleteMessageResult.NotFound => Coded(StatusCodes.Status404NotFound, "not_found"),
+            DeleteMessageResult.NotEligible => DiscoveryProblems.NotAvailable(this),
+            DeleteMessageResult.Forbidden => Forbid(),
+            _ => throw new InvalidOperationException("Unexpected DeleteMessage outcome.")
+        };
 
     private ObjectResult Coded(int status, string code) => DiscoveryProblems.Coded(this, status, code);
 }

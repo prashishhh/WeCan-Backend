@@ -61,6 +61,12 @@ internal static class ChatApi
     public static Task<HttpResponseMessage> ReadToAsync(HttpClient client, Guid chat, long sequence) =>
         client.PutAsJsonAsync(At(chat, "/read"), new { sequence });
 
+    public static Task<HttpResponseMessage> DeleteAsync(HttpClient client, Guid chat, Guid message) =>
+        client.DeleteAsync(At(chat, $"/messages/{message}"));
+
+    public static Task<HttpResponseMessage> MuteAsync(HttpClient client, Guid chat, bool muted = true) =>
+        client.PutAsJsonAsync(At(chat, "/mute"), new { muted });
+
     public static Task<HttpResponseMessage> LeaveAsync(HttpClient client, Guid chat) =>
         client.PostAsync(At(chat, "/leave"), content: null);
 

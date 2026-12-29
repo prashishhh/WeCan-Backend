@@ -4,11 +4,13 @@ using Microsoft.AspNetCore.RateLimiting;
 using WeCan.Api.Common;
 using WeCan.Api.Features.Chat.ListConversations;
 using WeCan.Api.Features.Chat.MarkConversationRead;
+using WeCan.Api.Features.Chat.MuteConversation;
 using WeCan.Api.Features.Login;
 using WeCan.Application.Features.Chat.GetConversation;
 using WeCan.Application.Features.Chat.LeaveConversation;
 using WeCan.Application.Features.Chat.ListConversations;
 using WeCan.Application.Features.Chat.MarkConversationRead;
+using WeCan.Application.Features.Chat.MuteConversation;
 
 namespace WeCan.Api.Features.Chat;
 
@@ -26,7 +28,7 @@ namespace WeCan.Api.Features.Chat;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public sealed class ConversationsController(ListConversationsHandler listConversationsHandler,
     GetConversationHandler getConversationHandler, MarkConversationReadHandler markConversationReadHandler,
-    LeaveConversationHandler leaveConversationHandler) : ControllerBase
+    LeaveConversationHandler leaveConversationHandler, MuteConversationHandler muteConversationHandler) : ControllerBase
 {
     /// <summary>Lists the chats.</summary>
     [HttpGet(Name = "ListConversations")]
@@ -82,6 +84,29 @@ public sealed class ConversationsController(ListConversationsHandler listConvers
             MarkConversationReadResult.NotEligible => DiscoveryProblems.NotAvailable(this),
             MarkConversationReadResult.Forbidden => Forbid(),
             _ => throw new InvalidOperationException("Unexpected MarkConversationRead outcome.")
+        };
+    }
+
+    /// <summary>Turns the phone alerts of a chat off or on.</summary>
+    [HttpPut("{conversationId:guid}/mute", Name = "MuteConversation")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(1024)]
+    [EndpointSummary("Turn the phone alerts of one chat off or on. Requires chat:use.")]
+    [EndpointDescription("Nobody else is told. New messages still arrive in the app and in its notification list. It counts at once, also for an alert that waits, on every phone of the caller, and stays until the caller changes it. Returns 404 not_found for a chat the caller is not in or left.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> MuteConversationAsync(Guid conversationId, MuteConversationRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return await muteConversationHandler.HandleAsync(conversationId, request.Muted, cancellationToken) switch
+        {
+            MuteConversationResult.Saved => NoContent(),
+            MuteConversationResult.NotFound => Coded(StatusCodes.Status404NotFound, "not_found"),
+            MuteConversationResult.NotEligible => DiscoveryProblems.NotAvailable(this),
+            MuteConversationResult.Forbidden => Forbid(),
+            _ => throw new InvalidOperationException("Unexpected MuteConversation outcome.")
         };
     }
 

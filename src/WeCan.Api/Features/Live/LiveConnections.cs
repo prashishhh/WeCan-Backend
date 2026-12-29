@@ -46,6 +46,12 @@ internal sealed class LiveConnection(string id, Guid userId, Guid sessionId, Act
 
             if (waiting.Count >= MostWaiting)
             {
+                // Typing is over long before a phone that far behind hears of it.
+                if (message.Name == LiveHub.Typing)
+                {
+                    return false;
+                }
+
                 // One request to read everything stands for all that was missed.
                 waiting.Clear();
                 message = LiveMessage.Refresh;
@@ -70,18 +76,24 @@ internal sealed class LiveConnection(string id, Guid userId, Guid sessionId, Act
 }
 
 /// <summary>One message to a phone.</summary>
-/// <param name="Name">What the app listens for: changed or refresh.</param>
-/// <param name="Change">What changed, or null when the app reads everything again.</param>
-internal sealed record LiveMessage(string Name, LiveChange? Change)
+/// <param name="Name">What the app listens for: changed, typing or refresh.</param>
+/// <param name="Body">What it says, or null when the app reads everything again.</param>
+internal sealed record LiveMessage(string Name, object? Body)
 {
     /// <summary>Signals may have been missed.</summary>
-    public static LiveMessage Refresh { get; } = new(LiveHub.Refresh, Change: null);
+    public static LiveMessage Refresh { get; } = new(LiveHub.Refresh, Body: null);
 }
 
 /// <summary>What the app is told.</summary>
-/// <param name="Kind">What changed: conversation, notifications or now. The app ignores a kind it does not know.</param>
+/// <param name="Kind">What changed: conversation, message, notifications or now. The app ignores a kind it does not know.</param>
 /// <param name="Id">The record to read again, or null when the kind says it all.</param>
 internal sealed record LiveChange(string Kind, Guid? Id);
+
+/// <summary>Somebody is typing. The app shows it for a few seconds, and nobody says that it ended.</summary>
+/// <param name="ConversationId">The chat.</param>
+/// <param name="UserId">Who is typing.</param>
+/// <param name="DisplayName">Their display name.</param>
+internal sealed record LiveTyping(Guid ConversationId, Guid UserId, string DisplayName);
 
 /// <summary>The live connections of this server. Other servers keep their own.</summary>
 internal sealed class LiveConnections
@@ -92,9 +104,16 @@ internal sealed class LiveConnections
     /// </summary>
     public const int PerAccount = 10;
 
+    /// <summary>
+    /// The shortest time between two messages of one account that it is typing, on one server. The app sends one about
+    /// every 3 seconds, and one that comes earlier is passed over.
+    /// </summary>
+    public static readonly TimeSpan TypingPause = TimeSpan.FromSeconds(2);
+
     private readonly Lock gate = new();
     private readonly Dictionary<Guid, List<LiveConnection>> byUser = [];
     private readonly Dictionary<string, LiveConnection> byId = [];
+    private readonly Dictionary<Guid, DateTimeOffset> typedAt = [];
 
     /// <summary>Adds a connection. The account's oldest one is closed when it has too many.</summary>
     public void Add(LiveConnection connection)
@@ -133,8 +152,28 @@ internal sealed class LiveConnections
                 if (own.Count == 0)
                 {
                     byUser.Remove(connection.UserId);
+                    typedAt.Remove(connection.UserId);
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Takes the turn of an account to say that it is typing. All its connections share it.
+    /// </summary>
+    /// <returns>The connection, or null when it is too early or the connection has ended.</returns>
+    public LiveConnection? TakeTypingTurn(string id, DateTimeOffset now)
+    {
+        lock (gate)
+        {
+            if (!byId.TryGetValue(id, out var connection)
+                || (typedAt.TryGetValue(connection.UserId, out var last) && now - last < TypingPause))
+            {
+                return null;
+            }
+
+            typedAt[connection.UserId] = now;
+            return connection;
         }
     }
 

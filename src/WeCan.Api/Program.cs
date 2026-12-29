@@ -54,12 +54,15 @@ using WeCan.Application.Features.Bands.DisconnectBand;
 using WeCan.Application.Features.Bands.GetBand;
 using WeCan.Application.Features.Bands.GetBandDay;
 using WeCan.Application.Features.Bands.SaveBandReadings;
+using WeCan.Application.Features.Chat.DeleteMessage;
 using WeCan.Application.Features.Chat.GetConversation;
 using WeCan.Application.Features.Chat.LeaveConversation;
 using WeCan.Application.Features.Chat.ListConversations;
 using WeCan.Application.Features.Chat.MarkConversationRead;
+using WeCan.Application.Features.Chat.MuteConversation;
 using WeCan.Application.Features.Chat.ReadMessages;
 using WeCan.Application.Features.Chat.SendMessage;
+using WeCan.Application.Features.Chat.SignalTyping;
 using WeCan.Application.Features.Communities.AcceptCommunityMember;
 using WeCan.Application.Features.Communities.BrowseCommunities;
 using WeCan.Application.Features.Communities.ChangeCommunityRole;
@@ -721,8 +724,11 @@ if (tokenServer)
     builder.Services.AddScoped<SendMessageHandler>();
     builder.Services.AddScoped<MarkConversationReadHandler>();
     builder.Services.AddScoped<LeaveConversationHandler>();
+    builder.Services.AddScoped<MuteConversationHandler>();
+    builder.Services.AddScoped<DeleteMessageHandler>();
+    builder.Services.AddScoped<SignalTypingHandler>();
     builder.Services.AddSingleton<LiveConnections>();
-    // The app only listens, so anything larger than a keep-alive or a handshake is refused.
+    // The app says only in which chat it types, so anything larger than that is refused.
     builder.Services.AddSignalR(options => options.MaximumReceiveMessageSize = 1024);
     // The team's own accounts and sign-in for the staff dashboard, apart from every app account (decision 0006).
     builder.Services.AddStaff(builder.Configuration.GetConnectionString("WeCanStaff") is { Length: > 0 } staff

@@ -1,8 +1,10 @@
 using WeCan.Application.Features.Chat.Conversations;
+using WeCan.Application.Features.Chat.DeleteMessage;
 using WeCan.Application.Features.Chat.GetConversation;
 using WeCan.Application.Features.Chat.LeaveConversation;
 using WeCan.Application.Features.Chat.ListConversations;
 using WeCan.Application.Features.Chat.MarkConversationRead;
+using WeCan.Application.Features.Chat.MuteConversation;
 using WeCan.Application.Features.Chat.ReadMessages;
 using WeCan.Application.Features.Chat.SendMessage;
 using WeCan.Application.Features.Users.GetCurrentUser;
@@ -64,6 +66,23 @@ public sealed class ChatHandlerTests
             Calls.Add("leave");
             return Task.FromResult(change);
         }
+
+        public Task<ConversationChange> DeleteMessageAsync(Guid userId, Guid conversationId, Guid messageId,
+            DateTimeOffset now, CancellationToken cancellationToken)
+        {
+            Calls.Add("delete");
+            return Task.FromResult(change);
+        }
+
+        public Task<ConversationChange> SetMutedAsync(Guid userId, Guid conversationId, bool isMuted,
+            DateTimeOffset now, CancellationToken cancellationToken)
+        {
+            Calls.Add($"mute {isMuted}");
+            return Task.FromResult(change);
+        }
+
+        public Task SignalTypingAsync(Guid userId, Guid conversationId, DateTimeOffset now,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     [Fact]
@@ -71,7 +90,7 @@ public sealed class ChatHandlerTests
     {
         foreach (var (sending, expected) in new (MessageSending, Type)[]
                  {
-                     (new MessageSending.Sent(new Message(Guid.NewGuid(), 1, null, null, null, default)),
+                     (new MessageSending.Sent(new Message(Guid.NewGuid(), 1, null, null, null, default, false)),
                          typeof(SendMessageResult.Sent)),
                      (new MessageSending.Closed(), typeof(SendMessageResult.Closed)),
                      (new MessageSending.LimitReached(TimeSpan.FromSeconds(3)), typeof(SendMessageResult.LimitReached)),
@@ -116,7 +135,7 @@ public sealed class ChatHandlerTests
     [Fact]
     public void APartKeepsTheOrderInWhichItWasWritten()
     {
-        static Message At(long sequence) => new(Guid.NewGuid(), sequence, null, null, null, default);
+        static Message At(long sequence) => new(Guid.NewGuid(), sequence, null, null, null, default, false);
         var older = MessageRange.TryCreate(5, null, 2)!.ToPage([At(4), At(3), At(2)]);
         Assert.Equal([3, 4], older.Messages.Select(message => message.Sequence));
         Assert.True(older.HasMore);
@@ -140,7 +159,7 @@ public sealed class ChatHandlerTests
             new GetConversationHandler(caller ?? Caller, new Conversations(opening: opening), Clock)
                 .HandleAsync(Chat, CancellationToken.None);
         var found = new ConversationReading.Found(new Conversation(Chat, null, null, [ChatLinkKind.Connection], null, 0,
-            true, null, default));
+            true, null, default, false));
         Assert.Equal(["connection"],
             Assert.IsType<GetConversationResult.Found>(await GetAsync(found)).Conversation.MetThrough);
         Assert.IsType<GetConversationResult.NotFound>(await GetAsync(new ConversationReading.NotFound()));
@@ -157,15 +176,18 @@ public sealed class ChatHandlerTests
     }
 
     [Theory]
-    [InlineData(ConversationChange.Done, "Marked", "Left")]
-    [InlineData(ConversationChange.NotFound, "NotFound", "NotFound")]
-    [InlineData(ConversationChange.NotEligible, "NotEligible", "NotEligible")]
-    public async Task ChangesAreMappedAsync(ConversationChange change, string marked, string left)
+    [InlineData(ConversationChange.Done, "Marked", "Left", "Deleted", "Saved")]
+    [InlineData(ConversationChange.NotFound, "NotFound", "NotFound", "NotFound", "NotFound")]
+    [InlineData(ConversationChange.NotEligible, "NotEligible", "NotEligible", "NotEligible", "NotEligible")]
+    public async Task ChangesAreMappedAsync(ConversationChange change, string marked, string left, string deleted,
+        string muted)
     {
         var conversations = new Conversations(change: change);
         Assert.Equal(marked, (await MarkAsync(Caller, conversations, 1)).GetType().Name);
         Assert.Equal(left, (await LeaveAsync(Caller, conversations)).GetType().Name);
-        Assert.Equal(["mark 1", "leave"], conversations.Calls);
+        Assert.Equal(deleted, (await DeleteAsync(Caller, conversations)).GetType().Name);
+        Assert.Equal(muted, (await MuteAsync(Caller, conversations)).GetType().Name);
+        Assert.Equal(["mark 1", "leave", "delete", "mute True"], conversations.Calls);
     }
 
     [Fact]
@@ -175,6 +197,8 @@ public sealed class ChatHandlerTests
         Assert.IsType<MarkConversationReadResult.Invalid>(await MarkAsync(Caller, conversations, 0));
         Assert.IsType<MarkConversationReadResult.Forbidden>(await MarkAsync(Outsider, conversations, 1));
         Assert.IsType<LeaveConversationResult.Forbidden>(await LeaveAsync(Outsider, conversations));
+        Assert.IsType<DeleteMessageResult.Forbidden>(await DeleteAsync(Outsider, conversations));
+        Assert.IsType<MuteConversationResult.Forbidden>(await MuteAsync(Outsider, conversations));
         Assert.Empty(conversations.Calls);
     }
 
@@ -188,4 +212,12 @@ public sealed class ChatHandlerTests
 
     private static Task<LeaveConversationResult> LeaveAsync(CurrentCaller caller, Conversations conversations) =>
         new LeaveConversationHandler(caller, conversations, Clock).HandleAsync(Chat, CancellationToken.None);
+
+    private static Task<DeleteMessageResult> DeleteAsync(CurrentCaller caller, Conversations conversations) =>
+        new DeleteMessageHandler(caller, conversations, Clock)
+            .HandleAsync(Chat, Guid.NewGuid(), CancellationToken.None);
+
+    private static Task<MuteConversationResult> MuteAsync(CurrentCaller caller, Conversations conversations) =>
+        new MuteConversationHandler(caller, conversations, Clock)
+            .HandleAsync(Chat, isMuted: true, CancellationToken.None);
 }

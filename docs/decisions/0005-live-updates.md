@@ -1,6 +1,6 @@
 # 0005 — Deliver live updates with SignalR and PostgreSQL notifications
 
-SignalR accepted by the owner on 2026-12-24 with the Discovery plan. The rest is proposed with step D4 and accepted when its pull request is merged · Owner — backend maintainers
+SignalR accepted by the owner on 2026-12-24 with the Discovery plan. The rest is proposed with step D4 and accepted when its pull request is merged. Typing added on 2026-12-29 (C55) · Owner — backend maintainers
 
 ## Context
 
@@ -9,9 +9,9 @@ SignalR accepted by the owner on 2026-12-24 with the Discovery plan. The rest is
 ## Decision
 
 1. **SignalR, part of ASP.NET Core.** One hub at `/api/v1/live`. No package is added to the server. WebSockets only, so one connection stays with one server and no sticky routing is needed.
-2. **Signals, never content.** The hub says that a chat or the notification list changed, with its identifier. The app reads the change through the normal routes, where every permission is checked again. The database stays the only truth, and a lost signal loses nothing.
+2. **Signals, never content.** The hub says that a chat or the notification list changed, with its identifier. The app reads the change through the normal routes, where every permission is checked again. The database stays the only truth, and a lost signal loses nothing. The one exception is typing: it is stored nowhere, so its signal carries the display name. It goes only to people who may read the person in that chat, which the database decides each time.
 3. **PostgreSQL carries signals between servers.** A change calls `wecan.signal_live` in its own transaction, which uses `NOTIFY`. Each server listens on one connection. A signal is sent exactly when the change commits, and a change that fails sends none.
-4. **The app only listens.** The hub has no operation. Sending a message is a normal request, with its limits, errors and repeats.
+4. **The app says only that somebody types.** The hub has the one operation `typing`, which stores nothing and has no answer. Sending a message is a normal request, with its limits, errors and repeats.
 5. **Access.** Connecting needs an access token with `chat:use`, in the `Authorization` header alone. A token in the address is refused, because addresses end up in logs. The connection ends when the token does, after 15 minutes at most, and the app connects again with a new one.
 6. **Sign-out.** The device session is checked before every signal. A device that was signed out hears nothing more and is disconnected.
 
@@ -28,6 +28,7 @@ SignalR accepted by the owner on 2026-12-24 with the Discovery plan. The rest is
 ## Tradeoffs
 
 - Each signal costs one session check per connected phone and one read by the app. That is fine for a launch in Nepal. If signals ever load the database, Redis can replace the channel behind `ILiveSignals` without a change to the app.
+- Typing adds signals that no request would cause. One account is heard once every 2 seconds, and the app sends one about every 3.
 - Each API server keeps one database connection open for listening. A connection pooler in transaction mode does not support `LISTEN`, so `WeCanChat` must connect directly.
 - After a lost database connection the server tells every phone to read again, because signals sent meanwhile are gone.
 - The Flutter package `signalr_netcore` sends the token in the header on iOS and Android. Its web version uses the address and would not connect. WeCan has no web app.

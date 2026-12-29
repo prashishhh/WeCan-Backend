@@ -1006,12 +1006,14 @@ BEGIN
     END IF;
     SELECT string_agg(r.rolname || ' ' || f.proname, ', ') INTO other
     FROM pg_roles r CROSS JOIN pg_proc f JOIN pg_namespace n ON n.oid = f.pronamespace
-    WHERE n.nspname = 'wecan' AND f.proname IN ('open_private_chat', 'end_chat_link', 'chat_state', 'signal_live')
+    WHERE n.nspname = 'wecan' AND f.proname IN ('open_private_chat', 'end_chat_link', 'chat_state', 'signal_live',
+                                                  'delete_own_message', 'has_muted_chat', 'signal_typing')
       AND r.rolname LIKE 'wecan\_%' AND r.rolname <> 'wecan_owner'
       AND NOT (r.rolname = 'wecan_connections' AND f.proname IN ('open_private_chat', 'end_chat_link'))
       AND NOT (r.rolname IN ('wecan_now', 'wecan_opportunities') AND f.proname = 'open_private_chat')
-      AND NOT (r.rolname = 'wecan_chat' AND f.proname IN ('chat_state', 'signal_live'))
-      AND NOT (r.rolname = 'wecan_notifications' AND f.proname = 'signal_live')
+      AND NOT (r.rolname = 'wecan_chat' AND f.proname IN ('chat_state', 'signal_live', 'delete_own_message',
+                                                                'signal_typing'))
+      AND NOT (r.rolname = 'wecan_notifications' AND f.proname IN ('signal_live', 'has_muted_chat'))
       AND has_function_privilege(r.oid, f.oid, 'EXECUTE');
     IF other IS NOT NULL THEN
         RAISE EXCEPTION 'unexpected chat function access: %', other;

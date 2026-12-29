@@ -30,6 +30,8 @@ Every switch is on until the person changes it, but nothing arrives before they 
 
 **What an alert says.** A title and one sentence that are the same for everybody, in English or Nepali as the app registered the phone. For example "New message. Someone wrote to you." It never holds a name, a title of a plan or a word that a person wrote. The texts are in `AlertTexts`.
 
+**One silent chat.** A person can [mute one chat](CHAT.md#muting-a-chat) and keep the alerts of all others (decision C55).
+
 **One alert, not many.** A chat has one unread notification until it is read, so it gives one alert, however many messages arrive. An alert of the same kind about the same record replaces the one before.
 
 ## Quiet hours
@@ -37,7 +39,7 @@ Every switch is on until the person changes it, but nothing arrives before they 
 Each person can choose hours in which their phones stay silent (decision C45). They are off until the person switches them on, and the app suggests 22:00 to 07:00.
 
 - **Every phone of the account is silent.** The notification is in the app at once, as always.
-- **One alert at the end.** When something is still unread, each phone gets a single "New notifications. Something new is waiting for you in WeCan." Its `type` is `notifications_waiting`, without `subjectId` and `notificationId`, and the app opens the list. Nothing follows one by one. What was read, switched off, taken back or came from somebody blocked meanwhile does not count.
+- **One alert at the end.** When something is still unread, each phone gets a single "New notifications. Something new is waiting for you in WeCan." Its `type` is `notifications_waiting`, without `subjectId` and `notificationId`, and the app opens the list. Nothing follows one by one. What was read, switched off, muted, taken back or came from somebody blocked meanwhile does not count.
 - **What comes through,** because it would be useless afterwards:
 
 | Comes through | When |
@@ -73,7 +75,7 @@ Each person can choose hours in which their phones stay silent (decision C45). T
 
 1. The transaction that adds a [notification](CONNECTIONS.md#how-an-event-becomes-a-notification) also adds one row for each phone of the recipient, when the kind reaches phones and a push service is configured.
 2. Every two seconds `PhoneAlertService` takes up to 50 rows. Several servers can do so at once, and each row goes to one of them (tested).
-3. An alert is dropped unsent when the notification was read, when the person switched the group off, when the phone is signed out, when the account may not use Discovery, or when the other person is blocked, suspended or gone. When a notification is taken back or removed, its rows disappear with it.
+3. An alert is dropped unsent when the notification was read, when the person switched the group off or muted the chat, when the phone is signed out, when the account may not use Discovery, or when the other person is blocked, suspended or gone. When a notification is taken back or removed, its rows disappear with it.
 4. Google gets one request with a limit of 10 seconds.
 
 | Google answers | What happens |
@@ -95,7 +97,7 @@ Migration `042_phone_alerts.sql` adds the tables below and the function `is_sign
 | Phone: installation, Firebase ID, sign-in, language, last registration | Reaching the phone | Nobody | It is removed, unknown to Google, or 60 days old. At the latest the account is deleted. |
 | Waiting alert: notification, phone, attempts | Sending it once | Nobody | It was sent, or an hour. One that is held back: until the quiet hours end, and an hour more |
 
-The role `wecan_notifications` got the new tables. It asks whether a sign-in still counts through `is_signed_in`, and reads no session. For quiet hours it asks `plan_start` when a plan starts, and reads no plan. The grants are in [notifications-role.sql](../../../tools/sql/notifications-role.sql), and [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts them.
+The role `wecan_notifications` got the new tables. It asks whether a sign-in still counts through `is_signed_in`, and reads no session. For quiet hours it asks `plan_start` when a plan starts, and reads no plan. Whether a person muted a chat it asks `has_muted_chat`, and reads no chat. The grants are in [notifications-role.sql](../../../tools/sql/notifications-role.sql), and [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts them.
 
 Google and Apple process the Firebase ID, the kind, the two identifiers and the time. The privacy policy has to name them. Logs hold the HTTP status only.
 
