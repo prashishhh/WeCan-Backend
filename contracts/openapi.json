@@ -5917,7 +5917,7 @@
           "Opportunities"
         ],
         "summary": "Save a new opportunity as a draft. Requires discovery:use.",
-        "description": "Only the publisher sees a draft. Requests for money, promises of income, loans and investments are not allowed, and staff refuse them. communityId also puts it on the page of a community the caller is a member of. A wrong value returns 400 invalid_input with field; 400 contact_details_not_allowed or text_not_allowed with field; 409 profile_incomplete with missing while the setup is not finished, where a photo that waits for staff is no obstacle yet; and 429 rate_limited with Retry-After after 3 new listings in 24 hours.",
+        "description": "Only the publisher sees a draft. clientOpportunityId is a random identifier from the app: the same one again gives the first draft back, saves nothing and does not count for the limit. Requests for money, promises of income, loans and investments are not allowed, and staff refuse them. communityId also puts it on the page of a community the caller is a member of. A wrong value returns 400 invalid_input with field; 400 contact_details_not_allowed or text_not_allowed with field; 409 profile_incomplete with missing while the setup is not finished, where a photo that waits for staff is no obstacle yet; and 429 rate_limited with Retry-After after 3 new listings in 24 hours.",
         "operationId": "CreateOpportunity",
         "requestBody": {
           "content": {
@@ -6222,7 +6222,7 @@
           "Opportunities"
         ],
         "summary": "Read one opportunity. Requires discovery:use.",
-        "description": "Its publisher can always open it. Others can while it is published and open. Returns 404 not_found for one the caller may not see, whatever the reason.",
+        "description": "Its publisher can always open it. Others can while it is published and open. application is what the caller sent themselves, with its introduction. waiting counts the applications without an answer, for the publisher only. Returns 404 not_found for one the caller may not see, whatever the reason.",
         "operationId": "GetOpportunity",
         "parameters": [
           {
@@ -18000,7 +18000,7 @@
           "Discovery"
         ],
         "summary": "List your own plans, groups, listings and applications. Requires discovery:use.",
-        "description": "type: activity, event, community, opportunity or application. when: current, the default, or past. Current also holds your drafts, requests that wait and invitations; an application is past once it was answered or withdrawn. waiting counts the people who wait for your answer. needsAnswer: true lists only invitations to you and the items with waiting above 0. An activity has host, and an event has organizer and its approved cover, the same as on their cards; host and organizer are null for every other type. Both have going and capacity, and an activity the conversationId of its group chat for its host and members. A community has its approved cover, members and newPosts, the same as on its card. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. Returns 404 not_found while the feature is switched off.",
+        "description": "type: activity, event, community, opportunity or application. when: current, the default, or past. Current also holds your drafts, requests that wait and invitations; an application is past once it was answered or withdrawn. waiting counts the people who wait for your answer. needsAnswer: true lists only invitations to you and the items with waiting above 0. An activity has host, and an event has organizer and its approved cover, the same as on their cards; host and organizer are null for every other type. Both have going and capacity, and an activity the conversationId of its group chat for its host and members. A community has its approved cover, members and newPosts, the same as on its card. An opportunity has its category. An application has the publisher of its listing, and the conversationId of their chat once it is accepted; both are null after a block. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. Returns 404 not_found while the feature is switched off.",
         "operationId": "ListOwnItems",
         "parameters": [
           {
@@ -18141,8 +18141,8 @@
         "tags": [
           "Discovery"
         ],
-        "summary": "Read how many new activities and events you can still make. Requires discovery:use.",
-        "description": "Read it before showing the form. left counts down with every new draft and up again 24 hours after each one; nextAt says when the next one is possible while left is 0. needsCheck is true when staff look at the next event before others see it, so it should not start within the next 24 hours. activities or events is null while that feature is switched off, and 404 not_found while both are.",
+        "summary": "Read how many new activities, events and opportunities you can still make. Requires discovery:use.",
+        "description": "Read it before showing the form. left counts down with every new draft and up again 24 hours after each one; nextAt says when the next one is possible while left is 0. needsCheck is true when staff look at the next event before others see it, so it should not start within the next 24 hours. activities, events or opportunities is null while that feature is switched off, and 404 not_found while all three are.",
         "operationId": "GetPlanAllowance",
         "responses": {
           "400": {
@@ -30164,6 +30164,30 @@
           }
         }
       },
+      "OpportunityAllowanceResponse": {
+        "required": [
+          "left",
+          "nextAt"
+        ],
+        "type": "object",
+        "properties": {
+          "left": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "nextAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "OpportunityApplicationListResponse": {
         "required": [
           "items",
@@ -30418,6 +30442,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "clientOpportunityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -30430,7 +30461,8 @@
           "refusal",
           "change",
           "application",
-          "saved"
+          "saved",
+          "waiting"
         ],
         "type": "object",
         "properties": {
@@ -30475,6 +30507,15 @@
           },
           "saved": {
             "type": "boolean"
+          },
+          "waiting": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -30500,7 +30541,9 @@
         "required": [
           "applicationId",
           "status",
-          "conversationId"
+          "conversationId",
+          "introduction",
+          "appliedAt"
         ],
         "type": "object",
         "properties": {
@@ -30517,6 +30560,16 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "introduction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "appliedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -30634,7 +30687,9 @@
           "capacity",
           "conversationId",
           "members",
-          "newPosts"
+          "newPosts",
+          "publisher",
+          "category"
         ],
         "type": "object",
         "properties": {
@@ -30769,6 +30824,26 @@
               "string"
             ],
             "format": "int32"
+          },
+          "publisher": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GroupPersonResponse"
+              }
+            ]
+          },
+          "category": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChoiceResponse"
+              }
+            ]
           }
         }
       },
@@ -31550,7 +31625,8 @@
       "PlanAllowanceResponse": {
         "required": [
           "activities",
-          "events"
+          "events",
+          "opportunities"
         ],
         "type": "object",
         "properties": {
@@ -31571,6 +31647,16 @@
               },
               {
                 "$ref": "#/components/schemas/EventAllowanceResponse"
+              }
+            ]
+          },
+          "opportunities": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OpportunityAllowanceResponse"
               }
             ]
           }

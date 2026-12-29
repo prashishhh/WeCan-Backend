@@ -63,7 +63,8 @@ internal sealed class PostgresOpportunityApplications(
         var own = await FindOwnAsync(connection, transaction, userId, opportunityId, cancellationToken);
         if (own is { State: ApplicationState.Pending or ApplicationState.Accepted })
         {
-            return new Outcome<OwnApplication>.Done(new OwnApplication(own.Id, own.State, own.ConversationId));
+            return new Outcome<OwnApplication>.Done(new OwnApplication(own.Id, own.State, own.ConversationId,
+                own.Introduction, own.AppliedAt));
         }
 
         if (ApplyRefusal(listing, own, visible, now) is { } conflict)
@@ -83,9 +84,11 @@ internal sealed class PostgresOpportunityApplications(
                 actorId: null, opportunityId, now, cancellationToken);
         }
 
-        var id = await SaveAsync(connection, transaction, userId, opportunityId, introduction, now, cancellationToken);
+        var (id, appliedAt) = await SaveAsync(connection, transaction, userId, opportunityId, introduction, now,
+            cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new Outcome<OwnApplication>.Done(new OwnApplication(id, ApplicationState.Pending, null));
+        return new Outcome<OwnApplication>.Done(new OwnApplication(id, ApplicationState.Pending, null,
+            introduction, appliedAt));
     }
 
     public async Task<Outcome<Guid>> AcceptAsync(Guid userId, Guid opportunityId, Guid applicationId,
@@ -249,7 +252,8 @@ internal sealed class PostgresOpportunityApplications(
     }
 
     /// <summary>The caller's own application to a listing.</summary>
-    private sealed record OwnRow(Guid Id, ApplicationState State, int Asked, Guid? ConversationId);
+    private sealed record OwnRow(Guid Id, ApplicationState State, int Asked, Guid? ConversationId,
+        string? Introduction, DateTimeOffset AppliedAt);
 
     /// <summary>An application that the caller received.</summary>
     private sealed record ReceivedRow(Guid ApplicantId, ApplicationState State, Guid? ConversationId);
@@ -302,7 +306,7 @@ internal sealed class PostgresOpportunityApplications(
         Guid userId, Guid opportunityId, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand($"""
-            SELECT a.id, a.state, a.asked_count, c.conversation_id
+            SELECT a.id, a.state, a.asked_count, c.conversation_id, a.introduction, a.applied_at
             FROM wecan.opportunity_applications a
             LEFT JOIN wecan.conversation_links c ON c.kind = {(short)ChatLinkKind.Application} AND c.source_id = a.id
             WHERE a.opportunity_id = @listing AND a.applicant_id = @user
@@ -312,7 +316,9 @@ internal sealed class PostgresOpportunityApplications(
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
             ? new OwnRow(reader.GetGuid(0), (ApplicationState)reader.GetInt16(1), reader.GetInt16(2),
-                await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetGuid(3))
+                await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetGuid(3),
+                await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetString(4),
+                await reader.GetFieldValueAsync<DateTimeOffset>(5, cancellationToken))
             : null;
     }
 
@@ -373,8 +379,9 @@ internal sealed class PostgresOpportunityApplications(
     }
 
     // A person who withdrew uses their application again, with the title of today.
-    private static async Task<Guid> SaveAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid userId,
-        Guid opportunityId, string introduction, DateTimeOffset now, CancellationToken cancellationToken)
+    private static async Task<(Guid Id, DateTimeOffset AppliedAt)> SaveAsync(NpgsqlConnection connection,
+        NpgsqlTransaction transaction, Guid userId, Guid opportunityId, string introduction, DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand($"""
             INSERT INTO wecan.opportunity_applications AS a (id, opportunity_id, applicant_id, title, introduction,
@@ -384,14 +391,16 @@ internal sealed class PostgresOpportunityApplications(
             SET state = {(short)ApplicationState.Pending}, title = EXCLUDED.title,
                 introduction = EXCLUDED.introduction, applied_at = greatest(a.closed_at, EXCLUDED.applied_at),
                 closed_at = NULL, asked_count = a.asked_count + 1
-            RETURNING id
+            RETURNING id, applied_at
             """, connection, transaction);
         command.Add("id", NpgsqlDbType.Uuid, Guid.CreateVersion7());
         command.Add("user", NpgsqlDbType.Uuid, userId);
         command.Add("listing", NpgsqlDbType.Uuid, opportunityId);
         command.Add("introduction", NpgsqlDbType.Text, introduction);
         command.Add("now", NpgsqlDbType.TimestampTz, now);
-        return (Guid)(await command.ExecuteScalarAsync(cancellationToken))!;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
+        return (reader.GetGuid(0), await reader.GetFieldValueAsync<DateTimeOffset>(1, cancellationToken));
     }
 
     // The notification that somebody waits ends with the last one who does.

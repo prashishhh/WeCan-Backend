@@ -19,7 +19,7 @@ GRANT EXECUTE ON FUNCTION wecan.profile_setup(uuid) TO wecan_opportunities;
 
 GRANT SELECT, DELETE,
       INSERT (id, publisher_id, title, description, category_code, arrangement, area_code, community_id, deadline_at,
-              created_at, updated_at),
+              created_at, updated_at, client_id),
       UPDATE (title, description, category_code, arrangement, area_code, community_id, deadline_at, updated_at,
               reminder_at)
     ON wecan.opportunities TO wecan_opportunities;

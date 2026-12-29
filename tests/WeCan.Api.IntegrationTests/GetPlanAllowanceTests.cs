@@ -43,6 +43,27 @@ public sealed class GetPlanAllowanceTests
     }
 
     [Fact]
+    public async Task OpportunitiesCountDownAsWellAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var asha = await people.VisibleAsync();
+        var start = people.Api.Registration.Clock.GetUtcNow();
+        for (var left = 3; left > 0; left--)
+        {
+            Assert.Equal((left, null), await LeftAsync());
+            await OpportunitiesApi.DraftedAsync(asha.Client);
+        }
+
+        Assert.Equal((0, start.AddHours(24)), await LeftAsync());
+
+        async Task<(int, DateTimeOffset?)> LeftAsync()
+        {
+            var own = (await AllowedAsync(asha.Client))["opportunities"]!;
+            return (own["left"]!.GetValue<int>(), own["nextAt"]?.GetValue<DateTimeOffset>());
+        }
+    }
+
+    [Fact]
     public async Task ItSaysWhatPublishingWillDoAsync()
     {
         await using var people = DiscoveryApi.People();
@@ -80,10 +101,15 @@ public sealed class GetPlanAllowanceTests
         Assert.True(own.ContainsKey("events"));
         Assert.Null(own["events"]);
         people.Switches.On.Remove(DiscoveryFeature.Activities);
+        own = await AllowedAsync(asha.Client);
+        Assert.Null(own["activities"]);
+        Assert.Equal(3, own["opportunities"]!["left"]!.GetValue<int>());
+        people.Switches.On.Remove(DiscoveryFeature.Opportunities);
         await ActivitiesApi.NotFoundAsync(AllowanceAsync(asha.Client));
         people.Switches.On.Add(DiscoveryFeature.Events);
         own = await AllowedAsync(asha.Client);
         Assert.Null(own["activities"]);
+        Assert.Null(own["opportunities"]);
         Assert.Equal(3, own["events"]!["left"]!.GetValue<int>());
     }
 

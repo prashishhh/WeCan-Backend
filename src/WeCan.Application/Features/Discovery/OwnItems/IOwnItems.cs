@@ -59,7 +59,10 @@ public sealed record OwnItem(Guid Id, string Title, AreaChoice? Area, DateTimeOf
     /// <summary>How many seats an activity or event has. Null for any other type.</summary>
     public int? Capacity { get; init; }
 
-    /// <summary>The group chat of an activity, for its host and members once it is published. Null otherwise.</summary>
+    /// <summary>
+    /// The group chat of an activity, for its host and members once it is published, or the private chat that an accepted
+    /// application opened. Null otherwise.
+    /// </summary>
     public Guid? ConversationId { get; init; }
 
     /// <summary>How many members a community has, as its card counts them. Null for any other type.</summary>
@@ -70,4 +73,12 @@ public sealed record OwnItem(Guid Id, string Title, AreaChoice? Area, DateTimeOf
     /// for any other type.
     /// </summary>
     public int? NewPosts { get; init; }
+
+    /// <summary>
+    /// Whose listing an application was sent to. Null after a block, once their account closed, and for any other type.
+    /// </summary>
+    public GroupPerson? Publisher { get; init; }
+
+    /// <summary>What kind of opportunity it is. Null for any other type.</summary>
+    public Choice? Category { get; init; }
 }

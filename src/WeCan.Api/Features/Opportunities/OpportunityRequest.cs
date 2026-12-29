@@ -12,6 +12,10 @@ namespace WeCan.Api.Features.Opportunities;
 /// <param name="AreaCode">A city or municipality. Required unless workArrangement is remote.</param>
 /// <param name="Deadline">In the future, at most 180 days ahead. Null for 60 days from the first publication.</param>
 /// <param name="CommunityId">A community of the caller that it belongs to, or null.</param>
+/// <param name="ClientOpportunityId">
+/// A random identifier from the app, the same for every attempt to save this draft, so that a lost answer never makes a
+/// second one. Only creating uses it.
+/// </param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record OpportunityRequest(
     [property: JsonRequired] string Title,
@@ -21,7 +25,8 @@ public sealed record OpportunityRequest(
     IReadOnlyList<string>? Skills = null,
     string? AreaCode = null,
     DateTimeOffset? Deadline = null,
-    Guid? CommunityId = null)
+    Guid? CommunityId = null,
+    Guid? ClientOpportunityId = null)
 {
     /// <summary>Maps the request to the application's command.</summary>
     internal OpportunityCommand ToCommand() =>

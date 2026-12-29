@@ -48,7 +48,7 @@ public sealed class ListOwnItemsTests
             var first = page["items"]!.AsArray()[0]!.AsObject();
             Assert.Equal(["id", "title", "area", "startsAt", "endsAt", "timeZone", "status", "mine", "waiting",
                 "opportunityId", "host", "organizer", "cover", "going", "capacity", "conversationId",
-                "members", "newPosts"],
+                "members", "newPosts", "publisher", "category"],
                 first.Select(member => member.Key));
             Assert.Equal(tea, first["id"]!.GetValue<Guid>());
             Assert.Equal("np-kaski-pokhara", first["area"]!["code"]!.GetValue<string>());
@@ -189,13 +189,29 @@ public sealed class ListOwnItemsTests
         Assert.Equal("pending", waiting["status"]!.GetValue<string>());
         Assert.Equal("applicant", waiting["mine"]!.GetValue<string>());
 
+        Assert.Equal(asha.Id, waiting["publisher"]!["userId"]!.GetValue<Guid>());
+        Assert.NotNull(waiting["publisher"]!["photo"]!["small"]);
+        Assert.Null(waiting["conversationId"]);
+        Assert.All(await ItemsAsync(asha.Client, "opportunity"),
+            item => Assert.Equal("Project collaboration", item!["category"]!["name"]!.GetValue<string>()));
+
         // The publisher can still answer after closing, and the applicant can no longer open the listing.
         await DoneAsync(OpportunitiesApi.ActAsync(asha.Client, book, "close"));
         Assert.Equal(["Book: closed, publisher, 1"], await LinesAsync(asha.Client, "opportunity", Past));
         Assert.Null(Assert.Single(await ItemsAsync(bikash.Client, "application"))!["opportunityId"]);
-        await OpportunitiesApi.AcceptedAsync(asha.Client, book, application);
+        var chat = await OpportunitiesApi.AcceptedAsync(asha.Client, book, application);
         Assert.Empty(await ItemsAsync(bikash.Client, "application"));
         Assert.Equal(["Book: accepted, applicant, -"], await LinesAsync(bikash.Client, "application", Past));
+        var answered = Assert.Single(await ItemsAsync(bikash.Client, "application", Past))!;
+        Assert.Equal(chat, answered["conversationId"]!.GetValue<Guid>());
+        Assert.Equal(asha.Id, answered["publisher"]!["userId"]!.GetValue<Guid>());
+
+        // A block closes the chat and takes the person away. What was applied for stays.
+        await DoneAsync(BlockAsync(asha.Client, bikash.Id));
+        answered = Assert.Single(await ItemsAsync(bikash.Client, "application", Past))!;
+        Assert.Equal("Book", answered["title"]!.GetValue<string>());
+        Assert.Null(answered["publisher"]);
+        Assert.Null(answered["conversationId"]);
     }
 
     [Fact]
@@ -278,7 +294,13 @@ public sealed class ListOwnItemsTests
         {
             var item = await OnlyAsync(client, type);
             string[] others = type == "community" ? [] : ["cover", "members", "newPosts"];
-            Assert.All(["host", "organizer", "going", "capacity", "conversationId", .. others], member =>
+            string[] only = type switch
+            {
+                "opportunity" => ["publisher"],
+                "application" => ["category"],
+                _ => ["publisher", "category"]
+            };
+            Assert.All(["host", "organizer", "going", "capacity", "conversationId", .. others, .. only], member =>
             {
                 Assert.True(item.ContainsKey(member));
                 Assert.Null(item[member]);

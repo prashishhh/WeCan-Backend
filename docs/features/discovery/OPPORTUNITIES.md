@@ -11,12 +11,12 @@ Opportunities are not a job board. Paid work, lending, fundraising, investments 
 | BrowseOpportunities | `GET /api/v1/opportunities?category=&skill=&workArrangement=&area=&community=&cursor=&limit=` | 200 `{"items": [card], "nextCursor"}`, the newest first |
 | ListOpportunityCategories | `GET /api/v1/opportunities/categories` | 200 `{"items": [{"code", "name", "nameNe"}]}` |
 | ListSkills | `GET /api/v1/opportunities/skills` | 200, the same form |
-| CreateOpportunity | `POST /api/v1/opportunities` | 201 `{"opportunityId"}`, a draft |
-| GetOpportunity | `GET /api/v1/opportunities/{opportunityId}` | 200 `{"card", "description", "deadline", "refusal", "application", "saved"}` |
+| CreateOpportunity | `POST /api/v1/opportunities` | 201 `{"opportunityId"}`, a draft. The same `clientOpportunityId` again gives the first one back. |
+| GetOpportunity | `GET /api/v1/opportunities/{opportunityId}` | 200 `{"card", "description", "deadline", "refusal", "change", "application", "saved", "waiting"}` |
 | UpdateOpportunity | `PUT /api/v1/opportunities/{opportunityId}` | 200 `{"status"}` |
 | PublishOpportunity | `POST /api/v1/opportunities/{opportunityId}/publish` | 200 `{"status"}`, `waiting_for_check` |
 | CloseOpportunity | `POST /api/v1/opportunities/{opportunityId}/close` | 204 |
-| ApplyToOpportunity | `POST /api/v1/opportunities/{opportunityId}/applications` `{"introduction"}` | 200 `{"applicationId", "status", "conversationId"}` |
+| ApplyToOpportunity | `POST /api/v1/opportunities/{opportunityId}/applications` `{"introduction"}` | 200 `{"applicationId", "status", "conversationId", "introduction", "appliedAt"}` |
 | ListOpportunityApplications | `GET /api/v1/opportunities/{opportunityId}/applications?status=&cursor=&limit=` | 200 `{"items", "nextCursor"}`, for the publisher |
 | AcceptApplication | `POST /api/v1/opportunities/{opportunityId}/applications/{applicationId}/accept` | 200 `{"conversationId"}` |
 | DeclineApplication | `POST /api/v1/opportunities/{opportunityId}/applications/{applicationId}/decline` | 204 |
@@ -36,6 +36,7 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 | `areaCode` | A city or municipality. Required for `in_person` and `both`, optional for `remote`. |
 | `deadline` | Optional, in the future, at most 180 days ahead |
 | `communityId` | Optional, an active [community](#listings-of-a-community) of the publisher |
+| `clientOpportunityId` | Only for creating: a random identifier from the app, the same for every attempt to save one draft |
 
 - A wrong value answers 400 `invalid_input` with `field`.
 - The title and description refuse phone numbers, email addresses and links with `contact_details_not_allowed`, against spam, and [banned words](SAFETY.md#banned-words) with `text_not_allowed`. Both name the `field`.
@@ -54,7 +55,8 @@ draft, waiting or published → closed         by its publisher, with their acco
 - Closed and expired are final.
 - A draft can be written before staff approved a photo. Publishing needs the finished setup with an approved photo (409 `profile_incomplete` with `missing`).
 - A person creates 3 listings in 24 hours (C33). The next one answers 429 `rate_limited` with `Retry-After`. This also holds for requests sent at once (tested).
-- Repeating an action gives the same answer.
+- Repeating an action gives the same answer. Creating does so with `clientOpportunityId`: an attempt without an answer can be sent again, and neither makes a second draft nor uses up the limit (C57, tested with several at once). A repeated one saves nothing, also when its text differs.
+- `GET /discovery/plan-allowance` says [how many are left](DISCOVERY_HOME.md#what-a-person-can-still-plan) before somebody fills in the form.
 
 ## The check by staff
 
@@ -95,7 +97,7 @@ pending → withdrawn                   a block, a closed account, or staff remo
 - After a decline the same person cannot apply to this listing again (C33). A person who withdrew can, three times in all. Then the answer is 409 `already_applied`.
 - A person sends 20 applications in 24 hours (C33), also when several are sent at once (tested).
 
-**Who learns of it.** Only the publisher reads the applications. Everyone else gets 404 for the list, so an applicant never learns of others or their number. An applicant sees their own in `application` of the listing. `GET …/applications` lists the waiting ones, or with `status` those that were accepted or declined. A person who is blocked, suspended or leaving is left out. Withdrawn ones are not listed.
+**Who learns of it.** Only the publisher reads the applications. Everyone else gets 404 for the list, so an applicant never learns of others or their number. An applicant sees their own in `application` of the listing, with the `introduction` they sent and `appliedAt` (C57). The introduction is null after staff removed it. The publisher finds the number of applications without an answer in `waiting` of the listing, and nobody else does. `GET …/applications` lists the waiting ones, or with `status` those that were accepted or declined. A person who is blocked, suspended or leaving is left out. Withdrawn ones are not listed.
 
 **The answer.**
 
@@ -141,7 +143,7 @@ When an account is deactivated, suspended, banned or about to be deleted, a data
 
 ## Data
 
-Migration `040_opportunities.sql` adds the tables below with the two lists of choices, functions and triggers, and widens notifications, reports and the check by staff. It changes no existing data, and an older API version keeps working beside it. Migration `041_opportunity_applications.sql` adds the applications in the same way.
+Migration `040_opportunities.sql` adds the tables below with the two lists of choices, functions and triggers, and widens notifications, reports and the check by staff. It changes no existing data, and an older API version keeps working beside it. Migration `041_opportunity_applications.sql` adds the applications in the same way. Migration `062_opportunity_drafts.sql` adds the identifier that the app gives a draft.
 
 | Data | Purpose | Seen by | Kept until |
 | --- | --- | --- | --- |
@@ -168,4 +170,4 @@ The new role `wecan_opportunities` in [tools/sql/opportunities-role.sql](../../.
 
 ## Local testing
 
-After pulling, run `bash tools/local-db.sh reset`. It applies migrations 040 and 041, creates the role and adds ConnectionStrings__WeCanOpportunities to `.env` without changing other values. Switch Opportunities on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). A publisher with an approved [photo](PHOTOS.md#local-testing), a second person and a [staff account](STAFF_ACCOUNTS.md#local-testing) are needed. Then use the Postman folder "25. Opportunities".
+After pulling, run `bash tools/local-db.sh reset`. It applies all migrations, among them 040, 041 and 062, creates the role and adds ConnectionStrings__WeCanOpportunities to `.env` without changing other values. Switch Opportunities on as shown in [SHARED_PARTS.md](SHARED_PARTS.md#feature-switches). A publisher with an approved [photo](PHOTOS.md#local-testing), a second person and a [staff account](STAFF_ACCOUNTS.md#local-testing) are needed. Then use the Postman folder "25. Opportunities".

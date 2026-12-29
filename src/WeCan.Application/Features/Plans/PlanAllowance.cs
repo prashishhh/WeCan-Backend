@@ -1,6 +1,6 @@
 namespace WeCan.Application.Features.Plans;
 
-/// <summary>How many new plans of one kind a person can still make now.</summary>
+/// <summary>How many new plans or listings of one kind a person can still make now.</summary>
 /// <param name="Left">How many more fit within the last 24 hours. A cancelled draft counts as well.</param>
 /// <param name="NextAt">When the next one is possible, while none is left. Otherwise null.</param>
 public sealed record PlanAllowance(int Left, DateTimeOffset? NextAt);

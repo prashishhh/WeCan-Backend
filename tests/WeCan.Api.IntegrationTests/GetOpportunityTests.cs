@@ -27,6 +27,41 @@ public sealed class GetOpportunityTests
     }
 
     [Fact]
+    public async Task AnApplicantReadsWhatTheySentAndThePublisherHowManyWaitAsync()
+    {
+        await using var people = OpportunitiesApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+
+        var id = await PublishedAsync(people, asha.Client);
+        Assert.Equal(0, (await OpenedAsync(asha.Client, id))["waiting"]!.GetValue<int>());
+        var first = await AppliedAsync(bikash.Client, id, "I take photos on Sundays");
+        await AppliedAsync(chandra.Client, id);
+        var opened = await OpenedAsync(bikash.Client, id);
+        Assert.True(opened.ContainsKey("waiting"));
+        Assert.Null(opened["waiting"]);
+        Assert.Equal("I take photos on Sundays", opened["application"]!["introduction"]!.GetValue<string>());
+        Assert.Equal(people.Api.Registration.Clock.GetUtcNow(),
+            opened["application"]!["appliedAt"]!.GetValue<DateTimeOffset>(), TimeSpan.FromMilliseconds(1));
+        opened = await OpenedAsync(asha.Client, id);
+        Assert.Equal(2, opened["waiting"]!.GetValue<int>());
+        Assert.Null(opened["application"]);
+
+        // An answer, and a block, leave nobody to wait. A second application has the words of today.
+        await DoneAsync(AnswerAsync(bikash.Client, id, first, "withdraw"));
+        people.Api.Registration.Clock.Advance(TimeSpan.FromMinutes(1));
+        await AppliedAsync(bikash.Client, id, "Saturdays as well");
+        var again = (await OpenedAsync(bikash.Client, id))["application"]!;
+        Assert.Equal("Saturdays as well", again["introduction"]!.GetValue<string>());
+        Assert.Equal(people.Api.Registration.Clock.GetUtcNow(), again["appliedAt"]!.GetValue<DateTimeOffset>(),
+            TimeSpan.FromMilliseconds(1));
+        await AcceptedAsync(asha.Client, id, first);
+        await DoneAsync(BlockAsync(asha.Client, chandra.Id));
+        Assert.Equal(0, (await OpenedAsync(asha.Client, id))["waiting"]!.GetValue<int>());
+    }
+
+    [Fact]
     public async Task DeniedAsync()
     {
         await using var people = OpportunitiesApi.People();

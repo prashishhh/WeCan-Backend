@@ -78,7 +78,7 @@ public sealed class OpportunitiesController(BrowseOpportunitiesHandler browseOpp
     [Consumes("application/json")]
     [RequestSizeLimit(16 * 1024)]
     [EndpointSummary("Save a new opportunity as a draft. Requires discovery:use.")]
-    [EndpointDescription("Only the publisher sees a draft. Requests for money, promises of income, loans and investments are not allowed, and staff refuse them. communityId also puts it on the page of a community the caller is a member of. A wrong value returns 400 invalid_input with field; 400 contact_details_not_allowed or text_not_allowed with field; 409 profile_incomplete with missing while the setup is not finished, where a photo that waits for staff is no obstacle yet; and 429 rate_limited with Retry-After after 3 new listings in 24 hours.")]
+    [EndpointDescription("Only the publisher sees a draft. clientOpportunityId is a random identifier from the app: the same one again gives the first draft back, saves nothing and does not count for the limit. Requests for money, promises of income, loans and investments are not allowed, and staff refuse them. communityId also puts it on the page of a community the caller is a member of. A wrong value returns 400 invalid_input with field; 400 contact_details_not_allowed or text_not_allowed with field; 409 profile_incomplete with missing while the setup is not finished, where a photo that waits for staff is no obstacle yet; and 429 rate_limited with Retry-After after 3 new listings in 24 hours.")]
     [ProducesResponseType<CreateOpportunityResponse>(StatusCodes.Status201Created, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -86,14 +86,15 @@ public sealed class OpportunitiesController(BrowseOpportunitiesHandler browseOpp
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return this.Answer(await createOpportunityHandler.HandleAsync(request.ToCommand(), cancellationToken),
+        return this.Answer(await createOpportunityHandler.HandleAsync(request.ToCommand(), request.ClientOpportunityId,
+                cancellationToken),
             id => StatusCode(StatusCodes.Status201Created, new CreateOpportunityResponse(id)));
     }
 
     /// <summary>Opens one listing.</summary>
     [HttpGet("{opportunityId:guid}", Name = "GetOpportunity")]
     [EndpointSummary("Read one opportunity. Requires discovery:use.")]
-    [EndpointDescription("Its publisher can always open it. Others can while it is published and open. Returns 404 not_found for one the caller may not see, whatever the reason.")]
+    [EndpointDescription("Its publisher can always open it. Others can while it is published and open. application is what the caller sent themselves, with its introduction. waiting counts the applications without an answer, for the publisher only. Returns 404 not_found for one the caller may not see, whatever the reason.")]
     [ProducesResponseType<OpportunityResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetOpportunityAsync(Guid opportunityId, CancellationToken cancellationToken) =>
         this.Answer(await getOpportunityHandler.HandleAsync(opportunityId, cancellationToken),

@@ -22,15 +22,15 @@ internal sealed class PostgresOwnOpportunities(
         SELECT l.id, l.title, l.area_code, NULL::timestamptz AS starts_at, l.closes_at AS ends_at,
                NULL::text AS time_zone, CASE WHEN {Over} THEN greatest(l.state, 5::smallint) ELSE l.state END AS state,
                0::smallint AS mine,
-               (SELECT count(*)::int FROM wecan.opportunity_applications w
-                WHERE w.opportunity_id = l.id AND w.state = 1 AND wecan.may_interact(@user, w.applicant_id)) AS waiting,
-               NULL::uuid AS listing_id, l.created_at AS ordered_at
+               {OpportunitySql.Waiting} AS waiting,
+               NULL::uuid AS listing_id, l.created_at AS ordered_at, l.category_code
         FROM wecan.opportunities l
         WHERE l.publisher_id = @user AND (l.state > 3 OR {Over}) = @past
           AND (l.state <> 4 OR l.published_at IS NOT NULL) AND l.removed_at IS NULL
         """,
         state => OpportunityCodes.Code((OpportunityState)state),
-        _ => "publisher");
+        _ => "publisher",
+        Categories: "wecan.opportunity_categories");
 
     public OwnItemType Type => OwnItemType.Opportunity;
 
