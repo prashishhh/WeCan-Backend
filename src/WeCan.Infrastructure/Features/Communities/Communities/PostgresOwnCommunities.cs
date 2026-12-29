@@ -35,7 +35,12 @@ internal sealed class PostgresOwnCommunities(
         mine => mine > Roles
             ? CommunityCodes.Code((CommunityRole)(mine - Roles))
             : CommunityCodes.Code((CommunityMemberState)mine),
-        Invited: (short)CommunityMemberState.Invited);
+        Invited: (short)CommunityMemberState.Invited,
+        HasCover: true,
+        Group: new OwnItemSql.GroupCounts(CommunitySql.MembersOf("f.id"), $"""
+            (SELECT {CommunitySql.NewPostsOf("f.id")} FROM wecan.community_members me
+             WHERE me.community_id = f.id AND me.user_id = @user)
+            """));
 
     public OwnItemType Type => OwnItemType.Community;
 

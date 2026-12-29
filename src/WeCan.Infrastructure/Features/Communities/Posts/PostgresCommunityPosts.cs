@@ -36,13 +36,13 @@ internal sealed class PostgresCommunityPosts(
         t.id, t.community_id, t.text, t.created_at,
         (SELECT count(*)::int FROM wecan.community_replies r
          WHERE r.post_id = t.id AND r.text IS NOT NULL AND NOT wecan.stops_seeing(@user, r.author_id)),
-        {MayDelete("t")}, {GroupPersonSql.Columns("w.id")}
+        {MayDelete("t")}, writer.role, {GroupPersonSql.Columns("w.id")}
         """;
 
     private static readonly string PostJoins = Joins("t", "t.community_id");
 
     private static readonly string ReplyColumns =
-        $"r.id, r.text, r.created_at, {MayDelete("r")}, {GroupPersonSql.Columns("w.id")}";
+        $"r.id, r.text, r.created_at, {MayDelete("r")}, writer.role, {GroupPersonSql.Columns("w.id")}";
 
     public Task<Outcome<Guid>> CreateAsync(Guid userId, Guid communityId, Guid clientId, string text,
         DateTimeOffset now, CancellationToken cancellationToken) =>
@@ -497,26 +497,33 @@ internal sealed class PostgresCommunityPosts(
     }
 
     private CommunityPost ReadPost(NpgsqlDataReader reader, int start) => new(reader.GetGuid(start),
-        reader.GetGuid(start + 1), ReadAuthor(reader, start + 6),
+        reader.GetGuid(start + 1), ReadAuthor(reader, start + 7),
         reader.IsDBNull(start + 2) ? null : reader.GetString(start + 2),
-        reader.GetFieldValue<DateTimeOffset>(start + 3), reader.GetInt32(start + 4), reader.GetBoolean(start + 5));
+        reader.GetFieldValue<DateTimeOffset>(start + 3), reader.GetInt32(start + 4), reader.GetBoolean(start + 5),
+        ReadRole(reader, start + 6));
 
     private CommunityReply ReadReply(NpgsqlDataReader reader, int start) => new(reader.GetGuid(start),
-        ReadAuthor(reader, start + 4), reader.IsDBNull(start + 1) ? null : reader.GetString(start + 1),
-        reader.GetFieldValue<DateTimeOffset>(start + 2), reader.GetBoolean(start + 3));
+        ReadAuthor(reader, start + 5), reader.IsDBNull(start + 1) ? null : reader.GetString(start + 1),
+        reader.GetFieldValue<DateTimeOffset>(start + 2), reader.GetBoolean(start + 3),
+        ReadRole(reader, start + 4));
 
     private GroupPerson? ReadAuthor(NpgsqlDataReader reader, int start) =>
         reader.IsDBNull(start) ? null : GroupPersonSql.Read(reader, start, storage);
+
+    private static CommunityRole? ReadRole(NpgsqlDataReader reader, int column) =>
+        reader.IsDBNull(column) ? null : (CommunityRole)reader.GetInt16(column);
 
     private static string MayDelete(string text) => $"""
         coalesce({text}.text IS NOT NULL
                  AND ({text}.author_id = @user OR (me.state = 2 AND me.role >= {(short)CommunityRole.Moderator})), false)
         """;
 
-    // The viewer's own row, and the author of a text that is still there.
+    // The viewer's own row, and the author of a text that is still there, with their role while they are a member.
     private static string Joins(string text, string community) => $"""
         LEFT JOIN wecan.community_members me ON me.community_id = {community} AND me.user_id = @user
         LEFT JOIN LATERAL (SELECT CASE WHEN {text}.text IS NOT NULL THEN {text}.author_id END AS id) w ON true
+        LEFT JOIN wecan.community_members writer
+          ON writer.community_id = {community} AND writer.user_id = w.id AND writer.state = 2
         {GroupPersonSql.Joins("w.id")}
         """;
 

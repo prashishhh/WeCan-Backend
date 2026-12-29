@@ -43,6 +43,50 @@ public sealed class ListCommunityPostsTests
     }
 
     [Fact]
+    public async Task TheRoleOfTheAuthorIsTheOneTheyHaveNowAsync()
+    {
+        await using var people = CommunitiesApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+
+        var id = await OpenedByStaffAsync(people, asha.Client);
+        await JoinedAsync(bikash.Client, id);
+        var own = await SavedAsync(PostAsync(asha.Client, id));
+        var post = await SavedAsync(PostAsync(bikash.Client, id));
+        var reply = await SavedAsync(ReplyAsync(bikash.Client, own));
+
+        async Task AssertRoleAsync(string? role)
+        {
+            var items = await ItemsAsync(PostsAsync(chandra.Client, id));
+            Assert.Equal(role, items.Single(item => item!["postId"]!.GetValue<Guid>() == post)!["authorRole"]
+                ?.GetValue<string>());
+            Assert.Equal("owner", items.Single(item => item!["postId"]!.GetValue<Guid>() == own)!["authorRole"]!
+                .GetValue<string>());
+            var opened = await ReadAsync(chandra.Client, post);
+            Assert.Equal(role, opened["authorRole"]?.GetValue<string>());
+            Assert.Equal(bikash.Id, opened["author"]!["userId"]!.GetValue<Guid>());
+            Assert.Equal(role, Assert.Single(await ItemsAsync(RepliesAsync(chandra.Client, own)))!["authorRole"]
+                ?.GetValue<string>());
+        }
+
+        await AssertRoleAsync("member");
+        foreach (var role in new[] { "moderator", "admin" })
+        {
+            await DoneAsync(RoleAsync(asha.Client, id, bikash.Id, role));
+            await AssertRoleAsync(role);
+        }
+
+        // The words stay after the person left, and their role does not.
+        await DoneAsync(ActAsync(bikash.Client, id, "leave"));
+        await AssertRoleAsync(null);
+        await SavedAsync(ReplyAsync(asha.Client, own, "Another"));
+        await DoneAsync(DeleteReplyAsync(asha.Client, reply));
+        var replies = await ItemsAsync(RepliesAsync(chandra.Client, own));
+        Assert.Equal([null, "owner"], replies.Select(item => item!["authorRole"]?.GetValue<string>()));
+    }
+
+    [Fact]
     public async Task DeniedAsync()
     {
         await using var people = CommunitiesApi.People();

@@ -50,7 +50,7 @@ public sealed record OwnItem(Guid Id, string Title, AreaChoice? Area, DateTimeOf
     /// <summary>Who organizes an event, as its card names them. Null for any other type.</summary>
     public GroupPerson? Organizer { get; init; }
 
-    /// <summary>Where to open the approved cover of an event. Null without one, and for any other type.</summary>
+    /// <summary>Where to open the approved cover of an event or community. Null without one, and for any other type.</summary>
     public PhotoLinks? Cover { get; init; }
 
     /// <summary>How many seats of an activity or event are taken, as its card counts them. Null for any other type.</summary>
@@ -61,4 +61,13 @@ public sealed record OwnItem(Guid Id, string Title, AreaChoice? Area, DateTimeOf
 
     /// <summary>The group chat of an activity, for its host and members once it is published. Null otherwise.</summary>
     public Guid? ConversationId { get; init; }
+
+    /// <summary>How many members a community has, as its card counts them. Null for any other type.</summary>
+    public int? Members { get; init; }
+
+    /// <summary>
+    /// How many posts of others in a community the person has not seen, at most 100. Null while they are no member, and
+    /// for any other type.
+    /// </summary>
+    public int? NewPosts { get; init; }
 }
