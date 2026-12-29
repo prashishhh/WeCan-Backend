@@ -18,7 +18,11 @@ public sealed record OwnItemListResponse(IReadOnlyList<OwnItemResponse> Items, s
             item.Host is { } host ? GroupPersonResponse.From(host) : null,
             item.Organizer is { } organizer ? GroupPersonResponse.From(organizer) : null,
             item.Cover is { } cover ? PhotoLinksResponse.From(cover) : null,
-            item.Going, item.Capacity, item.ConversationId, item.Members, item.NewPosts))],
+            item.Going, item.Capacity, item.ConversationId, item.Members, item.NewPosts,
+            item.Publisher is { } publisher ? GroupPersonResponse.From(publisher) : null,
+            item.Category is { } category
+                ? new ChoiceResponse(category.Code, category.Name, category.NameNe)
+                : null))],
         page.Next?.Encode());
 }
 
@@ -46,14 +50,20 @@ public sealed record OwnItemListResponse(IReadOnlyList<OwnItemResponse> Items, s
 /// </param>
 /// <param name="Capacity">How many seats an activity or event has. Null for any other type.</param>
 /// <param name="ConversationId">
-/// The group chat of an activity, for its host and accepted members once it is published. Null otherwise.
+/// The group chat of an activity, for its host and accepted members once it is published, or the chat with the publisher
+/// once an application is accepted. Null otherwise.
 /// </param>
 /// <param name="Members">How many members a community has, with the owner, as on its card. Null for any other type.</param>
 /// <param name="NewPosts">
 /// How many posts of others in a community the caller has not seen, at most 100, as on its card. Null while they are no
 /// member, and for any other type.
 /// </param>
+/// <param name="Publisher">
+/// For an application, whose listing it was sent to. Null after a block, once their account closed, and for any other type.
+/// </param>
+/// <param name="Category">For an opportunity, what kind it is. Null for any other type.</param>
 public sealed record OwnItemResponse(Guid Id, string Title, AreaResponse? Area, DateTimeOffset? StartsAt,
     DateTimeOffset? EndsAt, string? TimeZone, string Status, string Mine, int? Waiting, Guid? OpportunityId,
     GroupPersonResponse? Host, GroupPersonResponse? Organizer, PhotoLinksResponse? Cover,
-    int? Going, int? Capacity, Guid? ConversationId, int? Members, int? NewPosts);
+    int? Going, int? Capacity, Guid? ConversationId, int? Members, int? NewPosts,
+    GroupPersonResponse? Publisher, ChoiceResponse? Category);

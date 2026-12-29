@@ -47,7 +47,7 @@ public sealed class OpportunityApplicationOperationTests
         {
             Calls.Add($"apply {introduction}");
             return Task.FromResult<Outcome<OwnApplication>>(new Outcome<OwnApplication>.Done(
-                new OwnApplication(Application, ApplicationState.Pending, null)));
+                new OwnApplication(Application, ApplicationState.Pending, null, introduction, now)));
         }
 
         public Task<Outcome<Guid>> AcceptAsync(Guid userId, Guid opportunityId, Guid applicationId, DateTimeOffset now,

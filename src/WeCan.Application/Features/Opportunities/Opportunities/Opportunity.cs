@@ -42,4 +42,7 @@ public sealed record OpportunityDetails(OpportunityCard Card, string Description
 {
     /// <summary>Whether the viewer saved it. Only the viewer is told.</summary>
     public bool IsSaved { get; init; }
+
+    /// <summary>How many applications wait for an answer, for the publisher only, otherwise null.</summary>
+    public int? Waiting { get; init; }
 }

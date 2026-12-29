@@ -49,8 +49,8 @@ internal sealed class PostgresOpportunities(
             ORDER BY k.name_en
             """, userId, cancellationToken);
 
-    public async Task<Outcome<Guid>> CreateAsync(Guid userId, Listing listing, DateTimeOffset now,
-        CancellationToken cancellationToken)
+    public async Task<Outcome<Guid>> CreateAsync(Guid userId, Listing listing, Guid? clientId,
+        DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(listing);
         now = RegistrationSql.Truncate(now);
@@ -63,6 +63,11 @@ internal sealed class PostgresOpportunities(
 
         // New listings of one person take turns, so several at once cannot pass the limit.
         await DiscoveryAccountSql.TakeTurnAsync(connection, transaction, "opportunities", userId, cancellationToken);
+        if (await FindSavedAsync(connection, transaction, userId, clientId, cancellationToken) is { } saved)
+        {
+            return new Outcome<Guid>.Done(saved);
+        }
+
         // A draft can be written while the photo still waits for staff. Publishing needs it.
         var missing = await ProfileSetupSql.MissingAsync(connection, transaction, userId, needsPhoto: false,
             cancellationToken);
@@ -85,11 +90,14 @@ internal sealed class PostgresOpportunities(
         var id = Guid.CreateVersion7();
         await using (var command = new NpgsqlCommand("""
             INSERT INTO wecan.opportunities (id, publisher_id, title, description, category_code, arrangement, area_code,
-                                             community_id, deadline_at, created_at, updated_at)
-            VALUES (@id, @user, @title, @description, @category, @arrangement, @area, @community, @deadline, @now, @now)
+                                             community_id, deadline_at, created_at, updated_at,
+                                             client_id)
+            VALUES (@id, @user, @title, @description, @category, @arrangement, @area, @community, @deadline, @now, @now,
+                    @client)
             """, connection, transaction))
         {
             command.Add("user", NpgsqlDbType.Uuid, userId);
+            command.Add("client", NpgsqlDbType.Uuid, (object?)clientId ?? DBNull.Value);
             AddListing(command, id, listing, now);
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -97,6 +105,18 @@ internal sealed class PostgresOpportunities(
         await SetSkillsAsync(connection, transaction, id, listing.Skills, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new Outcome<Guid>.Done(id);
+    }
+
+    public async Task<Outcome<PlanAllowance>> ReadAllowanceAsync(Guid userId, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand($"""
+            SELECT wecan.can_use_discovery(@user), {PlanSql.AllowanceColumns}
+            FROM (SELECT created_at FROM wecan.opportunities WHERE publisher_id = @user AND created_at > @now - @window
+                  ORDER BY created_at DESC LIMIT @most) recent
+            """);
+        return await PlanSql.ReadAllowanceAsync(command, userId, OpportunityRules.CreatedPerWindow,
+            OpportunityRules.Window, now, (_, allowance) => allowance, cancellationToken);
     }
 
     public async Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid opportunityId, Listing listing,
@@ -252,7 +272,9 @@ internal sealed class PostgresOpportunities(
             SELECT {OpportunitySql.CardColumns}, l.description, l.deadline_at,
                    CASE WHEN l.publisher_id = @user THEN l.refusal END, m.id, m.state, t.conversation_id,
                    CASE WHEN l.publisher_id = @user
-                        THEN wecan.waiting_change({(short)ReportTarget.Opportunity}::smallint, l.id) END
+                        THEN wecan.waiting_change({(short)ReportTarget.Opportunity}::smallint, l.id) END,
+                   m.introduction, m.applied_at,
+                   CASE WHEN l.publisher_id = @user THEN {OpportunitySql.Waiting} END
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN wecan.opportunities l ON l.id = @id AND {OpportunitySql.Visible}
             {OpportunitySql.CardJoins}
@@ -278,7 +300,12 @@ internal sealed class PostgresOpportunities(
                 await reader.IsDBNullAsync(Start + 3, cancellationToken)
                     ? null
                     : new OwnApplication(reader.GetGuid(Start + 3), (ApplicationState)reader.GetInt16(Start + 4),
-                        await reader.IsDBNullAsync(Start + 5, cancellationToken) ? null : reader.GetGuid(Start + 5))));
+                        await reader.IsDBNullAsync(Start + 5, cancellationToken) ? null : reader.GetGuid(Start + 5),
+                        await reader.IsDBNullAsync(Start + 7, cancellationToken) ? null : reader.GetString(Start + 7),
+                        await reader.GetFieldValueAsync<DateTimeOffset>(Start + 8, cancellationToken)))
+            {
+                Waiting = await reader.IsDBNullAsync(Start + 9, cancellationToken) ? null : reader.GetInt32(Start + 9)
+            });
     }
 
     // The page is chosen first, so the details are read only for the listings it shows. The first row says that the
@@ -563,6 +590,22 @@ internal sealed class PostgresOpportunities(
         command.Add("deadline", NpgsqlDbType.TimestampTz,
             listing.Deadline is { } deadline ? RegistrationSql.Truncate(deadline) : DBNull.Value);
         command.Add("now", NpgsqlDbType.TimestampTz, now);
+    }
+
+    private static async Task<Guid?> FindSavedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid userId, Guid? clientId, CancellationToken cancellationToken)
+    {
+        if (clientId is null)
+        {
+            return null;
+        }
+
+        await using var command = new NpgsqlCommand(
+            "SELECT id FROM wecan.opportunities WHERE publisher_id = @user AND client_id = @client", connection,
+            transaction);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("client", NpgsqlDbType.Uuid, clientId.Value);
+        return await command.ExecuteScalarAsync(cancellationToken) as Guid?;
     }
 
     // The limit is reached while its last allowed listing is younger than the window, and ends when that one leaves it.

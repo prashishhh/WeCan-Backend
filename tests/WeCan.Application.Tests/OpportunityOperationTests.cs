@@ -50,18 +50,24 @@ public sealed class OpportunityOperationTests
 
         public Listing? Listing { get; private set; }
 
+        public Guid? ClientId { get; private set; }
+
         public Task<Outcome<IReadOnlyList<Choice>>> CategoriesAsync(Guid userId, CancellationToken cancellationToken) =>
             DoneAsync<IReadOnlyList<Choice>>("categories", []);
 
         public Task<Outcome<IReadOnlyList<Choice>>> SkillsAsync(Guid userId, CancellationToken cancellationToken) =>
             DoneAsync<IReadOnlyList<Choice>>("skills", []);
 
-        public Task<Outcome<Guid>> CreateAsync(Guid userId, Listing listing, DateTimeOffset now,
+        public Task<Outcome<Guid>> CreateAsync(Guid userId, Listing listing, Guid? clientId, DateTimeOffset now,
             CancellationToken cancellationToken)
         {
+            ClientId = clientId;
             Listing = listing;
             return DoneAsync("create", Record);
         }
+
+        public Task<Outcome<PlanAllowance>> ReadAllowanceAsync(Guid userId, DateTimeOffset now,
+            CancellationToken cancellationToken) => DoneAsync("allowance", new PlanAllowance(3, null));
 
         public Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid opportunityId, Listing listing,
             DateTimeOffset now, CancellationToken cancellationToken) => DoneAsync("update", new ChangedContent("published", ChangeWaits: true));
@@ -97,13 +103,25 @@ public sealed class OpportunityOperationTests
         }
     }
 
+    [Fact]
+    public async Task TheIdentifierOfTheAppReachesTheDraftAsync()
+    {
+        var records = new Records();
+        Assert.Equal(new Refusal.Invalid("clientOpportunityId"),
+            ReasonOf(await CreateAsync(records, Valid, clientId: Guid.Empty)));
+        Assert.Empty(records.Calls);
+        await CreateAsync(records, Valid, clientId: Record);
+        Assert.Equal(Record, records.ClientId);
+    }
+
     private static OpportunityCheck Check(Rules rules) => new(new PublicTextCheck(rules), Clock);
 
-    private static Task<Outcome<Guid>> CreateAsync(Records records, OpportunityCommand command, Rules? rules = null)
+    private static Task<Outcome<Guid>> CreateAsync(Records records, OpportunityCommand command, Rules? rules = null,
+        Guid? clientId = null)
     {
         rules ??= new Rules();
         return new CreateOpportunityHandler(new FeatureGate(Caller, rules), Check(rules), records, Clock)
-            .HandleAsync(command, CancellationToken.None);
+            .HandleAsync(command, clientId, CancellationToken.None);
     }
 
     private static Refusal? ReasonOf(object? result) => result switch
@@ -193,7 +211,7 @@ public sealed class OpportunityOperationTests
             await new ListSkillsHandler(gate, records).HandleAsync(default),
             await new BrowseOpportunitiesHandler(gate, records, Clock).HandleAsync(
                 new BrowseOpportunitiesCommand(null, null, null, null, null, null, null, null), default),
-            await new CreateOpportunityHandler(gate, Check(rules), records, Clock).HandleAsync(Valid, default),
+            await new CreateOpportunityHandler(gate, Check(rules), records, Clock).HandleAsync(Valid, null, default),
             await new GetOpportunityHandler(gate, records, saved, Clock).HandleAsync(Record, default),
             await new CloseOpportunityHandler(gate, records, Clock).HandleAsync(Record, default)
         ];

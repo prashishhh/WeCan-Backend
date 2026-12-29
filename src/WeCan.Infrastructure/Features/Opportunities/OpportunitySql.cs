@@ -24,6 +24,12 @@ internal static class OpportunitySql
               OR (l.state = 3 AND l.closes_at > @now AND wecan.may_interact(@user, l.publisher_id))))
         """;
 
+    /// <summary>How many applications to the listing <c>l</c> of <c>@user</c> wait for an answer.</summary>
+    public const string Waiting = """
+        (SELECT count(*)::int FROM wecan.opportunity_applications w
+         WHERE w.opportunity_id = l.id AND w.state = 1 AND wecan.may_interact(@user, w.applicant_id))
+        """;
+
     /// <summary>The columns <see cref="ReadCard"/> expects, from <see cref="CardJoins"/>.</summary>
     public static readonly string CardColumns = $"""
         l.id, l.title, c.code, c.name_en, c.name_ne, s.codes, s.names_en, s.names_ne, l.arrangement, l.published_at,

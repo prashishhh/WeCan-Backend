@@ -2,6 +2,7 @@ using Npgsql;
 using NpgsqlTypes;
 using WeCan.Application.Features.Discovery.OwnItems;
 using WeCan.Application.Features.Media.Storage;
+using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Profiles.GroupPeople;
 using WeCan.Application.Outcomes;
 using WeCan.Application.Paging;
@@ -20,12 +21,14 @@ internal static class OwnItemSql
     private const int CoverStart = 22;
     private const int SeatsStart = 23;
     private const int GroupStart = 26;
+    private const int CategoryStart = 28;
 
     /// <summary>What a feature selects, and how its numbers are named.</summary>
     /// <param name="Items">
     /// A query over the parameters <c>@user</c>, <c>@past</c> and <c>@now</c> with the columns <c>id, title, area_code,
     /// starts_at, ends_at, time_zone, state, mine, waiting, listing_id, ordered_at</c>, <c>person_id</c> with <paramref name="WithPerson"/>, and
-    /// <c>going, capacity, conversation_id</c> with <paramref name="HasSeats"/>.
+    /// <c>going, capacity, conversation_id</c> with <paramref name="HasSeats"/>, and <c>category_code</c> with
+    /// <paramref name="Categories"/>.
     /// </param>
     /// <param name="Status">The code of a state.</param>
     /// <param name="Mine">The code of the person's part.</param>
@@ -33,11 +36,13 @@ internal static class OwnItemSql
     /// <param name="Invited">The number in <c>mine</c> of an invitation to the person, or null when there are none.</param>
     /// <param name="WithPerson">Gives an item the person who runs it, or null for a list that names nobody.</param>
     /// <param name="HasCover">Whether the items can have a cover.</param>
-    /// <param name="HasSeats">Whether the items have seats.</param>
+    /// <param name="HasSeats">Whether the items have seats or a chat.</param>
     /// <param name="Group">What is counted in an item that is a group, or null for a list without groups.</param>
+    /// <param name="Categories">The table that names the category of an item, or null for a list without categories.</param>
     internal sealed record Source(string Items, Func<short, string> Status, Func<short, string> Mine,
         bool SoonestFirst = false, short? Invited = null, Func<OwnItem, GroupPerson, OwnItem>? WithPerson = null,
-        bool HasCover = false, bool HasSeats = false, GroupCounts? Group = null);
+        bool HasCover = false, bool HasSeats = false, GroupCounts? Group = null,
+        string? Categories = null);
 
     /// <summary>What is counted in a group. Both are expressions over <c>f.id</c> and <c>@user</c>.</summary>
     /// <param name="Members">How many members it has.</param>
@@ -59,9 +64,12 @@ internal static class OwnItemSql
         var cover = source.HasCover ? CoverSql.ShownOf("f.id") : "NULL::text";
         var seats = source.HasSeats ? "f.going, f.capacity, f.conversation_id" : "NULL::int, NULL::int, NULL::uuid";
         var group = source.Group is { } counts ? $"{counts.Members}, {counts.NewPosts}" : "NULL::int, NULL::int";
+        var (category, categories) = source.Categories is { } table
+            ? ("k.code, k.name_en, k.name_ne", $"LEFT JOIN {table} k ON k.code = f.category_code")
+            : ("NULL::text, NULL::text, NULL::text", "");
         await using var command = dataSource.CreateCommand($"""
             SELECT f.id, f.title, f.starts_at, f.ends_at, f.time_zone, f.state, f.mine, f.waiting, f.listing_id,
-                   f.ordered_at, {AreaRow.Columns}, {person}, ({cover}), {seats}, {group}
+                   f.ordered_at, {AreaRow.Columns}, {person}, ({cover}), {seats}, {group}, {category}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
                 SELECT i.* FROM ({source.Items}) i
@@ -71,6 +79,7 @@ internal static class OwnItemSql
                 LIMIT @limit
             ) f ON true
             LEFT JOIN wecan.area_choices a ON a.code = f.area_code
+            {categories}
             {joins}
             ORDER BY f.ordered_at {order}, f.id {order}
             """);
@@ -108,7 +117,11 @@ internal static class OwnItemSql
             Capacity = reader.IsDBNull(SeatsStart + 1) ? null : reader.GetInt32(SeatsStart + 1),
             ConversationId = reader.IsDBNull(SeatsStart + 2) ? null : reader.GetGuid(SeatsStart + 2),
             Members = reader.IsDBNull(GroupStart) ? null : reader.GetInt32(GroupStart),
-            NewPosts = reader.IsDBNull(GroupStart + 1) ? null : reader.GetInt32(GroupStart + 1)
+            NewPosts = reader.IsDBNull(GroupStart + 1) ? null : reader.GetInt32(GroupStart + 1),
+            Category = reader.IsDBNull(CategoryStart)
+                ? null
+                : new Choice(reader.GetString(CategoryStart), reader.GetString(CategoryStart + 1),
+                    reader.GetString(CategoryStart + 2))
         };
         return source.WithPerson is { } withPerson && !reader.IsDBNull(PersonStart + 1)
             ? withPerson(item, GroupPersonSql.Read(reader, PersonStart, storage))

@@ -19,8 +19,15 @@ public interface IOpportunities
     /// <summary>The skills that a listing can look for, by English name.</summary>
     Task<Outcome<IReadOnlyList<Choice>>> SkillsAsync(Guid userId, CancellationToken cancellationToken);
 
-    /// <summary>Saves a draft that only its publisher sees.</summary>
-    Task<Outcome<Guid>> CreateAsync(Guid userId, Listing listing, DateTimeOffset now,
+    /// <summary>
+    /// Saves a draft that only its publisher sees. The same <paramref name="clientId"/> of the same person gives the first
+    /// one back, so an attempt whose answer got lost can be repeated.
+    /// </summary>
+    Task<Outcome<Guid>> CreateAsync(Guid userId, Listing listing, Guid? clientId, DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>How many new listings the person can still make now.</summary>
+    Task<Outcome<PlanAllowance>> ReadAllowanceAsync(Guid userId, DateTimeOffset now,
         CancellationToken cancellationToken);
 
     /// <summary>

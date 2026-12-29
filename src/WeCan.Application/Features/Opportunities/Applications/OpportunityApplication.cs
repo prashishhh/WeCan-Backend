@@ -21,7 +21,10 @@ public sealed record OpportunityApplication(Guid Id, GroupPerson Person, Applica
 /// <param name="Id">The application.</param>
 /// <param name="State">Where it stands.</param>
 /// <param name="ConversationId">The chat with the publisher once it is accepted, otherwise null.</param>
-public sealed record OwnApplication(Guid Id, ApplicationState State, Guid? ConversationId)
+/// <param name="Introduction">What they wrote, or null after staff removed it.</param>
+/// <param name="AppliedAt">When they last sent it, in UTC.</param>
+public sealed record OwnApplication(Guid Id, ApplicationState State, Guid? ConversationId, string? Introduction,
+    DateTimeOffset AppliedAt)
 {
     /// <summary>The stable code of the state.</summary>
     public string StateCode => OpportunityCodes.Code(State);

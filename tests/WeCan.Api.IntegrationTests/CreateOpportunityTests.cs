@@ -104,6 +104,39 @@ public sealed class CreateOpportunityTests
     }
 
     [Fact]
+    public async Task SendingADraftAgainSavesItOnceAsync()
+    {
+        await using var people = OpportunitiesApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+
+        // Several attempts at once, as after an answer that got lost, and one with another text.
+        var key = Guid.NewGuid();
+        var answers = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
+            CreateAsync(asha.Client, Listing(("clientOpportunityId", key)))));
+        Array.ForEach(answers, answer => Assert.Equal(HttpStatusCode.Created, answer.StatusCode));
+        Array.ForEach(answers, answer => answer.Dispose());
+        var id = await DraftedAsync(asha.Client, ("clientOpportunityId", key), ("title", "Other"));
+        Assert.Equal(1, await StaffApi.OwnerScalarAsync<long>(
+            "SELECT count(*) FROM wecan.opportunities WHERE publisher_id = $1", asha.Id));
+        Assert.NotEqual("Other", (await OpenedAsync(asha.Client, id))["card"]!["title"]!.GetValue<string>());
+
+        // The identifier belongs to one person, and the limit counts what was saved. A repeated one passes it.
+        Assert.NotEqual(id, await DraftedAsync(bikash.Client, ("clientOpportunityId", key)));
+        for (var more = 1; more < 3; more++)
+        {
+            await DraftedAsync(asha.Client);
+        }
+
+        await RefusedAsync(CreateAsync(asha.Client, Listing(("clientOpportunityId", Guid.NewGuid()))),
+            HttpStatusCode.TooManyRequests, "rate_limited");
+        Assert.Equal(id, await DraftedAsync(asha.Client, ("clientOpportunityId", key)));
+        using var response = await CreateAsync(asha.Client, Listing(("clientOpportunityId", Guid.Empty)));
+        var problem = await DiscoveryProfileApi.AssertProblemAsync(response, HttpStatusCode.BadRequest, "invalid_input");
+        Assert.Equal("clientOpportunityId", problem["field"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task DeniedAsync()
     {
         await using var people = OpportunitiesApi.People();
