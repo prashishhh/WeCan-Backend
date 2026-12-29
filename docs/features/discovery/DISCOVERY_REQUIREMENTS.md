@@ -90,6 +90,7 @@ Only the owner's own decisions are listed here, with their date.
 | C52 | For the [Plans page](DISCOVERY_HOME.md#my-discovery): a draft is saved once however often the app sends it. The app can list only what needs an answer, and shows how many go. A person learns beforehand whether they can join, how many plans they can still make, and whether staff will check their event. Members are told what changed in a plan. | 2026-12-28 |
 | C53 | A person always sees their own age, in whole years, with their own Discovery profile, also while others may not see it. The birth date is never sent. | 2026-12-29 |
 | C54 | The introduction of a connection request refuses phone numbers, email addresses and links, as a bio does, because a stranger reads it. Whoever received a request reads its introduction and end time with the sender's profile. | 2026-12-29 |
+| C55 | In every chat, the others see who is typing, for about 5 seconds and never between blocked people. A sender can delete their own message for everyone; it keeps its place without its text, and a report made before keeps its copy. Each person can mute the phone alerts of one chat, and nobody else is told. | 2026-12-29 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -312,6 +313,7 @@ Text only. No photos, files, voice or calls.
 
 - Two people have one private chat, whether they met through a request, NOW or an opportunity (C10). The guide ties each chat to its context instead. A second acceptance reopens or continues the same chat, which notes how they met.
 - A message has up to 2,000 characters *(suggested)*. The same message sent twice because of a weak network is stored once.
+- The sender can delete a message for everyone, each person can mute a chat, and the others see who is typing (C55).
 - Communities have posts, not chat. Events have organizer updates, not chat.
 - Messages arrive live while the app is open. After a lost connection the app reads what it missed.
 

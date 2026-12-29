@@ -41,6 +41,7 @@ internal sealed class PostgresPhoneAlerts(
                    n.created_at, t.attempts,
                    n.read_at IS NULL AND wecan.can_use_discovery(t.user_id)
                        AND (n.actor_id IS NULL OR wecan.may_interact(t.user_id, n.actor_id))
+                       AND NOT (n.kind = @message AND wecan.has_muted_chat(t.user_id, n.subject_id))
                        AND d.session_id IS NOT NULL
                        AND wecan.is_signed_in(t.user_id, d.session_id, @now, @idle),
                    s.messages, s.requests, s.invitations, s.answers, s.changes, s.reminders,
@@ -55,6 +56,7 @@ internal sealed class PostgresPhoneAlerts(
         command.Add("until", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(until));
         command.Add("most", NpgsqlDbType.Integer, most);
         command.Add("idle", NpgsqlDbType.Interval, DeviceSessions.IdleLifetime);
+        command.Add("message", NpgsqlDbType.Smallint, (short)NotificationKind.MessageReceived);
         command.Add("plans", NpgsqlDbType.Array | NpgsqlDbType.Smallint, AboutPlans);
         var alerts = new List<PhoneAlert>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -146,7 +148,9 @@ internal sealed class PostgresPhoneAlerts(
                 SELECT t.user_id, t.installation_id, max(t.attempts) AS attempts,
                        coalesce(array_agg(DISTINCT n.kind) FILTER (
                            WHERE n.read_at IS NULL
-                             AND (n.actor_id IS NULL OR wecan.may_interact(t.user_id, n.actor_id))), '{}') AS kinds
+                             AND (n.actor_id IS NULL OR wecan.may_interact(t.user_id, n.actor_id))
+                             AND NOT (n.kind = @message AND wecan.has_muted_chat(t.user_id, n.subject_id))),
+                           '{}') AS kinds
                 FROM taken t JOIN wecan.notifications n ON n.id = t.notification_id
                 GROUP BY t.user_id, t.installation_id
             )
@@ -164,6 +168,7 @@ internal sealed class PostgresPhoneAlerts(
         command.Add("until", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(until));
         command.Add("most", NpgsqlDbType.Integer, most);
         command.Add("idle", NpgsqlDbType.Interval, DeviceSessions.IdleLifetime);
+        command.Add("message", NpgsqlDbType.Smallint, (short)NotificationKind.MessageReceived);
         var phones = new List<HeldAlerts>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))

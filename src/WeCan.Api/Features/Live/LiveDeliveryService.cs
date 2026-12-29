@@ -47,9 +47,7 @@ internal sealed partial class LiveDeliveryService(ILiveSignals signals, LiveConn
                     pause = ShortestPause;
                     // Signals sent while nobody listened are gone, so every phone is asked to read again.
                     Tell(connections.All(), LiveMessage.Refresh, stoppingToken);
-                }, signal => Tell(connections.Of(signal.People),
-                    new LiveMessage(LiveHub.Changed, new LiveChange(signal.Kind, signal.SubjectId)), stoppingToken),
-                    stoppingToken);
+                }, signal => Tell(connections.Of(signal.People), Message(signal), stoppingToken), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -66,6 +64,10 @@ internal sealed partial class LiveDeliveryService(ILiveSignals signals, LiveConn
             pause = TimeSpan.FromTicks(Math.Min(pause.Ticks * 2, LongestPause.Ticks));
         }
     }
+
+    private static LiveMessage Message(LiveSignal signal) => signal is { Typing: { } person, SubjectId: { } chat }
+        ? new LiveMessage(LiveHub.Typing, new LiveTyping(chat, person.UserId, person.DisplayName))
+        : new LiveMessage(LiveHub.Changed, new LiveChange(signal.Kind, signal.SubjectId));
 
     private void Tell(IReadOnlyList<LiveConnection> phones, LiveMessage message, CancellationToken cancellationToken)
     {
@@ -127,7 +129,7 @@ internal sealed partial class LiveDeliveryService(ILiveSignals signals, LiveConn
         var client = hub.Clients.Client(phone.Id);
         foreach (var message in messages)
         {
-            await client.SendCoreAsync(message.Name, message.Change is { } change ? [change] : [], cancellationToken);
+            await client.SendCoreAsync(message.Name, message.Body is { } body ? [body] : [], cancellationToken);
         }
     }
 

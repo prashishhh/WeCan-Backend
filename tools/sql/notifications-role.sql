@@ -34,3 +34,6 @@ GRANT SELECT, INSERT, DELETE, UPDATE (attempts, next_at, is_held) ON wecan.phone
 
 -- Quiet hours (corrections, step 8). It learns when a plan starts, and reads no plan.
 GRANT EXECUTE ON FUNCTION wecan.plan_start(uuid) TO wecan_notifications;
+
+-- A chat that somebody silenced (decision C55). It learns yes or no, and reads no chat.
+GRANT EXECUTE ON FUNCTION wecan.has_muted_chat(uuid, uuid) TO wecan_notifications;

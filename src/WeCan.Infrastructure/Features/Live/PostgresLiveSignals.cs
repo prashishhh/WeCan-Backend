@@ -5,7 +5,7 @@ using WeCan.Application.Features.Live;
 
 namespace WeCan.Infrastructure.Features.Live;
 
-/// <summary>Receives the notifications that <c>wecan.signal_live</c> sends when a transaction commits.</summary>
+/// <summary>Receives the notifications that <c>wecan.signal_live</c> and <c>wecan.signal_typing</c> send when a transaction commits.</summary>
 /// <remarks>PostgreSQL already connects every API server, so no other service is needed (decision 0005).</remarks>
 internal sealed class PostgresLiveSignals(
     [FromKeyedServices(DependencyInjection.ChatDatabase)] NpgsqlDataSource dataSource) : ILiveSignals
@@ -55,6 +55,9 @@ internal sealed class PostgresLiveSignals(
         var subject = signal.GetProperty("subject");
         return new LiveSignal(signal.GetProperty("kind").GetString()!,
             subject.ValueKind is JsonValueKind.Null ? null : subject.GetGuid(),
-            [.. signal.GetProperty("people").EnumerateArray().Select(person => person.GetGuid())]);
+            [.. signal.GetProperty("people").EnumerateArray().Select(person => person.GetGuid())],
+            signal.TryGetProperty("person", out var typing)
+                ? new TypingPerson(typing.GetGuid(), signal.GetProperty("name").GetString()!)
+                : null);
     }
 }

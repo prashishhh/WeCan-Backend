@@ -88,6 +88,38 @@ public sealed class LiveDeliveryTests
         Assert.Equal([LiveMessage.Refresh, Message(0)], phone.Take());
     }
 
+    [Fact]
+    public void TypingNeverMakesAPhoneReadEverythingAgain()
+    {
+        var phone = new LiveConnection("1", Guid.NewGuid(), Guid.NewGuid(), () => { });
+        for (var i = 0; i < LiveConnection.MostWaiting; i++)
+        {
+            phone.Add(Message(i));
+        }
+
+        phone.Add(new LiveMessage(LiveHub.Typing, new LiveTyping(Id(1), Id(2), "Asha")));
+        Assert.Equal(Enumerable.Range(0, LiveConnection.MostWaiting).Select(Message), phone.Take());
+    }
+
+    [Fact]
+    public void AllConnectionsOfAnAccountShareTheTurnToType()
+    {
+        var connections = new LiveConnections();
+        var (asha, bikash, now) = (Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch);
+        foreach (var (id, person) in new[] { ("phone", asha), ("tablet", asha), ("other", bikash) })
+        {
+            connections.Add(new LiveConnection(id, person, Guid.NewGuid(), () => { }));
+        }
+
+        Assert.Equal("phone", connections.TakeTypingTurn("phone", now)?.Id);
+        Assert.Null(connections.TakeTypingTurn("tablet", now + LiveConnections.TypingPause / 2));
+        Assert.Equal("other", connections.TakeTypingTurn("other", now)?.Id);
+        Assert.Equal("tablet", connections.TakeTypingTurn("tablet", now + LiveConnections.TypingPause)?.Id);
+        Assert.Null(connections.TakeTypingTurn("unknown", now));
+        connections.Remove("phone");
+        Assert.Null(connections.TakeTypingTurn("phone", now.AddHours(1)));
+    }
+
     private static LiveMessage Message(int number) => new(LiveHub.Changed, new LiveChange("conversation", Id(number)));
 
     private static Guid Id(int number) =>

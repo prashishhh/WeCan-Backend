@@ -32,6 +32,23 @@ public interface IConversations
     Task<MessageSending> SendAsync(Guid userId, Guid conversationId, Guid clientMessageId, MessageText text,
         DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Deletes the text of a message of the caller for everyone, also in a closed chat. The message keeps its place.
+    /// Repeating it changes nothing.
+    /// </summary>
+    Task<ConversationChange> DeleteMessageAsync(Guid userId, Guid conversationId, Guid messageId, DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Tells the other people in the chat that the caller is typing, and stores nothing. Nobody is told when the chat is
+    /// closed or not the caller's, and in a group nobody with a block between them and the caller.
+    /// </summary>
+    Task SignalTypingAsync(Guid userId, Guid conversationId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Remembers whether the caller wants no alerts on the phone about this chat.</summary>
+    Task<ConversationChange> SetMutedAsync(Guid userId, Guid conversationId, bool isMuted, DateTimeOffset now,
+        CancellationToken cancellationToken);
+
     /// <summary>Remembers that the caller read the chat up to a message. It never goes back.</summary>
     Task<ConversationChange> MarkReadAsync(Guid userId, Guid conversationId, long sequence, DateTimeOffset now,
         CancellationToken cancellationToken);
@@ -47,12 +64,14 @@ public interface IConversations
 /// <param name="Activity">The activity of a group chat, or null for a private one.</param>
 /// <param name="Links">Every way the two people met, the first one first. It includes those that ended.</param>
 /// <param name="LastMessage">The newest message, or null while nobody wrote.</param>
-/// <param name="UnreadCount">How many messages the member has not read.</param>
+/// <param name="UnreadCount">How many messages the member has not read, without those that were deleted.</param>
 /// <param name="CanSend">Whether it accepts new messages now. The reason why not is never given.</param>
 /// <param name="ClosesAt">When it stops accepting messages, or null when no end is set or it is closed.</param>
 /// <param name="LastActivityAt">When it was opened or last written to.</param>
+/// <param name="IsMuted">Whether the member gets no alerts on the phone about it. Nobody else is told.</param>
 public sealed record Conversation(Guid Id, ChatPerson? Person, ChatActivity? Activity,
-    IReadOnlyList<ChatLinkKind> Links, Message? LastMessage, long UnreadCount, bool CanSend, DateTimeOffset? ClosesAt, DateTimeOffset LastActivityAt)
+    IReadOnlyList<ChatLinkKind> Links, Message? LastMessage, long UnreadCount, bool CanSend, DateTimeOffset? ClosesAt,
+    DateTimeOffset LastActivityAt, bool IsMuted)
 {
     /// <summary>The stable code of what kind of chat it is.</summary>
     public string KindCode => Activity is null ? "private" : "activity";
@@ -78,10 +97,11 @@ public sealed record ChatPerson(Guid UserId, string DisplayName, string Username
 /// <param name="Sequence">Its place in the chat, starting at 1 and without gaps.</param>
 /// <param name="SenderId">Who wrote it, or null when that account was deleted.</param>
 /// <param name="SenderName">Their display name as it is now, or null in the same case.</param>
-/// <param name="Text">What was written, or null when the sender's account was deleted.</param>
+/// <param name="Text">What was written, or null when it is gone: the sender or staff removed it, or the account ended.</param>
 /// <param name="SentAt">When the server stored it.</param>
+/// <param name="IsDeleted">Whether its sender deleted it.</param>
 public sealed record Message(Guid Id, long Sequence, Guid? SenderId, string? SenderName, string? Text,
-    DateTimeOffset SentAt);
+    DateTimeOffset SentAt, bool IsDeleted);
 
 /// <summary>A part of a chat, in the order it was written.</summary>
 /// <param name="Messages">The messages.</param>

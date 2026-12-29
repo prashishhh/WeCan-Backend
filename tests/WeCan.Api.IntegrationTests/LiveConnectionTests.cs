@@ -162,6 +162,114 @@ public sealed class LiveConnectionTests
     }
 
     [Fact]
+    public async Task WhoIsTypingIsHeardByTheOthersOnAnyServerAsync()
+    {
+        await using var people = Live();
+        await using var second = Live();
+        people.Switches.On.Add(DiscoveryFeature.Activities);
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+        var activity = await ActivitiesApi.PublishedAsync(people, asha.Client);
+        await ActivitiesApi.JoinedAsync(bikash.Client, activity);
+        await ActivitiesApi.JoinedAsync(chandra.Client, activity);
+        var group = await ActivitiesApi.ChatOfAsync(asha.Client, activity);
+        var own = await OpenAsync(asha, bikash);
+        using var typist = await ConnectAsync(people, asha);
+        using var here = await ConnectAsync(people, bikash);
+        using var elsewhere = await ConnectAsync(second, chandra);
+        var name = (await WrittenAsync(asha.Client, own, "Hi"))["senderName"]!.GetValue<string>();
+
+        // The second comes too early and is passed over, so the next that is heard comes after the pause.
+        await TypeAsync(typist, own);
+        await TypeAsync(typist, group);
+        var first = await HearAsync(here, IsTyping);
+        Assert.Equal((own, asha.Id, name), TypingOf(first));
+        Assert.Equal(3, first["arguments"]![0]!.AsObject().Count);
+        people.Api.Registration.Clock.Advance(LiveConnections.TypingPause);
+        await TypeAsync(typist, own);
+        Assert.Equal(own, TypingOf(await HearAsync(here, IsTyping)).Chat);
+        people.Api.Registration.Clock.Advance(LiveConnections.TypingPause);
+        await TypeAsync(typist, group);
+        Assert.Equal((group, asha.Id, name), TypingOf(await HearAsync(elsewhere, IsTyping)));
+        Assert.Equal((group, asha.Id, name), TypingOf(await HearAsync(here, IsTyping)));
+
+        // The person who types hears nothing of it, on none of their devices.
+        await StaffApi.OwnerAsync($"SELECT wecan.signal_live('{Marker}', NULL, ARRAY[$1])", asha.Id);
+        Assert.False(IsTyping(await HearAsync(typist, item => IsTyping(item) || Kind(item) == Marker)));
+    }
+
+    [Fact]
+    public async Task TypingReachesNobodyBlockedAndNoClosedOrForeignChatAsync()
+    {
+        await using var people = Live();
+        people.Switches.On.Add(DiscoveryFeature.Activities);
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+        var activity = await ActivitiesApi.PublishedAsync(people, asha.Client);
+        await ActivitiesApi.JoinedAsync(bikash.Client, activity);
+        await ActivitiesApi.JoinedAsync(chandra.Client, activity);
+        var group = await ActivitiesApi.ChatOfAsync(asha.Client, activity);
+        var blocked = await OpenAsync(asha, bikash);
+        var foreign = await OpenAsync(bikash, chandra);
+        var (connection, ended) = await ConnectedAsync(asha, chandra);
+        using var typist = await ConnectAsync(people, asha);
+        await DoneAsync(BlockAsync(bikash.Client, asha.Id));
+        await DoneAsync(RemoveAsync(chandra.Client, connection));
+        using var first = await ConnectAsync(people, bikash);
+        using var second = await ConnectAsync(people, chandra);
+
+        // One connection is heard in order, so whoever hears of the group first heard of nothing before it.
+        foreach (var chat in new[] { blocked, foreign, ended, Guid.NewGuid(), group })
+        {
+            people.Api.Registration.Clock.Advance(LiveConnections.TypingPause);
+            await TypeAsync(typist, chat);
+        }
+
+        Assert.Equal(group, TypingOf(await HearAsync(second, IsTyping)).Chat);
+        await StaffApi.OwnerAsync($"SELECT wecan.signal_live('{Marker}', NULL, ARRAY[$1])", bikash.Id);
+        Assert.False(IsTyping(await HearAsync(first, item => IsTyping(item) || Kind(item) == Marker)));
+    }
+
+    [Fact]
+    public async Task ADeviceThatIsSignedOutCannotSayThatItTypesAsync()
+    {
+        await using var people = Live();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        var chat = await OpenAsync(asha, bikash);
+        using var typist = await ConnectAsync(people, asha);
+        await people.Api.Registration.ExecuteAsync(
+            "UPDATE wecan.user_sessions SET revoked_at = now() WHERE user_id = $1", asha.Id);
+        await SayTypingAsync(typist, chat);
+        Assert.Empty(await UntilClosedAsync(typist));
+    }
+
+    [Fact]
+    public async Task ADeletedMessageIsNamedToWhoeverReadItAsync()
+    {
+        await using var people = Live();
+        people.Switches.On.Add(DiscoveryFeature.Activities);
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+        var activity = await ActivitiesApi.PublishedAsync(people, asha.Client);
+        await ActivitiesApi.JoinedAsync(bikash.Client, activity);
+        await ActivitiesApi.JoinedAsync(chandra.Client, activity);
+        var group = await ActivitiesApi.ChatOfAsync(asha.Client, activity);
+        await DoneAsync(BlockAsync(chandra.Client, asha.Id));
+        var message = (await WrittenAsync(asha.Client, group, "Wrong chat"))["messageId"]!.GetValue<Guid>();
+        using var reader = await ConnectAsync(people, bikash);
+        using var other = await ConnectAsync(people, chandra);
+
+        await DoneAsync(DeleteAsync(asha.Client, group, message));
+        Assert.Equal($$"""{"kind":"message","id":"{{message}}"}""",
+            (await HearAsync(reader, IsChange))["arguments"]![0]!.ToJsonString());
+        Assert.Equal("conversation", Kind(await HearAsync(other, IsChange)));
+    }
+
+    [Fact]
     public async Task TheConnectionEndsWithItsTokenAsync()
     {
         await using var people = Live();
@@ -225,6 +333,29 @@ public sealed class LiveConnectionTests
     /// <summary>The chat that the next signal about a chat names.</summary>
     private static async Task<Guid> NextChatAsync(WebSocket phone) =>
         (await HearAsync(phone, item => Kind(item) == "conversation"))["arguments"]![0]!["id"]!.GetValue<Guid>();
+
+    /// <summary>Says that the person behind a connection is typing, and waits until the server has dealt with it.</summary>
+    private static async Task TypeAsync(WebSocket phone, Guid chat)
+    {
+        await SayTypingAsync(phone, chat);
+        var answer = await HearAsync(phone, item => item["type"]?.GetValue<int>() == 3 || IsTyping(item));
+        // It has no answer but that it is over, and the person who types is not told.
+        Assert.Equal("""{"type":3,"invocationId":"1","result":null}""", answer.ToJsonString());
+    }
+
+    private static Task SayTypingAsync(WebSocket phone, Guid chat) => phone.SendAsync(Encoding.UTF8.GetBytes(
+            $$"""{"type":1,"invocationId":"1","target":"typing","arguments":["{{chat}}"]}""" + "\u001e"),
+        WebSocketMessageType.Text, endOfMessage: true, CancellationToken.None);
+
+    private static bool IsTyping(JsonObject message) => message["target"]?.GetValue<string>() == LiveHub.Typing;
+
+    private static bool IsChange(JsonObject message) => Kind(message) is not (null or Marker);
+
+    private static (Guid Chat, Guid Person, string Name) TypingOf(JsonObject message) =>
+        message["arguments"]![0]! is var said
+            ? (said["conversationId"]!.GetValue<Guid>(), said["userId"]!.GetValue<Guid>(),
+                said["displayName"]!.GetValue<string>())
+            : default;
 
     private static bool IsNow(JsonObject message) => Kind(message) == "now";
 

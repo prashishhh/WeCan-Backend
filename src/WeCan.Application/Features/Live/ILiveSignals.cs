@@ -17,8 +17,18 @@ public interface ILiveSignals
     Task ListenAsync(Action onListening, Action<LiveSignal> onSignal, CancellationToken cancellationToken);
 }
 
-/// <summary>One change. It holds identifiers only, and the app reads the change through the normal routes.</summary>
-/// <param name="Kind">What changed: <c>conversation</c>, <c>notifications</c> or <c>now</c>.</param>
+/// <summary>
+/// One change. It holds identifiers only, and the app reads the change through the normal routes. The one exception is
+/// <paramref name="Typing"/>, which is nowhere to be read.
+/// </summary>
+/// <param name="Kind">What changed: <c>conversation</c>, <c>message</c>, <c>notifications</c>, <c>now</c> or <c>typing</c>.</param>
 /// <param name="SubjectId">The record that changed, or null when the kind says it all.</param>
 /// <param name="People">The accounts it concerns.</param>
-public sealed record LiveSignal(string Kind, Guid? SubjectId, IReadOnlyCollection<Guid> People);
+/// <param name="Typing">Who is typing in the chat, or null when the signal is about a change.</param>
+public sealed record LiveSignal(string Kind, Guid? SubjectId, IReadOnlyCollection<Guid> People,
+    TypingPerson? Typing = null);
+
+/// <summary>Somebody who is typing.</summary>
+/// <param name="UserId">The account.</param>
+/// <param name="DisplayName">The name shown to others, as it is now.</param>
+public sealed record TypingPerson(Guid UserId, string DisplayName);
