@@ -34,7 +34,7 @@ public sealed class DiscoveryProfileController(GetDiscoveryProfileHandler getDis
     /// <summary>Returns the caller's profile and what it still needs.</summary>
     [HttpGet(Name = "GetDiscoveryProfile")]
     [EndpointSummary("Read your own Discovery profile. Requires discovery:use.")]
-    [EndpointDescription("Returns every answer, empty before the first save, whether the profile is visible to others, and missing: the required fields still empty (intents, interests, area, bio, photo). consentDocument is what the person accepts before appearing, or null while none is published. An account that is not active, has no birth date or is under 18 gets 403 discovery_not_available.")]
+    [EndpointDescription("Returns every answer, empty before the first save, whether the profile is visible to others, and missing: the required fields still empty (intents, interests, area, bio, photo). consentDocument is what the person accepts before appearing, or null while none is published. age is the caller's own age in years, also while showAge is false, when others do not see it. An account that is not active, has no birth date or is under 18 gets 403 discovery_not_available.")]
     [ProducesResponseType<DiscoveryProfileResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetDiscoveryProfileAsync(CancellationToken cancellationToken) =>
         await getDiscoveryProfileHandler.HandleAsync(cancellationToken) switch
@@ -50,7 +50,7 @@ public sealed class DiscoveryProfileController(GetDiscoveryProfileHandler getDis
     [Consumes("application/json")]
     [RequestSizeLimit(16 * 1024)]
     [EndpointSummary("Save your Discovery answers, finished or not. Requires discovery:use.")]
-    [EndpointDescription("Replaces every answer. An empty list or null keeps a question open, so an unfinished setup can be saved; saving never makes the profile visible. intents: friendship, socializing, activities, study, fitness, exploration, professional_networking. Up to 10 interests and 5 languages, by code and without repeats. bio: 20–300 characters. Returns 400 invalid_intents, invalid_interests, invalid_area, invalid_bio, invalid_languages, or contact_details_not_allowed for a phone number, email address or link in the bio, and text_not_allowed for a banned word in it. A visible profile must stay complete: 409 profile_incomplete names the fields in missing.")]
+    [EndpointDescription("Replaces every answer. An empty list or null keeps a question open, so an unfinished setup can be saved; saving never makes the profile visible. intents: friendship, socializing, activities, study, fitness, exploration, professional_networking. Up to 10 interests and 5 languages, by code and without repeats. bio: 20–300 characters. Returns 400 invalid_intents, invalid_interests, invalid_area, invalid_bio, invalid_languages, or contact_details_not_allowed for a phone number, email address or link in the bio, and text_not_allowed for a banned word in it. A visible profile must stay complete: 409 profile_incomplete names the fields in missing. The answer is the saved profile, with age as when reading it.")]
     [ProducesResponseType<DiscoveryProfileResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]

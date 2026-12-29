@@ -180,6 +180,106 @@
         }
       }
     },
+    "/api/v1/account/names/username-availability": {
+      "get": {
+        "tags": [
+          "AccountNames"
+        ],
+        "summary": "Check a username before changing to it, without reserving it. Requires profile:edit.",
+        "description": "The same answers as the check at sign-up. Use 3\u201330 ASCII letters, digits, underscores or periods. No leading, trailing or consecutive periods. Reserved names are invalid (400 invalid_input). A name with a banned word, one that looks like the WeCan team, or one that staff refused before returns 400 name_not_allowed. Your current username is available. The answer does not say who has a name or why it is not free, nor whether you may change yours yet: usernameChangeableAt says that. Up to 60 checks a minute.",
+        "operationId": "CheckNewUsername",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckNewUsernameResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/names/username": {
       "put": {
         "tags": [
@@ -4170,7 +4270,7 @@
           "DiscoveryProfile"
         ],
         "summary": "Read your own Discovery profile. Requires discovery:use.",
-        "description": "Returns every answer, empty before the first save, whether the profile is visible to others, and missing: the required fields still empty (intents, interests, area, bio, photo). consentDocument is what the person accepts before appearing, or null while none is published. An account that is not active, has no birth date or is under 18 gets 403 discovery_not_available.",
+        "description": "Returns every answer, empty before the first save, whether the profile is visible to others, and missing: the required fields still empty (intents, interests, area, bio, photo). consentDocument is what the person accepts before appearing, or null while none is published. age is the caller\u0027s own age in years, also while showAge is false, when others do not see it. An account that is not active, has no birth date or is under 18 gets 403 discovery_not_available.",
         "operationId": "GetDiscoveryProfile",
         "responses": {
           "401": {
@@ -4248,7 +4348,7 @@
           "DiscoveryProfile"
         ],
         "summary": "Save your Discovery answers, finished or not. Requires discovery:use.",
-        "description": "Replaces every answer. An empty list or null keeps a question open, so an unfinished setup can be saved; saving never makes the profile visible. intents: friendship, socializing, activities, study, fitness, exploration, professional_networking. Up to 10 interests and 5 languages, by code and without repeats. bio: 20\u2013300 characters. Returns 400 invalid_intents, invalid_interests, invalid_area, invalid_bio, invalid_languages, or contact_details_not_allowed for a phone number, email address or link in the bio, and text_not_allowed for a banned word in it. A visible profile must stay complete: 409 profile_incomplete names the fields in missing.",
+        "description": "Replaces every answer. An empty list or null keeps a question open, so an unfinished setup can be saved; saving never makes the profile visible. intents: friendship, socializing, activities, study, fitness, exploration, professional_networking. Up to 10 interests and 5 languages, by code and without repeats. bio: 20\u2013300 characters. Returns 400 invalid_intents, invalid_interests, invalid_area, invalid_bio, invalid_languages, or contact_details_not_allowed for a phone number, email address or link in the bio, and text_not_allowed for a banned word in it. A visible profile must stay complete: 409 profile_incomplete names the fields in missing. The answer is the saved profile, with age as when reading it.",
         "operationId": "SaveDiscoveryProfile",
         "requestBody": {
           "content": {
@@ -26327,6 +26427,21 @@
           }
         }
       },
+      "CheckNewUsernameResponse": {
+        "required": [
+          "username",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          }
+        }
+      },
       "CheckPlaceRequest": {
         "required": [
           "reportCount"
@@ -27772,6 +27887,7 @@
           "bio",
           "languages",
           "showAge",
+          "age",
           "visible",
           "missing",
           "consentDocument"
@@ -27814,6 +27930,14 @@
           },
           "showAge": {
             "type": "boolean"
+          },
+          "age": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "visible": {
             "type": "boolean"

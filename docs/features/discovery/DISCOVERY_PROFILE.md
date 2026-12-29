@@ -8,7 +8,7 @@ A profile needs a [photo](PHOTOS.md) approved by staff that shows the person's o
 
 | Operation | Route | Answer |
 | --- | --- | --- |
-| GetDiscoveryProfile | `GET /api/v1/discovery/profile` | 200 with every answer, `visible`, `missing` and `consentDocument` |
+| GetDiscoveryProfile | `GET /api/v1/discovery/profile` | 200 with every answer, the person's own `age`, `visible`, `missing` and `consentDocument` |
 | SaveDiscoveryProfile | `PUT /api/v1/discovery/profile` | 200 with the saved profile |
 | ChangeDiscoveryVisibility | `PUT /api/v1/discovery/profile/visibility` `{"visible", "consentDocumentId"}` | 200 `{"visible"}` |
 | ListInterests | `GET /api/v1/discovery/interests` | 200 `{"items": [{"code", "name", "nameNe"}]}` |
@@ -42,6 +42,7 @@ An active account with a recorded birth date and an age of 18 or over, by the UT
 
 - **Unfinished answers are kept.** An empty list or null leaves a question open, so a person who stops half-way finds their answers again. A save replaces every answer, and a request that leaves a member out is refused, so nothing is erased by accident.
 - **`missing`** names the required answers that are still open, in the order the app asks for them: `intents`, `interests`, `area`, `bio`, `photo`.
+- **`age`** is the person's own age in whole years by the UTC date, never the birth date. It is there whatever `showAge` says, so the app can show what others would see (C53). Only the person reads it here; others see an age on a [card](PEOPLE.md) only while `showAge` is true.
 - **A visible profile stays complete.** Emptying a required answer returns 409 `profile_incomplete`. The person hides first.
 - **Contact details** are found in Nepali and full-width digits too, with spaces or dashes between them. The check stops ordinary mistakes. Someone who writes a number in words or names a social media account can still get past it, which reports and staff handle.
 - **Banned words** (C23) in the bio return 400 `text_not_allowed`, see [SAFETY.md](SAFETY.md#banned-words).
@@ -93,11 +94,11 @@ Migration `020_discovery_profile.sql` adds `areas`, `interests`, `languages`, `d
 | Intents, interests, area, bio, languages, show-age choice | The profile the person chooses to show | Only its holder in this step | Changed by the holder, or the account's deletion completes |
 | Time it became visible, accepted document | Proof of the choice to appear | Nobody through the API | Hidden, or as above |
 
-The birth date stays in `user_profiles`. No copy, no calculated age and no position is stored. No answer or search text is written to a log (tested). This step also takes the query string out of the request log for the whole API, which keeps sign-in state and provider codes out of it too: each request is one line with its method, path, status and duration.
+The birth date stays in `user_profiles`. No copy, no calculated age and no position is stored. The function `discovery_age` calculates the person's own age when the profile is read (migration `059_own_age.sql`). No answer or search text is written to a log (tested). This step also takes the query string out of the request log for the whole API, which keeps sign-in state and provider codes out of it too: each request is one line with its method, path, status and duration.
 
 ## Database role
 
-The new role `wecan_discovery_profile` in [tools/sql/discovery-profile-role.sql](../../../tools/sql/discovery-profile-role.sql), connected through ConnectionStrings__WeCanDiscoveryProfile, which the API requires while the token server is on. It reads and saves profile answers, reads the lists and adds consent records. It learns whether an account may use Discovery only as a yes or no. It cannot read accounts, birth dates, contacts, names or consent history, change a list, or delete a profile. The account deletion role gains only what hiding and removing need, and cannot read an answer. [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts both.
+The new role `wecan_discovery_profile` in [tools/sql/discovery-profile-role.sql](../../../tools/sql/discovery-profile-role.sql), connected through ConnectionStrings__WeCanDiscoveryProfile, which the API requires while the token server is on. It reads and saves profile answers, reads the lists and adds consent records. It learns whether an account may use Discovery only as a yes or no, and its age only in whole years. It cannot read accounts, birth dates, contacts, names or consent history, change a list, or delete a profile. The account deletion role gains only what hiding and removing need, and cannot read an answer. [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts both.
 
 ## App review
 

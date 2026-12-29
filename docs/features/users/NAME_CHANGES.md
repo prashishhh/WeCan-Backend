@@ -8,6 +8,7 @@ Step 5C lets a person change the two public names chosen at sign-up from the app
 | --- | --- | --- | --- |
 | GetAccountNames | `GET /api/v1/account/names` | `profile:read` | 200 `{"displayName", "username", "displayNameChangeableAt", "usernameChangeableAt", "displayNameRequired", "usernameRequired"}` |
 | ChangeDisplayName | `PUT /api/v1/account/names/display-name` `{"displayName": "..."}` | `profile:edit` | 200 `{"displayName", "nextChangeAt"}` |
+| CheckNewUsername | `GET /api/v1/account/names/username-availability?username=` | `profile:edit` | 200 `{"username", "available"}` |
 | ChangeUsername | `PUT /api/v1/account/names/username` `{"username": "..."}` | `profile:edit` | 200 `{"username", "nextChangeAt"}` |
 
 A changeable-at or next-change time of `null` means the name may change now. The routes answer 404 while the token server is off. The account is always the token's own; a suspended, deactivated or pending-deletion account gets 403.
@@ -25,9 +26,18 @@ A changeable-at or next-change time of `null` means the name may change now. The
 - **No-op saves.** Sending the current display name, or the current username in any letter case (`Asha` for `asha`), succeeds and starts no wait, because the stored value does not change.
 - **The full name.** Changing the display name never changes the private full name, and the full name is never shown in its place.
 
+## Checking a username first
+
+The app asks while the person types, as at sign-up, and gets the same answers: `available` true or false, 400 `invalid_input` for a name that breaks the format, and 400 `name_not_allowed`.
+
+- The check uses the rules of the change. The person's current username is available, because saving it succeeds. A name they gave up less than 30 days ago is not.
+- It says neither who has a name nor why it is not free, and reserves nothing. Changing asks again under a lock and can still answer `username_unavailable`.
+- It does not look at the 30 days. `usernameChangeableAt` says when the next change is possible.
+- One account sends up to 60 checks a minute, as one draft does at sign-up. The next one answers 429 `rate_limited` with `Retry-After`. The app waits for a pause in typing before it asks.
+
 ## Names that are not allowed
 
-The same check runs at sign-up and at every change (decision C40 of [Discovery](../discovery/DISCOVERY_REQUIREMENTS.md)). It answers 400 `name_not_allowed` and never says which word was the reason.
+The same rules hold at sign-up and at every change (decision C40 of [Discovery](../discovery/DISCOVERY_REQUIREMENTS.md)). It answers 400 `name_not_allowed` and never says which word was the reason.
 
 - **Banned words.** The [list of the team](../discovery/SAFETY.md#banned-words), in English and Nepali. The check also reads a name without digits around its words, and with digits, signs and foreign letters inside words as the letters they look like, so `sh1t_99` is found.
 - **Names of WeCan's team.** `wecan` at the start or end of a word, "we can", and words made only of admin, administrator, moderator, official, support or staff with words such as team or service. The usual Nepali spellings are covered too.

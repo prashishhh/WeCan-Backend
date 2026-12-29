@@ -1,6 +1,7 @@
 using WeCan.Application.Features.Users.AccountNames;
 using WeCan.Application.Features.Users.ChangeDisplayName;
 using WeCan.Application.Features.Users.ChangeUsername;
+using WeCan.Application.Features.Users.CheckNewUsername;
 using WeCan.Application.Features.Users.GetAccountNames;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Domain.Features.Users;
@@ -29,6 +30,17 @@ public sealed class AccountNamesHandlerTests
 
         public Task<AccountNamesState?> ReadAsync(Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult(State);
+
+        public UsernameCheck? Check { get; set; } = UsernameCheck.Free;
+
+        public List<string> Checks { get; } = [];
+
+        public Task<UsernameCheck?> CheckUsernameAsync(Guid userId, string username, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            Checks.Add(username);
+            return Task.FromResult(Check);
+        }
 
         public Task<NameChange> ChangeDisplayNameAsync(Guid userId, string displayName, DateTimeOffset now,
             CancellationToken cancellationToken)
@@ -178,5 +190,27 @@ public sealed class AccountNamesHandlerTests
         Assert.IsType<ChangeUsernameResult.Unavailable>(await handler(new NameChange.Taken(), Caller));
         Assert.IsType<ChangeUsernameResult.Forbidden>(await handler(new NameChange.Unavailable(), Caller));
         Assert.IsType<ChangeUsernameResult.Forbidden>(await handler(new NameChange.Saved("asha", null), Outsider));
+    }
+
+    [Fact]
+    public async Task AUsernameCheckFollowsTheRulesOfTheChangeAsync()
+    {
+        var names = new Names();
+        var check = (string? name, CallerIdentity identity) => new CheckNewUsernameHandler(new CurrentCaller(identity),
+            names, NameChecks.Create(), new RegistrationFakes.Clock()).HandleAsync(name, CancellationToken.None);
+
+        Assert.IsType<CheckNewUsernameResult.Forbidden>(await check("asha", Outsider));
+        Assert.IsType<CheckNewUsernameResult.Invalid>(await check("a..b", Caller));
+        Assert.IsType<CheckNewUsernameResult.NotAllowed>(await check("official.support", Caller));
+        Assert.Empty(names.Checks);
+
+        Assert.Equal(new CheckNewUsernameResult.Checked("new.name", Available: true), await check("New.Name", Caller));
+        Assert.Equal("new.name", Assert.Single(names.Checks));
+        names.Check = UsernameCheck.Taken;
+        Assert.Equal(new CheckNewUsernameResult.Checked("new.name", Available: false), await check("new.name", Caller));
+        names.Check = UsernameCheck.NotAllowed;
+        Assert.IsType<CheckNewUsernameResult.NotAllowed>(await check("new.name", Caller));
+        names.Check = null;
+        Assert.IsType<CheckNewUsernameResult.Forbidden>(await check("new.name", Caller));
     }
 }

@@ -14,6 +14,13 @@ internal static class RateLimits
     public const int RegistrationProfilePerAddressPerHour = 600;
     public const int RegistrationProfilePerMinute = 60;
 
+    /// <summary>
+    /// Username checks per signed-in account, the same budget as at sign-up. The app asks at each pause in typing, and
+    /// the limit keeps one account from testing long lists of names.
+    /// </summary>
+    public const string UsernameCheck = "username-check";
+    public const int UsernameChecksPerAccountPerMinute = 60;
+
     /// <summary>Code checks per client address, on top of the five guesses each code allows.</summary>
     public const string RegistrationVerify = "registration-verify";
     public const int RegistrationVerifyPerHour = 60;
