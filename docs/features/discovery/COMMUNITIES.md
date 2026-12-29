@@ -125,6 +125,7 @@ pending, accepted, invited → left     by the person
 - An author deletes their own texts at any time, also after leaving. Moderators, admins and the owner delete those of others. The text is gone for good.
 - A deleted post stays as an empty place while replies to it are left, so the words of others keep their sense. Nobody replies to it any more (409 `post_deleted`). A deleted reply leaves an empty place too.
 - After a block, neither person reads the other's posts and replies. Everyone else reads both.
+- `authorRole` on a post and a reply is the role its author has now: `owner`, `admin`, `moderator` or `member`. It is null after they left or were removed, and for a deleted text. Whoever reads the text reads the role (C56).
 - `newPosts` on a card tells a member how many posts of others came since the last one they marked as read, or since they joined. It stops at 100. Nobody learns what another person has read.
 
 ## The check by staff

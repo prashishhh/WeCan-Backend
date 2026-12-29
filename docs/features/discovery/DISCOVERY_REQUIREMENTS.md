@@ -91,6 +91,7 @@ Only the owner's own decisions are listed here, with their date.
 | C53 | A person always sees their own age, in whole years, with their own Discovery profile, also while others may not see it. The birth date is never sent. | 2026-12-29 |
 | C54 | The introduction of a connection request refuses phone numbers, email addresses and links, as a bio does, because a stranger reads it. Whoever received a request reads its introduction and end time with the sender's profile. | 2026-12-29 |
 | C55 | In every chat, the others see who is typing, for about 5 seconds and never between blocked people. A sender can delete their own message for everyone; it keeps its place without its text, and a report made before keeps its copy. Each person can mute the phone alerts of one chat, and nobody else is told. | 2026-12-29 |
+| C56 | A person's own list of communities shows the cover, the members and the new posts, as the card does. Each post and reply shows the role its author has now, to everybody who can read it. | 2026-12-29 |
 
 **Decisions from Module 1 that apply here:**
 

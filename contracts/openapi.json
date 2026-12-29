@@ -18000,7 +18000,7 @@
           "Discovery"
         ],
         "summary": "List your own plans, groups, listings and applications. Requires discovery:use.",
-        "description": "type: activity, event, community, opportunity or application. when: current, the default, or past. Current also holds your drafts, requests that wait and invitations; an application is past once it was answered or withdrawn. waiting counts the people who wait for your answer. needsAnswer: true lists only invitations to you and the items with waiting above 0. An activity has host, and an event has organizer and its approved cover, the same as on their cards; they are null for every other type. Both have going and capacity, and an activity the conversationId of its group chat for its host and members. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. Returns 404 not_found while the feature is switched off.",
+        "description": "type: activity, event, community, opportunity or application. when: current, the default, or past. Current also holds your drafts, requests that wait and invitations; an application is past once it was answered or withdrawn. waiting counts the people who wait for your answer. needsAnswer: true lists only invitations to you and the items with waiting above 0. An activity has host, and an event has organizer and its approved cover, the same as on their cards; host and organizer are null for every other type. Both have going and capacity, and an activity the conversationId of its group chat for its host and members. A community has its approved cover, members and newPosts, the same as on its card. limit: 1\u201350, 20 by default. Send nextCursor back as cursor for the next page; it is null on the last one. Returns 404 not_found while the feature is switched off.",
         "operationId": "ListOwnItems",
         "parameters": [
           {
@@ -27546,7 +27546,8 @@
           "text",
           "writtenAt",
           "replies",
-          "canDelete"
+          "canDelete",
+          "authorRole"
         ],
         "type": "object",
         "properties": {
@@ -27588,6 +27589,12 @@
           },
           "canDelete": {
             "type": "boolean"
+          },
+          "authorRole": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -27618,7 +27625,8 @@
           "author",
           "text",
           "writtenAt",
-          "canDelete"
+          "canDelete",
+          "authorRole"
         ],
         "type": "object",
         "properties": {
@@ -27648,6 +27656,12 @@
           },
           "canDelete": {
             "type": "boolean"
+          },
+          "authorRole": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -30618,7 +30632,9 @@
           "cover",
           "going",
           "capacity",
-          "conversationId"
+          "conversationId",
+          "members",
+          "newPosts"
         ],
         "type": "object",
         "properties": {
@@ -30735,6 +30751,24 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "members": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "newPosts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

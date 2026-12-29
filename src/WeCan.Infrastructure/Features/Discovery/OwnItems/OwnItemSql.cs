@@ -19,6 +19,7 @@ internal static class OwnItemSql
     private const int PersonStart = 18;
     private const int CoverStart = 22;
     private const int SeatsStart = 23;
+    private const int GroupStart = 26;
 
     /// <summary>What a feature selects, and how its numbers are named.</summary>
     /// <param name="Items">
@@ -33,9 +34,15 @@ internal static class OwnItemSql
     /// <param name="WithPerson">Gives an item the person who runs it, or null for a list that names nobody.</param>
     /// <param name="HasCover">Whether the items can have a cover.</param>
     /// <param name="HasSeats">Whether the items have seats.</param>
+    /// <param name="Group">What is counted in an item that is a group, or null for a list without groups.</param>
     internal sealed record Source(string Items, Func<short, string> Status, Func<short, string> Mine,
         bool SoonestFirst = false, short? Invited = null, Func<OwnItem, GroupPerson, OwnItem>? WithPerson = null,
-        bool HasCover = false, bool HasSeats = false);
+        bool HasCover = false, bool HasSeats = false, GroupCounts? Group = null);
+
+    /// <summary>What is counted in a group. Both are expressions over <c>f.id</c> and <c>@user</c>.</summary>
+    /// <param name="Members">How many members it has.</param>
+    /// <param name="NewPosts">How many posts the person has not seen, or null while they are no member.</param>
+    internal sealed record GroupCounts(string Members, string NewPosts);
 
     // The first row says that the account may use Discovery, so an empty list and a refused account differ.
     internal static async Task<Outcome<Page<OwnItem>>> ListAsync(NpgsqlDataSource dataSource,
@@ -51,9 +58,10 @@ internal static class OwnItemSql
             : (GroupPersonSql.Columns("f.person_id"), GroupPersonSql.Joins("f.person_id"));
         var cover = source.HasCover ? CoverSql.ShownOf("f.id") : "NULL::text";
         var seats = source.HasSeats ? "f.going, f.capacity, f.conversation_id" : "NULL::int, NULL::int, NULL::uuid";
+        var group = source.Group is { } counts ? $"{counts.Members}, {counts.NewPosts}" : "NULL::int, NULL::int";
         await using var command = dataSource.CreateCommand($"""
             SELECT f.id, f.title, f.starts_at, f.ends_at, f.time_zone, f.state, f.mine, f.waiting, f.listing_id,
-                   f.ordered_at, {AreaRow.Columns}, {person}, ({cover}), {seats}
+                   f.ordered_at, {AreaRow.Columns}, {person}, ({cover}), {seats}, {group}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
                 SELECT i.* FROM ({source.Items}) i
@@ -98,7 +106,9 @@ internal static class OwnItemSql
             Cover = ShownPhoto.Read(reader, CoverStart, storage),
             Going = reader.IsDBNull(SeatsStart) ? null : reader.GetInt32(SeatsStart),
             Capacity = reader.IsDBNull(SeatsStart + 1) ? null : reader.GetInt32(SeatsStart + 1),
-            ConversationId = reader.IsDBNull(SeatsStart + 2) ? null : reader.GetGuid(SeatsStart + 2)
+            ConversationId = reader.IsDBNull(SeatsStart + 2) ? null : reader.GetGuid(SeatsStart + 2),
+            Members = reader.IsDBNull(GroupStart) ? null : reader.GetInt32(GroupStart),
+            NewPosts = reader.IsDBNull(GroupStart + 1) ? null : reader.GetInt32(GroupStart + 1)
         };
         return source.WithPerson is { } withPerson && !reader.IsDBNull(PersonStart + 1)
             ? withPerson(item, GroupPersonSql.Read(reader, PersonStart, storage))

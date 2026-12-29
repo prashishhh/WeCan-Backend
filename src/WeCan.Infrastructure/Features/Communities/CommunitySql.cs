@@ -22,15 +22,27 @@ internal static class CommunitySql
     /// <summary>The columns <see cref="ReadCard"/> expects, from <see cref="CardJoins"/>.</summary>
     public static readonly string CardColumns = $"""
         c.id, c.name, k.code, k.name_en, k.name_ne, c.scope, c.visibility, c.joining, c.state,
-        (SELECT count(*)::int FROM wecan.community_members g WHERE g.community_id = c.id AND g.state = 2),
+        {MembersOf("c.id")},
         me.state, me.role, c.opened_at, {AreaRow.Columns.Replace("a.", "z.", StringComparison.Ordinal)},
+        {NewPostsOf("c.id")},
+        ({CoverSql.ShownOf("c.id")})
+        """;
+
+    /// <summary>How many members a community has, with the owner.</summary>
+    public static string MembersOf(string id) =>
+        $"(SELECT count(*)::int FROM wecan.community_members g WHERE g.community_id = {id} AND g.state = 2)";
+
+    /// <summary>
+    /// How many posts of others <c>@user</c> has not seen, or null for anybody but a member. <c>me</c> is the row about
+    /// them.
+    /// </summary>
+    public static string NewPostsOf(string id) => $"""
         CASE WHEN me.state = 2 THEN (
             SELECT count(*)::int FROM (
                 SELECT FROM wecan.community_posts p
-                WHERE p.community_id = c.id AND p.created_at > greatest(me.joined_at, me.posts_read_at)
+                WHERE p.community_id = {id} AND p.created_at > greatest(me.joined_at, me.posts_read_at)
                   AND p.text IS NOT NULL AND p.author_id <> @user AND NOT wecan.stops_seeing(@user, p.author_id)
-                LIMIT {CommunityRules.NewPostsCounted}) fresh) END,
-        ({CoverSql.ShownOf("c.id")})
+                LIMIT {CommunityRules.NewPostsCounted}) fresh) END
         """;
 
     /// <summary>How many columns a card has.</summary>

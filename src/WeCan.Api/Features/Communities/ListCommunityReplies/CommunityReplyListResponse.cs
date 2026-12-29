@@ -13,7 +13,7 @@ public sealed record CommunityReplyListResponse(IReadOnlyList<CommunityReplyResp
     internal static CommunityReplyListResponse From(Page<CommunityReply> page) => new(
         [.. page.Items.Select(item => new CommunityReplyResponse(item.Id,
             item.Author is { } author ? GroupPersonResponse.From(author) : null, item.Text, item.WrittenAt,
-            item.MayDelete))],
+            item.MayDelete, item.AuthorRoleCode))],
         page.Next?.Encode());
 }
 
@@ -23,5 +23,9 @@ public sealed record CommunityReplyListResponse(IReadOnlyList<CommunityReplyResp
 /// <param name="Text">What it says. Null after it was deleted.</param>
 /// <param name="WrittenAt">When it was written, in UTC.</param>
 /// <param name="CanDelete">Whether the caller may delete it.</param>
+/// <param name="AuthorRole">
+/// The role the author has now: owner, admin, moderator or member. Null after it was deleted, and when they are no member
+/// any more.
+/// </param>
 public sealed record CommunityReplyResponse(Guid ReplyId, GroupPersonResponse? Author, string? Text,
-    DateTimeOffset WrittenAt, bool CanDelete);
+    DateTimeOffset WrittenAt, bool CanDelete, string? AuthorRole);

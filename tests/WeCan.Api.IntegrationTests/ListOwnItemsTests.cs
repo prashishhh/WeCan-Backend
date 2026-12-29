@@ -47,7 +47,8 @@ public sealed class ListOwnItemsTests
             var page = await AccountNamesApi.OkAsync(response);
             var first = page["items"]!.AsArray()[0]!.AsObject();
             Assert.Equal(["id", "title", "area", "startsAt", "endsAt", "timeZone", "status", "mine", "waiting",
-                "opportunityId", "host", "organizer", "cover", "going", "capacity", "conversationId"],
+                "opportunityId", "host", "organizer", "cover", "going", "capacity", "conversationId",
+                "members", "newPosts"],
                 first.Select(member => member.Key));
             Assert.Equal(tea, first["id"]!.GetValue<Guid>());
             Assert.Equal("np-kaski-pokhara", first["area"]!["code"]!.GetValue<string>());
@@ -126,6 +127,45 @@ public sealed class ListOwnItemsTests
         Assert.Equal(["Walkers: closed, moderator, -"], await LinesAsync(bikash.Client, "community", Past));
         Assert.Empty(await ItemsAsync(chandra.Client, "community"));
         Assert.Empty(await ItemsAsync(chandra.Client, "community", Past));
+    }
+
+    [Fact]
+    public async Task CommunitiesHaveTheNumbersAndTheCoverOfTheirCardAsync()
+    {
+        await using var people = DiscoveryApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+        using var staff = await StaffApi.StaffAsync(people.Api);
+        var walkers = await CommunitiesApi.OpenedByStaffAsync(people, asha.Client, ("name", "Walkers"));
+        await CommunitiesApi.JoinedAsync(bikash.Client, walkers);
+        await ConnectAsync(asha, chandra);
+        await DoneAsync(CommunitiesApi.InviteAsync(asha.Client, walkers, chandra.Id));
+        people.Api.Registration.Clock.Advance(TimeSpan.FromSeconds(1));
+        await CommunityPostsApi.SavedAsync(CommunityPostsApi.PostAsync(asha.Client, walkers));
+        var last = await CommunityPostsApi.SavedAsync(CommunityPostsApi.PostAsync(asha.Client, walkers));
+        await CoversApi.ApproveAsync(staff,
+            await CoversApi.SentAsync(asha.Client, CoversApi.CommunityCover(walkers)));
+
+        // The owner wrote both posts, the member saw none of them, and the invited person is no member yet.
+        foreach (var (client, fresh) in new (HttpClient, int?)[]
+                 {
+                     (asha.Client, 0), (bikash.Client, 2), (chandra.Client, null)
+                 })
+        {
+            var item = Assert.Single(await ItemsAsync(client, "community"))!;
+            var card = (await CommunitiesApi.OpenedAsync(client, walkers))["card"]!;
+            Assert.Equal((2, fresh), (item["members"]!.GetValue<int>(), item["newPosts"]?.GetValue<int>()));
+            Assert.Equal(card["members"]!.GetValue<int>(), item["members"]!.GetValue<int>());
+            Assert.Equal(card["newPosts"]?.GetValue<int>(), item["newPosts"]?.GetValue<int>());
+            Assert.NotNull(item["cover"]!["small"]);
+            Assert.Null(item["going"]);
+        }
+
+        await DoneAsync(CommunityPostsApi.MarkReadAsync(bikash.Client, walkers, last));
+        await DoneAsync(CommunitiesApi.ActAsync(asha.Client, walkers, "close"));
+        var past = Assert.Single(await ItemsAsync(bikash.Client, "community", Past))!;
+        Assert.Equal((2, 0), (past["members"]!.GetValue<int>(), past["newPosts"]!.GetValue<int>()));
     }
 
     [Fact]
@@ -237,7 +277,8 @@ public sealed class ListOwnItemsTests
                  })
         {
             var item = await OnlyAsync(client, type);
-            Assert.All(["host", "organizer", "cover", "going", "capacity", "conversationId"], member =>
+            string[] others = type == "community" ? [] : ["cover", "members", "newPosts"];
+            Assert.All(["host", "organizer", "going", "capacity", "conversationId", .. others], member =>
             {
                 Assert.True(item.ContainsKey(member));
                 Assert.Null(item[member]);

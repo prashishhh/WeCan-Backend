@@ -11,11 +11,15 @@ namespace WeCan.Api.Features.Communities;
 /// <param name="WrittenAt">When it was written, in UTC.</param>
 /// <param name="Replies">How many replies the caller can read.</param>
 /// <param name="CanDelete">Whether the caller may delete it.</param>
+/// <param name="AuthorRole">
+/// The role the author has now: owner, admin, moderator or member. Null after it was deleted, and when they are no member
+/// any more.
+/// </param>
 public sealed record CommunityPostResponse(Guid PostId, Guid CommunityId, GroupPersonResponse? Author, string? Text,
-    DateTimeOffset WrittenAt, int Replies, bool CanDelete)
+    DateTimeOffset WrittenAt, int Replies, bool CanDelete, string? AuthorRole)
 {
     /// <summary>Maps the application's post to the contract.</summary>
     internal static CommunityPostResponse From(CommunityPost post) => new(post.Id, post.CommunityId,
         post.Author is { } author ? GroupPersonResponse.From(author) : null, post.Text, post.WrittenAt, post.Replies,
-        post.MayDelete);
+        post.MayDelete, post.AuthorRoleCode);
 }
