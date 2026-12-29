@@ -72,6 +72,9 @@ public sealed class ConnectionHandlerTests
             return Task.FromResult(eligible ? new Page<WaitingRequest>([], null) : null);
         }
 
+        public Task<ReceivedRequest?> FindReceivedAsync(Guid userId, Guid requestId, DateTimeOffset now,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<Page<ConnectedPerson>?> ListAsync(Guid userId, PageRequest page,
             CancellationToken cancellationToken) =>
             Task.FromResult(eligible ? new Page<ConnectedPerson>([], null) : null);
@@ -117,6 +120,11 @@ public sealed class ConnectionHandlerTests
         Assert.IsType<SendConnectionRequestResult.Oneself>(await SendAsync(connections, other: Account));
         Assert.IsType<SendConnectionRequestResult.InvalidIntroduction>(
             await SendAsync(connections, new string('a', 201)));
+        foreach (var words in new[] { "Call me on 9841234567", "asha@example.com", "See https://example.com/asha" })
+        {
+            Assert.IsType<SendConnectionRequestResult.ContactDetails>(await SendAsync(connections, words));
+        }
+
         Assert.IsType<SendConnectionRequestResult.TextNotAllowed>(
             await SendAsync(connections, "rude", new Rules(allows: false)));
         Assert.Empty(connections.Calls);

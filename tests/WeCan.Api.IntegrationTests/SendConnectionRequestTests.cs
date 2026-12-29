@@ -131,6 +131,16 @@ public sealed class SendConnectionRequestTests
 
         using var tooLong = await SendAsync(asha.Client, bikash.Id, new string('a', 201));
         await AssertProblemAsync(tooLong, HttpStatusCode.BadRequest, "invalid_introduction");
+        foreach (var contact in new[]
+        {
+            "Call me on 9841-234-567", "Call me on ९८४१२३४५६७", "Write to asha@example.com",
+            "See https://example.com/asha"
+        })
+        {
+            using var refused = await SendAsync(asha.Client, bikash.Id, contact);
+            await AssertProblemAsync(refused, HttpStatusCode.BadRequest, "contact_details_not_allowed");
+        }
+
         using var rude = await SendAsync(asha.Client, bikash.Id, "Hello b.i.t.c.h");
         await AssertProblemAsync(rude, HttpStatusCode.BadRequest, "text_not_allowed");
         using var oneself = await SendAsync(asha.Client, asha.Id);

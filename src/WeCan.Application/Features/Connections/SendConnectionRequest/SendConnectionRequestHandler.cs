@@ -41,6 +41,11 @@ public sealed class SendConnectionRequestHandler(ICurrentCaller caller, IFeature
             return new SendConnectionRequestResult.InvalidIntroduction();
         }
 
+        if (words?.HasContactDetails() == true)
+        {
+            return new SendConnectionRequestResult.ContactDetails();
+        }
+
         if (words is not null && !await filter.AllowsAsync(words.Value, cancellationToken))
         {
             return new SendConnectionRequestResult.TextNotAllowed();

@@ -27,7 +27,7 @@ The checks run in this order, and the first one that fails gives the answer:
 | --- | --- |
 | People is switched on | 404 `not_found` |
 | Not the caller's own account | 400 `invalid_input` |
-| The introduction is empty or has up to 200 characters, without a [banned word](SAFETY.md#banned-words) | 400 `invalid_introduction`, `text_not_allowed` |
+| The introduction is empty or has up to 200 characters, without a phone number, email address or link (C54) and without a [banned word](SAFETY.md#banned-words) | 400 `invalid_introduction`, `contact_details_not_allowed`, `text_not_allowed` |
 | Both accounts are active and neither blocked the other | 404 `not_found` |
 | The two are not connected yet | 409 `already_connected` with `connectionId` |
 | No request between them waits, whoever sent it | 409 `request_already_waiting` with `requestId` and `direction` |
@@ -37,6 +37,7 @@ The checks run in this order, and the first one that fails gives the answer:
 | Fewer than 20 requests in 24 hours (C33), and none to the same person in that time, also none that was taken back (C39) | 429 `rate_limited` with `Retry-After` |
 
 - **One answer for every closed door.** A person who does not exist, is hidden, was suspended, blocked the caller or declined for good gives the same 404. Nothing tells the caller which it was.
+- **No contact details.** A stranger reads the introduction before the two are connected, so it follows the rule of a [bio](DISCOVERY_PROFILE.md#rules-for-the-answers). After accepting they can write anything in the [chat](CHAT.md).
 - **Two people who ask each other.** The second one is led to the waiting request and answers it. It is never accepted silently.
 - **Three requests to one person a day** is a technical limit. Without it, sending and cancelling again and again could disturb someone.
 

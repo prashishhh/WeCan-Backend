@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Connections.Connections;
 using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Application.Features.People.BrowsePeople;
 using WeCan.Application.Features.People.FindPersonByUsername;
@@ -7,6 +8,7 @@ using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Application.Features.Users.GetCurrentUser;
 using WeCan.Application.Paging;
 using WeCan.Application.RateLimiting;
+using WeCan.Domain.Features.Connections;
 using WeCan.Domain.Features.Discovery;
 using WeCan.Domain.Features.People;
 using WeCan.Domain.Features.Profiles;
@@ -68,6 +70,37 @@ public sealed class PeopleHandlerTests
         }
     }
 
+    private sealed class Requests(ReceivedRequest? received = null) : IConnections
+    {
+        public List<Guid> Asked { get; } = [];
+
+        public Task<ReceivedRequest?> FindReceivedAsync(Guid userId, Guid requestId, DateTimeOffset now,
+            CancellationToken cancellationToken)
+        {
+            Assert.Equal(Account, userId);
+            Asked.Add(requestId);
+            return Task.FromResult(received);
+        }
+
+        public Task<RequestSending> SendAsync(Guid userId, Guid otherId, Introduction? introduction, DateTimeOffset now,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<RequestAnswer> CloseAsync(Guid userId, Guid requestId, RequestAction action, DateTimeOffset now,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<RequestClosing> RemoveAsync(Guid userId, Guid connectionId, DateTimeOffset now,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<Page<WaitingRequest>?> ListRequestsAsync(Guid userId, RequestDirection direction, PageRequest page,
+            DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<Page<ConnectedPerson>?> ListAsync(Guid userId, PageRequest page,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<int> CleanUpAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+
     private sealed class Limits(TimeSpan? wait) : ISharedRateLimits
     {
         public Task<TimeSpan?> TryAcquireAsync(SharedLimit limit, string partition,
@@ -86,9 +119,9 @@ public sealed class PeopleHandlerTests
             new Limits(wait), Clock).HandleAsync(command ?? new BrowsePeopleCommand(), CancellationToken.None);
 
     private static Task<GetPersonResult> OpenAsync(People people, CurrentCaller? caller = null, bool open = true,
-        TimeSpan? wait = null) =>
+        TimeSpan? wait = null, Requests? requests = null) =>
         new GetPersonHandler(caller ?? Caller, open ? new Switches(DiscoveryFeature.People) : new Switches(), people,
-            new Limits(wait), Clock).HandleAsync(Other, CancellationToken.None);
+            requests ?? new Requests(), new Limits(wait), Clock).HandleAsync(Other, CancellationToken.None);
 
     [Fact]
     public async Task TheFilterReachesTheListAsync()
@@ -126,9 +159,10 @@ public sealed class PeopleHandlerTests
     }
 
     private static Task<GetPersonResult> FindAsync(People people, string? username, CurrentCaller? caller = null,
-        bool open = true, TimeSpan? wait = null) =>
+        bool open = true, TimeSpan? wait = null, Requests? requests = null) =>
         new FindPersonByUsernameHandler(caller ?? Caller,
-            open ? new Switches(DiscoveryFeature.People) : new Switches(), people, new Limits(wait), Clock)
+            open ? new Switches(DiscoveryFeature.People) : new Switches(), people,
+            requests ?? new Requests(), new Limits(wait), Clock)
             .HandleAsync(username, CancellationToken.None);
 
     [Fact]
@@ -154,13 +188,37 @@ public sealed class PeopleHandlerTests
             await FindAsync(new People(new PersonReading.Incomplete([ProfileField.Bio])), "sita")).Missing);
     }
 
+    private static PersonProfile Profile(PersonContact contact) => new(new PersonCard(Other, "Bikash", "bikash", null,
+        new AreaChoice("a", "A", "A", "municipality", "D", "D", "P", "P"), new AreaDistance(true, null), [], [], null,
+        contact), "Hello", [], [], []);
+
+    [Fact]
+    public async Task AReceivedRequestComesWithTheProfileAsync()
+    {
+        var received = new ReceivedRequest("Namaste!", RegistrationFakes.Now);
+        var requests = new Requests(received);
+        var requestId = Guid.NewGuid();
+        var people = new People(new PersonReading.Found(Profile(new PersonContact("request_received", requestId))));
+        Assert.Same(received,
+            Assert.IsType<GetPersonResult.Found>(await OpenAsync(people, requests: requests)).Request);
+        Assert.Same(received,
+            Assert.IsType<GetPersonResult.Found>(await FindAsync(people, "bikash", requests: requests)).Request);
+        Assert.Equal([requestId, requestId], requests.Asked);
+
+        // Nothing is asked about any other state.
+        foreach (var state in new[] { "request_sent", "connected" })
+        {
+            people = new People(new PersonReading.Found(Profile(new PersonContact(state, requestId))));
+            Assert.Null(Assert.IsType<GetPersonResult.Found>(await OpenAsync(people, requests: requests)).Request);
+        }
+
+        Assert.Equal(2, requests.Asked.Count);
+    }
+
     [Fact]
     public async Task ProfileOutcomesAreMappedAsync()
     {
-        var area = new AreaChoice("a", "A", "A", "municipality", "D", "D", "P", "P");
-        var card = new PersonCard(Other, "Bikash", "bikash", null, area, new AreaDistance(true, null), [], [], null,
-            new PersonContact("none", null));
-        var profile = new PersonProfile(card, "Hello", [], [], []);
+        var profile = Profile(new PersonContact("none", null));
         Assert.Same(profile,
             Assert.IsType<GetPersonResult.Found>(await OpenAsync(new People(new PersonReading.Found(profile)))).Person);
         Assert.IsType<GetPersonResult.NotFound>(await OpenAsync(new People(new PersonReading.NotFound())));

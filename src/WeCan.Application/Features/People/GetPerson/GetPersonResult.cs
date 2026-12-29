@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Connections.Connections;
 using WeCan.Application.Features.People.VisiblePeople;
 
 namespace WeCan.Application.Features.People.GetPerson;
@@ -8,7 +9,9 @@ public abstract record GetPersonResult
     private GetPersonResult() { }
 
     /// <summary>The profile, as others see it.</summary>
-    public sealed record Found(PersonProfile Person) : GetPersonResult;
+    /// <param name="Person">The profile.</param>
+    /// <param name="Request">The request of this person that waits for the caller's answer, or null.</param>
+    public sealed record Found(PersonProfile Person, ReceivedRequest? Request) : GetPersonResult;
 
     /// <summary>
     /// People is switched off, or the caller cannot see this person. The reason is never told apart.

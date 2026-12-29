@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Connections.Connections;
 using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Application.Features.People.VisiblePeople;
 using WeCan.Application.Features.Profiles.DiscoveryProfiles;
@@ -9,7 +10,7 @@ namespace WeCan.Application.Features.People.GetPerson;
 
 /// <summary>Opens the profile of a person who chose to appear.</summary>
 public sealed class GetPersonHandler(ICurrentCaller caller, IFeatureSwitches switches, IVisiblePeople people,
-    ISharedRateLimits limits, TimeProvider clock)
+    IConnections connections, ISharedRateLimits limits, TimeProvider clock)
 {
     /// <summary>Runs the operation for the current caller.</summary>
     /// <param name="otherId">The person to open.</param>
@@ -33,9 +34,11 @@ public sealed class GetPersonHandler(ICurrentCaller caller, IFeatureSwitches swi
             return new GetPersonResult.LimitReached(retryAfter);
         }
 
-        return await people.OpenAsync(account.UserId, otherId, clock.GetUtcNow(), cancellationToken) switch
+        var now = clock.GetUtcNow();
+        return await people.OpenAsync(account.UserId, otherId, now, cancellationToken) switch
         {
-            PersonReading.Found found => new GetPersonResult.Found(found.Person),
+            PersonReading.Found found =>
+                await connections.WithRequestAsync(account.UserId, found.Person, now, cancellationToken),
             PersonReading.NotFound => new GetPersonResult.NotFound(),
             PersonReading.Incomplete incomplete =>
                 new GetPersonResult.Incomplete(ProfileFieldCodes.Codes(incomplete.Missing)),

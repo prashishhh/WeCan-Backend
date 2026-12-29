@@ -89,6 +89,7 @@ Only the owner's own decisions are listed here, with their date.
 | C51 | For the [WE CAN NOW](NOW.md) page: a running session can be made longer, up to the two hours it may have had from the start. The person whose invitation was accepted can take it back, which pauses the session. Whoever did not end an accepted plan is told. Requests, sessions and the match show what the meeting is about and whether the two are connected. This extends C15. | 2026-12-28 |
 | C52 | For the [Plans page](DISCOVERY_HOME.md#my-discovery): a draft is saved once however often the app sends it. The app can list only what needs an answer, and shows how many go. A person learns beforehand whether they can join, how many plans they can still make, and whether staff will check their event. Members are told what changed in a plan. | 2026-12-28 |
 | C53 | A person always sees their own age, in whole years, with their own Discovery profile, also while others may not see it. The birth date is never sent. | 2026-12-29 |
+| C54 | The introduction of a connection request refuses phone numbers, email addresses and links, as a bio does, because a stranger reads it. Whoever received a request reads its introduction and end time with the sender's profile. | 2026-12-29 |
 
 **Decisions from Module 1 that apply here:**
 
@@ -166,7 +167,7 @@ Setup opens the first time a person taps People or NOW, or tries to join, regist
 
 | Rule | Value |
 | --- | --- |
-| Introduction | Optional, up to 200 characters *(suggested)* |
+| Introduction | Optional, up to 200 characters *(suggested)*, without contact details (C54) |
 | Expiry | 14 days *(guide)* |
 | Per pair | One pending request or one connection *(guide)* |
 | Both ask each other | The second person sees the waiting request. It is never accepted silently *(guide)*. |
