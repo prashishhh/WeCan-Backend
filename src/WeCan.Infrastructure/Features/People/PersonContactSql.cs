@@ -26,6 +26,6 @@ internal static class PersonContactSql
         ? new PersonContact("none", null)
         : new PersonContact(
             reader.GetInt16(start + 1) == (short)ConnectionStatus.Accepted ? "connected"
-                : reader.GetBoolean(start + 2) ? "request_sent" : "request_received",
+                : reader.GetBoolean(start + 2) ? "request_sent" : PersonContact.RequestReceived,
             reader.GetGuid(start));
 }

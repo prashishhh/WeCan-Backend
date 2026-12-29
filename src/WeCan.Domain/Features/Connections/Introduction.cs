@@ -16,4 +16,10 @@ public sealed class Introduction
     /// <summary>Returns null when the text breaks the rules of <see cref="PlainText"/>.</summary>
     public static Introduction? TryCreate(string? input) =>
         PlainText.TryClean(input, MaxLength) is { } text ? new Introduction(text) : null;
+
+    /// <summary>
+    /// Whether the text holds a phone number, an email address or a link. A stranger reads it before the two are
+    /// connected, so it follows the rule of a bio.
+    /// </summary>
+    public bool HasContactDetails() => ContactDetails.AreIn(Value);
 }

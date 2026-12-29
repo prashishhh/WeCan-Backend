@@ -32,6 +32,13 @@ public interface IConnections
     Task<Page<WaitingRequest>?> ListRequestsAsync(Guid userId, RequestDirection direction, PageRequest page,
         DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// A request that waits for the caller's answer, or null when there is none with this identifier: it was sent by
+    /// the caller, belongs to others, was closed or ran out.
+    /// </summary>
+    Task<ReceivedRequest?> FindReceivedAsync(Guid userId, Guid requestId, DateTimeOffset now,
+        CancellationToken cancellationToken);
+
     /// <summary>The caller's connections, the newest first, or null when the account may not use Discovery.</summary>
     Task<Page<ConnectedPerson>?> ListAsync(Guid userId, PageRequest page, CancellationToken cancellationToken);
 
@@ -80,6 +87,11 @@ public sealed record PersonName(Guid UserId, string DisplayName, string Username
 /// <param name="ExpiresAt">When it stops waiting.</param>
 public sealed record WaitingRequest(Guid Id, PersonName Person, string? Introduction, DateTimeOffset SentAt,
     DateTimeOffset ExpiresAt);
+
+/// <summary>What a person who opens the sender's profile reads of a request to them.</summary>
+/// <param name="Introduction">The sender's words, or null.</param>
+/// <param name="ExpiresAt">When it stops waiting.</param>
+public sealed record ReceivedRequest(string? Introduction, DateTimeOffset ExpiresAt);
 
 /// <summary>One connection of the caller.</summary>
 /// <param name="Id">The connection, which keeps the identifier of its request.</param>

@@ -27,7 +27,8 @@ public sealed class GetPersonTests
         using var response = await OpenAsync(asha.Client, bikash.Id);
         var text = await response.Content.ReadAsStringAsync();
         var profile = await AccountNamesApi.OkAsync(response);
-        Assert.Equal(["person", "bio", "interests", "languages", "photos"], profile.Select(member => member.Key));
+        Assert.Equal(["person", "bio", "interests", "languages", "photos", "request"],
+            profile.Select(member => member.Key));
         Assert.Equal(bikash.Id, profile["person"]!["userId"]!.GetValue<Guid>());
         Assert.Equal(Bio, profile["bio"]!.GetValue<string>());
         Assert.Equal(["music", "trekking"], Strings(profile["interests"]));
@@ -47,6 +48,53 @@ public sealed class GetPersonTests
         // A single photo and the profile can be reported with what this answer names.
         using var report = await SafetyApi.ReportAsync(asha.Client, second, "harassment", targetType: "photo");
         Assert.True(report.IsSuccessStatusCode);
+    }
+
+    [Fact]
+    public async Task OnlyTheRecipientReadsTheRequestWithTheProfileAsync()
+    {
+        await using var people = new ConnectionsApi();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+        Assert.Null((await ProfileAsync(asha.Client, bikash.Id))["request"]);
+
+        var id = await SentAsync(bikash.Client, asha.Id, "Namaste! I hike too.");
+        var silent = await SentAsync(chandra.Client, asha.Id);
+        var listed = (await ItemsAsync(RequestsAsync(asha.Client)))
+            .Single(item => item!["requestId"]!.GetValue<Guid>() == id)!;
+
+        // The recipient reads what the list says, by the identifier and by the username.
+        var username = await AccountNamesApi.CurrentUsernameAsync(people.Api.Registration, bikash.Id);
+        foreach (var route in new[] { $"{People}/{bikash.Id}", $"{People}/by-username?username={username}" })
+        {
+            using var response = await DiscoveryProfileApi.GetAsync(asha.Client, route);
+            var profile = await AccountNamesApi.OkAsync(response);
+            Assert.Equal("request_received", profile["person"]!["contact"]!["state"]!.GetValue<string>());
+            Assert.Equal(id, profile["person"]!["contact"]!["id"]!.GetValue<Guid>());
+            var request = profile["request"]!.AsObject();
+            Assert.Equal(["introduction", "expiresAt"], request.Select(member => member.Key));
+            Assert.Equal("Namaste! I hike too.", request["introduction"]!.GetValue<string>());
+            Assert.Equal(listed["expiresAt"]!.GetValue<DateTimeOffset>(),
+                request["expiresAt"]!.GetValue<DateTimeOffset>());
+        }
+
+        // A request without words still says when it ends.
+        var wordless = (await ProfileAsync(asha.Client, chandra.Id))["request"]!;
+        Assert.Null(wordless["introduction"]);
+        Assert.NotNull(wordless["expiresAt"]);
+
+        // The sender and somebody else read nothing of it.
+        var sent = await ProfileAsync(bikash.Client, asha.Id);
+        Assert.Equal("request_sent", sent["person"]!["contact"]!["state"]!.GetValue<string>());
+        Assert.Null(sent["request"]);
+        Assert.Null((await ProfileAsync(chandra.Client, bikash.Id))["request"]);
+
+        // It is gone once it is answered.
+        await ClosedAsync(asha.Client, id, "accept");
+        await ClosedAsync(asha.Client, silent, "decline");
+        Assert.Null((await ProfileAsync(asha.Client, bikash.Id))["request"]);
+        Assert.Null((await ProfileAsync(asha.Client, chandra.Id))["request"]);
     }
 
     [Fact]

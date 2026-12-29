@@ -1,3 +1,4 @@
+using WeCan.Application.Features.Connections.Connections;
 using WeCan.Application.Features.Discovery.Switches;
 using WeCan.Application.Features.People.GetPerson;
 using WeCan.Application.Features.People.VisiblePeople;
@@ -16,7 +17,7 @@ namespace WeCan.Application.Features.People.FindPersonByUsername;
 /// the limit on profiles. There is no list, no part of a name and no hint that a name exists.
 /// </remarks>
 public sealed class FindPersonByUsernameHandler(ICurrentCaller caller, IFeatureSwitches switches, IVisiblePeople people,
-    ISharedRateLimits limits, TimeProvider clock)
+    IConnections connections, ISharedRateLimits limits, TimeProvider clock)
 {
     /// <summary>Runs the operation for the current caller. The answers are those of opening a profile.</summary>
     /// <param name="input">The whole username. Capitals do not matter.</param>
@@ -46,9 +47,11 @@ public sealed class FindPersonByUsernameHandler(ICurrentCaller caller, IFeatureS
             return new GetPersonResult.NotFound();
         }
 
-        return await people.OpenAsync(account.UserId, username, clock.GetUtcNow(), cancellationToken) switch
+        var now = clock.GetUtcNow();
+        return await people.OpenAsync(account.UserId, username, now, cancellationToken) switch
         {
-            PersonReading.Found found => new GetPersonResult.Found(found.Person),
+            PersonReading.Found found =>
+                await connections.WithRequestAsync(account.UserId, found.Person, now, cancellationToken),
             PersonReading.NotFound => new GetPersonResult.NotFound(),
             PersonReading.Incomplete incomplete =>
                 new GetPersonResult.Incomplete(ProfileFieldCodes.Codes(incomplete.Missing)),

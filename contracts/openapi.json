@@ -5529,7 +5529,7 @@
           "People"
         ],
         "summary": "Open the profile of a person who chose to appear. Requires discovery:use.",
-        "description": "Everything is checked again, so a card seen earlier opens nothing that is hidden now. person.contact says whether to offer a request, an answer or nothing. A profile is reported with its userId, and a single photo with its id. Returns 404 not_found for a person who cannot be seen, whatever the reason, for the caller\u0027s own account, and while People is switched off, and 409 profile_incomplete as in the list. An account opens up to 100 profiles an hour; after that the answer is 429 rate_limited with Retry-After.",
+        "description": "Everything is checked again, so a card seen earlier opens nothing that is hidden now. person.contact says whether to offer a request, an answer or nothing. request holds the introduction and expiresAt of a request this person sent to the caller, while person.contact.state is request_received, and is null otherwise. A profile is reported with its userId, and a single photo with its id. Returns 404 not_found for a person who cannot be seen, whatever the reason, for the caller\u0027s own account, and while People is switched off, and 409 profile_incomplete as in the list. An account opens up to 100 profiles an hour; after that the answer is 429 rate_limited with Retry-After.",
         "operationId": "GetPerson",
         "parameters": [
           {
@@ -18768,7 +18768,7 @@
           "ConnectionRequests"
         ],
         "summary": "Ask a person to connect. Requires discovery:use.",
-        "description": "The request waits 14 days, and no chat opens before it is accepted. Returns 400 invalid_introduction, text_not_allowed or invalid_input for the caller\u0027s own account; 404 not_found for a person who cannot be asked, whatever the reason; 409 profile_hidden when the caller does not appear in People, 409 request_already_waiting with requestId and direction (sent or received), 409 already_connected with connectionId, or 409 request_too_soon within 30 days of a decline; and 429 rate_limited with Retry-After after 20 requests in 24 hours, or 3 to the same person.",
+        "description": "The request waits 14 days, and no chat opens before it is accepted. Returns 400 invalid_introduction, contact_details_not_allowed for a phone number, email address or link in the introduction, text_not_allowed, or invalid_input for the caller\u0027s own account; 404 not_found for a person who cannot be asked, whatever the reason; 409 profile_hidden when the caller does not appear in People, 409 request_already_waiting with requestId and direction (sent or received), 409 already_connected with connectionId, or 409 request_too_soon within 30 days of a decline; and 429 rate_limited with Retry-After after 20 requests in 24 hours, or 3 to the same person.",
         "operationId": "SendConnectionRequest",
         "requestBody": {
           "content": {
@@ -30362,7 +30362,8 @@
           "bio",
           "interests",
           "languages",
-          "photos"
+          "photos",
+          "request"
         ],
         "type": "object",
         "properties": {
@@ -30389,6 +30390,16 @@
             "items": {
               "$ref": "#/components/schemas/PersonPhotoResponse"
             }
+          },
+          "request": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReceivedRequestResponse"
+              }
+            ]
           }
         }
       },
@@ -30958,6 +30969,25 @@
           },
           "timeZone": {
             "type": "string"
+          }
+        }
+      },
+      "ReceivedRequestResponse": {
+        "required": [
+          "introduction",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "introduction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

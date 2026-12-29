@@ -212,6 +212,23 @@ internal sealed class PostgresConnections(
         return items is null ? null : page.ToPage(items, item => new PageCursor(item.SentAt, item.Id));
     }
 
+    public async Task<ReceivedRequest?> FindReceivedAsync(Guid userId, Guid requestId, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand("""
+            SELECT introduction, expires_at FROM wecan.connections
+            WHERE id = @id AND status = 1 AND expires_at > @now AND requester_id <> @user AND @user IN (low_id, high_id)
+            """);
+        command.Add("id", NpgsqlDbType.Uuid, requestId);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken)
+            ? new ReceivedRequest(await reader.IsDBNullAsync(0, cancellationToken) ? null : reader.GetString(0),
+                await reader.GetFieldValueAsync<DateTimeOffset>(1, cancellationToken))
+            : null;
+    }
+
     public async Task<Page<ConnectedPerson>?> ListAsync(Guid userId, PageRequest page,
         CancellationToken cancellationToken)
     {
