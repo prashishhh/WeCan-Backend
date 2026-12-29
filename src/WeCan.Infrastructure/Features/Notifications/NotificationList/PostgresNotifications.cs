@@ -6,6 +6,7 @@ using WeCan.Application.Features.Notifications.NotificationList;
 using WeCan.Application.Features.Notifications.PhoneAlerts;
 using WeCan.Application.Paging;
 using WeCan.Domain.Features.Notifications;
+using WeCan.Domain.Features.Plans;
 using WeCan.Infrastructure.Features.Media;
 using WeCan.Infrastructure.Features.Registration;
 
@@ -23,7 +24,7 @@ internal sealed class PostgresNotifications(
         ArgumentNullException.ThrowIfNull(page);
         await using var command = dataSource.CreateCommand($"""
             SELECT unread.total, n.id, n.kind, n.actor_id, p.display_name, n.subject_id, n.created_at,
-                   n.read_at IS NOT NULL, s.storage_key
+                   n.read_at IS NOT NULL, s.storage_key, n.changes
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             CROSS JOIN LATERAL (
                 SELECT count(*)::int AS total FROM (
@@ -63,7 +64,12 @@ internal sealed class PostgresNotifications(
                         ShownPhoto.Read(reader, 8, storage));
                 items.Add(new Notification(reader.GetGuid(1), (NotificationKind)reader.GetInt16(2), actor,
                     reader.GetGuid(5), await reader.GetFieldValueAsync<DateTimeOffset>(6, cancellationToken),
-                    reader.GetBoolean(7)));
+                    reader.GetBoolean(7))
+                {
+                    Changes = await reader.IsDBNullAsync(9, cancellationToken)
+                        ? null
+                        : (PlanChanges)reader.GetInt16(9)
+                });
             }
         }
 
@@ -117,7 +123,8 @@ internal sealed class PostgresNotifications(
     /// <remarks>
     /// Events are handled in the order of their numbers, by one server at a time, so a withdrawal always comes after
     /// what it takes back. The events leave the outbox in the transaction that adds their notifications, with the alerts
-    /// for the phones of the recipient.
+    /// for the phones of the recipient. One that says what changed in a plan replaces the one before, and also names what
+    /// that one said while it was unread.
     /// </remarks>
     public async Task<int> DispatchAsync(int most, CancellationToken cancellationToken)
     {
@@ -138,9 +145,15 @@ internal sealed class PostgresNotifications(
             await using var command = new NpgsqlCommand(item.IsWithdrawal
                 ? "DELETE FROM wecan.notifications WHERE subject_id = @subject AND kind = @kind AND user_id = @recipient"
                 : """
-                  WITH added AS (
-                      INSERT INTO wecan.notifications (id, event_id, kind, user_id, actor_id, subject_id, created_at)
-                      VALUES (@id, @event, @kind, @recipient, @actor, @subject, @at)
+                  WITH replaced AS (
+                      DELETE FROM wecan.notifications
+                      WHERE subject_id = @subject AND kind = @kind AND user_id = @recipient AND @changes IS NOT NULL
+                      RETURNING changes, read_at
+                  ), added AS (
+                      INSERT INTO wecan.notifications (id, event_id, kind, user_id, actor_id, subject_id, created_at,
+                                                       changes)
+                      SELECT @id, @event, @kind, @recipient, @actor, @subject, @at,
+                             @changes | coalesce((SELECT bit_or(changes) FROM replaced WHERE read_at IS NULL), 0::smallint)
                       ON CONFLICT (event_id) DO NOTHING
                       RETURNING id, user_id, created_at
                   )
@@ -158,6 +171,7 @@ internal sealed class PostgresNotifications(
                 command.Add("event", NpgsqlDbType.Bigint, item.Id);
                 command.Add("actor", NpgsqlDbType.Uuid, (object?)item.ActorId ?? DBNull.Value);
                 command.Add("at", NpgsqlDbType.TimestampTz, item.At);
+                command.Add("changes", NpgsqlDbType.Smallint, (object?)item.Changes ?? DBNull.Value);
                 command.Add("alert", NpgsqlDbType.Boolean,
                     phoneAlerts.IsAvailable && AlertRules.Group((NotificationKind)item.Kind) is not null);
             }
@@ -186,7 +200,7 @@ internal sealed class PostgresNotifications(
     }
 
     private sealed record WaitingEvent(long Id, short Kind, Guid RecipientId, Guid? ActorId, Guid SubjectId,
-        bool IsWithdrawal, DateTimeOffset At);
+        bool IsWithdrawal, DateTimeOffset At, short? Changes);
 
     private static async Task<List<WaitingEvent>> TakeEventsAsync(NpgsqlConnection connection,
         NpgsqlTransaction transaction, int most, CancellationToken cancellationToken)
@@ -195,7 +209,7 @@ internal sealed class PostgresNotifications(
             WITH taken AS (
                 DELETE FROM wecan.outbox_events
                 WHERE id IN (SELECT id FROM wecan.outbox_events ORDER BY id LIMIT @most)
-                RETURNING id, kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at
+                RETURNING id, kind, recipient_id, actor_id, subject_id, is_withdrawal, created_at, changes
             )
             SELECT * FROM taken ORDER BY id
             """, connection, transaction);
@@ -206,7 +220,8 @@ internal sealed class PostgresNotifications(
         {
             events.Add(new WaitingEvent(reader.GetInt64(0), reader.GetInt16(1), reader.GetGuid(2),
                 await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetGuid(3), reader.GetGuid(4),
-                reader.GetBoolean(5), await reader.GetFieldValueAsync<DateTimeOffset>(6, cancellationToken)));
+                reader.GetBoolean(5), await reader.GetFieldValueAsync<DateTimeOffset>(6, cancellationToken),
+                await reader.IsDBNullAsync(7, cancellationToken) ? null : reader.GetInt16(7)));
         }
 
         return events;

@@ -30,7 +30,7 @@ internal sealed class PostgresEvents(
     /// <summary>The events the job reads at once.</summary>
     private const int BatchSize = 200;
 
-    public async Task<Outcome<Guid>> CreateAsync(Guid userId, EventPlan plan, DateTimeOffset now,
+    public async Task<Outcome<Guid>> CreateAsync(Guid userId, EventPlan plan, Guid? clientId, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(plan);
@@ -44,6 +44,11 @@ internal sealed class PostgresEvents(
 
         // New events of one person take turns, so several at once cannot pass the limit.
         await DiscoveryAccountSql.TakeTurnAsync(connection, transaction, "events", userId, cancellationToken);
+        if (await FindSavedAsync(connection, transaction, userId, clientId, cancellationToken) is { } saved)
+        {
+            return new Outcome<Guid>.Done(saved);
+        }
+
         // A draft can be written while the photo still waits for staff. Publishing needs it.
         var missing = await ProfileSetupSql.MissingAsync(connection, transaction, userId, needsPhoto: false,
             cancellationToken);
@@ -76,18 +81,32 @@ internal sealed class PostgresEvents(
         await using (var command = new NpgsqlCommand("""
             INSERT INTO wecan.events (id, organizer_id, title, description, category_code, area_code, starts_at, ends_at,
                                       time_zone, venue, place_id, online_link, capacity, registration_ends_at,
-                                      visibility, community_id, created_at, updated_at)
+                                      visibility, community_id, created_at, updated_at, client_id)
             VALUES (@id, @user, @title, @description, @category, @area, @starts, @ends, @zone, @venue, @placeId,
-                    @link, @capacity, @registration, @visibility, @community, @now, @now)
+                    @link, @capacity, @registration, @visibility, @community, @now, @now, @client)
             """, connection, transaction))
         {
             command.Add("user", NpgsqlDbType.Uuid, userId);
+            command.Add("client", NpgsqlDbType.Uuid, (object?)clientId ?? DBNull.Value);
             AddPlan(command, id, plan, now);
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
         return new Outcome<Guid>.Done(id);
+    }
+
+    public async Task<Outcome<EventAllowance>> ReadAllowanceAsync(Guid userId, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand($"""
+            SELECT wecan.can_use_discovery(@user), {PlanSql.AllowanceColumns}, wecan.checks_events_of(@user)
+            FROM (SELECT created_at FROM wecan.events WHERE organizer_id = @user AND created_at > @now - @window
+                  ORDER BY created_at DESC LIMIT @most) recent
+            """);
+        return await PlanSql.ReadAllowanceAsync(command, userId, EventRules.CreatedPerWindow, EventRules.Window, now,
+            (reader, allowance) => new EventAllowance(allowance, reader.GetBoolean(PlanSql.AllowanceWidth)),
+            cancellationToken);
     }
 
     public async Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid eventId, EventPlan plan,
@@ -155,7 +174,7 @@ internal sealed class PostgresEvents(
         if (published && (moved || rescheduled))
         {
             await EventSql.TellRegisteredAsync(connection, transaction, eventId, NotificationKind.EventChanged,
-                alsoOrganizer: false, now, cancellationToken);
+                alsoOrganizer: false, now, cancellationToken, PlanSql.Changes(moved, rescheduled));
         }
 
         var waits = atOnce != plan;
@@ -543,14 +562,13 @@ internal sealed class PostgresEvents(
         command.Add("now", NpgsqlDbType.TimestampTz, now);
     }
 
-    // What registered people have to hear about: another place or link, or another time.
+    // What registered people have to hear about at once: another place, or another time. A new link waits for staff.
     private static async Task<(bool Moved, bool Rescheduled)> CompareAsync(NpgsqlConnection connection,
         NpgsqlTransaction transaction, Guid eventId, EventPlan plan, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand("""
             SELECT area_code <> @area OR venue IS DISTINCT FROM @venue
-                   OR (@placeId IS NOT NULL AND place_id IS DISTINCT FROM @placeId)
-                   OR online_link IS DISTINCT FROM @link,
+                   OR (@placeId IS NOT NULL AND place_id IS DISTINCT FROM @placeId),
                    starts_at <> @starts OR ends_at <> @ends
             FROM wecan.events WHERE id = @id
             """, connection, transaction);
@@ -558,12 +576,26 @@ internal sealed class PostgresEvents(
         command.Add("area", NpgsqlDbType.Text, plan.AreaCode);
         command.Add("venue", NpgsqlDbType.Text, (object?)plan.Venue ?? DBNull.Value);
         command.Add("placeId", NpgsqlDbType.Uuid, (object?)plan.PlaceId ?? DBNull.Value);
-        command.Add("link", NpgsqlDbType.Text, (object?)plan.OnlineLink?.Value ?? DBNull.Value);
         command.Add("starts", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(plan.Time.StartsAt));
         command.Add("ends", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(plan.Time.EndsAt));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         await reader.ReadAsync(cancellationToken);
         return (reader.GetBoolean(0), reader.GetBoolean(1));
+    }
+
+    private static async Task<Guid?> FindSavedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid userId, Guid? clientId, CancellationToken cancellationToken)
+    {
+        if (clientId is null)
+        {
+            return null;
+        }
+
+        await using var command = new NpgsqlCommand(
+            "SELECT id FROM wecan.events WHERE organizer_id = @user AND client_id = @client", connection, transaction);
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("client", NpgsqlDbType.Uuid, clientId.Value);
+        return await command.ExecuteScalarAsync(cancellationToken) as Guid?;
     }
 
     // The limit is reached while its last allowed event is younger than the window, and ends when that one leaves it.

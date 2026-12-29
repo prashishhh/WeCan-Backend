@@ -53,21 +53,22 @@ public sealed class EventsController(BrowseEventsHandler browseEventsHandler, Cr
     [Consumes("application/json")]
     [RequestSizeLimit(16 * 1024)]
     [EndpointSummary("Save a new event as a draft. Requires discovery:use.")]
-    [EndpointDescription("Only the organizer sees a draft. It needs a venue, an onlineLink or both. communityId puts it on the page of a community the caller is a member of, and visibility community, which needs one, shows it to the members only. placeId is a listed place in areaCode, and names the venue when venue is empty. A wrong value returns 400 invalid_input with field, where time stands for startsAt, endsAt and timeZone; 400 contact_details_not_allowed or text_not_allowed with field; 409 profile_incomplete with missing while the setup is not finished, where a photo that waits for staff is no obstacle yet; and 429 rate_limited with Retry-After after 3 new events in 24 hours.")]
+    [EndpointDescription("Only the organizer sees a draft. It needs a venue, an onlineLink or both. communityId puts it on the page of a community the caller is a member of, and visibility community, which needs one, shows it to the members only. placeId is a listed place in areaCode, and names the venue when venue is empty. A wrong value returns 400 invalid_input with field, where time stands for startsAt, endsAt and timeZone; 400 contact_details_not_allowed or text_not_allowed with field; 409 profile_incomplete with missing while the setup is not finished, where a photo that waits for staff is no obstacle yet; and 429 rate_limited with Retry-After after 3 new events in 24 hours. clientEventId is a random identifier from the app: sending the same one again returns the first draft and saves nothing, so an attempt without an answer can be repeated safely.")]
     [ProducesResponseType<CreateEventResponse>(StatusCodes.Status201Created, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> CreateEventAsync(EventRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return this.Answer(await createEventHandler.HandleAsync(request.ToCommand(), cancellationToken),
+        return this.Answer(await createEventHandler.HandleAsync(request.ToCommand(), request.ClientEventId,
+            cancellationToken),
             id => StatusCode(StatusCodes.Status201Created, new CreateEventResponse(id)));
     }
 
     /// <summary>Opens one event.</summary>
     [HttpGet("{eventId:guid}", Name = "GetEvent")]
     [EndpointSummary("Read one event. Requires discovery:use.")]
-    [EndpointDescription("onlineLink is null for everyone but the organizer and registered people, and isOnline says that there is one. Both can open the event for good, also when it is over or cancelled. Returns 404 not_found for one the caller may not see, whatever the reason.")]
+    [EndpointDescription("onlineLink is null for everyone but the organizer and registered people, and isOnline says that there is one. card.canRegister says whether registering would work now. Both can open the event for good, also when it is over or cancelled. Returns 404 not_found for one the caller may not see, whatever the reason.")]
     [ProducesResponseType<EventResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetEventAsync(Guid eventId, CancellationToken cancellationToken) =>
         this.Answer(await getEventHandler.HandleAsync(eventId, cancellationToken),

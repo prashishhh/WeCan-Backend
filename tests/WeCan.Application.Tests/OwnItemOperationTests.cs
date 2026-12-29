@@ -29,14 +29,14 @@ public sealed class OwnItemOperationTests
 
     private sealed class OwnItems(OwnItemType type) : IOwnItems
     {
-        public List<(Guid UserId, bool Past, PageRequest Page)> Reads { get; } = [];
+        public List<(Guid UserId, bool Past, bool NeedsAnswer, PageRequest Page)> Reads { get; } = [];
 
         public OwnItemType Type => type;
 
-        public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, PageRequest page, DateTimeOffset now,
-            CancellationToken cancellationToken)
+        public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, bool needsAnswer, PageRequest page,
+            DateTimeOffset now, CancellationToken cancellationToken)
         {
-            Reads.Add((userId, past, page));
+            Reads.Add((userId, past, needsAnswer, page));
             return Task.FromResult<Outcome<Page<OwnItem>>>(
                 new Outcome<Page<OwnItem>>.Done(new Page<OwnItem>([], Next: null)));
         }
@@ -48,16 +48,16 @@ public sealed class OwnItemOperationTests
             Clock).HandleAsync(command, CancellationToken.None);
 
     [Theory]
-    [InlineData(null, false)]
-    [InlineData("current", false)]
-    [InlineData("past", true)]
-    public async Task OnlyTheWantedListIsReadAsync(string? when, bool past)
+    [InlineData(null, false, false)]
+    [InlineData("current", false, true)]
+    [InlineData("past", true, false)]
+    public async Task OnlyTheWantedListIsReadAsync(string? when, bool past, bool needsAnswer)
     {
         OwnItems[] lists = [new(OwnItemType.Opportunity), new(OwnItemType.Application)];
         Assert.IsType<Outcome<Page<OwnItem>>.Done>(
-            await ListAsync(Caller, lists, new ListOwnItemsCommand("application", when, null, 5)));
+            await ListAsync(Caller, lists, new ListOwnItemsCommand("application", when, needsAnswer, null, 5)));
         Assert.Empty(lists[0].Reads);
-        Assert.Equal((Account, past, new PageRequest(null, 5)), Assert.Single(lists[1].Reads));
+        Assert.Equal((Account, past, needsAnswer, new PageRequest(null, 5)), Assert.Single(lists[1].Reads));
     }
 
     [Fact]
@@ -66,11 +66,11 @@ public sealed class OwnItemOperationTests
         OwnItems[] lists = [new(OwnItemType.Activity), new(OwnItemType.Application)];
         foreach (var (caller, command, expected) in new (CurrentCaller, ListOwnItemsCommand, Refusal)[]
                  {
-                     (Outsider, new("application", null, null, null), new Refusal.Forbidden()),
-                     (Caller, new(null, null, null, null), new Refusal.Invalid()),
-                     (Caller, new("application", "later", null, null), new Refusal.Invalid()),
-                     (Caller, new("application", null, null, 51), new Refusal.Invalid()),
-                     (Caller, new("activity", null, null, null), new Refusal.NotFound())
+                     (Outsider, new("application", null, false, null, null), new Refusal.Forbidden()),
+                     (Caller, new(null, null, false, null, null), new Refusal.Invalid()),
+                     (Caller, new("application", "later", false, null, null), new Refusal.Invalid()),
+                     (Caller, new("application", null, false, null, 51), new Refusal.Invalid()),
+                     (Caller, new("activity", null, false, null, null), new Refusal.NotFound())
                  })
         {
             Assert.Equal(expected,

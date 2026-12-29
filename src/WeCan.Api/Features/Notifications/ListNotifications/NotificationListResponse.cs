@@ -22,7 +22,8 @@ public sealed record NotificationListResponse(IReadOnlyList<NotificationResponse
                 actor.Photo is { } photo ? PhotoLinksResponse.From(photo) : null)
             : null,
         item.SubjectId, item.At, item.IsRead,
-        subject is null ? null : new NotificationSubjectResponse(subject.Type, subject.Id, subject.Title));
+        subject is null ? null : new NotificationSubjectResponse(subject.Type, subject.Id, subject.Title),
+        item.ChangeCodes);
 }
 
 /// <summary>One notification. It never holds the text of a message or request.</summary>
@@ -36,8 +37,13 @@ public sealed record NotificationListResponse(IReadOnlyList<NotificationResponse
 /// The activity, community, event or opportunity it is about. Null when the caller may not see it now, without a reason,
 /// and when it is about something else.
 /// </param>
+/// <param name="Changes">
+/// For activity_changed and event_changed, what changed since the caller last read about it: time, place, link or details,
+/// which stands for the title, description and category. Null for any other type and for older notifications.
+/// </param>
 public sealed record NotificationResponse(Guid NotificationId, string Type, NotificationActorResponse? Actor,
-    Guid SubjectId, DateTimeOffset CreatedAt, bool Read, NotificationSubjectResponse? Subject);
+    Guid SubjectId, DateTimeOffset CreatedAt, bool Read, NotificationSubjectResponse? Subject,
+    IReadOnlyList<string>? Changes);
 
 /// <summary>The person who caused a notification.</summary>
 /// <param name="UserId">Their user identifier.</param>

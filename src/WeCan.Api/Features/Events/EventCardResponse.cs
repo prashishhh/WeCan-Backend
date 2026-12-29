@@ -21,18 +21,22 @@ namespace WeCan.Api.Features.Events;
 /// <param name="Visibility">public or community.</param>
 /// <param name="Status">draft, waiting_for_check, published, completed or cancelled.</param>
 /// <param name="Mine">The caller's part in it: organizer or registered. Null without any.</param>
+/// <param name="CanRegister">
+/// Whether registering would give the caller a seat now. False when it is full or registration is closed for the caller. An
+/// unfinished setup is not part of it.
+/// </param>
 /// <param name="Community">The community it belongs to. Null without one, and when the caller may not see that one.</param>
 /// <param name="Cover">Where to open the cover, or null without one that staff approved.</param>
 public sealed record EventCardResponse(Guid EventId, string Title, ChoiceResponse Category, AreaResponse Area,
     DateTimeOffset StartsAt, DateTimeOffset EndsAt, string TimeZone, GroupPersonResponse Organizer, bool IsOnline,
-    int Capacity, int Registered, DateTimeOffset RegistrationEndsAt, string Visibility, string Status, string? Mine,
+    int Capacity, int Registered, DateTimeOffset RegistrationEndsAt, string Visibility, string Status, string? Mine, bool CanRegister,
     PlanCommunityResponse? Community, PhotoLinksResponse? Cover)
 {
     /// <summary>Maps the application's card to the contract.</summary>
     internal static EventCardResponse From(EventCard card) => new(card.Id, card.Title,
         new ChoiceResponse(card.Category.Code, card.Category.Name, card.Category.NameNe), AreaResponse.From(card.Area),
         card.StartsAt, card.EndsAt, card.TimeZone, GroupPersonResponse.From(card.Organizer), card.IsOnline,
-        card.Capacity, card.Registered, card.RegistrationEndsAt, card.VisibilityCode, card.StateCode, card.MineCode,
+        card.Capacity, card.Registered, card.RegistrationEndsAt, card.VisibilityCode, card.StateCode, card.MineCode, card.CanRegister,
         card.Community is { } community ? new PlanCommunityResponse(community.Id, community.Name) : null,
         card.Cover is { } cover ? PhotoLinksResponse.From(cover) : null);
 }

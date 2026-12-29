@@ -42,6 +42,7 @@ All need the scope `discovery:use` and an account that may use Discovery, as des
 | `registrationEndsAt` | Optional, not after the start. Without it, registration ends at the start. |
 | `visibility` | `public`, or `community` for the members of one community |
 | `communityId` | Optional, a [community](#events-of-a-community) of the organizer. Required for `community`. |
+| `clientEventId` | Only for creating: a random identifier from the app, the same for every attempt to save one draft |
 
 - An event needs a `venue`, an `onlineLink` or both. There is no price: every event is free.
 - A wrong value answers 400 `invalid_input` with `field`. `time` stands for the start, the end and the time zone together.
@@ -60,12 +61,13 @@ draft, waiting or published → cancelled       by its organizer, with their acc
 - Only the organizer and staff see an event before it is published. It can be written before staff approved a photo; publishing needs the finished setup with an approved photo (409 `profile_incomplete` with `missing`).
 - "Full" is `registered` equal to `capacity`. "In progress" is the time between start and end. Neither is stored.
 - A person creates 3 events in 24 hours (C33). The next one answers 429 `rate_limited` with `Retry-After`.
-- Repeating an action gives the same answer.
+- Repeating an action gives the same answer. Creating does so with `clientEventId`, as for [activities](ACTIVITIES.md#states) (C52).
 
 ## The check of a first event
 
 Staff check the first event of an organizer before others see it (C17), and so every next one until one is approved. After staff removed an event of an organizer, the next one is checked again.
 
+- `needsCheck` in `GET /discovery/plan-allowance` says beforehand whether the next event will be checked (C52), so the app can warn while the organizer still chooses the time. Publishing asks the same rule, the function `checks_events_of`.
 - The database function `publish_event` decides whether a check is needed. The API has no way to publish around it.
 - The event is in the [waiting list](REPORT_REVIEW.md#the-waiting-list) of staff as `content_check` with `targetType` `event`. They read, approve or refuse it with the [operations for communities](COMMUNITIES.md#the-check-by-staff). Their answer has the times, the venue, the link and the capacity as well.
 - While staff look at it, nothing in it can change (409 `waiting_for_check`), so they decide about exactly what will be shown. The organizer can still cancel it.
@@ -103,6 +105,7 @@ registered → removed          by the organizer
 - After `registrationEndsAt` nobody registers: 409 `registration_closed`. The organizer of an event cannot register for it (409 `own_event`).
 - A person gives the seat back at any time before the end, without a reason, also after a block.
 - The organizer can remove a person, who then cannot register again. They get the same 409 `registration_closed`, without a reason.
+- `canRegister` on every card says beforehand whether registering would give a seat (C52). It is false for the organizer and registered people, when the event is full or registration has ended, and for a person who was removed. The setup of the person is not part of it.
 - Capacity cannot go below the number of registered people: 409 `capacity_below_registered`.
 
 ## Updates
@@ -133,12 +136,12 @@ registered → removed          by the organizer
 | `event_registered` | The person, as a confirmation | They give the seat back, or the event is cancelled |
 | `event_registration_removed` | The person, without a reason | — |
 | `event_place_hidden` | The organizer, when staff [hide the place](PLACES.md#plans-at-a-place) of a coming event | — |
-| `event_changed` | Everyone registered, when the time changes, and when staff approve [another change](CONTENT_CHANGES.md#notifications) | The event is cancelled |
+| `event_changed` | Everyone registered, when the time changes, and when staff approve [another change](CONTENT_CHANGES.md#notifications). `changes` names `time`, `place`, `link` and `details`, which stands for the title, description and category (C52). | The event is cancelled |
 | `event_updated` | Everyone registered, about the newest update only | They give the seat back |
 | `event_reminder` | The organizer and everyone registered, 24 hours before the start, or 2 hours before when it was published later than that | The event is cancelled |
 | `event_cancelled` | Everyone registered | — |
 
-`subjectId` is always the event. The background service that reminds of [activities](ACTIVITIES.md#notifications) looks every minute for events to remind of, to complete and to give back unchecked. Several servers may run it, and each event is handled once. Every read and action compares the time itself, so a late service changes nothing else.
+`subjectId` is always the event. A second `event_changed` replaces the first and keeps the `changes` of an unread one, as for [activities](ACTIVITIES.md#notifications). The background service that reminds of [activities](ACTIVITIES.md#notifications) looks every minute for events to remind of, to complete and to give back unchecked. Several servers may run it, and each event is handled once. Every read and action compares the time itself, so a late service changes nothing else.
 
 ## Accounts that close
 

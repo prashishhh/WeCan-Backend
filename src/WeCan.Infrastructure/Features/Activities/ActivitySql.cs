@@ -6,6 +6,7 @@ using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Domain.Features.Activities;
 using WeCan.Domain.Features.Notifications;
+using WeCan.Domain.Features.Plans;
 using WeCan.Infrastructure.Features.Notifications;
 using WeCan.Infrastructure.Features.Plans;
 using WeCan.Infrastructure.Features.Profiles;
@@ -32,16 +33,43 @@ internal static class ActivitySql
                   AND wecan.may_interact(@user, a.host_id))))
         """;
 
+    /// <summary>How many people have a seat in the activity <c>a</c>, with the host.</summary>
+    public const string Going = """
+        1 + (SELECT count(*)::int FROM wecan.activity_members g WHERE g.activity_id = a.id AND g.state = 2)
+        """;
+
+    /// <summary>
+    /// How many people wait for an answer of <c>@user</c>, who hosts the activity <c>a</c>. Null for everyone else, for a
+    /// draft and when it is over. The time counts, also when the job that completes it is late.
+    /// </summary>
+    public const string Waiting = """
+        CASE WHEN a.host_id = @user AND a.state = 2 AND a.ends_at > @now
+             THEN (SELECT count(*)::int FROM wecan.activity_members w
+                   WHERE w.activity_id = a.id AND w.state = 1 AND wecan.may_interact(@user, w.user_id)) END
+        """;
+
+    /// <summary>
+    /// Whether joining the activity <c>a</c> would be answered with a seat or a new request, by the rules of
+    /// <c>JoinActivity</c>. It answers for somebody who may see it.
+    /// </summary>
+    private static readonly string CanJoin = $"""
+        (a.state = 2 AND a.starts_at > @now AND a.host_id <> @user
+         AND (me.state IS NULL OR me.state = {(short)ActivityMemberState.Invited}
+              OR (me.state = {(short)ActivityMemberState.Pending} AND a.joining = {(short)ActivityJoining.Open})
+              OR (me.state = {(short)ActivityMemberState.Withdrawn}
+                  AND me.asked_count < {ActivityRules.RequestsPerActivity}))
+         AND {Going} < a.capacity)
+        """;
+
     /// <summary>The columns <see cref="ReadCard"/> expects, from <see cref="CardJoins"/>.</summary>
     public static readonly string CardColumns = $"""
-        a.id, a.title, c.code, c.name_en, c.name_ne, a.starts_at, a.ends_at, a.time_zone, a.capacity,
-        1 + (SELECT count(*)::int FROM wecan.activity_members g WHERE g.activity_id = a.id AND g.state = 2),
+        a.id, a.title, c.code, c.name_en, c.name_ne, a.starts_at, a.ends_at, a.time_zone, a.capacity, {Going},
         a.joining, a.visibility, a.state, me.state, a.host_id = @user, {GroupPersonSql.Columns("a.host_id")},
-        {AreaRow.Columns.Replace("a.", "z.", StringComparison.Ordinal)}, b.id, b.name
+        {AreaRow.Columns.Replace("a.", "z.", StringComparison.Ordinal)}, b.id, b.name, {CanJoin}
         """;
 
     /// <summary>How many columns a card has.</summary>
-    public const int CardWidth = 29;
+    public const int CardWidth = 30;
 
     /// <summary>The joins of a card, after an activity <c>a</c>.</summary>
     public static readonly string CardJoins = $"""
@@ -60,8 +88,11 @@ internal static class ActivitySql
         (ActivityJoining)reader.GetInt16(10), (ActivityVisibility)reader.GetInt16(11),
         (ActivityState)reader.GetInt16(12),
         reader.IsDBNull(13) ? null : (ActivityMemberState)reader.GetInt16(13), reader.GetBoolean(14),
-        reader.IsDBNull(CardWidth - 2)
-            ? null : new PlanCommunity(reader.GetGuid(CardWidth - 2), reader.GetString(CardWidth - 1)));
+        reader.IsDBNull(CardWidth - 3)
+            ? null : new PlanCommunity(reader.GetGuid(CardWidth - 3), reader.GetString(CardWidth - 2)))
+    {
+        CanJoin = reader.GetBoolean(CardWidth - 1)
+    };
 
     /// <summary>
     /// Keeps the accounts of the host and the members from changing, in one order, before the activity is locked. All of
@@ -143,24 +174,29 @@ internal static class ActivitySql
     }
 
     /// <summary>
-    /// Tells every accepted member something about the activity. An earlier notification of the same kind is replaced. It
-    /// names nobody, so it also reaches a member who is blocked by the host and still takes part.
+    /// Tells every accepted member something about the activity. An earlier notification of the same kind is replaced. With
+    /// <paramref name="changes"/>, the new one also names what an unread earlier one did. It names nobody, so it also
+    /// reaches a member who is blocked by the host and still takes part.
     /// </summary>
     public static async Task TellMembersAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
-        Guid activityId, NotificationKind kind, bool alsoHost, DateTimeOffset now, CancellationToken cancellationToken)
+        Guid activityId, NotificationKind kind, bool alsoHost, DateTimeOffset now, CancellationToken cancellationToken,
+        PlanChanges changes = PlanChanges.None)
     {
         await using var command = new NpgsqlCommand("""
-            INSERT INTO wecan.outbox_events (kind, recipient_id, subject_id, is_withdrawal, created_at)
-            SELECT @kind, p.id, @id, w.is_withdrawal, @now
+            INSERT INTO wecan.outbox_events (kind, recipient_id, subject_id, is_withdrawal, created_at, changes)
+            SELECT @kind, p.id, @id, w.is_withdrawal, @now, @changes
             FROM (SELECT user_id AS id FROM wecan.activity_members WHERE activity_id = @id AND state = 2
                   UNION ALL SELECT host_id FROM wecan.activities WHERE id = @id AND @host) p
             CROSS JOIN (VALUES (true), (false)) w(is_withdrawal)
+            WHERE @changes IS NULL OR NOT w.is_withdrawal
             ORDER BY w.is_withdrawal DESC, p.id
             """, connection, transaction);
         command.Add("kind", NpgsqlDbType.Smallint, (short)kind);
         command.Add("id", NpgsqlDbType.Uuid, activityId);
         command.Add("host", NpgsqlDbType.Boolean, alsoHost);
         command.Add("now", NpgsqlDbType.TimestampTz, now);
+        command.Add("changes", NpgsqlDbType.Smallint,
+            changes is PlanChanges.None ? DBNull.Value : (short)changes);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 

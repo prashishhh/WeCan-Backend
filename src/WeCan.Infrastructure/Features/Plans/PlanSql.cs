@@ -1,6 +1,8 @@
 using Npgsql;
 using NpgsqlTypes;
+using WeCan.Application.Features.Plans;
 using WeCan.Application.Outcomes;
+using WeCan.Domain.Features.Plans;
 using WeCan.Infrastructure.Features.Registration;
 
 namespace WeCan.Infrastructure.Features.Plans;
@@ -8,6 +10,47 @@ namespace WeCan.Infrastructure.Features.Plans;
 /// <summary>What activities and events ask the database about a plan in the same way.</summary>
 internal static class PlanSql
 {
+    /// <summary>How many columns come before those that a feature adds to its allowance.</summary>
+    public const int AllowanceWidth = 3;
+
+    /// <summary>
+    /// What <see cref="ReadAllowanceAsync{T}"/> expects after the check of the account, from the newest <c>@most</c> plans
+    /// of the window: how many there are, and when the oldest of them leaves it.
+    /// </summary>
+    public const string AllowanceColumns = "count(*)::int, min(created_at) + @window";
+
+    /// <summary>Reads how many plans a person can still create, by the rule that creating one asks again.</summary>
+    /// <param name="command">One row with whether the account may use Discovery and <see cref="AllowanceColumns"/>.</param>
+    /// <param name="userId">Whose plans they are.</param>
+    /// <param name="most">The most plans within the window.</param>
+    /// <param name="window">How long each one counts.</param>
+    /// <param name="now">The current time.</param>
+    /// <param name="read">Adds what the feature selected after <see cref="AllowanceWidth"/> columns.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    public static async Task<Outcome<T>> ReadAllowanceAsync<T>(NpgsqlCommand command, Guid userId, int most,
+        TimeSpan window, DateTimeOffset now, Func<NpgsqlDataReader, PlanAllowance, T> read,
+        CancellationToken cancellationToken)
+    {
+        command.Add("user", NpgsqlDbType.Uuid, userId);
+        command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
+        command.Add("window", NpgsqlDbType.Interval, window);
+        command.Add("most", NpgsqlDbType.Integer, most);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
+        if (!reader.GetBoolean(0))
+        {
+            return new Outcome<T>.Refused(new Refusal.NotEligible());
+        }
+
+        var left = most - reader.GetInt32(1);
+        return new Outcome<T>.Done(read(reader, new PlanAllowance(left,
+            left > 0 ? null : await reader.GetFieldValueAsync<DateTimeOffset>(2, cancellationToken))));
+    }
+
+    /// <summary>What the people of a published plan are told about a change that applied at once.</summary>
+    public static PlanChanges Changes(bool moved, bool rescheduled) =>
+        (moved ? PlanChanges.Place : PlanChanges.None) | (rescheduled ? PlanChanges.Time : PlanChanges.None);
+
     /// <summary>
     /// The first of the category, area and community that a person may not choose, or null. The community that the plan
     /// names already may stay, so somebody who left it can still correct the time.

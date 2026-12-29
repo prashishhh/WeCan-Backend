@@ -54,7 +54,7 @@ public sealed class ActivitiesController(BrowseActivitiesHandler browseActivitie
     [Consumes("application/json")]
     [RequestSizeLimit(16 * 1024)]
     [EndpointSummary("Save a new activity as a draft. Requires discovery:use.")]
-    [EndpointDescription("Only the host sees a draft. communityId puts it on the page of a community the caller is a member of, and visibility community, which needs one, shows it to the members only; an invite_only activity names none. placeId is a listed place in areaCode, and names the meeting place when meetingPlace is empty. A wrong value returns 400 invalid_input with field, where time stands for startsAt, endsAt and timeZone; 400 contact_details_not_allowed or text_not_allowed with field; 409 profile_incomplete with missing while the setup is not finished, where a photo that waits for staff is no obstacle yet; and 429 rate_limited with Retry-After after 5 new activities in 24 hours.")]
+    [EndpointDescription("Only the host sees a draft. communityId puts it on the page of a community the caller is a member of, and visibility community, which needs one, shows it to the members only; an invite_only activity names none. placeId is a listed place in areaCode, and names the meeting place when meetingPlace is empty. A wrong value returns 400 invalid_input with field, where time stands for startsAt, endsAt and timeZone; 400 contact_details_not_allowed or text_not_allowed with field; 409 profile_incomplete with missing while the setup is not finished, where a photo that waits for staff is no obstacle yet; and 429 rate_limited with Retry-After after 5 new activities in 24 hours. clientActivityId is a random identifier from the app: sending the same one again returns the first draft and saves nothing, so an attempt without an answer can be repeated safely.")]
     [ProducesResponseType<CreateActivityResponse>(StatusCodes.Status201Created, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -62,14 +62,15 @@ public sealed class ActivitiesController(BrowseActivitiesHandler browseActivitie
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return this.Answer(await createActivityHandler.HandleAsync(request.ToCommand(), cancellationToken),
+        return this.Answer(await createActivityHandler.HandleAsync(request.ToCommand(), request.ClientActivityId,
+            cancellationToken),
             id => StatusCode(StatusCodes.Status201Created, new CreateActivityResponse(id)));
     }
 
     /// <summary>Opens one activity.</summary>
     [HttpGet("{activityId:guid}", Name = "GetActivity")]
     [EndpointSummary("Read one activity. Requires discovery:use.")]
-    [EndpointDescription("A meeting place that only members see is left out for everyone else, and hasMeetingPlace says that there is one. Host and members can open it for good, also when it is over or cancelled. Returns 404 not_found for one the caller may not see, whatever the reason.")]
+    [EndpointDescription("A meeting place that only members see is left out for everyone else, and hasMeetingPlace says that there is one. card.canJoin says whether join would work now. waiting tells the host how many people wait for an answer. Host and members can open it for good, also when it is over or cancelled. Returns 404 not_found for one the caller may not see, whatever the reason.")]
     [ProducesResponseType<ActivityResponse>(StatusCodes.Status200OK, "application/json")]
     public async Task<IActionResult> GetActivityAsync(Guid activityId, CancellationToken cancellationToken) =>
         this.Answer(await getActivityHandler.HandleAsync(activityId, cancellationToken),

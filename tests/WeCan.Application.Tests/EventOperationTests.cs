@@ -56,12 +56,17 @@ public sealed class EventOperationTests
 
         public EventPlan? Plan { get; private set; }
 
-        public Task<Outcome<Guid>> CreateAsync(Guid userId, EventPlan plan, DateTimeOffset now,
+        public Guid? ClientId { get; private set; }
+
+        public Task<Outcome<Guid>> CreateAsync(Guid userId, EventPlan plan, Guid? clientId, DateTimeOffset now,
             CancellationToken cancellationToken)
         {
-            Plan = plan;
+            (Plan, ClientId) = (plan, clientId);
             return DoneAsync("create", Record);
         }
+
+        public Task<Outcome<EventAllowance>> ReadAllowanceAsync(Guid userId, DateTimeOffset now,
+            CancellationToken cancellationToken) => DoneAsync("allowance", new EventAllowance(new PlanAllowance(0, Clock.GetUtcNow()), true));
 
         public Task<Outcome<ChangedContent>> UpdateAsync(Guid userId, Guid eventId, EventPlan plan,
             DateTimeOffset now, CancellationToken cancellationToken) =>
@@ -118,12 +123,13 @@ public sealed class EventOperationTests
         }
     }
 
-    private static Task<Outcome<Guid>> CreateAsync(Records records, EventCommand command, Rules? rules = null)
+    private static Task<Outcome<Guid>> CreateAsync(Records records, EventCommand command, Rules? rules = null,
+        Guid? clientId = null)
     {
         rules ??= new Rules();
         return new CreateEventHandler(new FeatureGate(Caller, rules),
             new EventPlanCheck(new PublicTextCheck(rules), Clock), records, Clock)
-            .HandleAsync(command, CancellationToken.None);
+            .HandleAsync(command, clientId, CancellationToken.None);
     }
 
     private static Refusal? ReasonOf(object? result) => result switch
@@ -169,7 +175,17 @@ public sealed class EventOperationTests
             ReasonOf(await CreateAsync(records, Valid with { Venue = "Ask 9841234567" })));
         Assert.Equal(new Refusal.TextNotAllowed("title"),
             ReasonOf(await CreateAsync(records, Valid, new Rules(allows: false))));
+        Assert.Equal(new Refusal.Invalid("clientEventId"),
+            ReasonOf(await CreateAsync(records, Valid, clientId: Guid.Empty)));
         Assert.Empty(records.Calls);
+    }
+
+    [Fact]
+    public async Task TheIdentifierOfTheAppReachesTheDraftAsync()
+    {
+        var records = new Records();
+        await CreateAsync(records, Valid, clientId: Record);
+        Assert.Equal(Record, records.ClientId);
     }
 
     [Fact]
@@ -228,7 +244,7 @@ public sealed class EventOperationTests
             publish,
             await new BrowseEventsHandler(gate, records, Clock)
                 .HandleAsync(new BrowseEventsCommand(null, null, null, null, null, null, null, null, null), default),
-            await new CreateEventHandler(gate, check, records, Clock).HandleAsync(Valid, default),
+            await new CreateEventHandler(gate, check, records, Clock).HandleAsync(Valid, null, default),
             await new GetEventHandler(gate, records, saved, Clock).HandleAsync(Record, default),
             await new UpdateEventHandler(gate, check, records, Clock).HandleAsync(Record, Valid, default),
             await new CancelEventHandler(gate, records, Clock).HandleAsync(Record, default),

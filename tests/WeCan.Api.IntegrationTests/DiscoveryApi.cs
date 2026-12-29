@@ -9,6 +9,7 @@ internal static class DiscoveryApi
     public const string Home = "/api/v1/discovery/home";
     public const string Search = "/api/v1/discovery/search";
     public const string Mine = "/api/v1/discovery/mine";
+    public const string PlanAllowance = "/api/v1/discovery/plan-allowance";
 
     /// <summary>The API with every feature switched on, and people who may also chat.</summary>
     public static ConnectionsApi People()
@@ -44,6 +45,16 @@ internal static class DiscoveryApi
 
     public static Task<HttpResponseMessage> MineAsync(HttpClient client, string query) =>
         DiscoveryProfileApi.GetAsync(client, Mine + query);
+
+    public static Task<HttpResponseMessage> AllowanceAsync(HttpClient client) =>
+        DiscoveryProfileApi.GetAsync(client, PlanAllowance);
+
+    /// <summary>What a person can still plan, which must be readable.</summary>
+    public static async Task<JsonObject> AllowedAsync(HttpClient client)
+    {
+        using var response = await AllowanceAsync(client);
+        return await AccountNamesApi.OkAsync(response);
+    }
 
     /// <summary>One list of My Discovery.</summary>
     public static Task<JsonArray> ItemsAsync(HttpClient client, string type, string more = "") =>

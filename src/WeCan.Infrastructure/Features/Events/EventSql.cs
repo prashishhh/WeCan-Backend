@@ -6,6 +6,7 @@ using WeCan.Application.Features.Plans;
 using WeCan.Application.Features.Profiles.ChoiceLists;
 using WeCan.Domain.Features.Events;
 using WeCan.Domain.Features.Notifications;
+using WeCan.Domain.Features.Plans;
 using WeCan.Infrastructure.Features.Media;
 using WeCan.Infrastructure.Features.Media.Covers;
 using WeCan.Infrastructure.Features.Plans;
@@ -33,18 +34,31 @@ internal static class EventSql
                   AND wecan.may_interact(@user, e.organizer_id))))
         """;
 
+    /// <summary>How many people have a seat at the event <c>e</c>.</summary>
+    public const string Registered =
+        "(SELECT count(*)::int FROM wecan.event_registrations r WHERE r.event_id = e.id AND r.state = 1)";
+
+    /// <summary>
+    /// Whether registering for the event <c>e</c> would be answered with a seat, by the rules of <c>RegisterForEvent</c>. It
+    /// answers for somebody who may see it.
+    /// </summary>
+    private const string CanRegister = $"""
+        (e.state = 3 AND coalesce(e.registration_ends_at, e.starts_at) > @now AND e.organizer_id <> @user
+         AND (me.state IS NULL OR me.state = 2) AND {Registered} < e.capacity)
+        """;
+
     /// <summary>The columns <see cref="ReadCard"/> expects, from <see cref="CardJoins"/>.</summary>
     public static readonly string CardColumns = $"""
         e.id, e.title, c.code, c.name_en, c.name_ne, e.starts_at, e.ends_at, e.time_zone, e.online_link IS NOT NULL,
-        e.capacity, (SELECT count(*)::int FROM wecan.event_registrations r WHERE r.event_id = e.id AND r.state = 1),
+        e.capacity, {Registered},
         coalesce(e.registration_ends_at, e.starts_at), e.visibility, e.state, coalesce(me.state = 1, false),
         e.organizer_id = @user, b.id, b.name, {GroupPersonSql.Columns("e.organizer_id")},
         {AreaRow.Columns.Replace("a.", "z.", StringComparison.Ordinal)},
-        ({CoverSql.ShownOf("e.id")})
+        ({CoverSql.ShownOf("e.id")}), {CanRegister}
         """;
 
     /// <summary>How many columns a card has.</summary>
-    public const int CardWidth = 31;
+    public const int CardWidth = 32;
 
     /// <summary>The joins of a card, after an event <c>e</c>.</summary>
     public static readonly string CardJoins = $"""
@@ -63,7 +77,10 @@ internal static class EventSql
         reader.GetInt32(10), reader.GetFieldValue<DateTimeOffset>(11), (EventVisibility)reader.GetInt16(12),
         (EventState)reader.GetInt16(13), reader.GetBoolean(14), reader.GetBoolean(15),
         reader.IsDBNull(16) ? null : new PlanCommunity(reader.GetGuid(16), reader.GetString(17)),
-        ShownPhoto.Read(reader, CardWidth - 1, storage));
+        ShownPhoto.Read(reader, CardWidth - 2, storage))
+    {
+        CanRegister = reader.GetBoolean(CardWidth - 1)
+    };
 
     /// <summary>
     /// Keeps the accounts of the organizer and the registered people from changing, in one order, before the event is
@@ -150,24 +167,29 @@ internal static class EventSql
     }
 
     /// <summary>
-    /// Tells everyone registered something about the event. An earlier notification of the same kind is replaced. It names
-    /// nobody, so it also reaches a person who is blocked by the organizer and still has a seat.
+    /// Tells everyone registered something about the event. An earlier notification of the same kind is replaced. With
+    /// <paramref name="changes"/>, the new one also names what an unread earlier one did. It names nobody, so it also
+    /// reaches a person who is blocked by the organizer and still has a seat.
     /// </summary>
     public static async Task TellRegisteredAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
-        Guid eventId, NotificationKind kind, bool alsoOrganizer, DateTimeOffset now, CancellationToken cancellationToken)
+        Guid eventId, NotificationKind kind, bool alsoOrganizer, DateTimeOffset now, CancellationToken cancellationToken,
+        PlanChanges changes = PlanChanges.None)
     {
         await using var command = new NpgsqlCommand("""
-            INSERT INTO wecan.outbox_events (kind, recipient_id, subject_id, is_withdrawal, created_at)
-            SELECT @kind, p.id, @id, w.is_withdrawal, @now
+            INSERT INTO wecan.outbox_events (kind, recipient_id, subject_id, is_withdrawal, created_at, changes)
+            SELECT @kind, p.id, @id, w.is_withdrawal, @now, @changes
             FROM (SELECT user_id AS id FROM wecan.event_registrations WHERE event_id = @id AND state = 1
                   UNION ALL SELECT organizer_id FROM wecan.events WHERE id = @id AND @organizer) p
             CROSS JOIN (VALUES (true), (false)) w(is_withdrawal)
+            WHERE @changes IS NULL OR NOT w.is_withdrawal
             ORDER BY w.is_withdrawal DESC, p.id
             """, connection, transaction);
         command.Add("kind", NpgsqlDbType.Smallint, (short)kind);
         command.Add("id", NpgsqlDbType.Uuid, eventId);
         command.Add("organizer", NpgsqlDbType.Boolean, alsoOrganizer);
         command.Add("now", NpgsqlDbType.TimestampTz, now);
+        command.Add("changes", NpgsqlDbType.Smallint,
+            changes is PlanChanges.None ? DBNull.Value : (short)changes);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 }

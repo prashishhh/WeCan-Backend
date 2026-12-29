@@ -34,11 +34,13 @@ internal sealed class PostgresOwnCommunities(
         state => CommunityCodes.Code((CommunityState)state),
         mine => mine > Roles
             ? CommunityCodes.Code((CommunityRole)(mine - Roles))
-            : CommunityCodes.Code((CommunityMemberState)mine));
+            : CommunityCodes.Code((CommunityMemberState)mine),
+        Invited: (short)CommunityMemberState.Invited);
 
     public OwnItemType Type => OwnItemType.Community;
 
-    public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, PageRequest page, DateTimeOffset now,
-        CancellationToken cancellationToken) =>
-        OwnItemSql.ListAsync(dataSource, storage, Source, userId, past, page, now, cancellationToken);
+    public Task<Outcome<Page<OwnItem>>> ListAsync(Guid userId, bool past, bool needsAnswer, PageRequest page,
+        DateTimeOffset now, CancellationToken cancellationToken) =>
+        OwnItemSql.ListAsync(dataSource, storage, Source, userId, past, needsAnswer, page, now,
+            cancellationToken);
 }

@@ -92,6 +92,7 @@ A block, a request and an answer between the same two people take the same lock,
 | `notificationId`, `type`, `subjectId`, `createdAt`, `read` | What happened, to which record and when |
 | `actor` | Who caused it: `userId`, the current `displayName` and `photo`. Null when nobody did. |
 | `subject` | The plan, community or listing it is about: `type` (`activity`, `community`, `event` or `opportunity`), `id` and `title`. Null for every other type. |
+| `changes` | For `activity_changed` and `event_changed`, what changed: `time`, `place`, `link` or `details`. Null for every other type and for older ones. |
 
 - **The photo follows the rule of People.** It is the approved main photo as signed links of one hour. It is null without one, and while the person does not appear in [People](PEOPLE.md) for the caller. A photo that waits for staff or was refused is never sent (tested).
 - **The feature that owns the subject names it.** It is asked at each read, by the rules of its own page. `subject` is null when the caller may not open that page now, or its feature is switched off. No reason is given, so a private, removed or cancelled plan shows no title to somebody who lost the right to see it (tested).

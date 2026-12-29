@@ -18,24 +18,29 @@ internal static class OwnItemSql
 {
     private const int PersonStart = 18;
     private const int CoverStart = 22;
+    private const int SeatsStart = 23;
 
     /// <summary>What a feature selects, and how its numbers are named.</summary>
     /// <param name="Items">
     /// A query over the parameters <c>@user</c>, <c>@past</c> and <c>@now</c> with the columns <c>id, title, area_code,
-    /// starts_at, ends_at, time_zone, state, mine, waiting, listing_id, ordered_at</c>, and <c>person_id</c> with <paramref name="WithPerson"/>.
+    /// starts_at, ends_at, time_zone, state, mine, waiting, listing_id, ordered_at</c>, <c>person_id</c> with <paramref name="WithPerson"/>, and
+    /// <c>going, capacity, conversation_id</c> with <paramref name="HasSeats"/>.
     /// </param>
     /// <param name="Status">The code of a state.</param>
     /// <param name="Mine">The code of the person's part.</param>
     /// <param name="SoonestFirst">Whether the current ones start with the soonest. Every other list has the newest first.</param>
+    /// <param name="Invited">The number in <c>mine</c> of an invitation to the person, or null when there are none.</param>
     /// <param name="WithPerson">Gives an item the person who runs it, or null for a list that names nobody.</param>
     /// <param name="HasCover">Whether the items can have a cover.</param>
+    /// <param name="HasSeats">Whether the items have seats.</param>
     internal sealed record Source(string Items, Func<short, string> Status, Func<short, string> Mine,
-        bool SoonestFirst = false, Func<OwnItem, GroupPerson, OwnItem>? WithPerson = null, bool HasCover = false);
+        bool SoonestFirst = false, short? Invited = null, Func<OwnItem, GroupPerson, OwnItem>? WithPerson = null,
+        bool HasCover = false, bool HasSeats = false);
 
     // The first row says that the account may use Discovery, so an empty list and a refused account differ.
     internal static async Task<Outcome<Page<OwnItem>>> ListAsync(NpgsqlDataSource dataSource,
-        IPhotoStorage storage, Source source, Guid userId, bool past, PageRequest page, DateTimeOffset now,
-        CancellationToken cancellationToken)
+        IPhotoStorage storage, Source source, Guid userId, bool past, bool needsAnswer, PageRequest page,
+        DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(page);
         var (after, order) = source.SoonestFirst && !past ? (">", "ASC") : ("<", "DESC");
@@ -45,13 +50,15 @@ internal static class OwnItemSql
             ? ("NULL::uuid, NULL::text, NULL::text, NULL::text", "")
             : (GroupPersonSql.Columns("f.person_id"), GroupPersonSql.Joins("f.person_id"));
         var cover = source.HasCover ? CoverSql.ShownOf("f.id") : "NULL::text";
+        var seats = source.HasSeats ? "f.going, f.capacity, f.conversation_id" : "NULL::int, NULL::int, NULL::uuid";
         await using var command = dataSource.CreateCommand($"""
             SELECT f.id, f.title, f.starts_at, f.ends_at, f.time_zone, f.state, f.mine, f.waiting, f.listing_id,
-                   f.ordered_at, {AreaRow.Columns}, {person}, ({cover})
+                   f.ordered_at, {AreaRow.Columns}, {person}, ({cover}), {seats}
             FROM (SELECT WHERE wecan.can_use_discovery(@user)) eligible
             LEFT JOIN LATERAL (
                 SELECT i.* FROM ({source.Items}) i
-                WHERE @at::timestamptz IS NULL OR (i.ordered_at, i.id) {after} (@at, @after)
+                WHERE (@at::timestamptz IS NULL OR (i.ordered_at, i.id) {after} (@at, @after))
+                  AND (NOT @needsAnswer OR i.waiting > 0 OR i.mine = @invited)
                 ORDER BY i.ordered_at {order}, i.id {order}
                 LIMIT @limit
             ) f ON true
@@ -61,6 +68,8 @@ internal static class OwnItemSql
             """);
         command.Add("user", NpgsqlDbType.Uuid, userId);
         command.Add("past", NpgsqlDbType.Boolean, past);
+        command.Add("needsAnswer", NpgsqlDbType.Boolean, needsAnswer);
+        command.Add("invited", NpgsqlDbType.Smallint, (object?)source.Invited ?? DBNull.Value);
         command.Add("now", NpgsqlDbType.TimestampTz, RegistrationSql.Truncate(now));
         command.Add("at", NpgsqlDbType.TimestampTz, (object?)page.After?.At ?? DBNull.Value);
         command.Add("after", NpgsqlDbType.Uuid, (object?)page.After?.Id ?? DBNull.Value);
@@ -84,7 +93,13 @@ internal static class OwnItemSql
 
     private static OwnItem Read(NpgsqlDataReader reader, Source source, IPhotoStorage storage)
     {
-        var item = ReadItem(reader, source) with { Cover = ShownPhoto.Read(reader, CoverStart, storage) };
+        var item = ReadItem(reader, source) with
+        {
+            Cover = ShownPhoto.Read(reader, CoverStart, storage),
+            Going = reader.IsDBNull(SeatsStart) ? null : reader.GetInt32(SeatsStart),
+            Capacity = reader.IsDBNull(SeatsStart + 1) ? null : reader.GetInt32(SeatsStart + 1),
+            ConversationId = reader.IsDBNull(SeatsStart + 2) ? null : reader.GetGuid(SeatsStart + 2)
+        };
         return source.WithPerson is { } withPerson && !reader.IsDBNull(PersonStart + 1)
             ? withPerson(item, GroupPersonSql.Read(reader, PersonStart, storage))
             : item;

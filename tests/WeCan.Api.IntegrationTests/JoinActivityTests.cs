@@ -74,6 +74,73 @@ public sealed class JoinActivityTests
     }
 
     [Fact]
+    public async Task TheCardSaysBeforehandWhetherJoiningWorksAsync()
+    {
+        await using var people = ActivitiesApi.People();
+        using var asha = await people.VisibleAsync();
+        using var bikash = await people.VisibleAsync();
+        using var chandra = await people.VisibleAsync();
+        await ConnectAsync(asha, bikash);
+
+        var id = await DraftedAsync(people, asha.Client, ("joining", "approval"), ("capacity", 2));
+        Assert.False(await CanJoinAsync(asha.Client));
+        await DoneAsync(ActAsync(asha.Client, id, "publish"));
+        Assert.False(await CanJoinAsync(asha.Client));
+        Assert.Equal(0, await WaitingAsync(asha.Client));
+        for (var round = 0; round < ActivityRules.RequestsPerActivity; round++)
+        {
+            Assert.True(await CanJoinAsync(bikash.Client));
+            Assert.Equal("pending", await JoinedAsync(bikash.Client, id));
+            Assert.False(await CanJoinAsync(bikash.Client));
+            Assert.Equal(1, await WaitingAsync(asha.Client));
+            Assert.Null(await WaitingAsync(bikash.Client));
+            await DoneAsync(ActAsync(bikash.Client, id, "leave"));
+        }
+
+        Assert.False(await CanJoinAsync(bikash.Client));
+        await ConflictAsync(ActAsync(bikash.Client, id, "join"), "request_closed");
+
+        // Whoever was refused cannot ask again. An invitation opens the way once more.
+        Assert.Equal("pending", await JoinedAsync(chandra.Client, id));
+        await DoneAsync(DecideAsync(asha.Client, id, chandra.Id, "decline"));
+        Assert.False(await CanJoinAsync(chandra.Client));
+        await ConflictAsync(ActAsync(chandra.Client, id, "join"), "request_closed");
+        await DoneAsync(InviteAsync(asha.Client, id, bikash.Id));
+        Assert.True(await CanJoinAsync(bikash.Client));
+        Assert.Equal("accepted", await JoinedAsync(bikash.Client, id));
+        Assert.False(await CanJoinAsync(bikash.Client));
+
+        // The last seat is gone for a newcomer, and comes back with a bigger group.
+        using var deepa = await people.VisibleAsync();
+        Assert.False(await CanJoinAsync(deepa.Client));
+        await ConflictAsync(ActAsync(deepa.Client, id, "join"), "activity_full");
+        await DoneAsync(UpdateAsync(asha.Client, id, Plan(people, ("joining", "approval"), ("capacity", 3))));
+        Assert.True(await CanJoinAsync(deepa.Client));
+        Assert.Equal("pending", await JoinedAsync(deepa.Client, id));
+
+        // A request that waits becomes a seat by asking again once everybody may join.
+        await DoneAsync(UpdateAsync(asha.Client, id, Plan(people, ("capacity", 3))));
+        Assert.True(await CanJoinAsync(deepa.Client));
+        Assert.Equal("accepted", await JoinedAsync(deepa.Client, id));
+        await DoneAsync(DecideAsync(asha.Client, id, deepa.Id, "remove"));
+        Assert.False(await CanJoinAsync(deepa.Client));
+        await ConflictAsync(ActAsync(deepa.Client, id, "join"), "request_closed");
+
+        using var esha = await people.VisibleAsync();
+        Assert.True(await CanJoinAsync(esha.Client));
+        people.Api.Registration.Clock.Advance(TimeSpan.FromDays(2));
+        using var late = await people.AgainAsync(esha);
+        Assert.False(await CanJoinAsync(late.Client));
+        await ConflictAsync(ActAsync(late.Client, id, "join"), "already_started");
+
+        async Task<bool> CanJoinAsync(HttpClient client) =>
+            (await OpenedAsync(client, id))["card"]!["canJoin"]!.GetValue<bool>();
+
+        async Task<int?> WaitingAsync(HttpClient client) =>
+            (await OpenedAsync(client, id))["waiting"]?.GetValue<int>();
+    }
+
+    [Fact]
     public async Task ABlockAlwaysWinsAgainstJoiningAsync()
     {
         await using var people = ActivitiesApi.People();
