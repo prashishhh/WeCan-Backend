@@ -41,7 +41,7 @@ Every route here answers 404 while the token server is off. The app must ask for
 
 `DELETE /api/v1/account/sign-in-methods/google` (or `apple`) removes the link, when:
 
-- the device making the request signed in within the last 10 minutes, otherwise 403 `recent_sign_in_required`, and the app sends the person through the sign-in page again first. A stolen access or refresh token of an older session cannot remove a sign-in method;
+- the device making the request signed in or was confirmed within the last 10 minutes, otherwise 403 `recent_sign_in_required`, and the app [confirms who the person is](SESSION_CONFIRMATION.md) first. A stolen access or refresh token of an older session cannot remove a sign-in method;
 - the account keeps another way to sign in, its password or another provider, otherwise 409 `last_sign_in_method`. An account made with Google keeps Google until it has a password, which the app can add ([ADD_PASSWORD.md](ADD_PASSWORD.md)).
 
 A provider that is not linked, or any other name, returns 404. Devices stay signed in, and the account's email, if it has one, gets a notice. Two changes to one account run one after the other under an advisory lock, so two removals at once cannot leave the account without a way to sign in.
@@ -57,7 +57,7 @@ Security events, with no identifier or address: `login.provider_linked`, `login.
 
 ## Database role
 
-The new role `wecan_provider_links` in [tools/sql/provider-links-role.sql](../../../tools/sql/provider-links-role.sql), connected through ConnectionStrings__WeCanProviderLinks, which the API requires while the token server is on. It ends link offers, adds, lists and removes an account's provider links, reads only the status and address of accounts and the sign-in time of sessions, and adds events. It cannot read password hashes, create offers or accounts, or change accounts or sessions. The external sign-in role may now also create offers, and the cleanup role delete expired ones. [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts all of this, and that only the accounts and provider links roles write links.
+The new role `wecan_provider_links` in [tools/sql/provider-links-role.sql](../../../tools/sql/provider-links-role.sql), connected through ConnectionStrings__WeCanProviderLinks, which the API requires while the token server is on. It ends link offers, adds, lists and removes an account's provider links, reads only the status and address of accounts and the sign-in and confirmation times of sessions, and adds events. It cannot read password hashes, create offers or accounts, or change accounts or sessions. The external sign-in role may now also create offers, and the cleanup role delete expired ones. [registration_checks.sql](../../../tests/WeCan.Api.IntegrationTests/registration_checks.sql) asserts all of this, and that only the accounts and provider links roles write links.
 
 Existing databases need these grants after migration 016 (the scripts in `tools/sql` already hold them for new databases):
 

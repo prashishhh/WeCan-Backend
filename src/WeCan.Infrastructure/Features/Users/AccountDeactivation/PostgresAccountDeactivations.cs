@@ -50,7 +50,7 @@ internal sealed class PostgresAccountDeactivations(
             }
 
             await using (var session = new NpgsqlCommand("""
-                SELECT created_at >= @since FROM wecan.user_sessions
+                SELECT greatest(created_at, confirmed_at) >= @since FROM wecan.user_sessions
                 WHERE id = @session AND user_id = @user AND revoked_at IS NULL AND expires_at > @now
                 """, connection, transaction))
             {

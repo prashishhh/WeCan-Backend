@@ -327,14 +327,19 @@ BEGIN
        OR has_any_column_privilege('wecan_sessions', 'wecan.openiddict_authorizations', 'INSERT, UPDATE')
        OR has_any_column_privilege('wecan_sessions', 'wecan.openiddict_tokens', 'SELECT, INSERT, UPDATE')
        OR has_any_column_privilege('wecan_sessions', 'wecan.user_security_events', 'SELECT, UPDATE')
-       OR has_column_privilege('wecan_sessions', 'wecan.session_selections', 'user_id', 'UPDATE') THEN
+       OR has_column_privilege('wecan_sessions', 'wecan.session_selections', 'user_id', 'UPDATE')
+       OR has_column_privilege('wecan_sessions', 'wecan.user_sessions', 'created_at', 'UPDATE')
+       OR NOT has_column_privilege('wecan_sessions', 'wecan.user_sessions', 'confirmed_at', 'UPDATE')
+       OR has_column_privilege('wecan_sessions', 'wecan.session_confirmations', 'session_id', 'UPDATE')
+       OR has_column_privilege('wecan_sessions', 'wecan.session_confirmations', 'expires_at', 'UPDATE')
+       OR has_table_privilege('wecan_sessions', 'wecan.session_confirmations', 'DELETE') THEN
         RAISE EXCEPTION 'wecan_sessions has the wrong privileges';
     END IF;
     SELECT string_agg(c.relname, ', ') INTO other
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'wecan' AND c.relkind IN ('r', 'v')
-      AND c.relname NOT IN ('users', 'user_sessions', 'session_selections', 'openiddict_authorizations',
-                            'user_security_events')
+      AND c.relname NOT IN ('users', 'user_sessions', 'session_selections', 'session_confirmations',
+                            'openiddict_authorizations', 'user_security_events')
       AND (has_table_privilege('wecan_sessions', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
            OR has_any_column_privilege('wecan_sessions', c.oid, 'SELECT, INSERT, UPDATE'));
     IF other IS NOT NULL THEN
@@ -344,6 +349,12 @@ BEGIN
         INSERT INTO wecan.session_selections (id, user_id, token_hash, created_at, expires_at)
         SELECT gen_random_uuid(), id, sha256('x'), now(), now() + interval '1 hour' FROM wecan.users LIMIT 1;
         RAISE EXCEPTION 'A long-lived session selection was accepted';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    BEGIN
+        INSERT INTO wecan.session_confirmations (id, session_id, confirmation_verifier, created_at, expires_at)
+        VALUES (gen_random_uuid(), gen_random_uuid(), sha256('x'), now(), now() + interval '1 hour');
+        RAISE EXCEPTION 'A long-lived session confirmation was accepted';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
 END $$;
@@ -360,6 +371,8 @@ BEGIN
        OR NOT has_function_privilege('wecan_password_reset', 'wecan.user_has_password(uuid)', 'EXECUTE')
        OR NOT has_column_privilege('wecan_password_reset', 'wecan.user_sessions', 'created_at', 'SELECT')
        OR has_column_privilege('wecan_password_reset', 'wecan.user_sessions', 'created_at', 'UPDATE')
+       OR NOT has_column_privilege('wecan_password_reset', 'wecan.user_sessions', 'confirmed_at', 'SELECT')
+       OR has_column_privilege('wecan_password_reset', 'wecan.user_sessions', 'confirmed_at', 'UPDATE')
        OR has_column_privilege('wecan_password_reset', 'wecan.users', 'password_hash', 'SELECT')
        OR has_column_privilege('wecan_password_reset', 'wecan.users', 'security_stamp', 'SELECT')
        OR has_column_privilege('wecan_password_reset', 'wecan.users', 'username', 'SELECT')
@@ -513,6 +526,7 @@ BEGIN
        OR has_any_column_privilege('wecan_provider_links', 'wecan.users', 'INSERT, UPDATE')
        OR has_table_privilege('wecan_provider_links', 'wecan.users', 'DELETE')
        OR NOT has_column_privilege('wecan_provider_links', 'wecan.user_sessions', 'created_at', 'SELECT')
+       OR NOT has_column_privilege('wecan_provider_links', 'wecan.user_sessions', 'confirmed_at', 'SELECT')
        OR has_column_privilege('wecan_provider_links', 'wecan.user_sessions', 'device_key', 'SELECT')
        OR has_any_column_privilege('wecan_provider_links', 'wecan.user_sessions', 'INSERT, UPDATE')
        OR has_table_privilege('wecan_provider_links', 'wecan.user_sessions', 'DELETE')
@@ -638,6 +652,8 @@ BEGIN
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_logins', 'INSERT, UPDATE')
        OR has_any_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'INSERT')
        OR has_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'expires_at', 'UPDATE')
+       OR NOT has_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'confirmed_at', 'SELECT')
+       OR has_column_privilege('wecan_account_deletion', 'wecan.user_sessions', 'confirmed_at', 'UPDATE')
        OR has_table_privilege('wecan_account_deletion', 'wecan.user_sessions', 'DELETE')
        OR has_column_privilege('wecan_account_deletion', 'wecan.username_holds', 'username', 'UPDATE')
        OR has_table_privilege('wecan_account_deletion', 'wecan.username_holds', 'DELETE')

@@ -26,7 +26,7 @@ GRANT SELECT (user_id, authorization_id, revoked_at), UPDATE (revoked_at)
     ON wecan.user_sessions TO wecan_password_reset;
 GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events TO wecan_password_reset;
 
--- Adding a first password to a Google or Apple account (step 5D): the calling session must have signed in moments
--- ago, and the account must have no password, which only this yes-or-no function reveals; the hash stays unreadable.
-GRANT SELECT (id, created_at, expires_at) ON wecan.user_sessions TO wecan_password_reset;
+-- Adding a first password to a Google or Apple account (step 5D): the calling session must have signed in or been
+-- confirmed moments ago, and the account must have no password, which only this yes-or-no function reveals; the hash stays unreadable.
+GRANT SELECT (id, created_at, expires_at, confirmed_at) ON wecan.user_sessions TO wecan_password_reset;
 GRANT EXECUTE ON FUNCTION wecan.user_has_password(uuid) TO wecan_password_reset;

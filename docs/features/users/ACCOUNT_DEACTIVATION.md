@@ -14,7 +14,7 @@ The route answers 404 while the token server is off. The app must ask for `accou
 
 ## Deactivating
 
-`POST /api/v1/account/deactivation`, with no body, from a device that signed in within the last 10 minutes. Otherwise the answer is 403 `recent_sign_in_required` and the app sends the person through the sign-in page again first. Only an active account can deactivate itself: a suspended or banned account gets 403, so deactivation can never be used to step around a restriction, and an account pending deletion is already hidden.
+`POST /api/v1/account/deactivation`, with no body, from a device that signed in or was confirmed within the last 10 minutes. Otherwise the answer is 403 `recent_sign_in_required` and the app [confirms who the person is](../login/SESSION_CONFIRMATION.md) first. Only an active account can deactivate itself: a suspended or banned account gets 403, so deactivation can never be used to step around a restriction, and an account pending deletion is already hidden.
 
 In one transaction, under the account's session admission lock:
 

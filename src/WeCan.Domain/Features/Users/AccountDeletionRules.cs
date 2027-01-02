@@ -11,7 +11,7 @@ namespace WeCan.Domain.Features.Users;
 /// and its username stays unavailable for <see cref="UsernameHold"/> more.
 /// </para>
 /// <para>
-/// The request is a sensitive change, so the calling session must have signed in within
+/// The request is a sensitive change, so the calling session must have signed in or been confirmed within
 /// <see cref="RecentSignIn"/>.
 /// </para>
 /// </remarks>

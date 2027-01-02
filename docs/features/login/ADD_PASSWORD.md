@@ -15,7 +15,7 @@ The route answers 404 while the token server is off. It uses the same scope as l
 | Check, in this order | Answer when it fails |
 | --- | --- |
 | A WeCan access token with `sign-in-methods:manage`, for an active account | 401, or 403 |
-| The device signed in within the last 10 minutes, as for removing a provider | 403 `recent_sign_in_required` (the app signs in again first) |
+| The device signed in or was confirmed within the last 10 minutes, as for removing a provider | 403 `recent_sign_in_required` (the app [confirms who the person is](SESSION_CONFIRMATION.md) first) |
 | The account has a confirmed email address or phone number to type at sign-in | 409 `sign_in_contact_required` |
 | The account has no password yet | 409 `password_already_set` |
 | The sign-up password rules: 15–128 characters, not on the blocked list | 400 `password_too_short`, `password_too_long` or `password_blocked` |

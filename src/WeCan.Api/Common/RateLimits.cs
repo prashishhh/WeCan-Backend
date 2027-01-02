@@ -21,6 +21,13 @@ internal static class RateLimits
     public const string UsernameCheck = "username-check";
     public const int UsernameChecksPerAccountPerMinute = 60;
 
+    /// <summary>
+    /// Requests per signed-in account to confirm who is using its session. One confirmation takes two requests; the
+    /// password itself is limited on the sign-in page.
+    /// </summary>
+    public const string SessionConfirmation = "session-confirmation";
+    public const int SessionConfirmationsPerAccountPerMinute = 20;
+
     /// <summary>Code checks per client address, on top of the five guesses each code allows.</summary>
     public const string RegistrationVerify = "registration-verify";
     public const int RegistrationVerifyPerHour = 60;

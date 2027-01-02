@@ -8,8 +8,8 @@ public static class SessionCleanupSchedule
 }
 
 /// <summary>
-/// Removes ended sessions, used selections, expired password reset tokens and token server entries whose retention
-/// has ended.
+/// Removes ended sessions, used selections, expired confirmations, expired password reset tokens and token
+/// server entries whose retention has ended.
 /// </summary>
 public interface ISessionCleanup
 {
@@ -20,5 +20,5 @@ public interface ISessionCleanup
 }
 
 /// <summary>How many records one pass removed, by kind. Contains no identifiers.</summary>
-public sealed record SessionCleanupReport(long Sessions, long Selections, long ResetTokens, long Tokens,
-    long Authorizations);
+public sealed record SessionCleanupReport(long Sessions, long Selections, long Confirmations, long ResetTokens,
+    long Tokens, long Authorizations);

@@ -16,7 +16,7 @@ The route answers 404 while the token server is off. The app must ask for `accou
 
 ## Asking for deletion
 
-`POST /api/v1/account/deletion`, with no body, from a device that signed in within the last 10 minutes. Otherwise the answer is 403 `recent_sign_in_required` and the app sends the person through the sign-in page again first. A stolen access or refresh token of an older session cannot delete an account. An account that is not active (suspended, banned, already pending) gets 403.
+`POST /api/v1/account/deletion`, with no body, from a device that signed in or was confirmed within the last 10 minutes. Otherwise the answer is 403 `recent_sign_in_required` and the app [confirms who the person is](../login/SESSION_CONFIRMATION.md) first. A stolen access or refresh token of an older session cannot delete an account. An account that is not active (suspended, banned, already pending) gets 403.
 
 In one transaction, under the account's session admission lock:
 

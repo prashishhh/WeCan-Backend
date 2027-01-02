@@ -30,6 +30,11 @@ public static class LoginEvents
     /// <summary>The account holder signed a device out from the app.</summary>
     public const string SessionSignedOut = "session.signed_out";
 
+    /// <summary>
+    /// The person using a signed-in device proved who they are again, for a sensitive change. No session started.
+    /// </summary>
+    public const string SessionConfirmed = "session.confirmed";
+
     /// <summary>A new-device email was accepted by the email provider. Records no address or device.</summary>
     public const string NewDeviceNotified = "session.new_device_notified";
 
