@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using WeCan.Infrastructure.Identity.Tokens;
 
 namespace WeCan.Api.IntegrationTests;
@@ -87,12 +88,10 @@ internal static class TokenServerHost
         });
 
     // Requests go to the issuer's host over HTTPS, as in production. OpenIddict refuses plain HTTP outside development.
+    // Cookies are kept and redirects are not followed.
     public static HttpClient Client(WebApplicationFactory<Program> host) =>
-        host.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri(Issuer),
-            AllowAutoRedirect = false
-        });
+        host.CreateDefaultClient(new Uri(Issuer),
+            new BrowserCookies(host.Services.GetRequiredService<TimeProvider>()));
 
     /// <summary>The authorization request the app sends, with any parameter changed or removed (null).</summary>
     public static Uri AuthorizeUri(params (string Name, string? Value)[] changes)
