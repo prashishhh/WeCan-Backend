@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace WeCan.Api.IntegrationTests;
@@ -159,8 +161,10 @@ internal static class BandApi
         using (client)
         {
             // Another server of the same database, on which bands are off and their role is not even configured.
-            await using var off = TokenServerHost.Create(null, ("Band:Enabled", "false"),
+            await using var root = TokenServerHost.Create(null, ("Band:Enabled", "false"),
                 ("ConnectionStrings:WeCanBand", ""));
+            await using var off = root.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                services.AddSingleton<TimeProvider>(api.Registration.Clock)));
             using var hidden = off.CreateClient();
             hidden.DefaultRequestHeaders.Authorization = client.DefaultRequestHeaders.Authorization;
             using var missing = await call(hidden);

@@ -257,10 +257,11 @@ public sealed class PhoneAlertTests
         await using var people = PhonesApi.People(push);
         using var asha = await people.HiddenAsync();
         await PhoneAsync(asha.Client, "asha-phone");
+        // Days old by the clock of the host, so no later test sends them.
         await people.Api.Registration.ExecuteAsync("""
             INSERT INTO wecan.outbox_events (kind, recipient_id, subject_id, created_at)
-            SELECT kind, $1, gen_random_uuid(), now() FROM generate_series(1, 59) kind
-            """, asha.Id);
+            SELECT kind, $1, gen_random_uuid(), $2 FROM generate_series(1, 59) kind
+            """, asha.Id, people.Api.Registration.Clock.GetUtcNow().AddDays(-3));
         await people.DispatchAsync();
         var reaching = Enum.GetValues<NotificationKind>().Where(kind => AlertRules.Group(kind) is not null).ToArray();
         Assert.Equal(reaching.Length, await people.WaitingAsync());

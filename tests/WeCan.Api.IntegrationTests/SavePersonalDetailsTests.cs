@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
@@ -78,10 +79,10 @@ public sealed class SavePersonalDetailsTests
     public async Task UnderageAttemptEndsWithoutStoringTheBirthdayAsync()
     {
         await using var api = new RegistrationApi();
+        api.Clock.FollowRealTime();
         using var client = api.Host.CreateClient();
         var id = await AuthenticateAsync(api, client);
-        using var rejected = await PutAsync(client, Details,
-            """{"fullName":"Private","displayName":"Public","dateOfBirth":"2009-01-02"}""");
+        using var rejected = await PutAsync(client, Details, Underage(api));
         await AssertProblemAsync(rejected, HttpStatusCode.BadRequest, "age_ineligible");
         using var retry = await PutAsync(client, Details, ValidDetails);
         await AssertChallengeAsync(retry);
@@ -96,6 +97,7 @@ public sealed class SavePersonalDetailsTests
     public async Task ClosingASavedDraftPreservesLimitsAndForcesAFreshStartAsync()
     {
         await using var api = new RegistrationApi();
+        api.Clock.FollowRealTime();
         using var client = api.Host.CreateClient();
         var email = NewAddress();
         var id = await AuthenticateAsync(api, client, email);
@@ -104,8 +106,7 @@ public sealed class SavePersonalDetailsTests
         using var selected = await PutAsync(client, Selection, """{"username":"old.candidate"}""");
         Assert.Equal(HttpStatusCode.OK, selected.StatusCode);
 
-        using var rejected = await PutAsync(client, Details,
-            """{"fullName":"Private","displayName":"Public","dateOfBirth":"2010-01-01"}""");
+        using var rejected = await PutAsync(client, Details, Underage(api));
         await AssertProblemAsync(rejected, HttpStatusCode.BadRequest, "age_ineligible");
         using var stale = await ProgressAsync(client);
         await AssertChallengeAsync(stale);
@@ -133,6 +134,7 @@ public sealed class SavePersonalDetailsTests
     public async Task ReverificationWaitingForClosureCannotReopenTheDeletedDraftAsync()
     {
         await using var api = new RegistrationApi();
+        api.Clock.FollowRealTime();
         using var client = api.Host.CreateClient();
         using var returning = api.Host.CreateClient();
         var email = NewAddress();
@@ -150,8 +152,7 @@ public sealed class SavePersonalDetailsTests
 
         // Queue the close first, then re-verification behind it. A stale unlocked lookup would
         // try to issue a token for the removed row and fail its foreign key constraint.
-        var close = PutAsync(client, Details,
-            """{"fullName":"Private","displayName":"Public","dateOfBirth":"2010-01-01"}""");
+        var close = PutAsync(client, Details, Underage(api));
         var closingPid = await WaitForBlockedRequestAsync(api, owner.ProcessID);
         var verify = VerifyAsync(returning, attempt, code);
         await WaitForBlockedRequestAsync(api, closingPid);
@@ -166,6 +167,15 @@ public sealed class SavePersonalDetailsTests
         Assert.Equal(1, await api.CountAsync(
             "SELECT count(*) FROM wecan.registration_tokens WHERE pending_registration_id = $1", attempt));
     }
+
+    /// <summary>The details of somebody who turns 18 tomorrow. The database checks the deadlines with its own clock.</summary>
+    private static string Underage(RegistrationApi api) => new JsonObject
+    {
+        ["fullName"] = "Private",
+        ["displayName"] = "Public",
+        ["dateOfBirth"] = DateOnly.FromDateTime(api.Clock.GetUtcNow().UtcDateTime).AddYears(-18).AddDays(1)
+            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+    }.ToJsonString();
 
     private static async Task<int> WaitForBlockedRequestAsync(RegistrationApi api, int blocker)
     {
