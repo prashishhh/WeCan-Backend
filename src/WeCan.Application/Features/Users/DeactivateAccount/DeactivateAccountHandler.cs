@@ -7,8 +7,8 @@ namespace WeCan.Application.Features.Users.DeactivateAccount;
 /// <summary>Deactivates the caller's own account: hidden and signed out everywhere, with nothing removed.</summary>
 /// <remarks>
 /// <para>
-/// The calling session must have signed in within the last ten minutes, as for deleting the account, so a stolen
-/// access or refresh token of an older session cannot lock its holder out.
+/// The calling session must have signed in or been confirmed within the last ten minutes, as for deleting
+/// the account, so a stolen access or refresh token of an older session cannot lock its holder out.
 /// </para>
 /// <para>
 /// Every device is signed out in the same transaction. The username, contacts, sign-in methods and profile stay, so

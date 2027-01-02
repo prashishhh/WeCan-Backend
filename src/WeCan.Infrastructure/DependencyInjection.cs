@@ -469,7 +469,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// Registers device sessions with their own database role, which admits devices under the five-device limit,
-    /// ends and renews sessions, and reads only the status of accounts and token server authorizations. Also
+    /// ends, renews and confirms sessions, and reads only the status of accounts and token server authorizations. Also
     /// registers session cleanup on the cleanup role and the new-device notice, whose address is read through the
     /// accounts role. Requires <see cref="AddTokenServer"/>, <see cref="AddRegistrationCleanup"/>,
     /// <see cref="AddAccountCreation"/> and <see cref="AddRegistration"/>.
@@ -481,6 +481,7 @@ public static class DependencyInjection
         var options = SecureConnectionString(connectionString);
         services.AddKeyedSingleton(SessionsDatabase, (_, _) => NpgsqlDataSource.Create(options));
         services.AddScoped<IDeviceSessions, PostgresDeviceSessions>();
+        services.AddScoped<ISessionConfirmations, PostgresSessionConfirmations>();
         // New-device notices read the confirmed address through the accounts role, which already holds it.
         services.AddScoped<IAccountEmails, PostgresAccountEmails>();
         return services.AddScoped<ISessionCleanup, PostgresSessionCleanup>();

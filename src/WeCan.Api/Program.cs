@@ -127,6 +127,8 @@ using WeCan.Application.Features.Login.CheckSession;
 using WeCan.Application.Features.Login.CompleteAppleSignIn;
 using WeCan.Application.Features.Login.CompleteGoogleSignIn;
 using WeCan.Application.Features.Login.CompletePasswordReset;
+using WeCan.Application.Features.Login.CompleteSessionConfirmation;
+using WeCan.Application.Features.Login.ConfirmSession;
 using WeCan.Application.Features.Login.ExternalSignIn;
 using WeCan.Application.Features.Login.GetSignInPage;
 using WeCan.Application.Features.Login.ListSessions;
@@ -141,6 +143,7 @@ using WeCan.Application.Features.Login.SignOutCurrentSession;
 using WeCan.Application.Features.Login.SignOutOtherSessions;
 using WeCan.Application.Features.Login.SignOutSession;
 using WeCan.Application.Features.Login.StartPasswordReset;
+using WeCan.Application.Features.Login.StartSessionConfirmation;
 using WeCan.Application.Features.Login.UnlinkSignInMethod;
 using WeCan.Application.Features.Login.VerifyPasswordResetOtp;
 using WeCan.Application.Features.Media.AddProfilePhoto;
@@ -425,6 +428,10 @@ if (tokenServer)
     builder.Services.AddScoped<SignOutSessionHandler>();
     builder.Services.AddScoped<SignOutCurrentSessionHandler>();
     builder.Services.AddScoped<SignOutOtherSessionsHandler>();
+    // Proving who is using a session again, before a sensitive change, without a second session.
+    builder.Services.AddScoped<StartSessionConfirmationHandler>();
+    builder.Services.AddScoped<ConfirmSessionHandler>();
+    builder.Services.AddScoped<CompleteSessionConfirmationHandler>();
     // Forgot password: codes go to the account's own contact in the background, so every answer takes the same time.
     builder.Services.AddPasswordReset(builder.Configuration.GetConnectionString("WeCanPasswordReset") is { Length: > 0 } reset
         ? reset
@@ -858,6 +865,8 @@ builder.Services.AddRateLimiter(options =>
         }));
     options.AddPolicy(RateLimits.UsernameCheck, context => PerAccount(context,
         RateLimits.UsernameChecksPerAccountPerMinute));
+    options.AddPolicy(RateLimits.SessionConfirmation, context => PerAccount(context,
+        RateLimits.SessionConfirmationsPerAccountPerMinute));
     options.AddPolicy(RateLimits.Discovery, context => PerAccount(context, RateLimits.DiscoveryPerAccountPerMinute));
     options.AddPolicy(RateLimits.Chat, context => PerAccount(context, RateLimits.ChatPerAccountPerMinute));
     options.AddPolicy(RateLimits.Band, context => PerAccount(context, RateLimits.BandPerAccountPerMinute));

@@ -30,6 +30,10 @@ A person who already tapped "Continue with Google" or "Continue with Apple" in t
 - Skipping the page does not skip the person: Google always asks which account to use (`prompt=select_account`), and Apple asks for confirmation. Keep Google's account choice, because without it another app on the phone could start a sign-in that finishes with no tap at all.
 - A new person returns to the app with `registration_code`, `state` and `provider`, which names the provider they used. After the sign-up the app sends the same value to go straight back to it.
 
+### Confirming a signed-in device
+
+Opened with `session_confirmation`, the page shows "Confirm it's you" and signs nobody in. It proves who is using a device that is already signed in, before a sensitive change: see [SESSION_CONFIRMATION.md](SESSION_CONFIRMATION.md).
+
 ### Forgot password
 
 Under the form, "Forgot password?" posts the page with `action=forgot-password`. The server checks only the anti-forgery field and the request, ignores a typed password, records nothing and issues no code. It redirects the browser to the app's registered return address with `password_reset=requested`, the request's `state` and, when one was typed, the email address or phone number as `login_hint`. The app closes the browser, runs the reset on its own screens with the [forgot-password routes](PASSWORD_RESET.md), and then opens a new sign-in request with the same `login_hint`.

@@ -20,8 +20,8 @@ GRANT UPDATE (status, deletion_requested_at, deletion_due_at, deleted_at, userna
               concurrency_stamp, display_name, issuer, subject, lockout_end, access_failed_count, two_factor_enabled)
     ON wecan.users TO wecan_account_deletion;
 
--- A request needs a session that signed in within the last few minutes, and signs out every device.
-GRANT SELECT (id, user_id, authorization_id, created_at, last_seen_at, expires_at, revoked_at),
+-- A request needs a session that signed in or was confirmed within the last few minutes, and signs out every device.
+GRANT SELECT (id, user_id, authorization_id, created_at, last_seen_at, expires_at, revoked_at, confirmed_at),
       UPDATE (revoked_at)
     ON wecan.user_sessions TO wecan_account_deletion;
 

@@ -111,9 +111,9 @@ internal sealed class PostgresProviderLinks(
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await LockAsync(connection, transaction, $"{AccountLock}{userId:D}", cancellationToken);
 
-        // The session must be live and must have signed in recently; an active account is required too.
+        // The session must be live and must have signed in or been confirmed recently; the account must be active too.
         await using (var check = new NpgsqlCommand("""
-                         SELECT s.created_at >= @since
+                         SELECT greatest(s.created_at, s.confirmed_at) >= @since
                          FROM wecan.user_sessions s
                          JOIN wecan.users u ON u.id = s.user_id
                          WHERE s.id = @session AND s.user_id = @user AND s.revoked_at IS NULL

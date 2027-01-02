@@ -27,6 +27,8 @@ Missing or ended token: 401. Missing scope, external token or inactive account: 
 
 The account and the calling session always come from the validated token, never from the request. A sign-out matches only live sessions of that account in the same `UPDATE`, so another account's session is never touched and the answer reveals nothing about it.
 
+A device can also [confirm who is using it](SESSION_CONFIRMATION.md) with the same scope, which starts no session and sends no email.
+
 ## What a sign-out does
 
 1. In one transaction, the chosen sessions get `revoked_at` and one `session.signed_out` event each is recorded. The row lock means that of two simultaneous sign-outs of one session, one gets 204 and the other 404.

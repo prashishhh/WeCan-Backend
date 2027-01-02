@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Antiforgery;
@@ -14,6 +13,7 @@ using OpenIddict.Server.AspNetCore;
 using WeCan.Api.Common;
 using WeCan.Api.Features.Login.SignIn;
 using WeCan.Api.Features.Users.AccountPage;
+using WeCan.Application.Features.Login.ConfirmSession;
 using WeCan.Application.Features.Login.ExternalSignIn;
 using WeCan.Application.Features.Login.GetSignInPage;
 using WeCan.Application.Features.Login.ReplaceDevice;
@@ -52,6 +52,10 @@ namespace WeCan.Api.Features.Login;
 /// belongs to an account, the page offers to link it once that account's password is entered, through a single-use
 /// offer in a five-minute cookie bound to this request.
 /// </para>
+/// <para>
+/// Opened with <c>session_confirmation</c>, the page confirms who is using a device that is already signed in, and
+/// signs nobody in.
+/// </para>
 /// </remarks>
 [Route("connect/authorize")]
 // Listed in the reviewed contract like every route; API explorer shows only API controllers unless asked.
@@ -59,13 +63,14 @@ namespace WeCan.Api.Features.Login;
 [AllowAnonymous]
 [EnableRateLimiting(RateLimits.SignIn)]
 [ValidatedAuthorizationRequest]
-public sealed class SignInController(
+public sealed partial class SignInController(
     GetSignInPageHandler getSignInPageHandler,
     SignInHandler signInHandler,
     ReplaceDeviceHandler replaceDeviceHandler,
     ExternalSignInHandler externalSignInHandler,
     CancelAccountDeletionHandler cancelAccountDeletionHandler,
     ReactivateAccountHandler reactivateAccountHandler,
+    ConfirmSessionHandler confirmSessionHandler,
     ExternalSignInAvailability availability) : ControllerBase
 {
     private const string HtmlContentType = "text/html; charset=utf-8";
@@ -90,6 +95,9 @@ public sealed class SignInController(
     private const string PasswordResetParameter = "password_reset";
     private const string PasswordResetRequested = "requested";
 
+    private const string MismatchMessage =
+        "That email or phone number and password don't match. Check them and try again.";
+
     // Field names of this page. A copy of any of them in the authorization request is never echoed back.
     private static readonly HashSet<string> PageFields =
         new(["login", "password", "action", "selection", "session", ProviderParameter, "deletion",
@@ -98,7 +106,7 @@ public sealed class SignInController(
     /// <summary>Shows the sign-in form for a valid authorization request.</summary>
     [HttpGet(Name = "GetSignInPage")]
     [EndpointSummary("Show the WeCan sign-in page for a valid authorization request.")]
-    [EndpointDescription("Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. An optional provider=google or provider=apple skips the page and redirects the browser straight to that provider; a repeated, unknown or unconfigured value shows the page, and so does the return after the person cancelled there. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google or Apple with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app's return address with registration_code, state and provider (google or apple, the one the person used) instead of a code, and a provider address that another account already uses shows the page with an offer to link the provider by signing in to that account with its password, kept for 5 minutes in an HTTP-only cookie.")]
+    [EndpointDescription("Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. An optional provider=google or provider=apple skips the page and redirects the browser straight to that provider; a repeated, unknown or unconfigured value shows the page, and so does the return after the person cancelled there. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google or Apple with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app's return address with registration_code, state and provider (google or apple, the one the person used) instead of a code, and a provider address that another account already uses shows the page with an offer to link the provider by signing in to that account with its password, kept for 5 minutes in an HTTP-only cookie. With session_confirmation, the value from POST /api/v1/sessions/current/confirmation, the page confirms who is using a device that is already signed in instead: it takes the password, Google or Apple of that same account, starts no session and redirects to the app's return address with confirmation_code and state, or with error=access_denied after Cancel, or with error=invalid_request when the confirmation is unknown, used or expired. Another account changes nothing and shows a message.")]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/html")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(typeof(string), StatusCodes.Status403Forbidden, "text/html")]
@@ -113,6 +121,11 @@ public sealed class SignInController(
         if (request.HasPromptValue(PromptValues.None))
         {
             return LoginRequired();
+        }
+
+        if (IsConfirmation(request))
+        {
+            return await OpenConfirmationAsync(antiforgery, request, ticket, cancellationToken);
         }
 
         if (ticket is not null)
@@ -139,12 +152,8 @@ public sealed class SignInController(
             }
         }
 
-        // The person already chose a provider in the app, so the page is skipped. The address the provider returns to
-        // leaves this parameter out, so a person who cancels there gets the page instead of being sent out again.
-        if (Request.Query[ProviderParameter] is [{ } chosen] && ConfiguredProvider(chosen) is { } providerName)
+        if (ChosenProvider() is { } providerName)
         {
-            Response.Headers.CacheControl = "no-store";
-            Response.Headers["Referrer-Policy"] = "no-referrer";
             return ProviderChallenge(antiforgery, request, providerName);
         }
 
@@ -162,7 +171,7 @@ public sealed class SignInController(
     [RequestSizeLimit(16 * 1024)]
     [RequestFormLimits(ValueCountLimit = 32, KeyLengthLimit = 64, ValueLengthLimit = 4096)]
     [EndpointSummary("Sign in with an email address or phone number and a password from the sign-in page.")]
-    [EndpointDescription("Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google or provider=apple instead, when that provider is configured, redirects the browser to it; nothing typed is sent. On success a device session starts and the browser is redirected to the app's registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403. Posting action=forgot-password instead checks nothing and redirects the browser to the app's registered return address with password_reset=requested, the request's state and, when one was typed, the login as login_hint, so the app opens its own forgot-password screens. When the browser holds an offer to link Google or Apple from this request, a correct password for the active account that has the provider's address links the provider to it before the sign-in continues, and the account's email gets a notice; the offer works once.")]
+    [EndpointDescription("Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google or provider=apple instead, when that provider is configured, redirects the browser to it; nothing typed is sent. On success a device session starts and the browser is redirected to the app's registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403. Posting action=forgot-password instead checks nothing and redirects the browser to the app's registered return address with password_reset=requested, the request's state and, when one was typed, the login as login_hint, so the app opens its own forgot-password screens. When the browser holds an offer to link Google or Apple from this request, a correct password for the active account that has the provider's address links the provider to it before the sign-in continues, and the account's email gets a notice; the offer works once. When the request carries session_confirmation, the same fields confirm who is using the signed-in device: the answer is a redirect with confirmation_code and state, no session starts, nothing is linked, and action=cancel returns access_denied.")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/html")]
     [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest, "text/html")]
@@ -180,13 +189,20 @@ public sealed class SignInController(
         // posts is looked at, the password included.
         if (!await antiforgery.IsRequestValidAsync(HttpContext))
         {
-            return Page(antiforgery, request, StatusCodes.Status400BadRequest, login,
-                "This page expired. Enter your email or phone number and password again.");
+            const string expired = "This page expired. Enter your email or phone number and password again.";
+            return IsConfirmation(request)
+                ? ConfirmationPage(antiforgery, request, StatusCodes.Status400BadRequest, login, expired)
+                : Page(antiforgery, request, StatusCodes.Status400BadRequest, login, expired);
         }
 
         if (request.HasPromptValue(PromptValues.None))
         {
             return LoginRequired();
+        }
+
+        if (IsConfirmation(request))
+        {
+            return await PostConfirmationAsync(form, antiforgery, request, login, cancellationToken);
         }
 
         // Forgot password: nothing is checked or recorded, and the password field, if filled in, is ignored. The app
@@ -279,8 +295,7 @@ public sealed class SignInController(
                 return Page(antiforgery, request, StatusCodes.Status400BadRequest, login: null,
                     "That choice expired or was already used. Sign in again.");
             case SignInResult.InvalidCredentials:
-                return Page(antiforgery, request, StatusCodes.Status200OK, login,
-                    "That email or phone number and password don't match. Check them and try again.");
+                return Page(antiforgery, request, StatusCodes.Status200OK, login, MismatchMessage);
             case SignInResult.Restricted restricted:
                 var (field, token, _) = Prepare(antiforgery, request);
                 return Html(StatusCodes.Status403Forbidden, AccountPageView.Render(
@@ -289,10 +304,8 @@ public sealed class SignInController(
                 return Page(antiforgery, request, StatusCodes.Status403Forbidden, login,
                     "This account can't sign in right now. Contact WeCan support for help.");
             case SignInResult.Limited limited:
-                var seconds = Math.Max(1, (int)Math.Ceiling(limited.RetryAfter.TotalSeconds));
-                Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
                 return Page(antiforgery, request, StatusCodes.Status429TooManyRequests, login,
-                    $"Too many sign-in attempts. Wait {Math.Max(1, (seconds + 59) / 60)} minutes, then try again.");
+                    LimitedMessage(limited.RetryAfter));
             default:
                 throw new InvalidOperationException("Unexpected sign-in result.");
         }
@@ -325,6 +338,14 @@ public sealed class SignInController(
 
     private SignInDevice Device(OpenIddictRequest request) => new(request.ClientId!, [.. request.GetScopes()],
         DeviceLabel.FromUserAgent(Request.Headers.UserAgent.ToString()));
+
+    /// <summary>
+    /// The provider the person already chose in the app, which skips the page, or null. The address the provider
+    /// returns to leaves the parameter out, so a person who cancels there gets the page instead of being sent out
+    /// again.
+    /// </summary>
+    private string? ChosenProvider() =>
+        Request.Query[ProviderParameter] is [{ } chosen] ? ConfiguredProvider(chosen) : null;
 
     /// <summary>The OpenIddict client's name of a chosen provider, or null when it is unknown or not configured.</summary>
     private string? ConfiguredProvider(string provider) => provider switch
@@ -360,6 +381,8 @@ public sealed class SignInController(
         {
             RedirectUri = $"{Request.PathBase}{Request.Path}{QueryString.Create(parameters)}"
         };
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
         return Challenge(properties, OpenIddictClientAspNetCoreDefaults.AuthenticationScheme);
     }
 

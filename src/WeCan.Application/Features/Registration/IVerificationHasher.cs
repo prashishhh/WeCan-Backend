@@ -24,6 +24,12 @@ public interface IVerificationHasher
     /// <summary>Returns the verifier stored in place of an offer to link a provider identity to an account.</summary>
     byte[] LinkOfferVerifier(string offer);
 
+    /// <summary>Returns the verifier stored in place of the value that opens the page to confirm a session.</summary>
+    byte[] SessionConfirmationVerifier(string confirmation);
+
+    /// <summary>Returns the verifier stored in place of the code that page sends back to the app.</summary>
+    byte[] ConfirmationCodeVerifier(string code);
+
     /// <summary>Returns the verifier stored in place of a staff member's bearer.</summary>
     byte[] StaffSessionVerifier(string token);
 

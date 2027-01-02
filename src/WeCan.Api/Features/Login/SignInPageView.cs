@@ -36,6 +36,8 @@ internal static class SignInPageView
         form.fields{display:flex;flex-direction:column}
         form.fields button.link{order:1;align-self:flex-end;margin-top:.25rem}
         form.fields button.submit{order:2;margin-top:.5rem}
+        form.confirm{margin-top:1.5rem}
+        form.confirm input+button.submit{margin-top:1.5rem}
         p.message{margin:0 0 1.25rem;padding:.8rem 1rem;font-size:.9375rem;border-radius:12px;background:#fdecec;color:#8a1c1c}
         p.divider{display:flex;align-items:center;gap:1rem;margin:1.5rem 0 1.25rem;font-size:.8125rem;color:#6e6e73}
         p.divider::before,p.divider::after{content:"";flex:1;height:1px;background:#d2d2d7}
@@ -79,6 +81,50 @@ internal static class SignInPageView
         }
 
         Hidden(page, html, antiforgeryField, antiforgeryToken);
+        LoginFields(page, html, login);
+        // The first button of the form, because the keyboard's Go key presses the first one. The style moves
+        // "Forgot password?" above it.
+        page.Append("<button type=\"submit\" class=\"submit\">Sign in</button>\n")
+            // Posts the typed email or phone number back to the app, which runs the reset on its own screens.
+            .Append("<button type=\"submit\" name=\"action\" value=\"forgot-password\" class=\"link\" formnovalidate>Forgot password?</button>\n");
+        ProviderForm(page, html, action, parameters, antiforgeryField, antiforgeryToken, google, apple);
+        return End(page);
+    }
+
+    /// <summary>
+    /// Renders the page that confirms who is using a signed-in device: the sign-in fields without "Forgot password?",
+    /// and a way back to the app.
+    /// </summary>
+    /// <param name="action">Where the form posts: the authorization endpoint, without a query string.</param>
+    /// <param name="parameters">The authorization request's parameters, repeated as hidden fields.</param>
+    /// <param name="antiforgeryField">The anti-forgery form field name.</param>
+    /// <param name="antiforgeryToken">The anti-forgery request token.</param>
+    /// <param name="login">The email address or phone number to fill in, or null.</param>
+    /// <param name="message">A message for the person, or null.</param>
+    /// <param name="google">Whether to offer Google.</param>
+    /// <param name="apple">Whether to offer Apple.</param>
+    public static string RenderConfirmation(string action, IReadOnlyCollection<KeyValuePair<string, string>> parameters,
+        string antiforgeryField, string antiforgeryToken, string? login, string? message, bool google, bool apple)
+    {
+        var html = HtmlEncoder.Default;
+        var page = Start(html, "Confirm it's you", message);
+        page.Append("<p class=\"lead\">To continue in the app, use the WeCan account you're signed in to on this device.</p>\n")
+            .Append("<form method=\"post\" action=\"").Append(html.Encode(action)).Append("\" class=\"fields confirm\" novalidate>\n");
+        foreach (var (name, value) in parameters)
+        {
+            Hidden(page, html, name, value);
+        }
+
+        Hidden(page, html, antiforgeryField, antiforgeryToken);
+        LoginFields(page, html, login);
+        page.Append("<button type=\"submit\" class=\"submit\">Confirm</button>\n")
+            .Append("<button type=\"submit\" name=\"action\" value=\"cancel\" class=\"submit secondary\" formnovalidate>Cancel</button>\n");
+        ProviderForm(page, html, action, parameters, antiforgeryField, antiforgeryToken, google, apple);
+        return End(page);
+    }
+
+    private static void LoginFields(StringBuilder page, HtmlEncoder html, string? login)
+    {
         // A plain text field, because a phone number is not an email address. The hint asks for the country code.
         page.Append("<label for=\"login\">Email or phone number</label>\n")
             .Append("<input id=\"login\" name=\"login\" type=\"text\" autocomplete=\"username\" autocapitalize=\"none\"")
@@ -86,12 +132,13 @@ internal static class SignInPageView
             .Append(login is null ? " autofocus" : $" value=\"{html.Encode(login)}\"").Append(">\n")
             .Append("<label for=\"password\">Password</label>\n")
             .Append("<input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required maxlength=\"256\"")
-            .Append(login is null ? string.Empty : " autofocus").Append(">\n")
-            // The first button of the form, because the keyboard's Go key presses the first one. The style moves
-            // "Forgot password?" above it.
-            .Append("<button type=\"submit\" class=\"submit\">Sign in</button>\n")
-            // Posts the typed email or phone number back to the app, which runs the reset on its own screens.
-            .Append("<button type=\"submit\" name=\"action\" value=\"forgot-password\" class=\"link\" formnovalidate>Forgot password?</button>\n");
+            .Append(login is null ? string.Empty : " autofocus").Append(">\n");
+    }
+
+    private static void ProviderForm(StringBuilder page, HtmlEncoder html, string action,
+        IReadOnlyCollection<KeyValuePair<string, string>> parameters, string antiforgeryField, string antiforgeryToken,
+        bool google, bool apple)
+    {
         if (google || apple)
         {
             // A form of its own, so choosing a provider never sends what was typed above. It repeats the request so
@@ -106,8 +153,6 @@ internal static class SignInPageView
             Hidden(page, html, antiforgeryField, antiforgeryToken);
             ProviderButtons(page, google, apple);
         }
-
-        return End(page);
     }
 
     /// <summary>Renders a page with a title and one sentence, for a browser that has no request to continue.</summary>

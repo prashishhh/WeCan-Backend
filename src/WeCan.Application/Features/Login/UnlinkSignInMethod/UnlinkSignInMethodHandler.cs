@@ -7,9 +7,9 @@ namespace WeCan.Application.Features.Login.UnlinkSignInMethod;
 /// <summary>Removes a Google or Apple link from the caller's own account.</summary>
 /// <remarks>
 /// <para>
-/// Removing a sign-in method is a sensitive change, so the calling session must have signed in within the last ten
-/// minutes; an older session is asked to sign in again. The change is refused when the link is the account's only
-/// way to sign in.
+/// Removing a sign-in method is a sensitive change, so the calling session must have signed in or been confirmed
+/// within the last ten minutes; an older session is asked to confirm who is using it. The change is refused when the
+/// link is the account's only way to sign in.
 /// </para>
 /// <para>
 /// The account's email address, when it has one, gets a notice of the change. Sessions stay signed in: removing a

@@ -11,7 +11,7 @@ namespace WeCan.Application.Features.Login.AddPassword;
 /// <para>
 /// With a password the account can also sign in with its email address or phone number, and can then remove its
 /// Google or Apple link. Adding a sign-in method is as sensitive as removing one, so the calling session must have
-/// signed in within the last ten minutes. The password follows the sign-up rules.
+/// signed in or been confirmed within the last ten minutes. The password follows the sign-up rules.
 /// </para>
 /// <para>
 /// An account that already has a password is refused: a password is changed by a reset, which signs every device out.

@@ -328,7 +328,13 @@ public sealed class LiveConnectionTests
     }
 
     /// <summary>The API with the service that passes signals on, which other test hosts leave out.</summary>
-    private static ConnectionsApi Live() => People(services => services.AddHostedService<LiveDeliveryService>());
+    /// <summary>An API that sends signals. SignalR ends a connection with its token by the real clock.</summary>
+    private static ConnectionsApi Live()
+    {
+        var people = People(services => services.AddHostedService<LiveDeliveryService>());
+        people.Api.Registration.Clock.FollowRealTime();
+        return people;
+    }
 
     /// <summary>The chat that the next signal about a chat names.</summary>
     private static async Task<Guid> NextChatAsync(WebSocket phone) =>

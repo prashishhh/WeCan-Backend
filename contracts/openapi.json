@@ -1003,7 +1003,7 @@
           "AccountDeletion"
         ],
         "summary": "Delete your account. Requires account:delete.",
-        "description": "Schedules the deletion of the caller\u0027s account for 30 days from now and signs out every device, this one included, at once. The device making the request must have signed in within the last 10 minutes, or the answer is 403 recent_sign_in_required and the app signs in again first. Until deletesAt the person can sign in and choose to keep the account on the sign-in page; signing in alone does not cancel. Then the profile, contacts, credentials and links are removed, the email address and phone number become free for a new sign-up, and the username stays unavailable for 90 more days. appleAccess tells whether WeCan\u0027s access to a linked Apple ID was revoked with Apple (revoked), could not be (not_revoked: the app shows how to stop using Sign in with Apple in the Apple ID settings) or no Apple ID is linked (null). The account\u0027s email gets a notice with the date. An inactive account gets 403.",
+        "description": "Schedules the deletion of the caller\u0027s account for 30 days from now and signs out every device, this one included, at once. The device making the request must have signed in or been confirmed within the last 10 minutes, or the answer is 403 recent_sign_in_required and the app confirms the person first (POST /api/v1/sessions/current/confirmation). Until deletesAt the person can sign in and choose to keep the account on the sign-in page; signing in alone does not cancel. Then the profile, contacts, credentials and links are removed, the email address and phone number become free for a new sign-up, and the username stays unavailable for 90 more days. appleAccess tells whether WeCan\u0027s access to a linked Apple ID was revoked with Apple (revoked), could not be (not_revoked: the app shows how to stop using Sign in with Apple in the Apple ID settings) or no Apple ID is linked (null). The account\u0027s email gets a notice with the date. An inactive account gets 403.",
         "operationId": "RequestAccountDeletion",
         "responses": {
           "401": {
@@ -1241,7 +1241,7 @@
           "AccountDeactivation"
         ],
         "summary": "Deactivate your account. Requires account:deactivate.",
-        "description": "Hides the caller\u0027s account and signs out every device, this one included, at once. Nothing is removed: the username, contacts, sign-in methods and profile stay. The device making the request must have signed in within the last 10 minutes, or the answer is 403 recent_sign_in_required and the app signs in again first. To use the account again the person signs in and chooses Reactivate my account on the sign-in page; signing in alone does not reactivate it. The account\u0027s email gets a notice. An inactive account gets 403.",
+        "description": "Hides the caller\u0027s account and signs out every device, this one included, at once. Nothing is removed: the username, contacts, sign-in methods and profile stay. The device making the request must have signed in or been confirmed within the last 10 minutes, or the answer is 403 recent_sign_in_required and the app confirms the person first (POST /api/v1/sessions/current/confirmation). To use the account again the person signs in and chooses Reactivate my account on the sign-in page; signing in alone does not reactivate it. The account\u0027s email gets a notice. An inactive account gets 403.",
         "operationId": "DeactivateAccount",
         "responses": {
           "401": {
@@ -15350,6 +15350,191 @@
         "security": []
       }
     },
+    "/api/v1/sessions/current/confirmation": {
+      "post": {
+        "tags": [
+          "SessionConfirmation"
+        ],
+        "summary": "Start confirming who is using this device. Requires sessions:manage.",
+        "description": "Used when a change answers 403 recent_sign_in_required. Returns a confirmation that works once and for 5 minutes; a newer one replaces it. The app then opens /connect/authorize in the system browser as for a sign-in, with a new state and PKCE challenge, and adds session_confirmation with this value and, to skip the page, provider=google or provider=apple. The person enters their password or uses Google or Apple, and the browser returns to the app\u0027s return address with confirmation_code and state. No device signs in, no email is sent and the tokens stay the same. Limited to 20 requests a minute per account, together with completing.",
+        "operationId": "StartSessionConfirmation",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionConfirmationResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/current/confirmation/complete": {
+      "post": {
+        "tags": [
+          "SessionConfirmation"
+        ],
+        "summary": "Finish confirming who is using this device. Requires sessions:manage.",
+        "description": "Sends the confirmation_code from the app\u0027s return address with the code_verifier of the request that opened the page, after the app checked state. The code works once and for 2 minutes, only for the device that started the confirmation; a wrong verifier also ends it. Until confirmedUntil, 10 minutes later, this device may delete or deactivate the account, remove Google or Apple and add a password as if it had just signed in. The session does not last longer, and its sign-in time stays the same. A wrong, used, expired or foreign code, and one from before a password reset, returns 400 confirmation_code_invalid.",
+        "operationId": "CompleteSessionConfirmation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteSessionConfirmationRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteSessionConfirmationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmedSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again. Sent with service_unavailable, a temporary failure. It does not say whether a write took effect: repeat a write only with the same Idempotency-Key where the operation accepts one.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sessions": {
       "get": {
         "tags": [
@@ -15636,7 +15821,7 @@
           "SignIn"
         ],
         "summary": "Show the WeCan sign-in page for a valid authorization request.",
-        "description": "Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. An optional provider=google or provider=apple skips the page and redirects the browser straight to that provider; a repeated, unknown or unconfigured value shows the page, and so does the return after the person cancelled there. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google or Apple with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app\u0027s return address with registration_code, state and provider (google or apple, the one the person used) instead of a code, and a provider address that another account already uses shows the page with an offer to link the provider by signing in to that account with its password, kept for 5 minutes in an HTTP-only cookie.",
+        "description": "Opened by the app in the system browser with an OAuth 2.0 authorization request: client_id, redirect_uri, response_type=code, scope, state, code_challenge and code_challenge_method=S256. The token server rejects an invalid request before this page is shown. An optional login_hint with an email address or an international phone number fills in the form. An optional provider=google or provider=apple skips the page and redirects the browser straight to that provider; a repeated, unknown or unconfigured value shows the page, and so does the return after the person cancelled there. With prompt=none the app is sent login_required, because signing in always needs the password or a provider sign-in. When the browser returns from Google or Apple with its single-use ticket for this request, a linked account is signed in as after a password (a code, the device choice or 403), a new person is redirected to the app\u0027s return address with registration_code, state and provider (google or apple, the one the person used) instead of a code, and a provider address that another account already uses shows the page with an offer to link the provider by signing in to that account with its password, kept for 5 minutes in an HTTP-only cookie. With session_confirmation, the value from POST /api/v1/sessions/current/confirmation, the page confirms who is using a device that is already signed in instead: it takes the password, Google or Apple of that same account, starts no session and redirects to the app\u0027s return address with confirmation_code and state, or with error=access_denied after Cancel, or with error=invalid_request when the confirmation is unknown, used or expired. Another account changes nothing and shows a message.",
         "operationId": "GetSignInPage",
         "responses": {
           "200": {
@@ -15708,7 +15893,7 @@
           "SignIn"
         ],
         "summary": "Sign in with an email address or phone number and a password from the sign-in page.",
-        "description": "Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google or provider=apple instead, when that provider is configured, redirects the browser to it; nothing typed is sent. On success a device session starts and the browser is redirected to the app\u0027s registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403. Posting action=forgot-password instead checks nothing and redirects the browser to the app\u0027s registered return address with password_reset=requested, the request\u0027s state and, when one was typed, the login as login_hint, so the app opens its own forgot-password screens. When the browser holds an offer to link Google or Apple from this request, a correct password for the active account that has the provider\u0027s address links the provider to it before the sign-in continues, and the account\u0027s email gets a notice; the offer works once.",
+        "description": "Posted by the sign-in page with login (an email address or an international phone number), password, the anti-forgery field and the authorization request repeated as hidden fields. Posting provider=google or provider=apple instead, when that provider is configured, redirects the browser to it; nothing typed is sent. On success a device session starts and the browser is redirected to the app\u0027s registered return address with a single-use code, which the app redeems at the token endpoint with its PKCE verifier. With five devices already signed in, the answer is a page to choose one to sign out: posting it again with action=replace, the single-use selection field (valid 5 minutes) and the chosen session signs that device out and this one in; action=cancel returns access_denied to the app and changes nothing. A wrong password and an unknown address or number give the same page. Attempts are limited to 20 per network address and 10 per email address or phone number in 15 minutes, counted across all servers; a limited attempt returns 429 with Retry-After. A correct password for an account that may not sign in returns 403. Posting action=forgot-password instead checks nothing and redirects the browser to the app\u0027s registered return address with password_reset=requested, the request\u0027s state and, when one was typed, the login as login_hint, so the app opens its own forgot-password screens. When the browser holds an offer to link Google or Apple from this request, a correct password for the active account that has the provider\u0027s address links the provider to it before the sign-in continues, and the account\u0027s email gets a notice; the offer works once. When the request carries session_confirmation, the same fields confirm who is using the signed-in device: the answer is a redirect with confirmation_code and state, no session starts, nothing is linked, and action=cancel returns access_denied.",
         "operationId": "SignIn",
         "requestBody": {
           "content": {
@@ -15899,7 +16084,7 @@
           "SignInMethods"
         ],
         "summary": "Remove Google or Apple from your account. Requires sign-in-methods:manage.",
-        "description": "Removes the link to provider (google or apple) from the caller\u0027s account. The device making the request must have signed in within the last 10 minutes, or the answer is 403 recent_sign_in_required and the app signs in again first. The account\u0027s last way to sign in is never removed: 409 last_sign_in_method. A provider that is not linked, or any other name, returns 404. Devices stay signed in, and the account\u0027s email gets a notice.",
+        "description": "Removes the link to provider (google or apple) from the caller\u0027s account. The device making the request must have signed in or been confirmed within the last 10 minutes, or the answer is 403 recent_sign_in_required and the app confirms the person first (POST /api/v1/sessions/current/confirmation). The account\u0027s last way to sign in is never removed: 409 last_sign_in_method. A provider that is not linked, or any other name, returns 404. Devices stay signed in, and the account\u0027s email gets a notice.",
         "operationId": "UnlinkSignInMethod",
         "parameters": [
           {
@@ -15993,7 +16178,7 @@
           "SignInMethods"
         ],
         "summary": "Add a password to an account made with Google or Apple. Requires sign-in-methods:manage.",
-        "description": "Adds a first password, so the account can also sign in with its email address or phone number, and can then remove Google or Apple. Same rules as sign-up: 15\u2013128 characters, not on the blocked-password list (400 password_too_short, password_too_long or password_blocked). The device making the request must have signed in within the last 10 minutes (403 recent_sign_in_required). An account that already has a password gets 409 password_already_set and changes it with Forgot password instead; one with no email address or phone number to sign in with gets 409 sign_in_contact_required. Devices stay signed in, and the account\u0027s email gets a notice.",
+        "description": "Adds a first password, so the account can also sign in with its email address or phone number, and can then remove Google or Apple. Same rules as sign-up: 15\u2013128 characters, not on the blocked-password list (400 password_too_short, password_too_long or password_blocked). The device making the request must have signed in or been confirmed within the last 10 minutes (403 recent_sign_in_required). An account that already has a password gets 409 password_already_set and changes it with Forgot password instead; one with no email address or phone number to sign in with gets 409 sign_in_contact_required. Devices stay signed in, and the account\u0027s email gets a notice.",
         "operationId": "AddPassword",
         "requestBody": {
           "content": {
@@ -27846,6 +28031,34 @@
           }
         }
       },
+      "CompleteSessionConfirmationRequest": {
+        "required": [
+          "confirmationCode",
+          "codeVerifier"
+        ],
+        "type": "object",
+        "properties": {
+          "confirmationCode": {
+            "type": "string"
+          },
+          "codeVerifier": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConfirmedSessionResponse": {
+        "required": [
+          "confirmedUntil"
+        ],
+        "type": "object",
+        "properties": {
+          "confirmedUntil": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ConfirmStaffIdentityRequest": {
         "required": [
           "code"
@@ -32996,6 +33209,22 @@
           }
         }
       },
+      "SessionConfirmationResponse": {
+        "required": [
+          "confirmation",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "confirmation": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "SessionResponse": {
         "required": [
           "id",
@@ -34111,6 +34340,9 @@
     },
     {
       "name": "PasswordReset"
+    },
+    {
+      "name": "SessionConfirmation"
     },
     {
       "name": "Sessions"

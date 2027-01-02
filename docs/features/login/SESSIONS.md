@@ -33,6 +33,10 @@ Every time the token endpoint is about to issue tokens, for a code or a refresh 
 
 Refresh tokens still rotate on every use. The grace period for reusing the previous token is now set explicitly to 30 seconds: long enough to survive a refresh response lost on a mobile network, short enough that a stolen token used later ends the whole session, including the newest token.
 
+## Confirming the person
+
+Some changes need a sign-in from the last 10 minutes. The app can have the person confirmed on the session they already have instead, without a second one: see [SESSION_CONFIRMATION.md](SESSION_CONFIRMATION.md).
+
 ## Concurrency
 
 Admission takes a transaction-scoped advisory lock per account (`wecan:session-admission:<account id>`), checks the account is active and its security stamp is the one read with the password (so a sign-in checked before a [password reset](PASSWORD_RESET.md#sign-ins-that-race-a-reset) cannot start a session after it), optionally signs out the chosen device, counts live sessions and inserts the new one. Two devices signing in at the same moment are therefore admitted one after the other; a test signs in six browsers at once against an account with three sessions and checks exactly two get in.
@@ -45,7 +49,7 @@ Migration `012_device_sessions.sql` adds `authorization_id` and `device_label` t
 
 The `wecan_sessions` role from [sessions-role.sql](../../../tools/sql/sessions-role.sql) can read only account ids, statuses and security stamps (compared, never changed) and authorization ids and statuses, manage sessions and selections, and add security events. It cannot read passwords, email addresses or tokens, delete sessions, or change who a session belongs to or when it expires. `registration_checks.sql` verifies this on every test run.
 
-An hourly job (when `RegistrationCleanup:Enabled` is on) deletes sessions that ended more than 30 days ago, expired choices, and OpenIddict tokens and authorizations past their use. It runs as `wecan_cleanup`, which gains only the columns it needs.
+An hourly job (when `RegistrationCleanup:Enabled` is on) deletes sessions that ended more than 30 days ago, expired choices and confirmations, and OpenIddict tokens and authorizations past their use. It runs as `wecan_cleanup`, which gains only the columns it needs.
 
 Security events: `session.started`, `session.replaced` and `login.device_limit`, with only the type, time and account.
 

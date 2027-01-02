@@ -24,8 +24,8 @@ GRANT SELECT (login_provider, provider_key, user_id),
 GRANT SELECT (id, status, email, normalized_email) ON wecan.users TO wecan_provider_links;
 GRANT EXECUTE ON FUNCTION wecan.user_has_password(uuid) TO wecan_provider_links;
 
--- Unlinking needs a session that signed in within the last few minutes.
-GRANT SELECT (id, user_id, created_at, expires_at, revoked_at) ON wecan.user_sessions TO wecan_provider_links;
+-- Unlinking needs a session that signed in or was confirmed within the last few minutes.
+GRANT SELECT (id, user_id, created_at, expires_at, revoked_at, confirmed_at) ON wecan.user_sessions TO wecan_provider_links;
 
 -- Security events. The role cannot read, change or delete events.
 GRANT INSERT (id, user_id, event_type, created_at) ON wecan.user_security_events TO wecan_provider_links;

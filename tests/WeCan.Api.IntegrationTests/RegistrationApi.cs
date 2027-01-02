@@ -247,6 +247,12 @@ internal sealed class RegistrationApi : IAsyncDisposable
     {
         private DateTimeOffset now = start;
         public void Advance(TimeSpan by) => now += by;
+
+        /// <summary>
+        /// Moves to the real time, for a test in which the database or a library also compares with its own clock.
+        /// </summary>
+        public void FollowRealTime() => now = DateTimeOffset.UtcNow;
+
         public override DateTimeOffset GetUtcNow() => now;
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
         public override long GetTimestamp() => now.UtcTicks;
